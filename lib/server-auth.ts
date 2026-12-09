@@ -80,10 +80,10 @@ function mergeRolePermissions(profile: EffectiveProfile, permissions: Record<str
   }
 }
 
-async function getOwnProfile(supabase: ReturnType<typeof getRlsSupabase>) {
-  const userRes = await supabase.auth.getUser();
+async function getOwnProfile(supabase: ReturnType<typeof getRlsSupabase>, token?: string) {
+  const userRes = token ? await supabase.auth.getUser(token) : await supabase.auth.getUser();
   const userId = String(userRes.data?.user?.id || '').trim();
-  if (!userId) throw new Error('Unauthorized');
+  if (!userId) throw new Error(`[GET_OWN_PROFILE_SELHAL] ${userRes.error?.message || "auth.getUser() nevrátil user.id"} | hasToken=${Boolean(token)}`);
 
   try {
     const res = await withSchemaCacheRetry(supabase, () => supabase.rpc('get_my_profile'));
@@ -125,7 +125,7 @@ export async function requireUser(req: Request) {
   const token = getBearerToken(req);
   if (!token) throw new Error('Unauthorized');
   const supabase = getRlsSupabase(token);
-  const res = await supabase.auth.getUser();
+  const res = await supabase.auth.getUser(token);
   const user = res.data?.user;
   if (!user) throw new Error('Unauthorized');
   const ip = getClientIp(req) || 'unknown';
@@ -138,11 +138,18 @@ export async function requireUser(req: Request) {
 
 export async function getEffectiveProfileByToken(token: string) {
   const supabase = getRlsSupabase(token);
-  const res = await supabase.auth.getUser();
+  const res = await supabase.auth.getUser(token);
   const user = res.data?.user;
-  if (!user) throw new Error('Unauthorized');
+  if (!user) {
+    const authErr = res.error;
+    const errMsg = authErr?.message || "auth.getUser() vrátil prázdného uživatele (user=null)";
+    const errCode = (authErr as any)?.code || "";
+    const errStatus = (authErr as any)?.status || "";
+    const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "chybí";
+    throw new Error(`[GET_USER_SELHAL] ${errMsg} | status=${errStatus} | code=${errCode} | supabaseUrl=${envUrl} | tokenLen=${token?.length || 0}`);
+  }
 
-  const profile = await getOwnProfile(supabase);
+  const profile = await getOwnProfile(supabase, token);
 
   const effectiveProfile: EffectiveProfile = {
     ...(profile || {}),
@@ -230,7 +237,7 @@ export async function requireTrustBoxAdmin(req: Request) {
   if (!token) throw new Error('Unauthorized');
   const supabase = getRlsSupabase(token);
   const user = await requireUser(req);
-  const profile = await getOwnProfile(supabase);
+  const profile = await getOwnProfile(supabase, token);
   const isSuperadmin = !!(profile as AdminProfileRow | null)?.can_manage_admins;
   if (isSuperadmin) return { user, isSuperadmin: true, canViewPii: true };
 

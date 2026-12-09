@@ -27,7 +27,7 @@ export default function AdminEntryClient({ lang }: { lang: string }) {
         }
 
         const token = session.access_token;
-        const profRes = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` } });
+        const profRes = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
         const profJson = await profRes.json().catch(() => ({}));
         const prof = profRes.ok ? profJson?.profile : null;
         const isAdmin = !!(prof?.has_admin_access || prof?.is_admin || prof?.can_manage_admins);

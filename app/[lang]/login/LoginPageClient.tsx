@@ -46,11 +46,23 @@ async function resolveLoginEmail(email: string) {
 }
 
 async function fetchEffectiveProfile(token: string) {
-  const res = await fetch('/api/auth/me-profile', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(String(json?.error || 'Chyba'));
+  const endpoint = "/api/auth/me-profile";
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+  } catch (netErr: any) {
+    throw new Error(`[CHYBA SÍTĚ | ${endpoint} | fetchEffectiveProfile] Síťový požadavek na načtení profilu selhal: ${netErr?.message || String(netErr)} | tokenLen=${token?.length || 0}`);
+  }
+  const rawText = await res.text().catch(() => "");
+  let json: any = {};
+  try { json = rawText ? JSON.parse(rawText) : {}; } catch {}
+  if (!res.ok) {
+    const serverMsg = json?.error || json?.message || rawText || "Prázdná chybová odpověď serveru";
+    throw new Error(`[HTTP ${res.status} ${res.statusText || ""} | ${endpoint} | fetchEffectiveProfile] Server odmítl načtení profilu. Detail: ${serverMsg} | tokenLen=${token?.length || 0}`);
+  }
   return json?.profile || null;
 }
 
@@ -150,7 +162,7 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
       if (session) {
         try {
           const token = session.access_token;
-          const res = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
           const json = await res.json().catch(() => ({}));
           const profile = res.ok ? (json?.profile || null) : null;
           await handleRedirectRef.current?.(profile, session.user.email, 'session');
@@ -251,7 +263,7 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       const user = sessionData.session?.user;
-      if (!user || !token) throw new Error('Unauthorized');
+      if (!user || !token) throw new Error(`[CHYBA RELACE | supabase.auth.getSession] Chybí aktivní session, user nebo access_token po přihlášení. hasUser=${Boolean(user)}, hasToken=${Boolean(token)}`);
       const profile = await fetchEffectiveProfile(token);
       await handleRedirect(profile, user.email || undefined, 'mfa_enroll');
     } catch (e: any) {
@@ -429,7 +441,7 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
         if (!token) throw new Error('Unauthorized');
-        const res = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch('/api/auth/me-profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(String(json?.error || 'Chyba'));
         await handleRedirect(json?.profile || null, data.user.email, 'password');
@@ -452,7 +464,7 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       const user = sessionData.session?.user;
-      if (!user || !token) throw new Error('Unauthorized');
+      if (!user || !token) throw new Error(`[CHYBA RELACE | supabase.auth.getSession] Chybí aktivní session, user nebo access_token po přihlášení. hasUser=${Boolean(user)}, hasToken=${Boolean(token)}`);
       const profile = await fetchEffectiveProfile(token);
       setMfa(null);
       setMfaCode('');
