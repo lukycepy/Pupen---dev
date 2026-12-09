@@ -43,7 +43,6 @@ Aplikace bez nich nefunguje nebo běží v degradovaném režimu:
 - [ ] `APPLICATION_LINK_SECRET` – podepisování odkazů v přihláškách (fallback na service-role klíč).
 - [ ] `EMAIL_FROM` – odesílatel systémových e-mailů.
 - [ ] `SMTP_*` – fallback SMTP (primárně se bere z DB přes admin → Email settings).
-- [ ] `ENABLE_EMAIL_TESTS` – `'true'` jen mimo produkci (jinak je test endpoint zakázaný).
 - [ ] `CSP_ENFORCE` – `'1'` přepne CSP z Report-Only na vynucený režim.
 - [ ] `NEXT_IMAGE_REMOTE_HOSTS` – čárkou oddělené domény pro `next/image`.
 

@@ -1,6 +1,7 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import { resolveCategorizedFrom } from '@/lib/email/mailer';
+import { isUrgentEmailKind, scheduleEmailQueueKick } from '@/lib/email/queue-kick';
 
 interface QueueIdRow {
   id?: string | number | null;
@@ -167,6 +168,8 @@ export async function enqueueEmailSend(input: EnqueueEmailInput, supabase?: Retu
       res = await sb.from('email_send_queue').insert([base]).select('id').single<QueueIdRow>();
     }
     if (res.error) throw res.error;
+    // Hesla, reset, bezpečnostní notifikace, přístupy/pozvánky → odeslat hned (neblokující, debounced).
+    if (isUrgentEmailKind(input.meta?.kind)) scheduleEmailQueueKick();
     return { ok: true as const, queueId: res.data?.id ? String(res.data.id) : null };
   } catch (error: unknown) {
     if (isSchemaCacheMissingTable(error)) return { ok: false as const, skipped: 'missing_table' as const };

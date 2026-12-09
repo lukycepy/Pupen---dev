@@ -1099,8 +1099,10 @@
       "loadingMore": "Loading…",
       "purgeConfirmTitle": "Purge logs?",
       "purgeConfirmDeleteLabel": "Delete",
-      "purgeConfirmMessage": "Logs older than {days} days will be deleted. Records to delete: {count}. Continue?",
+      "purgeConfirmMessage": "Logs older than {days} days will be deleted. Records to delete: {count}. A JSON backup is sent to tech@pupen.org first – if it cannot be sent, nothing is deleted. Continue?",
       "purgeDeletedToast": "Deleted: {count}",
+      "purgeDeletedBackupToast": "Deleted: {count}. Backup ({file}) was sent to {to}.",
+      "purgeNothingToast": "Nothing to delete – no backup or purge was needed.",
       "errors": {
         "unauthorized": "Unauthorized",
         "generic": "Error"

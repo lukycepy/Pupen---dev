@@ -31,6 +31,11 @@ async function getCronSecretFromDatabase() {
   }
 }
 
+/** Platný cron secret pro interní volání (env `CRON_SECRET`, jinak `cron_config` v DB). */
+export async function getConfiguredCronSecret() {
+  return normalizeSecret(process.env.CRON_SECRET) || (await getCronSecretFromDatabase());
+}
+
 export async function requireCronRequest(req: Request) {
   const received = getCronSecretFromRequest(req);
   if (!received) return false;

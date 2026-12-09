@@ -175,9 +175,6 @@ if (isSet('DATABASE_URL') && /pooler\.supabase\.com/.test(dbUrl) && !/uselibpqco
     'DATABASE_URL míří na Supabase pooler bez `uselibpqcompat=true` (Node může odmítnout certifikát).',
   );
 }
-if (isSet('ENABLE_EMAIL_TESTS') && String(process.env.ENABLE_EMAIL_TESTS) === 'true' && process.env.NODE_ENV === 'production') {
-  issues.push('ENABLE_EMAIL_TESTS=true je v produkci zakázané (odhalený testovací endpoint).');
-}
 
 const ok = missingRequired.length === 0 && issues.length === 0;
 

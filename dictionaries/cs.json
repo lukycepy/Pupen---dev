@@ -1163,8 +1163,10 @@
       "loadingMore": "Načítám…",
       "purgeConfirmTitle": "Pročistit logy?",
       "purgeConfirmDeleteLabel": "Smazat",
-      "purgeConfirmMessage": "Smažou se logy starší než {days} dní. Záznamů ke smazání: {count}. Pokračovat?",
+      "purgeConfirmMessage": "Smažou se logy starší než {days} dní. Záznamů ke smazání: {count}. Před smazáním se odešle JSON záloha na tech@pupen.org – pokud se odeslat nepodaří, nic se nesmaže. Pokračovat?",
       "purgeDeletedToast": "Smazáno: {count}",
+      "purgeDeletedBackupToast": "Smazáno: {count}. Záloha ({file}) byla odeslána na {to}.",
+      "purgeNothingToast": "Nic ke smazání – záloha ani mazání nebyly potřeba.",
       "errors": {
         "unauthorized": "Nepřihlášen",
         "generic": "Chyba"

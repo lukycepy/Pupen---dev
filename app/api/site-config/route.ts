@@ -44,7 +44,7 @@ const defaultMemberPortal: Record<string, any> = {
   show_onboarding: true,
   hidden_tabs: [],
   default_tab: null,
-  support_email: 'support@pupen.org',
+  support_email: 'tech@pupen.org',
   support_phone: null,
   quick_links: [],
   directory: {

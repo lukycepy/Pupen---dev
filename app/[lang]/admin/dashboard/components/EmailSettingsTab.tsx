@@ -212,7 +212,14 @@ export default function EmailSettingsTab() {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || 'Test selhal');
       setTestStatusResult(j);
-      showToast(`Test notifikace odeslána (${status})`, 'success');
+      const label = status === 'approved' ? 'Schváleno' : 'Zamítnuto';
+      const to = Array.isArray(j?.recipients) ? j.recipients.join(', ') : '';
+      showToast(
+        j?.queued
+          ? `Test „${label}“ zařazen do fronty (SMTP teď neodeslalo) → ${to}`
+          : `Test „${label}“ odeslán → ${to}${j?.sample === 'generated_sample' ? ' (ukázková přihláška)' : ''}`,
+        j?.queued ? 'warning' : 'success',
+      );
     } catch (e: any) {
       setTestStatusResult({ ok: false, error: String(e?.message || e) });
       showToast(String(e?.message || e), 'error');

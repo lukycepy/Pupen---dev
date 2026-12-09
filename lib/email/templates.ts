@@ -566,8 +566,8 @@ export function renderEmailTemplate(key: EmailTemplateKey, vars: any): { subject
           ${ua ? section(isEn ? 'Device' : 'Zařízení', ua) : ''}
           <div style="margin-top:10px; font-size:13px; color:#b91c1c; font-weight:800;">${escapeHtml(
             isEn
-              ? 'If this was not you, reset your password immediately and contact us at support@pupen.org.'
-              : 'Pokud jste to nebyli vy, okamžitě si změňte heslo a kontaktujte nás na support@pupen.org.',
+              ? 'If this was not you, reset your password immediately and contact us at tech@pupen.org.'
+              : 'Pokud jste to nebyli vy, okamžitě si změňte heslo a kontaktujte nás na tech@pupen.org.',
           )}</div>
         </div>`;
     };

@@ -1053,7 +1053,7 @@ export default function ClenskaSekcePage() {
                   </p>
                   <div className="grid gap-3">
                     <a
-                      href={`mailto:${String(memberPortalCfg.supportEmail || 'support@pupen.org').trim()}`}
+                      href={`mailto:${String(memberPortalCfg.supportEmail || 'tech@pupen.org').trim()}`}
                       className="block w-full py-4 bg-white text-green-600 rounded-2xl font-black uppercase tracking-widest text-xs text-center hover:bg-green-50 transition"
                     >
                       {dict.member.writeSupport}

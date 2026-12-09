@@ -581,7 +581,21 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
           try {
             setPurgePending(true);
             const res = await runPurge();
-            showToast(fmt(t.purgeDeletedToast, { count: Number(res?.deletedCount || 0) }), 'success');
+            const deleted = Number(res?.deletedCount || 0);
+            if (deleted > 0 && res?.backup?.sent) {
+              showToast(
+                fmt(t.purgeDeletedBackupToast, {
+                  count: deleted,
+                  to: String(res.backup.to || res?.backupTo || 'tech@pupen.org'),
+                  file: String(res.backup.filename || ''),
+                }),
+                'success',
+              );
+            } else if (deleted === 0) {
+              showToast(t.purgeNothingToast, 'info');
+            } else {
+              showToast(fmt(t.purgeDeletedToast, { count: deleted }), 'success');
+            }
             queryClient.invalidateQueries({ queryKey: ['logs'] });
           } catch (e: any) {
             showToast(e?.message || t.errors.generic, 'error');
