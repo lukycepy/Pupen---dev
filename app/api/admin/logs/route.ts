@@ -1,12 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
-
-interface AdminLogProfileRow {
-  can_manage_admins?: boolean | null;
-  can_view_logs?: boolean | null;
-  can_edit_logs?: boolean | null;
-}
 
 function clampInt(value: unknown, min: number, max: number, def: number) {
   const n = Number(value);
@@ -20,18 +14,11 @@ function getErrorMessage(error: unknown) {
 
 export async function GET(req: Request) {
   try {
-    const { user } = await requireAdmin(req);
+    const { profile } = await requireAdmin(req);
     const supabase = getServerSupabase();
 
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_view_logs, can_edit_logs')
-      .eq('id', user.id)
-      .maybeSingle();
-    if (profRes.error) throw profRes.error;
-
-    const profile = (profRes.data || null) as AdminLogProfileRow | null;
-    const canView = !!(profile?.can_manage_admins || profile?.can_view_logs || profile?.can_edit_logs);
+    // Efektivní profil: profil + dynamické role + superadmin.
+    const canView = hasModulePermission(profile, 'logs', 'view');
     if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const url = new URL(req.url);

@@ -14,6 +14,7 @@ import CookieBanner from './components/CookieBanner'
 import Banner from './components/Banner'
 import FAQWidget from './components/FAQWidget'
 import PublicChrome from './components/PublicChrome'
+import ReadOnlyBanner from './components/ReadOnlyBanner'
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
@@ -115,6 +116,9 @@ export default async function RootLayout({
         >
           {dict.common.skipToContent}
         </a>
+        <div data-pupen-read-only>
+          <ReadOnlyBanner lang={lang} dict={dict.readOnlyMode} />
+        </div>
         <div data-pupen-banner>
           <PublicChrome><Banner lang={lang} dict={dict.homePage} /></PublicChrome>
         </div>

@@ -1,18 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { requireAdmin, requireUser } from '@/lib/server-auth';
+import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { normalizePublicMode } from '@/lib/site/public-mode';
 import { sanitizeHomeConfig } from '@/lib/site/home-sanitize';
 
 const SITE_CONFIG_ID = Number(process.env.SITE_CONFIG_ID || 1);
-
-interface ProfilePermissionsRow {
-  can_manage_admins?: boolean | null;
-  can_edit_site_nav?: boolean | null;
-  can_edit_site_home?: boolean | null;
-  can_edit_site_member_portal?: boolean | null;
-  can_edit_site_maintenance?: boolean | null;
-}
 
 interface SitePublicConfigRow {
   maintenance_enabled?: boolean | null;
@@ -109,8 +101,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin(req);
-    const user = await requireUser(req);
+    const { user, profile } = await requireAdmin(req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const payload = body as SiteConfigRequestBody;
     const section = String(payload.section || '').trim();
@@ -119,19 +110,11 @@ export async function POST(req: Request) {
     const supabase = getServerSupabase();
     const configId = Number.isFinite(SITE_CONFIG_ID) && SITE_CONFIG_ID >= 1 ? SITE_CONFIG_ID : 1;
 
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_edit_site_nav, can_edit_site_home, can_edit_site_member_portal, can_edit_site_maintenance')
-      .eq('id', user.id)
-      .maybeSingle<ProfilePermissionsRow>();
-    if (profRes.error) throw profRes.error;
-    const profile = profRes.data;
-
-    const canAll = !!profile?.can_manage_admins;
-    const allowMaintenance = canAll || !!profile?.can_edit_site_maintenance;
-    const allowHome = canAll || !!profile?.can_edit_site_home;
-    const allowMember = canAll || !!profile?.can_edit_site_member_portal;
-    const allowPages = canAll || !!profile?.can_edit_site_nav;
+    // Efektivní profil (profil + dynamické role; superadmin má vše).
+    const allowMaintenance = hasModulePermission(profile, 'site_maintenance', 'edit');
+    const allowHome = hasModulePermission(profile, 'site_home', 'edit');
+    const allowMember = hasModulePermission(profile, 'site_member_portal', 'edit');
+    const allowPages = hasModulePermission(profile, 'site_nav', 'edit');
 
     if (!section) return NextResponse.json({ error: 'Missing section' }, { status: 400 });
     if (

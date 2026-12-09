@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 const EXCLUDED_ACTIONS = [
@@ -24,11 +24,6 @@ interface PurgeLogsBody {
   category?: unknown;
 }
 
-interface LogPermissionProfileRow {
-  can_manage_admins?: boolean | null;
-  can_edit_logs?: boolean | null;
-}
-
 function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
@@ -39,7 +34,7 @@ function getErrorMessage(error: unknown) {
 
 export async function POST(req: Request) {
   try {
-    const { user } = await requireAdmin(req);
+    const { user, profile } = await requireAdmin(req);
 
     const body = toRecord(await req.json().catch(() => ({}))) as PurgeLogsBody;
     const source = String(body.source || 'admin');
@@ -52,14 +47,7 @@ export async function POST(req: Request) {
 
     const supabase = getServerSupabase();
 
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_edit_logs')
-      .eq('id', user.id)
-      .maybeSingle();
-    if (profRes.error) throw profRes.error;
-    const profile = (profRes.data || null) as LogPermissionProfileRow | null;
-    const canEdit = !!(profile?.can_manage_admins || profile?.can_edit_logs);
+    const canEdit = hasModulePermission(profile, 'logs', 'edit');
     if (!canEdit) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     if (source === 'admin') {

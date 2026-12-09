@@ -9,6 +9,7 @@ export type EmailTemplateKey =
   | 'waitlist_offer'
   | 'admin_password'
   | 'password_reset'
+  | 'security_notification'
   | 'trust_box_verify'
   | 'trust_box_confirm'
   | 'trust_box_admin_reply'
@@ -86,6 +87,11 @@ export function listEmailTemplates() {
       key: 'password_reset' as const,
       label: 'Reset hesla',
       variables: ['email', 'resetUrl', 'lang'],
+    },
+    {
+      key: 'security_notification' as const,
+      label: 'Bezpečnostní upozornění (změna hesla, 2FA, Passkey, role)',
+      variables: ['email', 'eventLabelCs', 'eventLabelEn', 'occurredAt', 'ip', 'userAgent', 'detailCs', 'detailEn', 'securityUrl', 'lang'],
     },
     {
       key: 'trust_box_verify' as const,
@@ -519,6 +525,61 @@ export function renderEmailTemplate(key: EmailTemplateKey, vars: any): { subject
       introHtml: `<p style="margin:0;">${escapeHtml(intro)}</p>`,
       cta: resetUrl ? { href: resetUrl, label: cta } : undefined,
       contentHtml: `<div style="margin-top:12px; font-size:12px; color:#78716c; font-weight:800;">${escapeHtml(note)}</div>`,
+      lang,
+    });
+    return { subject, html };
+  }
+
+  if (key === 'security_notification') {
+    const lang = vars?.lang === 'en' ? 'en' : 'cs';
+    const labelCs = String(vars?.eventLabelCs || 'Změna zabezpečení účtu');
+    const labelEn = String(vars?.eventLabelEn || 'Account security change');
+    const occurredAtRaw = String(vars?.occurredAt || '');
+    const occurredCs = occurredAtRaw ? formatDateTimePrague(occurredAtRaw, 'cs') : '';
+    const occurredEn = occurredAtRaw ? formatDateTimePrague(occurredAtRaw, 'en') : '';
+    const ip = String(vars?.ip || '').trim();
+    const ua = String(vars?.userAgent || '').trim().slice(0, 200);
+    const detailCs = String(vars?.detailCs || '').trim();
+    const detailEn = String(vars?.detailEn || '').trim();
+    const securityUrl = String(vars?.securityUrl || '').trim();
+    const subject =
+      lang === 'en'
+        ? `Pupen — Security alert: ${labelEn} / ${labelCs}`
+        : `Pupen — Bezpečnostní upozornění: ${labelCs} / ${labelEn}`;
+    const block = (l: 'cs' | 'en') => {
+      const isEn = l === 'en';
+      const label = isEn ? labelEn : labelCs;
+      const detail = isEn ? detailEn : detailCs;
+      const when = isEn ? occurredEn : occurredCs;
+      return `
+        <div style="background:#f5f5f4; border:1px solid #e7e5e4; border-radius:18px; padding:16px; margin-top:12px;">
+          <div style="font-weight:900; margin:0 0 8px 0;">${isEn ? 'English' : 'Česky'}</div>
+          <p style="margin:0 0 8px 0;">${escapeHtml(
+            isEn
+              ? 'A security-relevant change was just made to your Pupen account:'
+              : 'Na vašem účtu Pupen byla právě provedena bezpečnostní změna:',
+          )}</p>
+          ${section(isEn ? 'Event' : 'Událost', label)}
+          ${detail ? section(isEn ? 'Detail' : 'Podrobnosti', detail) : ''}
+          ${when ? section(isEn ? 'Time' : 'Čas', when) : ''}
+          ${ip ? section('IP', ip) : ''}
+          ${ua ? section(isEn ? 'Device' : 'Zařízení', ua) : ''}
+          <div style="margin-top:10px; font-size:13px; color:#b91c1c; font-weight:800;">${escapeHtml(
+            isEn
+              ? 'If this was not you, reset your password immediately and contact us at support@pupen.org.'
+              : 'Pokud jste to nebyli vy, okamžitě si změňte heslo a kontaktujte nás na support@pupen.org.',
+          )}</div>
+        </div>`;
+    };
+    const order: Array<'cs' | 'en'> = lang === 'en' ? ['en', 'cs'] : ['cs', 'en'];
+    const html = emailDoc({
+      subject,
+      title: lang === 'en' ? 'Security alert' : 'Bezpečnostní upozornění',
+      badge: lang === 'en' ? 'Security' : 'Bezpečnost',
+      preheader: lang === 'en' ? labelEn : labelCs,
+      contentHtml: order.map(block).join(''),
+      cta: securityUrl ? { href: securityUrl, label: lang === 'en' ? 'Review account security' : 'Zkontrolovat zabezpečení' } : undefined,
+      toEmail: String(vars?.email || ''),
       lang,
     });
     return { subject, html };

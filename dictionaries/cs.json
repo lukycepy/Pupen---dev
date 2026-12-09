@@ -442,8 +442,7 @@
     "addToCalendar": "Uložit do kalendáře",
     "share": "Sdílet akci",
     "noEvents": "Zatím tu nejsou žádné akce.",
-    "rsvpSuccess": "Díky! Těšíme se."
-    ,
+    "rsvpSuccess": "Díky! Těšíme se.",
     "rsvpStatus": {
       "confirmed": "Potvrzeno",
       "reserved": "Rezervováno",
@@ -1793,13 +1792,34 @@
       "unlocked": "Odemčeno",
       "locked": "Zamčeno",
       "milestones": {
-        "member": { "title": "Člen", "desc": "Schválené členství." },
-        "profile": { "title": "Profil vyplněn", "desc": "Jméno + adresa vyplněna." },
-        "memberNo": { "title": "Členské číslo", "desc": "Přiřazené členské číslo." },
-        "payment": { "title": "Zaplaceno", "desc": "Alespoň jedna platba členství." },
-        "event1": { "title": "První akce", "desc": "Odbavení na akci." },
-        "event5": { "title": "Pravidelný účastník", "desc": "5 odbavených akcí." },
-        "twoFactor": { "title": "2FA zapnuté", "desc": "Extra ochrana účtu." }
+        "member": {
+          "title": "Člen",
+          "desc": "Schválené členství."
+        },
+        "profile": {
+          "title": "Profil vyplněn",
+          "desc": "Jméno + adresa vyplněna."
+        },
+        "memberNo": {
+          "title": "Členské číslo",
+          "desc": "Přiřazené členské číslo."
+        },
+        "payment": {
+          "title": "Zaplaceno",
+          "desc": "Alespoň jedna platba členství."
+        },
+        "event1": {
+          "title": "První akce",
+          "desc": "Odbavení na akci."
+        },
+        "event5": {
+          "title": "Pravidelný účastník",
+          "desc": "5 odbavených akcí."
+        },
+        "twoFactor": {
+          "title": "2FA zapnuté",
+          "desc": "Extra ochrana účtu."
+        }
       }
     },
     "profileUpdated": "Profil byl aktualizován"
@@ -1889,7 +1909,23 @@
     "unassign": "Odebrat",
     "emptyAssignments": "Žádná přiřazení",
     "loading": "Načítám…",
-    "noResults": "Nic nenalezeno."
+    "noResults": "Nic nenalezeno.",
+    "matrixTitle": "Matice oprávnění",
+    "baseTitle": "Základní přístup",
+    "selectAll": "Vybrat vše",
+    "clearAll": "Zrušit vše",
+    "categoryAll": "Celá kategorie",
+    "colView": "Číst",
+    "colEdit": "Upravovat",
+    "superadminNote": "SuperAdmin má automaticky plný přístup ke všem sekcím – jednotlivá oprávnění není třeba zaškrtávat.",
+    "editImpliesView": "Upravovat zahrnuje i čtení.",
+    "auditTitle": "Historie změn rolí",
+    "auditEmpty": "Zatím žádné změny.",
+    "auditAdded": "přidáno",
+    "auditRemoved": "odebráno",
+    "confirmDelete": "Opravdu smazat roli?",
+    "filterPlaceholder": "Filtrovat moduly…",
+    "deleteInUse": "Roli nelze smazat: je přiřazena {count} uživatelům. Nejdřív ji uživatelům odeberte."
   },
   "memberSettings": {
     "preferencesTitle": "Preference",
@@ -1971,5 +2007,61 @@
     "quickLinkUrl": "URL",
     "addLink": "Přidat odkaz",
     "remove": "Odebrat"
+  },
+  "readOnlyMode": {
+    "bannerTitle": "Web je dočasně v režimu jen pro čtení",
+    "bannerBody": "Z bezpečnostních důvodů jsou změny, přihlášky, registrace a odesílání formulářů dočasně vypnuté. Obsah webu si můžete dál prohlížet.",
+    "until": "Předpokládané obnovení:",
+    "adminBadge": "READ-ONLY",
+    "adminStrip": "Krizový režim jen pro čtení je aktivní – API odmítá změny (503). Vypnout jej lze v sekci Údržba."
+  },
+  "passkeys": {
+    "loginButton": "Přihlásit se pomocí Passkey",
+    "loginBusy": "Čekám na Passkey...",
+    "loginDivider": "nebo",
+    "loginUnsupported": "Tento prohlížeč nepodporuje Passkeys.",
+    "loginCancelled": "Přihlášení pomocí Passkey bylo zrušeno.",
+    "loginFailed": "Přihlášení pomocí Passkey se nezdařilo. Zkuste to znovu nebo použijte heslo.",
+    "tooManyRequests": "Příliš mnoho pokusů. Zkuste to za chvíli.",
+    "readOnly": "Web je dočasně v režimu jen pro čtení, změny zabezpečení nyní nelze provést.",
+    "title": "Passkeys",
+    "subtitle": "Přihlašování bez hesla pomocí otisku prstu, obličeje, PINu zařízení nebo bezpečnostního klíče.",
+    "unsupported": "Tento prohlížeč nebo zařízení Passkeys nepodporuje.",
+    "empty": "Zatím nemáte uložený žádný Passkey.",
+    "deviceNameLabel": "Název zařízení",
+    "deviceNamePlaceholder": "např. MacBook, iPhone, YubiKey",
+    "addButton": "Přidat Passkey",
+    "adding": "Čekám na zařízení...",
+    "added": "Passkey byl přidán.",
+    "cancelled": "Přidání Passkey bylo zrušeno.",
+    "alreadyRegistered": "Tento Passkey už je k účtu přidaný.",
+    "removeButton": "Odebrat",
+    "removeConfirmTitle": "Odebrat Passkey?",
+    "removeConfirmMessage": "Toto zařízení se už nebude moci přihlásit pomocí Passkey. O změně vám pošleme e-mail.",
+    "removed": "Passkey byl odebrán.",
+    "createdAt": "Přidáno",
+    "lastUsed": "Naposledy použito",
+    "neverUsed": "Zatím nepoužito",
+    "synced": "Synchronizovaný",
+    "deviceBound": "Vázaný na zařízení",
+    "error": "Akci s Passkey se nepodařilo dokončit.",
+    "totpTitle": "Dvoufázové ověření (TOTP)",
+    "totpSubtitle": "Při přihlášení heslem budete zadávat 6místný kód z autentizační aplikace (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…).",
+    "totpEnabled": "Zapnuto",
+    "totpDisabled": "Vypnuto",
+    "totpEnable": "Zapnout 2FA",
+    "totpDisable": "Vypnout 2FA",
+    "totpScanHint": "Naskenujte QR kód v autentizační aplikaci. Účet se v ní zobrazí jako „Pupen“.",
+    "totpManualKey": "Nebo zadejte klíč ručně",
+    "totpCodeLabel": "Ověřovací kód",
+    "totpVerify": "Ověřit a zapnout",
+    "totpCancelSetup": "Zrušit nastavení",
+    "totpEnabledToast": "Dvoufázové ověření je zapnuté.",
+    "totpDisabledToast": "Dvoufázové ověření je vypnuté.",
+    "totpDisableTitle": "Vypnout dvoufázové ověření?",
+    "totpDisableHint": "Pro potvrzení zadejte aktuální 6místný kód z autentizační aplikace.",
+    "totpInvalidCode": "Kód není platný. Zkontrolujte čas v telefonu a zkuste to znovu.",
+    "totpUnsupported": "Dvoufázové ověření není v této instalaci dostupné.",
+    "cancel": "Zrušit"
   }
 }

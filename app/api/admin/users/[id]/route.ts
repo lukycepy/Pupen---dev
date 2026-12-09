@@ -3,6 +3,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin } from '@/lib/server-auth';
 import { evaluatePassword } from '@/lib/auth/password-policy';
 import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
+import { recordSecurityEvent } from '@/lib/security/security-events';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -161,6 +162,13 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       if (!pw.ok) return NextResponse.json({ error: 'Password does not meet policy' }, { status: 400 });
       const upd = await supabase.auth.admin.updateUserById(id, { password });
       if (upd.error) throw upd.error;
+      await recordSecurityEvent({
+        userId: id,
+        email: upd.data?.user?.email || null,
+        event: 'PASSWORD_RESET_BY_ADMIN',
+        req,
+        details: { admin_id: adminUser.id || null, admin_email: adminUser.email || null },
+      });
     }
 
     if (Object.keys(profilePatch).length > 0) {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireSuperadmin } from '@/lib/server-auth';
+import { writeAdminAudit } from '@/lib/admin-audit';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
 
@@ -14,25 +15,27 @@ function getErrorMessage(error: unknown) {
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const { user, profile } = await requireAdmin(req);
-    if (!profile?.can_manage_admins) throw new Error('Forbidden');
+    const { user } = await requireSuperadmin(req);
     const { id } = await ctx.params;
     const supabase = getServerSupabase();
+    const holders = await supabase.from('app_user_roles').select('user_id', { count: 'exact', head: true }).eq('role_id', id);
+    if (!holders.error && (holders.count || 0) > 0) {
+      return NextResponse.json(
+        { error: `Roli nelze smazat: je přiřazena ${holders.count} uživatelům. Nejdřív ji odeberte. / Role is still assigned.` },
+        { status: 409 },
+      );
+    }
+    const roleRow = await supabase.from('app_roles').select('name, permissions').eq('id', id).maybeSingle();
     const del = await withSchemaCacheRetry(supabase, () => supabase.from('app_roles').delete().eq('id', id));
     if (del.error) throw del.error;
 
-    await supabase
-      .from('admin_logs')
-      .insert([
-        {
-          admin_email: user.email || 'admin',
-          admin_name: user.user_metadata?.full_name || user.email || 'admin',
-          action: 'ROLE_DELETE',
-          target_id: String(id),
-          details: {},
-        },
-      ])
-      .throwOnError();
+    await writeAdminAudit({
+      adminEmail: user.email || 'admin',
+      adminName: String(user.user_metadata?.full_name || user.email || 'admin'),
+      action: 'ROLE_DELETE',
+      targetId: String(id),
+      details: { name: roleRow.data?.name || null, permissions: roleRow.data?.permissions || {} },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {

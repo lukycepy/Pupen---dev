@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireSuperadmin } from '@/lib/server-auth';
+import { writeAdminAudit } from '@/lib/admin-audit';
+import { getRoleGrantedKeys, recomputeProfilePermissions } from '@/lib/rbac/recompute';
+import { recordSecurityEvent } from '@/lib/security/security-events';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
+import { PROFILE_PERMISSION_KEYS_SET, RBAC_MODULE_CATEGORIES } from '@/lib/rbac/registry';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
 
 interface RoleRow {
@@ -55,8 +58,7 @@ function pickPermissions(input: unknown): PermissionsMap {
 
 export async function GET(req: Request) {
   try {
-    const { profile } = await requireAdmin(req);
-    if (!profile?.can_manage_admins) throw new Error('Forbidden');
+    await requireSuperadmin(req);
     const supabase = getServerSupabase();
     const roles = await withSchemaCacheRetry(supabase, () =>
       supabase.from('app_roles').select('id,name,permissions,color_hex,updated_at,created_at').order('name', { ascending: true }),
@@ -78,11 +80,25 @@ export async function GET(req: Request) {
     }
     const assignmentsWithProfiles = assignments.map((a) => ({ ...a, profiles: profilesById[String(a.user_id)] || null }));
 
+    // Auditní stopa změn rolí (best-effort; chybějící tabulka nesmí shodit správu rolí).
+    let audit: unknown[] = [];
+    try {
+      const auditRes = await supabase
+        .from('admin_logs')
+        .select('id, created_at, admin_email, admin_name, action, target_id, details')
+        .like('action', 'ROLE_%')
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (!auditRes.error) audit = auditRes.data || [];
+    } catch {}
+
     return NextResponse.json({
       ok: true,
       roles: roles.data || [],
       assignments: assignmentsWithProfiles,
       permissionKeys: Array.from(ALLOWED_PROFILE_FIELDS),
+      categories: RBAC_MODULE_CATEGORIES,
+      audit,
     });
   } catch (error: unknown) {
     if (isSchemaCacheMissingTable(error)) {
@@ -102,8 +118,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const { user, profile } = await requireAdmin(req);
-    if (!profile?.can_manage_admins) throw new Error('Forbidden');
+    const { user } = await requireSuperadmin(req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const roleId = body.id ? String(body.id) : null;
     const name = String(body.name || '').trim();
@@ -111,8 +126,26 @@ export async function POST(req: Request) {
     const permissions = pickPermissions(body.permissions);
     if (!name || name.length < 2) return NextResponse.json({ error: 'Missing name' }, { status: 400 });
 
+    if (!/^#[0-9a-f]{6}$/i.test(colorHex)) return NextResponse.json({ error: 'Invalid color' }, { status: 400 });
+
     const supabase = getServerSupabase();
     const now = new Date().toISOString();
+
+    // Stav před změnou: původní oprávnění role + granty držitelů role (kvůli diffu a přepočtu cache).
+    let previousPermissions: PermissionsMap = {};
+    const priorByUser = new Map<string, Set<string>>();
+    if (roleId) {
+      const prev = await supabase.from('app_roles').select('permissions').eq('id', roleId).maybeSingle<RoleRow>();
+      if (prev.error) throw prev.error;
+      previousPermissions = pickPermissions(prev.data?.permissions);
+      const holders = await supabase.from('app_user_roles').select('user_id').eq('role_id', roleId);
+      if (holders.error) throw holders.error;
+      for (const h of (holders.data || []) as AssignmentRow[]) {
+        const uid = String(h.user_id || '');
+        if (uid && !priorByUser.has(uid)) priorByUser.set(uid, (await getRoleGrantedKeys(supabase, uid)).keys);
+      }
+    }
+
     const up = await withSchemaCacheRetry(supabase, () =>
       roleId
         ? supabase
@@ -129,18 +162,41 @@ export async function POST(req: Request) {
     );
     if (up.error) throw up.error;
 
-    await supabase
-      .from('admin_logs')
-      .insert([
-        {
-          admin_email: user.email || 'admin',
-          admin_name: user.user_metadata?.full_name || user.email || 'admin',
-          action: roleId ? 'ROLE_UPDATE' : 'ROLE_CREATE',
-          target_id: String(up.data.id),
-          details: { name, color_hex: colorHex, permissionKeys: Object.keys(permissions) },
-        },
-      ])
-      .throwOnError();
+    const enabledNow = Object.keys(permissions).filter((k) => permissions[k]);
+    const enabledBefore = Object.keys(previousPermissions).filter((k) => previousPermissions[k]);
+    const added = enabledNow.filter((k) => !enabledBefore.includes(k));
+    const removed = enabledBefore.filter((k) => !enabledNow.includes(k));
+
+    // Přepočet cache oprávnění v profiles (RLS) pro všechny držitele role.
+    const affectedUsers: string[] = [];
+    if (added.length || removed.length) {
+      for (const [uid, priorKeys] of priorByUser) {
+        try {
+          await recomputeProfilePermissions(supabase, uid, priorKeys);
+          affectedUsers.push(uid);
+        } catch {}
+      }
+    }
+
+    await writeAdminAudit({
+      adminEmail: user.email || 'admin',
+      adminName: String(user.user_metadata?.full_name || user.email || 'admin'),
+      action: roleId ? 'ROLE_UPDATE' : 'ROLE_CREATE',
+      targetId: String(up.data.id),
+      details: { name, color_hex: colorHex, permissionKeys: enabledNow, added, removed, affected_users: affectedUsers.length },
+    });
+
+    // Bezpečnostní upozornění držitelům role, jejichž oprávnění se změnila (omezeno, ať nevznikne spam).
+    for (const uid of affectedUsers.slice(0, 50)) {
+      await recordSecurityEvent({
+        userId: uid,
+        event: 'ADMIN_ROLE_CHANGED',
+        req,
+        details: { action: 'ROLE_UPDATE', role_id: String(up.data.id), role_name: name, added, removed, by: user.email || null },
+        detailCs: `upravena oprávnění role „${name}“ (+${added.length} / −${removed.length})`,
+        detailEn: `permissions of role "${name}" changed (+${added.length} / −${removed.length})`,
+      });
+    }
 
     return NextResponse.json({ ok: true, role: up.data });
   } catch (error: unknown) {

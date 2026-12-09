@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ChevronRight, ShieldCheck, SlidersHorizontal, LogOut } from 'lucide-react';
+import { Search, ChevronRight, ShieldCheck, SlidersHorizontal, LogOut, ShieldAlert } from 'lucide-react';
+import { useReadOnlyStatus } from '@/lib/security/use-read-only-status';
 import AdminSidebar from './AdminSidebar';
 import AppShell from '@/app/[lang]/components/appshell/AppShell';
 import AppLanguageSwitch from '@/app/[lang]/components/appshell/AppLanguageSwitch';
@@ -53,6 +54,11 @@ export default function AdminShell({
   const [impersonationOpen, setImpersonationOpen] = useState(false);
   const [impersonationState, setImpersonationState] = useState<ImpersonationState | null>(null);
   const storageKey = useMemo(() => 'pupen_admin_shell_desktop_collapsed_v1', []);
+  const { status: readOnlyStatus } = useReadOnlyStatus();
+  const readOnlyDict = (dict?.readOnlyMode || {}) as Record<string, string | undefined>;
+  const readOnlyReason = readOnlyStatus?.active
+    ? (lang === 'en' ? readOnlyStatus.reason_en || readOnlyStatus.reason_cs : readOnlyStatus.reason_cs || readOnlyStatus.reason_en) || ''
+    : '';
 
   const initialTheme = (userProfile?.ui_prefs && typeof userProfile.ui_prefs === 'object' ? userProfile.ui_prefs.theme : null) as any;
   const { theme, resolvedTheme, setTheme } = useAppTheme(initialTheme);
@@ -131,6 +137,17 @@ export default function AdminShell({
         onOpenMobileNav={() => setMobileOpen(true)}
         headerRight={
           <>
+            {readOnlyStatus?.active ? (
+              <button
+                type="button"
+                onClick={() => (permissions?.can_manage_admins ? onTabChange('god_mode') : undefined)}
+                title={readOnlyReason || readOnlyDict.adminStrip || 'Read-only'}
+                className="inline-flex items-center gap-2 rounded-2xl border-2 border-red-600 bg-red-600 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white animate-pulse"
+              >
+                <ShieldAlert size={16} />
+                <span className="hidden sm:inline">{readOnlyDict.adminBadge || 'READ-ONLY'}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onOpenCommandPalette}
@@ -207,6 +224,15 @@ export default function AdminShell({
           <ChevronRight size={14} className="text-stone-300 dark:text-stone-600" />
           <span className="truncate text-stone-700 dark:text-stone-200">{title}</span>
         </div>
+        {readOnlyStatus?.active ? (
+          <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm font-bold text-red-800 dark:bg-red-950/40 dark:text-red-300">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0" />
+            <div className="min-w-0">
+              <div>{readOnlyDict.adminStrip || 'Read-only mode is active.'}</div>
+              {readOnlyReason ? <div className="mt-1 font-medium text-red-700 dark:text-red-300/80">{readOnlyReason}</div> : null}
+            </div>
+          </div>
+        ) : null}
         {children}
       </AppShell>
       <ImpersonationDialog

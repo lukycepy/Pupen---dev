@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getBearerToken, requireAdmin, requireUser } from '@/lib/server-auth';
+import { getBearerToken, requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getRlsSupabase } from '@/lib/supabase-rls';
 import { CMS_PAGES } from '@/lib/site/cms-pages-registry';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-
-interface SitePagesProfileRow {
-  can_manage_admins?: boolean | null;
-  can_view_site_pages?: boolean | null;
-  can_edit_site_pages?: boolean | null;
-}
 
 interface UserRoleRow {
   role_id?: string | null;
@@ -32,24 +26,15 @@ function getErrorMessage(error: unknown) {
 
 export async function GET(req: Request) {
   try {
-    await requireAdmin(req);
+    const { user, profile } = await requireAdmin(req);
     const token = getBearerToken(req);
     if (!token) throw new Error('Unauthorized');
-    const user = await requireUser(req);
     const supabase = getRlsSupabase(token);
-
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_view_site_pages, can_edit_site_pages')
-      .eq('id', user.id)
-      .maybeSingle<SitePagesProfileRow>();
-    if (profRes.error) throw profRes.error;
-    const profile = profRes.data || {};
 
     const allSlugs = CMS_PAGES.map((p) => p.slug);
     const isSuperadmin = !!profile.can_manage_admins;
-    const globalView = !!profile.can_view_site_pages || !!profile.can_edit_site_pages;
-    const globalEdit = !!profile.can_edit_site_pages;
+    const globalView = hasModulePermission(profile, 'site_pages', 'view');
+    const globalEdit = hasModulePermission(profile, 'site_pages', 'edit');
 
     if (isSuperadmin || globalView || globalEdit) {
       return NextResponse.json({

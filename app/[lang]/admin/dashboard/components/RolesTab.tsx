@@ -2,17 +2,39 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ShieldCheck, Save, Trash2, UserPlus } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { ShieldCheck, Save, Trash2, UserPlus, History } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
 import InlinePulse from '@/app/components/InlinePulse';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import Popover from '@/app/components/ui/Popover';
+import { RBAC_MODULE_CATEGORIES, RBAC_MODULE_IDS, RBAC_MODULE_LABELS, type RbacModuleId } from '@/lib/rbac/registry';
 
 type Role = { id: string; name: string; permissions: any; color_hex?: string };
 type Assignment = { user_id: string; role_id: string; assigned_at: string; assigned_by_email?: string | null; profiles?: any };
+type Category = { id: string; labelCs: string; labelEn: string; modules: readonly string[] };
+type AuditEntry = {
+  id?: string | number;
+  created_at?: string | null;
+  admin_email?: string | null;
+  admin_name?: string | null;
+  action?: string | null;
+  target_id?: string | null;
+  details?: Record<string, any> | null;
+};
+
+const BASE_KEYS = ['is_admin', 'is_member', 'can_manage_admins', 'trustbox_admin'] as const;
+const MODULE_ID_SET = new Set<string>(RBAC_MODULE_IDS);
+
+function moduleOfKey(k: string): string | null {
+  const m = /^can_(view|edit)_(.+)$/.exec(String(k || ''));
+  return m ? m[2] : null;
+}
 
 export default function RolesTab({ dict }: { dict: any }) {
+  const params = useParams();
+  const lang: 'cs' | 'en' = (params?.lang as string) === 'en' ? 'en' : 'cs';
   const t = useMemo(() => (dict?.adminRoles && typeof dict.adminRoles === 'object' ? dict.adminRoles : {}), [dict]);
   const errorMsg = useMemo(() => String((t as any)?.error || 'Chyba'), [t]);
   const { showToast } = useToast();
@@ -21,6 +43,9 @@ export default function RolesTab({ dict }: { dict: any }) {
   const [roles, setRoles] = useState<Role[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [permissionKeys, setPermissionKeys] = useState<string[]>([]);
+  const [categories, setCategories] = useState<Category[]>(RBAC_MODULE_CATEGORIES as unknown as Category[]);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [moduleFilter, setModuleFilter] = useState('');
   const [lastEffectiveByUser, setLastEffectiveByUser] = useState<Record<string, string[]>>({});
   const [trustboxPiiByUser, setTrustboxPiiByUser] = useState<Record<string, boolean>>({});
   const [trustboxSavingByUser, setTrustboxSavingByUser] = useState<Record<string, boolean>>({});
@@ -73,6 +98,8 @@ export default function RolesTab({ dict }: { dict: any }) {
       setRoles(Array.isArray(json?.roles) ? json.roles : []);
       setAssignments(Array.isArray(json?.assignments) ? json.assignments : []);
       setPermissionKeys(Array.isArray(json?.permissionKeys) ? json.permissionKeys : []);
+      if (Array.isArray(json?.categories) && json.categories.length) setCategories(json.categories as Category[]);
+      setAudit(Array.isArray(json?.audit) ? (json.audit as AuditEntry[]) : []);
 
       try {
         const tbRes = await fetch('/api/admin/trustbox/admins', { headers: { Authorization: `Bearer ${token}` } });
@@ -98,16 +125,84 @@ export default function RolesTab({ dict }: { dict: any }) {
     load();
   }, [load]);
 
-  const groupedKeys = useMemo(() => {
-    const groups: Record<string, string[]> = { [String(t.groupBase || 'Základ')]: [], [String(t.groupModules || 'Moduly')]: [] };
+  const moduleLabel = useCallback(
+    (moduleId: string) => {
+      const l = MODULE_ID_SET.has(moduleId) ? RBAC_MODULE_LABELS[moduleId as RbacModuleId] : null;
+      return l ? l[lang] : moduleId.replaceAll('_', ' ');
+    },
+    [lang],
+  );
+
+  // Základní klíče (bez modulů), které server skutečně povoluje.
+  const baseKeys = useMemo(() => BASE_KEYS.filter((k) => permissionKeys.includes(k)), [permissionKeys]);
+
+  // Moduly seskupené do kategorií; moduly mimo kategorie spadnou do „Ostatní“.
+  const moduleGroups = useMemo(() => {
+    const available = new Set<string>();
     for (const k of permissionKeys) {
-      const baseKey = String(t.groupBase || 'Základ');
-      const modulesKey = String(t.groupModules || 'Moduly');
-      if (k === 'is_admin' || k === 'is_member' || k === 'can_manage_admins' || k === 'trustbox_admin') groups[baseKey].push(k);
-      else groups[modulesKey].push(k);
+      const m = moduleOfKey(k);
+      if (m) available.add(m);
     }
-    return groups;
-  }, [permissionKeys, t.groupBase, t.groupModules]);
+    const used = new Set<string>();
+    const out: Array<{ id: string; label: string; modules: string[] }> = [];
+    for (const c of categories) {
+      const mods = (c.modules || []).filter((m) => available.has(m));
+      mods.forEach((m) => used.add(m));
+      if (mods.length) out.push({ id: c.id, label: lang === 'en' ? c.labelEn : c.labelCs, modules: mods });
+    }
+    const rest = Array.from(available).filter((m) => !used.has(m));
+    if (rest.length) out.push({ id: 'other', label: lang === 'en' ? 'Other' : 'Ostatní', modules: rest });
+    return out;
+  }, [categories, lang, permissionKeys]);
+
+  const filteredModuleGroups = useMemo(() => {
+    const q = moduleFilter.trim().toLowerCase();
+    if (!q) return moduleGroups;
+    return moduleGroups
+      .map((g) => ({
+        ...g,
+        modules: g.label.toLowerCase().includes(q) ? g.modules : g.modules.filter((m) => m.includes(q) || moduleLabel(m).toLowerCase().includes(q)),
+      }))
+      .filter((g) => g.modules.length);
+  }, [moduleFilter, moduleGroups, moduleLabel]);
+
+  const allModuleIds = useMemo(() => moduleGroups.flatMap((g) => g.modules), [moduleGroups]);
+
+  const setModulePerm = useCallback((moduleId: string, kind: 'view' | 'edit', on: boolean) => {
+    setRolePerms((p: any) => {
+      const next = { ...(p || {}) };
+      if (kind === 'edit') {
+        next[`can_edit_${moduleId}`] = on;
+        if (on) next[`can_view_${moduleId}`] = true; // upravovat zahrnuje čtení
+      } else {
+        next[`can_view_${moduleId}`] = on;
+        if (!on) next[`can_edit_${moduleId}`] = false;
+      }
+      return next;
+    });
+  }, []);
+
+  const setModulesAll = useCallback((moduleIds: string[], on: boolean) => {
+    setRolePerms((p: any) => {
+      const next = { ...(p || {}) };
+      for (const m of moduleIds) {
+        next[`can_view_${m}`] = on;
+        next[`can_edit_${m}`] = on;
+      }
+      return next;
+    });
+  }, []);
+
+  const isModulesAllOn = useCallback(
+    (moduleIds: string[]) => moduleIds.length > 0 && moduleIds.every((m) => !!rolePerms?.[`can_view_${m}`] && !!rolePerms?.[`can_edit_${m}`]),
+    [rolePerms],
+  );
+
+  const holdersByRole = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const a of assignments) out[String(a.role_id)] = (out[String(a.role_id)] || 0) + 1;
+    return out;
+  }, [assignments]);
 
   const rolesById = useMemo(() => new Map(roles.map((r) => [String(r.id), r])), [roles]);
 
@@ -134,11 +229,11 @@ export default function RolesTab({ dict }: { dict: any }) {
       if (s === 'is_admin') return t?.permAdmin || 'Admin';
       if (s === 'is_member') return t?.permMember || (dict?.member?.sidebarSubtitle || 'Člen');
       if (s === 'trustbox_admin') return dict?.admin?.tabTrustbox || 'TrustBox';
-      if (s.startsWith('can_edit_')) return `${t?.permEdit || 'EDIT'} ${s.replace('can_edit_', '')}`;
-      if (s.startsWith('can_view_')) return `${t?.permView || 'VIEW'} ${s.replace('can_view_', '')}`;
+      if (s.startsWith('can_edit_')) return `${moduleLabel(s.replace('can_edit_', ''))}: ${t?.colEdit || 'Upravovat'}`;
+      if (s.startsWith('can_view_')) return `${moduleLabel(s.replace('can_view_', ''))}: ${t?.colView || 'Číst'}`;
       return s.replaceAll('_', ' ');
     },
-    [dict?.admin?.tabTrustbox, dict?.member?.sidebarSubtitle, t],
+    [dict?.admin?.tabTrustbox, dict?.member?.sidebarSubtitle, moduleLabel, t],
   );
 
   const startCreate = () => {
@@ -193,15 +288,32 @@ export default function RolesTab({ dict }: { dict: any }) {
     }
   };
 
+  const inUseMessage = (count: number) =>
+    String(t.deleteInUse || 'Roli nelze smazat: je přiřazena {count} uživatelům. Nejdřív ji uživatelům odeberte.').replace('{count}', String(count));
+
   const deleteRole = async (id: string) => {
+    const holders = holdersByRole[String(id)] || 0;
+    if (holders > 0) {
+      showToast(inUseMessage(holders), 'error');
+      return;
+    }
+    if (!confirm(String(t.confirmDelete || 'Opravdu smazat roli?'))) return;
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error('Unauthorized');
       const res = await fetch(`/api/admin/roles/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        // Mezitím mohl roli někdo přiřadit – obnovíme data a ukážeme srozumitelnou hlášku.
+        await load();
+        const m = /(\d+)/.exec(String(json?.error || ''));
+        showToast(inUseMessage(m ? Number(m[1]) : 1), 'error');
+        return;
+      }
       if (!res.ok) throw new Error(json?.error || 'Error');
       showToast(String(t.deleted || 'Smazáno'), 'success');
+      if (editing?.id === id) startCreate();
       await load();
     } catch (e: any) {
       showToast(e?.message || (t?.error || 'Chyba'), 'error');
@@ -359,6 +471,8 @@ export default function RolesTab({ dict }: { dict: any }) {
                         const tpl = String(t.permissionsCount || '{count} oprávnění');
                         return tpl.replace('{count}', String(count));
                       })()}
+                      {' • '}
+                      <UserPlus size={10} className="inline -mt-0.5" /> {holdersByRole[String(r.id)] || 0}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -423,29 +537,123 @@ export default function RolesTab({ dict }: { dict: any }) {
               </div>
             </div>
 
-            <div className="space-y-4">
-              {Object.entries(groupedKeys).map(([group, keys]) => (
-                <div key={group} className="space-y-2">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{group}</div>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {keys.map((k) => {
-                      const on = !!rolePerms?.[k];
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setRolePerms((p: any) => ({ ...(p || {}), [k]: !on }))}
-                          className={`px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border ${
-                            on ? 'bg-green-600 text-white border-green-600 shadow-lg' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-50'
-                          }`}
-                        >
-                          {k.replaceAll('_', ' ')}
-                        </button>
-                      );
-                    })}
-                  </div>
+            {baseKeys.length ? (
+              <div className="space-y-2">
+                <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{t.baseTitle || t.groupBase || 'Základní přístup'}</div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {baseKeys.map((k) => {
+                    const on = !!rolePerms?.[k];
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setRolePerms((p: any) => ({ ...(p || {}), [k]: !on }))}
+                        className={`px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+                          on ? 'bg-green-600 text-white border-green-600 shadow-lg' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-50'
+                        }`}
+                      >
+                        {prettyPerm(k)}
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
+                {rolePerms?.can_manage_admins ? (
+                  <div className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
+                    {t.superadminNote || 'SuperAdmin má automaticky plný přístup ke všem sekcím.'}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{t.matrixTitle || 'Matice oprávnění'}</div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModulesAll(allModuleIds, true)}
+                    className="px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border bg-white text-stone-700 border-stone-200 hover:bg-stone-50 transition"
+                  >
+                    {t.selectAll || 'Vybrat vše'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModulesAll(allModuleIds, false)}
+                    className="px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border bg-white text-stone-700 border-stone-200 hover:bg-stone-50 transition"
+                  >
+                    {t.clearAll || 'Zrušit vše'}
+                  </button>
+                </div>
+              </div>
+              <input
+                value={moduleFilter}
+                onChange={(e) => setModuleFilter(e.target.value)}
+                placeholder={t.filterPlaceholder || 'Filtrovat moduly…'}
+                className="w-full bg-stone-50 border-none rounded-2xl px-5 py-3 font-bold text-sm text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+              />
+              <div className="text-[10px] font-bold text-stone-400 px-1">{t.editImpliesView || 'Upravovat zahrnuje i čtení.'}</div>
+
+              <div className="space-y-4 max-h-[32rem] overflow-auto pr-1">
+                {filteredModuleGroups.map((g) => {
+                  const allOn = isModulesAllOn(g.modules);
+                  return (
+                    <div key={g.id} className="border border-stone-100 rounded-2xl overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 bg-stone-50 px-4 py-3">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-stone-600">{g.label}</div>
+                        <label className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-stone-500 cursor-pointer">
+                          <input type="checkbox" checked={allOn} onChange={() => setModulesAll(g.modules, !allOn)} className="accent-green-600" />
+                          {t.categoryAll || 'Celá kategorie'}
+                        </label>
+                      </div>
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="text-[9px] font-black uppercase tracking-widest text-stone-400">
+                            <th className="text-left font-black px-4 py-2" />
+                            <th className="w-20 font-black px-2 py-2">{t.colView || 'Číst'}</th>
+                            <th className="w-20 font-black px-2 py-2">{t.colEdit || 'Upravovat'}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.modules.map((m) => {
+                            const view = !!rolePerms?.[`can_view_${m}`];
+                            const edit = !!rolePerms?.[`can_edit_${m}`];
+                            return (
+                              <tr key={m} className="border-t border-stone-100">
+                                <td className="px-4 py-2 font-bold text-stone-700" title={m}>
+                                  {moduleLabel(m)}
+                                </td>
+                                <td className="text-center px-2 py-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={view || edit}
+                                    disabled={edit}
+                                    onChange={(e) => setModulePerm(m, 'view', e.target.checked)}
+                                    aria-label={`${moduleLabel(m)}: ${t.colView || 'Číst'}`}
+                                    className="h-4 w-4 accent-green-600"
+                                  />
+                                </td>
+                                <td className="text-center px-2 py-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={edit}
+                                    onChange={(e) => setModulePerm(m, 'edit', e.target.checked)}
+                                    aria-label={`${moduleLabel(m)}: ${t.colEdit || 'Upravovat'}`}
+                                    className="h-4 w-4 accent-green-600"
+                                  />
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
+                {filteredModuleGroups.length === 0 ? (
+                  <div className="py-6 text-center text-stone-400 font-bold text-xs">{t.noResults || 'Nic nenalezeno.'}</div>
+                ) : null}
+              </div>
             </div>
 
             <button
@@ -676,6 +884,69 @@ export default function RolesTab({ dict }: { dict: any }) {
                 </div>
               )}
             </div>
+          </AdminPanel>
+
+          <AdminPanel className="p-8 space-y-4 lg:col-span-2">
+            <div className="flex items-center gap-2 text-lg font-black text-stone-900">
+              <History size={18} className="text-stone-400" /> {t.auditTitle || 'Historie změn rolí'}
+            </div>
+            {audit.length ? (
+              <div className="grid gap-2 max-h-[28rem] overflow-auto pr-1">
+                {audit.map((a, i) => {
+                  const d = a.details && typeof a.details === 'object' ? a.details : {};
+                  const roleName = String(d.role_name || d.name || '').trim();
+                  const role = d.role_id ? rolesById.get(String(d.role_id)) : a.target_id ? rolesById.get(String(a.target_id)) : undefined;
+                  const colorHex = String(d.color_hex || role?.color_hex || '#64748b');
+                  const added: string[] = Array.isArray(d.added) ? d.added.map(String) : [];
+                  const removed: string[] = Array.isArray(d.removed) ? d.removed.map(String) : [];
+                  const when = a.created_at ? new Date(a.created_at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ') : '';
+                  return (
+                    <div key={String(a.id ?? i)} className="bg-stone-50 border border-stone-100 rounded-2xl px-5 py-3">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="font-bold text-stone-400">{when}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-stone-900 text-white text-[9px] font-black uppercase tracking-widest">
+                          {String(a.action || '').replace(/^ROLE_/, '')}
+                        </span>
+                        {roleName ? (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border"
+                            style={{ backgroundColor: colorHex, borderColor: colorHex, color: textColorForBg(colorHex) }}
+                          >
+                            {roleName}
+                          </span>
+                        ) : null}
+                        {d.email ? <span className="font-bold text-stone-600">→ {String(d.email)}</span> : null}
+                        <span className="ml-auto font-bold text-stone-400 truncate">{String(a.admin_name || a.admin_email || '')}</span>
+                      </div>
+                      {added.length || removed.length ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {added.map((k) => (
+                            <span
+                              key={`a-${k}`}
+                              title={`${t.auditAdded || 'přidáno'}: ${k}`}
+                              className="px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-[9px] font-black text-green-700"
+                            >
+                              + {prettyPerm(k)}
+                            </span>
+                          ))}
+                          {removed.map((k) => (
+                            <span
+                              key={`r-${k}`}
+                              title={`${t.auditRemoved || 'odebráno'}: ${k}`}
+                              className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-[9px] font-black text-red-700"
+                            >
+                              − {prettyPerm(k)}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-stone-400 font-bold uppercase tracking-widest text-xs">{t.auditEmpty || 'Zatím žádné změny.'}</div>
+            )}
           </AdminPanel>
         </div>
       )}

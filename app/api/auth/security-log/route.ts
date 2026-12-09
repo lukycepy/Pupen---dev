@@ -5,11 +5,8 @@ import { guardPublicJsonPost } from '@/lib/public-post-guard';
 
 const ALLOWED_EVENTS = new Set([
   'MFA_ENROLL_START',
-  'MFA_ENABLED',
-  'MFA_DISABLED',
+  // MFA_ENABLED / MFA_DISABLED / PASSKEY_* zapisuje server (/api/auth/security/mfa-event, /api/auth/passkeys/**).
   'PASSKEY_REGISTER_START',
-  'PASSKEY_REGISTERED',
-  'PASSKEY_REMOVED',
   'GOOGLE_LINK_START',
   'GOOGLE_LINK_UNSUPPORTED',
   'GOOGLE_LINK_ERROR',

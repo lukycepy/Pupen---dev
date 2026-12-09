@@ -12,7 +12,8 @@ export type EmailTriggerKey =
   | 'membership_application_received'
   | 'membership_application_new_admin'
   | 'membership_application_status'
-  | 'membership_application_status_admin';
+  | 'membership_application_status_admin'
+  | 'security_notification';
 
 export type EmailTriggerDef = {
   triggerKey: EmailTriggerKey;
@@ -63,6 +64,12 @@ export const EMAIL_TRIGGER_DEFS: EmailTriggerDef[] = [
     label: 'Přihlášky: změna stavu (uchazeč)',
     defaultTemplateCs: 'application_status',
     defaultTemplateEn: 'application_status',
+  },
+  {
+    triggerKey: 'security_notification',
+    label: 'Bezpečnost: upozornění na změnu (heslo, 2FA, Passkey, role)',
+    defaultTemplateCs: 'security_notification',
+    defaultTemplateEn: 'security_notification',
   },
   {
     triggerKey: 'membership_application_status_admin',

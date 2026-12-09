@@ -72,13 +72,22 @@ export default function ResetPasswordClient({ lang }: { lang: string }) {
         const res = await fetch('/api/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, password }),
+          body: JSON.stringify({ token, password, lang: lang === 'en' ? 'en' : 'cs' }),
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json?.error || 'Error');
       } else {
-        const res = await supabase.auth.updateUser({ password });
-        if (res.error) throw res.error;
+        // Recovery session ze Supabase odkazu: heslo mění server, aby zapsal událost a poslal notifikaci.
+        const { data: sessionData } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (!accessToken) throw new Error((t.errorMissingToken as string) || (lang === 'en' ? 'Missing token.' : 'Chybí token.'));
+        const res = await fetch('/api/auth/security/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ password, lang: lang === 'en' ? 'en' : 'cs', source: 'recovery' }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json?.error || 'Error');
       }
       setDone(true);
       setTimeout(() => router.replace(`/${lang}/login`), 800);

@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin, requireUser } from '@/lib/server-auth';
+import { requireAdmin, requireUser, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { PageBlocksSchema, pageBlocksToHtml, type PageBlocks } from '@/lib/site/page-blocks';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-
-interface SitePagesProfileRow {
-  can_manage_admins?: boolean | null;
-  can_view_site_pages?: boolean | null;
-  can_edit_site_pages?: boolean | null;
-}
 
 interface UserRoleRow {
   role_id?: string | null;
@@ -52,26 +46,14 @@ function getErrorMessage(error: unknown) {
 async function canAccessSitePage(opts: {
   supabase: ReturnType<typeof getServerSupabase>;
   userId: string;
+  profile: Record<string, unknown>;
   slug: string;
   action: 'view' | 'edit';
 }) {
-  const { supabase, userId, slug, action } = opts;
+  const { supabase, userId, profile, slug, action } = opts;
 
-  const profRes = await supabase
-    .from('profiles')
-    .select('can_manage_admins, can_view_site_pages, can_edit_site_pages')
-    .eq('id', userId)
-    .maybeSingle<SitePagesProfileRow>();
-  if (profRes.error) throw profRes.error;
-  const profile = profRes.data || {};
-
-  if (profile?.can_manage_admins) return true;
-
-  const globalView = !!profile?.can_view_site_pages || !!profile?.can_edit_site_pages;
-  const globalEdit = !!profile?.can_edit_site_pages;
-
-  if (action === 'view' && globalView) return true;
-  if (action === 'edit' && globalEdit) return true;
+  // Efektivní profil: superadmin i globální oprávnění z dynamických rolí.
+  if (hasModulePermission(profile, 'site_pages', action)) return true;
 
   const rolesRes = await supabase.from('app_user_roles').select('role_id').eq('user_id', userId);
   if (rolesRes.error) throw rolesRes.error;
@@ -95,14 +77,14 @@ async function canAccessSitePage(opts: {
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    await requireAdmin(req);
+    const { profile } = await requireAdmin(req);
     const { slug } = await params;
     const s = String(slug || '').trim();
     if (!s) return NextResponse.json({ error: 'Missing slug' }, { status: 400 });
 
     const supabase = getServerSupabase();
     const user = await requireUser(req);
-    if (!(await canAccessSitePage({ supabase, userId: user.id, slug: s, action: 'view' }))) {
+    if (!(await canAccessSitePage({ supabase, userId: user.id, profile, slug: s, action: 'view' }))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     const res = await supabase
@@ -123,7 +105,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 
 export async function PUT(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    await requireAdmin(req);
+    const { profile } = await requireAdmin(req);
     const { slug } = await params;
     const s = String(slug || '').trim();
     if (!s) return NextResponse.json({ error: 'Missing slug' }, { status: 400 });
@@ -160,7 +142,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ slug: st
 
     const supabase = getServerSupabase();
     const user = await requireUser(req);
-    if (!(await canAccessSitePage({ supabase, userId: user.id, slug: s, action: 'edit' }))) {
+    if (!(await canAccessSitePage({ supabase, userId: user.id, profile, slug: s, action: 'edit' }))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     const now = new Date().toISOString();

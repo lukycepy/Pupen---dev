@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getClientIp } from '@/lib/client-ip';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 
 type CacheEntry = { banned: boolean; atMs: number };
 type Locale = 'cs' | 'en';
@@ -211,6 +212,12 @@ export async function proxy(req: NextRequest) {
       }
       return new NextResponse('Forbidden', { status: 403 });
     }
+  }
+
+  // Krizový Read-Only režim: centrálně blokuje mutace na /api/** (výjimky viz lib/security/read-only.ts).
+  if (pathname.startsWith('/api/')) {
+    const blocked = await readOnlyGuardResponse(req);
+    if (blocked) return blocked;
   }
 
   const isPublicFile = /\.[^/]+$/.test(pathname);

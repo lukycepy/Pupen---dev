@@ -1,5 +1,5 @@
 import { getClientIp } from '@/lib/rate-limit';
-import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
+import { PROFILE_PERMISSION_KEYS_SET, type RbacModuleId } from '@/lib/rbac/registry';
 import { isRequestBanned } from '@/lib/security/bans';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -78,6 +78,44 @@ function mergeRolePermissions(profile: EffectiveProfile, permissions: Record<str
       profile[key] = true;
     }
   }
+}
+
+/**
+ * Normalizace efektivního profilu:
+ *  - SUPERADMIN (can_manage_admins) dostane všechna oprávnění z registry (bez ručního zaškrtávání),
+ *  - can_edit_X implikuje can_view_X.
+ */
+function normalizeEffectivePermissions(profile: EffectiveProfile) {
+  if (profile.can_manage_admins === true) {
+    for (const key of PROFILE_PERMISSION_KEYS_SET) profile[key] = true;
+    profile.is_admin = true;
+    profile.is_superadmin = true;
+    return;
+  }
+  for (const key of PROFILE_PERMISSION_KEYS_SET) {
+    if (key.startsWith('can_edit_') && profile[key] === true) {
+      profile[`can_view_${key.slice('can_edit_'.length)}`] = true;
+    }
+  }
+}
+
+/** Jednotná kontrola oprávnění modulu nad efektivním profilem (superadmin = vždy true). */
+export function hasModulePermission(
+  profile: Record<string, unknown> | null | undefined,
+  moduleId: RbacModuleId,
+  level: 'view' | 'edit' = 'view',
+) {
+  if (!profile) return false;
+  if (profile.can_manage_admins === true) return true;
+  if (profile[`can_edit_${moduleId}`] === true) return true;
+  return level === 'view' && profile[`can_view_${moduleId}`] === true;
+}
+
+/** Guard: admin s oprávněním k modulu (z profilu nebo z dynamických rolí). */
+export async function requireModulePermission(req: Request, moduleId: RbacModuleId, level: 'view' | 'edit' = 'view') {
+  const { user, profile } = await requireAdmin(req);
+  if (!hasModulePermission(profile, moduleId, level)) throw new Error('Forbidden');
+  return { user, profile };
 }
 
 async function getOwnProfile(supabase: ReturnType<typeof getRlsSupabase>, token?: string) {
@@ -195,6 +233,8 @@ export async function getEffectiveProfileByToken(token: string) {
   } catch (error: unknown) {
     if (!isMissingRelation(error, 'user_login_aliases')) throw error;
   }
+
+  normalizeEffectivePermissions(effectiveProfile);
 
   effectiveProfile.has_admin_access = !!(effectiveProfile.is_admin || effectiveProfile.can_manage_admins);
   effectiveProfile.has_member_access = !!(

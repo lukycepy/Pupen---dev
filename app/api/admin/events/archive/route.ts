@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server-auth';
+import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 export const runtime = 'nodejs';
@@ -17,11 +17,8 @@ export async function POST(req: Request) {
     const ids = Array.isArray(body?.ids) ? body.ids.map((x: any) => String(x || '').trim()).filter(Boolean) : [];
 
     const supabase = getServerSupabase();
-    const user = await requireUser(req);
-    const profRes = await supabase.from('profiles').select('can_manage_admins, can_edit_events').eq('id', user.id).maybeSingle();
-    if (profRes.error) throw profRes.error;
-    const profile = profRes.data as any;
-    if (!profile?.can_manage_admins && !profile?.can_edit_events) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const { user, profile } = await requireAdmin(req);
+    if (!hasModulePermission(profile, 'events', 'edit')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const nowIso = new Date().toISOString();
 

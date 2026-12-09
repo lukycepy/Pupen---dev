@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireSuperadmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
+import { recomputeProfilePermissions, getRoleGrantedKeys } from '@/lib/rbac/recompute';
+import { writeAdminAudit } from '@/lib/admin-audit';
+import { recordSecurityEvent } from '@/lib/security/security-events';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
-
-interface AppRolePermissionsRow {
-  permissions?: Record<string, unknown> | null;
-}
-
-interface UserRoleJoinRow {
-  app_roles?: AppRolePermissionsRow | AppRolePermissionsRow[] | null;
-}
 
 interface ProfileIdRow {
   id?: string | null;
@@ -18,12 +12,6 @@ interface ProfileIdRow {
 
 interface AppRoleRow {
   name?: string | null;
-}
-
-type ComputedPermissions = Record<string, boolean>;
-
-function toRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function isSchemaCacheMissingTable(error: unknown) {
@@ -35,47 +23,50 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
 }
 
-const PROFILE_BOOL_FIELDS = PROFILE_PERMISSION_KEYS_SET;
+type RecomputeResult = Awaited<ReturnType<typeof recomputeProfilePermissions>>;
 
-async function recomputeProfilePermissions(supabase: ReturnType<typeof getServerSupabase>, userId: string) {
-  const rolesRes = await withSchemaCacheRetry(supabase, () =>
-    supabase.from('app_user_roles').select('role_id, app_roles:role_id (permissions)').eq('user_id', userId),
-  );
-  if (rolesRes.error) throw rolesRes.error;
+async function afterRoleChange(opts: {
+  req: Request;
+  actor: { email?: string | null; user_metadata?: Record<string, unknown> | null };
+  userId: string;
+  email: string | null;
+  action: 'ROLE_ASSIGN' | 'ROLE_UNASSIGN' | 'ROLE_CLEAR';
+  roleId: string | null;
+  roleName: string | null;
+  result: RecomputeResult;
+}) {
+  const { actor, userId, result } = opts;
+  await writeAdminAudit({
+    adminEmail: actor.email || 'admin',
+    adminName: String(actor.user_metadata?.full_name || actor.email || 'admin'),
+    action: opts.action,
+    targetId: userId,
+    details: {
+      email: opts.email,
+      role_id: opts.roleId,
+      role_name: opts.roleName,
+      permissionKeys: result.enabledKeys,
+      added: result.added,
+      removed: result.removed,
+    },
+  });
 
-  const computed: ComputedPermissions = {};
-  for (const k of PROFILE_BOOL_FIELDS) computed[k] = false;
-  let roleTrustBox = false;
-
-  for (const row of (rolesRes.data || []) as UserRoleJoinRow[]) {
-    const roleData = Array.isArray(row.app_roles) ? row.app_roles[0] : row.app_roles;
-    const perms = toRecord(roleData?.permissions);
-    for (const [k, v] of Object.entries(perms)) {
-      if (!PROFILE_BOOL_FIELDS.has(k)) continue;
-      if (v) computed[k] = true;
-    }
-    if (perms.trustbox_admin) roleTrustBox = true;
-  }
-
-  await withSchemaCacheRetry(supabase, () => supabase.from('profiles').update(computed).eq('id', userId).throwOnError());
-
-  if (roleTrustBox) {
-    const existing = await withSchemaCacheRetry(supabase, () =>
-      supabase.from('trust_box_admins').select('user_id, can_view_pii').eq('user_id', userId).maybeSingle(),
-    );
-    if (!existing.error && !existing.data) {
-      await withSchemaCacheRetry(supabase, () =>
-        supabase.from('trust_box_admins').insert([{ user_id: userId, can_view_pii: false }]).throwOnError(),
-      );
-    }
-  }
-  return computed;
+  const actionCs = opts.action === 'ROLE_ASSIGN' ? 'přiřazena role' : opts.action === 'ROLE_UNASSIGN' ? 'odebrána role' : 'odebrány všechny role';
+  const actionEn = opts.action === 'ROLE_ASSIGN' ? 'role assigned' : opts.action === 'ROLE_UNASSIGN' ? 'role removed' : 'all roles removed';
+  await recordSecurityEvent({
+    userId,
+    email: opts.email,
+    event: 'ADMIN_ROLE_CHANGED',
+    req: opts.req,
+    details: { action: opts.action, role_id: opts.roleId, role_name: opts.roleName, added: result.added, removed: result.removed, by: actor.email || null },
+    detailCs: `${actionCs}${opts.roleName ? ` „${opts.roleName}“` : ''} (provedl ${actor.email || 'admin'})`,
+    detailEn: `${actionEn}${opts.roleName ? ` "${opts.roleName}"` : ''} (by ${actor.email || 'admin'})`,
+  });
 }
 
 export async function POST(req: Request) {
   try {
-    const { user, profile } = await requireAdmin(req);
-    if (!profile?.can_manage_admins) throw new Error('Forbidden');
+    const { user } = await requireSuperadmin(req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const action = String(body.action || '').trim().toLowerCase();
     let userId = String(body.userId || '').trim();
@@ -90,42 +81,24 @@ export async function POST(req: Request) {
     }
     if (!userId) return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
 
+    // Snapshot grantů z rolí PŘED změnou (pro rozlišení ručních grantů v profiles).
+    const prior = await getRoleGrantedKeys(supabase, userId);
+
     if (action === 'unassign' && roleId) {
+      const roleNameRes = await supabase.from('app_roles').select('name').eq('id', roleId).maybeSingle<AppRoleRow>();
       await withSchemaCacheRetry(supabase, () =>
         supabase.from('app_user_roles').delete().eq('user_id', userId).eq('role_id', roleId).throwOnError(),
       );
-      const computed = await recomputeProfilePermissions(supabase, userId);
-      await supabase
-        .from('admin_logs')
-        .insert([
-          {
-            admin_email: user.email || 'admin',
-            admin_name: user.user_metadata?.full_name || user.email || 'admin',
-            action: 'ROLE_UNASSIGN',
-            target_id: userId,
-            details: { email: email || null, role_id: roleId, permissionKeys: Object.keys(computed).filter((k) => computed[k]) },
-          },
-        ])
-        .throwOnError();
-      return NextResponse.json({ ok: true, computed, enabledKeys: Object.keys(computed).filter((k) => computed[k]) });
+      const result = await recomputeProfilePermissions(supabase, userId, prior.keys);
+      await afterRoleChange({ req, actor: user, userId, email: email || null, action: 'ROLE_UNASSIGN', roleId, roleName: roleNameRes.data?.name || null, result });
+      return NextResponse.json({ ok: true, computed: result.computed, enabledKeys: result.enabledKeys });
     }
 
     if (!roleId) {
       await withSchemaCacheRetry(supabase, () => supabase.from('app_user_roles').delete().eq('user_id', userId).throwOnError());
-      const computed = await recomputeProfilePermissions(supabase, userId);
-      await supabase
-        .from('admin_logs')
-        .insert([
-          {
-            admin_email: user.email || 'admin',
-            admin_name: user.user_metadata?.full_name || user.email || 'admin',
-            action: 'ROLE_CLEAR',
-            target_id: userId,
-            details: { ...(email ? { email } : {}), permissionKeys: Object.keys(computed).filter((k) => computed[k]) },
-          },
-        ])
-        .throwOnError();
-      return NextResponse.json({ ok: true, computed, enabledKeys: Object.keys(computed).filter((k) => computed[k]) });
+      const result = await recomputeProfilePermissions(supabase, userId, prior.keys);
+      await afterRoleChange({ req, actor: user, userId, email: email || null, action: 'ROLE_CLEAR', roleId: null, roleName: null, result });
+      return NextResponse.json({ ok: true, computed: result.computed, enabledKeys: result.enabledKeys });
     }
 
     const roleRes = await withSchemaCacheRetry(supabase, () => supabase.from('app_roles').select('id,name,permissions').eq('id', roleId).single<AppRoleRow>());
@@ -142,22 +115,10 @@ export async function POST(req: Request) {
         .throwOnError(),
     );
 
-    const computed = await recomputeProfilePermissions(supabase, userId);
+    const result = await recomputeProfilePermissions(supabase, userId, prior.keys);
+    await afterRoleChange({ req, actor: user, userId, email: email || null, action: 'ROLE_ASSIGN', roleId, roleName: role?.name || null, result });
 
-    await supabase
-      .from('admin_logs')
-      .insert([
-        {
-          admin_email: user.email || 'admin',
-          admin_name: user.user_metadata?.full_name || user.email || 'admin',
-          action: 'ROLE_ASSIGN',
-          target_id: userId,
-          details: { email: email || null, role_id: roleId, role_name: role?.name || null, permissionKeys: Object.keys(computed).filter((k) => computed[k]) },
-        },
-      ])
-      .throwOnError();
-
-    return NextResponse.json({ ok: true, computed, enabledKeys: Object.keys(computed).filter((k) => computed[k]) });
+    return NextResponse.json({ ok: true, computed: result.computed, enabledKeys: result.enabledKeys });
   } catch (error: unknown) {
     if (isSchemaCacheMissingTable(error)) {
       return NextResponse.json(

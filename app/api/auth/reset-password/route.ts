@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { evaluatePassword } from '@/lib/auth/password-policy';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
+import { recordSecurityEvent } from '@/lib/security/security-events';
 
 function isSchemaCacheMissingTable(e: any) {
   const msg = String(e?.message || '');
@@ -52,6 +53,15 @@ export async function POST(req: Request) {
     await withSchemaCacheRetry(supabase, () =>
       supabase.from('password_resets').update({ used_at: new Date().toISOString() }).eq('token_hash', tokenHash),
     );
+
+    await recordSecurityEvent({
+      userId: String(row.user_id),
+      email: upd.data?.user?.email || null,
+      event: 'PASSWORD_CHANGED',
+      req,
+      lang: body?.lang === 'en' ? 'en' : 'cs',
+      details: { source: 'reset_token' },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {

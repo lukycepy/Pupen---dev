@@ -15,23 +15,74 @@
     "tools": {
       "dropdownTitle": "Tools",
       "dropdownSub": "Everything a FAPPZ student needs.",
-      "lostFound": { "title": "Lost & Found", "sub": "ISIC, keys, items" },
-      "sos": { "title": "SOS for Freshmen", "sub": "Quick contacts" },
-      "trustbox": { "title": "Trust Box", "sub": "Safe contact" },
-      "subjects": { "title": "Courses", "sub": "Reviews and info" },
-      "schedule": { "title": "Schedule", "sub": "Academic year" },
-      "guide": { "title": "Guide", "sub": "For freshmen" },
-      "partners": { "title": "Partners", "sub": "Who supports us" },
-      "archive": { "title": "Activity archive", "sub": "What already happened" },
-      "gallery": { "title": "Gallery", "sub": "Photos from events" },
-      "donate": { "title": "Donate", "sub": "Support the club" },
-      "partnership": { "title": "Partnership", "sub": "Cooperation and sponsors" },
-      "discounts": { "title": "Discounts", "sub": "Member benefits" },
-      "hours": { "title": "Opening Hours", "sub": "What's open when" },
-      "blog": { "title": "Blog", "sub": "Articles and insights" },
-      "quizzes": { "title": "Quizzes", "sub": "Test yourself" },
-      "jobs": { "title": "Careers", "sub": "Jobs and internships" },
-      "faq": { "title": "FAQ", "sub": "Common questions" }
+      "lostFound": {
+        "title": "Lost & Found",
+        "sub": "ISIC, keys, items"
+      },
+      "sos": {
+        "title": "SOS for Freshmen",
+        "sub": "Quick contacts"
+      },
+      "trustbox": {
+        "title": "Trust Box",
+        "sub": "Safe contact"
+      },
+      "subjects": {
+        "title": "Courses",
+        "sub": "Reviews and info"
+      },
+      "schedule": {
+        "title": "Schedule",
+        "sub": "Academic year"
+      },
+      "guide": {
+        "title": "Guide",
+        "sub": "For freshmen"
+      },
+      "partners": {
+        "title": "Partners",
+        "sub": "Who supports us"
+      },
+      "archive": {
+        "title": "Activity archive",
+        "sub": "What already happened"
+      },
+      "gallery": {
+        "title": "Gallery",
+        "sub": "Photos from events"
+      },
+      "donate": {
+        "title": "Donate",
+        "sub": "Support the club"
+      },
+      "partnership": {
+        "title": "Partnership",
+        "sub": "Cooperation and sponsors"
+      },
+      "discounts": {
+        "title": "Discounts",
+        "sub": "Member benefits"
+      },
+      "hours": {
+        "title": "Opening Hours",
+        "sub": "What's open when"
+      },
+      "blog": {
+        "title": "Blog",
+        "sub": "Articles and insights"
+      },
+      "quizzes": {
+        "title": "Quizzes",
+        "sub": "Test yourself"
+      },
+      "jobs": {
+        "title": "Careers",
+        "sub": "Jobs and internships"
+      },
+      "faq": {
+        "title": "FAQ",
+        "sub": "Common questions"
+      }
     },
     "join": "Join us",
     "memberPortal": "Member Portal",
@@ -122,11 +173,26 @@
     "badge": "Roadmap",
     "title": "What we plan next",
     "subtitle": "A lightweight public overview. Priorities can change.",
-    "statuses": { "planned": "Planned", "idea": "Idea" },
+    "statuses": {
+      "planned": "Planned",
+      "idea": "Idea"
+    },
     "items": [
-      { "title": "Member contact map", "desc": "Map view of members (members only).", "status": "planned" },
-      { "title": "SOS offline mode", "desc": "QR entrypoint + offline fallback.", "status": "planned" },
-      { "title": "A/B subject testing", "desc": "Improve open rates with small experiments.", "status": "idea" }
+      {
+        "title": "Member contact map",
+        "desc": "Map view of members (members only).",
+        "status": "planned"
+      },
+      {
+        "title": "SOS offline mode",
+        "desc": "QR entrypoint + offline fallback.",
+        "status": "planned"
+      },
+      {
+        "title": "A/B subject testing",
+        "desc": "Improve open rates with small experiments.",
+        "status": "idea"
+      }
     ]
   },
   "changelogPage": {
@@ -156,10 +222,22 @@
     "title": "First aid basics",
     "subtitle": "This is a quick guide for events. In acute danger always call emergency services.",
     "cards": [
-      { "title": "Emergency number", "text": "112 (EU), 155 (medical), 158 (police), 150 (fire)." },
-      { "title": "Unconscious person", "text": "Check breathing, call help, recovery position if breathing." },
-      { "title": "Bleeding", "text": "Apply pressure, elevate if possible, call help for heavy bleeding." },
-      { "title": "Heat / dehydration", "text": "Move to shade, sip water, cool down, monitor." }
+      {
+        "title": "Emergency number",
+        "text": "112 (EU), 155 (medical), 158 (police), 150 (fire)."
+      },
+      {
+        "title": "Unconscious person",
+        "text": "Check breathing, call help, recovery position if breathing."
+      },
+      {
+        "title": "Bleeding",
+        "text": "Apply pressure, elevate if possible, call help for heavy bleeding."
+      },
+      {
+        "title": "Heat / dehydration",
+        "text": "Move to shade, sip water, cool down, monitor."
+      }
     ],
     "footerNote": "If in doubt, call emergency services."
   },
@@ -426,7 +504,7 @@
     "teamTitle": "Faces of the association",
     "teamSubtitle": "The people who pull the strings and lose sleep so that events turn out great.",
     "joinUs": "Join us",
-    "rolePresident": "Chairwoman of the association", 
+    "rolePresident": "Chairwoman of the association",
     "descPresident": "chairwoman@pupen.org",
     "roleVice": "Vice-Chairwoman",
     "descVice": "The creative soul. Responsible for social media and the visual side of events.",
@@ -441,11 +519,31 @@
     "storyP3": "Although members change, the spirit of Pupen remains the same. We are open to anyone who wants to lend a hand or just have fun.",
     "timelineTitle": "Important Milestones",
     "timeline": [
-      { "year": "2007", "title": "Founding of the club", "desc": "A group of enthusiasts from FAFNR organized the first unofficial barbecue." },
-      { "year": "2010", "title": "First big event", "desc": "We managed to organize the first edition of the legendary orientation week for freshmen." },
-      { "year": "2015", "title": "Official clubhouse", "desc": "We got our own facilities right at the faculty. A place where the best ideas are born." },
-      { "year": "2020", "title": "Over 100 active members", "desc": "We grew to massive proportions. Pupen started functioning like a well-oiled machine." },
-      { "year": "Present", "title": "Innovating", "desc": "We are digitizing the club, launching a new website, and expanding activities into other areas." }
+      {
+        "year": "2007",
+        "title": "Founding of the club",
+        "desc": "A group of enthusiasts from FAFNR organized the first unofficial barbecue."
+      },
+      {
+        "year": "2010",
+        "title": "First big event",
+        "desc": "We managed to organize the first edition of the legendary orientation week for freshmen."
+      },
+      {
+        "year": "2015",
+        "title": "Official clubhouse",
+        "desc": "We got our own facilities right at the faculty. A place where the best ideas are born."
+      },
+      {
+        "year": "2020",
+        "title": "Over 100 active members",
+        "desc": "We grew to massive proportions. Pupen started functioning like a well-oiled machine."
+      },
+      {
+        "year": "Present",
+        "title": "Innovating",
+        "desc": "We are digitizing the club, launching a new website, and expanding activities into other areas."
+      }
     ]
   },
   "categories": {
@@ -538,27 +636,27 @@
     "btnSave": "Save to archive"
   },
   "books": {
-      "title": "Book Exchange",
-      "subtitle": "Give textbooks a second life. Buy and sell among students.",
-      "sellBtn": "Sell a book",
-      "searchPlaceholder": "Search by title or author...",
-      "empty": "No books available yet.",
-      "sellerContact": "Seller contact",
-      "addBook": "Sell a book",
-      "newAd": "New advertisement",
-      "bookTitle": "Book Title",
-      "author": "Author",
-      "price": "Price (CZK)",
-      "contact": "Contact (IG/Email)",
-      "saveSuccess": "Ad sent for approval",
-      "btnSave": "Submit advertisement",
-      "status": "Status",
-      "sold": "Sold",
-      "active": "Active",
-      "pending": "Pending approval",
-      "priceLabel": "CZK",
-      "contactPlaceholder": "@your_ig or email"
-    },
+    "title": "Book Exchange",
+    "subtitle": "Give textbooks a second life. Buy and sell among students.",
+    "sellBtn": "Sell a book",
+    "searchPlaceholder": "Search by title or author...",
+    "empty": "No books available yet.",
+    "sellerContact": "Seller contact",
+    "addBook": "Sell a book",
+    "newAd": "New advertisement",
+    "bookTitle": "Book Title",
+    "author": "Author",
+    "price": "Price (CZK)",
+    "contact": "Contact (IG/Email)",
+    "saveSuccess": "Ad sent for approval",
+    "btnSave": "Submit advertisement",
+    "status": "Status",
+    "sold": "Sold",
+    "active": "Active",
+    "pending": "Pending approval",
+    "priceLabel": "CZK",
+    "contactPlaceholder": "@your_ig or email"
+  },
   "gallery": {
     "title": "Photo Gallery",
     "subtitle": "Take a look at the atmosphere of our events through the camera lens.",
@@ -1196,7 +1294,7 @@
     "tabRefunds": "Refunds",
     "tabPromoRules": "Promo codes",
     "tabTicketSecurity": "Anti-fraud",
-    "tabSitePages": "Pages",
+    "tabSitePages": "Site Pages",
     "tabRoles": "Roles",
     "tabProjects": "Projects",
     "tabModeration": "Moderation",
@@ -1341,12 +1439,12 @@
       "saveSuccess": "Payment settings saved"
     },
     "readOnly": "Read only",
-     "confirmDeleteEventTitle": "Delete event?",
-     "confirmDeleteEvent": "Are you sure you want to delete this event permanently? This operation is irreversible.",
-      "confirmDeletePostTitle": "Delete article?",
-      "confirmDeletePost": "Are you sure you want to delete this article permanently?",
-     "bulkDeleteTitle": "Delete selected?",
-     "bulkDeleteConfirm": "Are you sure you want to delete {count} selected events?",
+    "confirmDeleteEventTitle": "Delete event?",
+    "confirmDeleteEvent": "Are you sure you want to delete this event permanently? This operation is irreversible.",
+    "confirmDeletePostTitle": "Delete article?",
+    "confirmDeletePost": "Are you sure you want to delete this article permanently?",
+    "bulkDeleteTitle": "Delete selected?",
+    "bulkDeleteConfirm": "Are you sure you want to delete {count} selected events?",
     "bulkDeleteSuccess": "Selected items deleted",
     "labelCapacity": "Capacity (optional)",
     "placeholderCapacity": "No limit",
@@ -1487,9 +1585,7 @@
         "lectures": "Lectures",
         "other": "Other"
       }
-    },
-    "tabNewsletter": "Newsletter",
-    "tabSitePages": "Site Pages"
+    }
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -1577,17 +1673,50 @@
   },
   "tools": {
     "dropdownTitle": "Tools",
-    "subjects": { "title": "Course Reviews", "sub": "Teaching reviews" },
-    "schedule": { "title": "Academic Schedule", "sub": "Yearly dates" },
-    "guide": { "title": "Freshman Guide", "sub": "How to survive" },
-    "partners": { "title": "Sport Partners", "sub": "Find a buddy" },
-    "discounts": { "title": "ISIC Discounts", "sub": "Save in Suchdol" },
-    "hours": { "title": "Opening Hours", "sub": "When are they open?" },
-    "blog": { "title": "Blog", "sub": "Student stories" },
-    "quizzes": { "title": "Quizzes", "sub": "Test yourself" },
-    "jobs": { "title": "Career", "sub": "Jobs & Internships" },
-    "qr": { "title": "QR Generator", "sub": "Create codes" },
-    "faq": { "title": "FAQ", "sub": "Common questions" }
+    "subjects": {
+      "title": "Course Reviews",
+      "sub": "Teaching reviews"
+    },
+    "schedule": {
+      "title": "Academic Schedule",
+      "sub": "Yearly dates"
+    },
+    "guide": {
+      "title": "Freshman Guide",
+      "sub": "How to survive"
+    },
+    "partners": {
+      "title": "Sport Partners",
+      "sub": "Find a buddy"
+    },
+    "discounts": {
+      "title": "ISIC Discounts",
+      "sub": "Save in Suchdol"
+    },
+    "hours": {
+      "title": "Opening Hours",
+      "sub": "When are they open?"
+    },
+    "blog": {
+      "title": "Blog",
+      "sub": "Student stories"
+    },
+    "quizzes": {
+      "title": "Quizzes",
+      "sub": "Test yourself"
+    },
+    "jobs": {
+      "title": "Career",
+      "sub": "Jobs & Internships"
+    },
+    "qr": {
+      "title": "QR Generator",
+      "sub": "Create codes"
+    },
+    "faq": {
+      "title": "FAQ",
+      "sub": "Common questions"
+    }
   },
   "member": {
     "tabDashboard": "Dashboard",
@@ -1662,13 +1791,34 @@
       "unlocked": "Unlocked",
       "locked": "Locked",
       "milestones": {
-        "member": { "title": "Member", "desc": "Approved membership." },
-        "profile": { "title": "Profile complete", "desc": "Name + address filled in." },
-        "memberNo": { "title": "Member number", "desc": "Member number assigned." },
-        "payment": { "title": "Membership paid", "desc": "At least one membership payment." },
-        "event1": { "title": "First event", "desc": "Checked in at an event." },
-        "event5": { "title": "Regular", "desc": "5 checked-in events." },
-        "twoFactor": { "title": "2FA enabled", "desc": "Extra account protection." }
+        "member": {
+          "title": "Member",
+          "desc": "Approved membership."
+        },
+        "profile": {
+          "title": "Profile complete",
+          "desc": "Name + address filled in."
+        },
+        "memberNo": {
+          "title": "Member number",
+          "desc": "Member number assigned."
+        },
+        "payment": {
+          "title": "Membership paid",
+          "desc": "At least one membership payment."
+        },
+        "event1": {
+          "title": "First event",
+          "desc": "Checked in at an event."
+        },
+        "event5": {
+          "title": "Regular",
+          "desc": "5 checked-in events."
+        },
+        "twoFactor": {
+          "title": "2FA enabled",
+          "desc": "Extra account protection."
+        }
       }
     },
     "profileUpdated": "Profile updated"
@@ -1758,7 +1908,23 @@
     "unassign": "Remove",
     "emptyAssignments": "No assignments",
     "loading": "Loading…",
-    "noResults": "No results."
+    "noResults": "No results.",
+    "matrixTitle": "Permission matrix",
+    "baseTitle": "Base access",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "categoryAll": "Whole category",
+    "colView": "View",
+    "colEdit": "Edit",
+    "superadminNote": "SuperAdmin automatically has full access to every section – individual permissions need not be ticked.",
+    "editImpliesView": "Edit includes view.",
+    "auditTitle": "Role change history",
+    "auditEmpty": "No changes yet.",
+    "auditAdded": "added",
+    "auditRemoved": "removed",
+    "confirmDelete": "Really delete this role?",
+    "filterPlaceholder": "Filter modules…",
+    "deleteInUse": "This role cannot be deleted: it is assigned to {count} users. Remove it from them first."
   },
   "memberSettings": {
     "preferencesTitle": "Preferences",
@@ -1820,8 +1986,7 @@
     "moreInfo": "More info",
     "writeArticle": "Write new article",
     "statusLabel": "Status",
-    "callSupport": "Call support"
-    ,
+    "callSupport": "Call support",
     "googleLinkUnsupported": "Google linking is not available in this installation.",
     "securityLogFailed": "Failed to write audit log."
   },
@@ -1841,5 +2006,61 @@
     "quickLinkUrl": "URL",
     "addLink": "Add link",
     "remove": "Remove"
+  },
+  "readOnlyMode": {
+    "bannerTitle": "The site is temporarily in read-only mode",
+    "bannerBody": "For security reasons, changes, applications, registrations and form submissions are temporarily disabled. You can still browse the site.",
+    "until": "Expected to resume:",
+    "adminBadge": "READ-ONLY",
+    "adminStrip": "Emergency read-only mode is active – the API rejects changes (503). You can turn it off in the Maintenance section."
+  },
+  "passkeys": {
+    "loginButton": "Sign in with a passkey",
+    "loginBusy": "Waiting for passkey...",
+    "loginDivider": "or",
+    "loginUnsupported": "This browser does not support passkeys.",
+    "loginCancelled": "Passkey sign-in was cancelled.",
+    "loginFailed": "Passkey sign-in failed. Try again or use your password.",
+    "tooManyRequests": "Too many attempts. Please try again shortly.",
+    "readOnly": "The site is temporarily read-only, so security settings cannot be changed right now.",
+    "title": "Passkeys",
+    "subtitle": "Passwordless sign-in with your fingerprint, face, device PIN or a security key.",
+    "unsupported": "This browser or device does not support passkeys.",
+    "empty": "You have no saved passkeys yet.",
+    "deviceNameLabel": "Device name",
+    "deviceNamePlaceholder": "e.g. MacBook, iPhone, YubiKey",
+    "addButton": "Add passkey",
+    "adding": "Waiting for device...",
+    "added": "Passkey added.",
+    "cancelled": "Adding the passkey was cancelled.",
+    "alreadyRegistered": "This passkey is already linked to your account.",
+    "removeButton": "Remove",
+    "removeConfirmTitle": "Remove passkey?",
+    "removeConfirmMessage": "This device will no longer be able to sign in with a passkey. We will email you about the change.",
+    "removed": "Passkey removed.",
+    "createdAt": "Added",
+    "lastUsed": "Last used",
+    "neverUsed": "Not used yet",
+    "synced": "Synced",
+    "deviceBound": "Device-bound",
+    "error": "The passkey action could not be completed.",
+    "totpTitle": "Two-factor authentication (TOTP)",
+    "totpSubtitle": "When signing in with a password you will enter a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…).",
+    "totpEnabled": "Enabled",
+    "totpDisabled": "Disabled",
+    "totpEnable": "Enable 2FA",
+    "totpDisable": "Disable 2FA",
+    "totpScanHint": "Scan the QR code with your authenticator app. The account will appear as “Pupen”.",
+    "totpManualKey": "Or enter the key manually",
+    "totpCodeLabel": "Verification code",
+    "totpVerify": "Verify and enable",
+    "totpCancelSetup": "Cancel setup",
+    "totpEnabledToast": "Two-factor authentication is enabled.",
+    "totpDisabledToast": "Two-factor authentication is disabled.",
+    "totpDisableTitle": "Disable two-factor authentication?",
+    "totpDisableHint": "To confirm, enter the current 6-digit code from your authenticator app.",
+    "totpInvalidCode": "The code is not valid. Check the time on your phone and try again.",
+    "totpUnsupported": "Two-factor authentication is not available in this installation.",
+    "cancel": "Cancel"
   }
 }

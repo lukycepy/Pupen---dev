@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Leaf, ShieldCheck, Mail, Key, ArrowRight } from 'lucide-react';
+import { Lock, Leaf, ShieldCheck, Mail, Key, ArrowRight, Fingerprint } from 'lucide-react';
+import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
 import { supabase } from '@/lib/supabase';
 import { getDictionary } from '@/lib/get-dictionary';
 import Link from 'next/link';
@@ -83,6 +84,8 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
   const [captchaToken, setCaptchaToken] = useState('');
   const [dict, setDict] = useState<Dictionary | null>(null);
   const [showRoleSelection, setShowRoleSelection] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeySupported, setPasskeySupported] = useState(false);
   const handleRedirectRef = useRef<((profile: any, email?: string, method?: string) => Promise<void>) | null>(null);
   
   const router = useRouter();
@@ -98,6 +101,10 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
         body: JSON.stringify({ event, details }),
       });
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    setPasskeySupported(browserSupportsWebAuthn());
   }, []);
 
   useEffect(() => {
@@ -475,6 +482,59 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
     }
   };
 
+  const handlePasskeyLogin = async () => {
+    const pk = dict?.passkeys;
+    if (!browserSupportsWebAuthn()) {
+      setError(pk?.loginUnsupported || (lang === 'cs' ? 'Tento prohlížeč nepodporuje Passkeys.' : 'This browser does not support passkeys.'));
+      return;
+    }
+    const failMsg = pk?.loginFailed || (lang === 'cs' ? 'Přihlášení pomocí Passkey se nezdařilo.' : 'Passkey sign-in failed.');
+    setError('');
+    setInfo('');
+    setPasskeyBusy(true);
+    setLoading(true);
+    try {
+      const optRes = await fetch('/api/auth/passkeys/login/options', { method: 'POST', cache: 'no-store' });
+      const opt = await optRes.json().catch(() => ({}));
+      if (optRes.status === 429) throw new Error(pk?.tooManyRequests || failMsg);
+      if (!optRes.ok || !opt?.options || !opt?.challengeId) throw new Error(failMsg);
+
+      let assertion;
+      try {
+        assertion = await startAuthentication({ optionsJSON: opt.options });
+      } catch (e: any) {
+        const name = String(e?.name || '');
+        if (name === 'NotAllowedError' || name === 'AbortError') throw new Error(pk?.loginCancelled || failMsg);
+        throw new Error(failMsg);
+      }
+
+      const verRes = await fetch('/api/auth/passkeys/login/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: opt.challengeId, response: assertion }),
+        cache: 'no-store',
+      });
+      const ver = await verRes.json().catch(() => ({}));
+      if (verRes.status === 429) throw new Error(pk?.tooManyRequests || failMsg);
+      if (verRes.status === 403) throw new Error(String(ver?.error || '') === 'Banned' ? (lang === 'cs' ? 'Přístup je zablokován.' : 'Access is blocked.') : failMsg);
+      if (!verRes.ok || !ver?.session?.access_token || !ver?.session?.refresh_token) throw new Error(failMsg);
+
+      const { data: setData, error: setErr } = await supabase.auth.setSession({
+        access_token: String(ver.session.access_token),
+        refresh_token: String(ver.session.refresh_token),
+      });
+      if (setErr || !setData.session) throw new Error(failMsg);
+
+      const profile = await fetchEffectiveProfile(setData.session.access_token);
+      await handleRedirect(profile, setData.session.user?.email || undefined, 'passkey');
+    } catch (e: any) {
+      setError(e?.message || failMsg);
+      setLoading(false);
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
   const handleGoogle = async () => {
     if (!googleAuthEnabled) return;
     setError('');
@@ -745,8 +805,31 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
                 : (t.submit || (lang === 'cs' ? 'Přihlásit se' : 'Log in'))}
           </button>
 
-          {!mfa && (
+          {!mfa && !adminMfaEnroll && (
             <div className="space-y-3">
+              {passkeySupported ? (
+                <>
+                  <div className="flex items-center gap-3 pt-1" aria-hidden="true">
+                    <div className="h-px flex-1 bg-black/20 dark:bg-white/20" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">
+                      {dict?.passkeys?.loginDivider || (lang === 'cs' ? 'nebo' : 'or')}
+                    </span>
+                    <div className="h-px flex-1 bg-black/20 dark:bg-white/20" />
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="login-passkey"
+                    onClick={handlePasskeyLogin}
+                    disabled={loading}
+                    className="w-full bg-white dark:bg-black text-black dark:text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs border-2 border-black dark:border-white hover:bg-green-50 dark:hover:bg-green-950 transition disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {passkeyBusy ? <InlinePulse size={14} /> : <Fingerprint size={18} />}
+                    {passkeyBusy
+                      ? (dict?.passkeys?.loginBusy || (lang === 'cs' ? 'Čekám na Passkey...' : 'Waiting for passkey...'))
+                      : (dict?.passkeys?.loginButton || (lang === 'cs' ? 'Přihlásit se pomocí Passkey' : 'Sign in with a passkey'))}
+                  </button>
+                </>
+              ) : null}
               {googleAuthEnabled ? (
                 <button
                   type="button"

@@ -1,12 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
-
-interface ErrorLogsProfilePermissionsRow {
-  can_manage_admins?: boolean | null;
-  can_view_logs?: boolean | null;
-  can_edit_logs?: boolean | null;
-}
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
@@ -15,15 +9,8 @@ function getErrorMessage(error: unknown) {
 export async function GET(req: Request) {
   try {
     const supabase = getServerSupabase();
-    const { user } = await requireAdmin(req);
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_view_logs, can_edit_logs')
-      .eq('id', user.id)
-      .maybeSingle<ErrorLogsProfilePermissionsRow>();
-    if (profRes.error) throw profRes.error;
-    const profile = profRes.data;
-    const canView = !!(profile?.can_manage_admins || profile?.can_view_logs || profile?.can_edit_logs);
+    const { profile } = await requireAdmin(req);
+    const canView = hasModulePermission(profile, 'logs', 'view');
     if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const { data, error } = await supabase
       .from('error_logs')
@@ -43,15 +30,8 @@ export async function GET(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const supabase = getServerSupabase();
-    const { user } = await requireAdmin(req);
-    const profRes = await supabase
-      .from('profiles')
-      .select('can_manage_admins, can_edit_logs')
-      .eq('id', user.id)
-      .maybeSingle<ErrorLogsProfilePermissionsRow>();
-    if (profRes.error) throw profRes.error;
-    const profile = profRes.data;
-    const canEdit = !!(profile?.can_manage_admins || profile?.can_edit_logs);
+    const { profile } = await requireAdmin(req);
+    const canEdit = hasModulePermission(profile, 'logs', 'edit');
     if (!canEdit) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const { error } = await supabase

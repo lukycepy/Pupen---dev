@@ -17,11 +17,11 @@ import MemberShell from './components/MemberShell';
 import Skeleton, { SkeletonTabContent } from '../components/Skeleton';
 import InlinePulse from '@/app/components/InlinePulse';
 import OnboardingCard from './components/OnboardingCard';
+const SecuritySettingsPanel = dynamic<{ lang: string }>(() => import('./components/SecuritySettingsPanel'), { ssr: false, loading: () => <SkeletonTabContent /> });
 import MemberPanel from './components/ui/MemberPanel';
 import PasswordField from '@/app/components/PasswordField';
 import AddressAutocomplete from '@/app/components/AddressAutocomplete';
 import ConfirmModal from '@/app/components/ConfirmModal';
-import Dialog from '@/app/components/ui/Dialog';
 import { evaluatePassword, passwordScoreLabel } from '@/lib/auth/password-policy';
 import { useSitePageContent } from '@/app/[lang]/components/useSitePageContent';
 import TabPersonalizationDialog from '@/app/[lang]/components/appshell/TabPersonalizationDialog';
@@ -155,13 +155,22 @@ export default function ClenskaSekcePage() {
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
-  const [mfaLoading, setMfaLoading] = useState(false);
+  // Jen pro odznak „2FA“; správu TOTP řeší SecuritySettingsPanel.
   const [mfaEnabled, setMfaEnabled] = useState(false);
-  const [mfaFactorId, setMfaFactorId] = useState<string>('');
-  const [mfaEnrollQr, setMfaEnrollQr] = useState<string>('');
-  const [mfaVerifyCode, setMfaVerifyCode] = useState('');
-  const [mfaDisableOpen, setMfaDisableOpen] = useState(false);
-  const [mfaDisableCode, setMfaDisableCode] = useState('');
+  useEffect(() => {
+    if (activeTab !== 'badges') return;
+    let cancelled = false;
+    supabase.auth.mfa
+      .listFactors()
+      .then((res) => {
+        if (cancelled) return;
+        setMfaEnabled(!!(res.data?.all || []).find((f) => f.factor_type === 'totp' && f.status === 'verified'));
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
   const [googleBusy, setGoogleBusy] = useState(false);
   const googleAuthEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === 'true';
   const logSecurityEvent = async (event: string, details?: any) => {
@@ -491,8 +500,20 @@ export default function ClenskaSekcePage() {
     }
     setPwSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: pw1 });
-      if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error(dict.common.errorGeneric);
+      // Přes server, aby se zapsala bezpečnostní událost a odešla notifikace o změně hesla.
+      const res = await fetch('/api/auth/security/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ password: pw1, lang: normalizedLang, source: 'settings' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 400) throw new Error(dict.common.passwordPolicyFailed);
+        throw new Error(String(json?.error || dict.common.errorGeneric));
+      }
       setPw1('');
       setPw2('');
       showToast(dict.common.passwordUpdated, 'success');
@@ -500,132 +521,6 @@ export default function ClenskaSekcePage() {
       showToast(e?.message || dict.common.errorGeneric, 'error');
     } finally {
       setPwSaving(false);
-    }
-  };
-
-  const refreshMfa = async () => {
-    const authAny: any = supabase.auth as any;
-    if (!authAny?.mfa?.listFactors) return;
-    setMfaLoading(true);
-    try {
-      const res = await authAny.mfa.listFactors();
-      if (res?.error) throw res.error;
-      const factors = res?.data?.totp || res?.data?.all || [];
-      const factor = Array.isArray(factors) ? factors.find((f: any) => f?.status === 'verified') || factors[0] : null;
-      const enabled = !!factor && (factor.status === 'verified' || factor.status === 'unverified');
-      setMfaEnabled(enabled);
-      setMfaFactorId(String(factor?.id || ''));
-    } catch {
-      setMfaEnabled(false);
-      setMfaFactorId('');
-    } finally {
-      setMfaLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    refreshMfa();
-  }, []);
-
-  const startMfaEnroll = async () => {
-    const authAny: any = supabase.auth as any;
-    if (!authAny?.mfa?.enroll) {
-      showToast(ms.twoFactorUnsupported, 'error');
-      await logSecurityEvent('MFA_ENROLL_START', { supported: false });
-      return;
-    }
-    setMfaLoading(true);
-    try {
-      await logSecurityEvent('MFA_ENROLL_START', { supported: true });
-      const res = await authAny.mfa.enroll({ factorType: 'totp' });
-      if (res?.error) throw res.error;
-      const factorId = String(res?.data?.id || '');
-      const rawUri = String(res?.data?.totp?.uri || res?.data?.totp?.qr_code || '');
-      if (!factorId || !rawUri) throw new Error(dict.common.enrollFailed);
-
-      const { data: sessionData } = await supabase.auth.getSession();
-      const account = String(sessionData.session?.user?.email || '').trim();
-
-      let uri = rawUri;
-      try {
-        const u = new URL(rawUri);
-        if (u.protocol === 'otpauth:') {
-          const type = u.hostname || 'totp';
-          u.searchParams.set('issuer', 'Pupen.org');
-          const label = account ? `Pupen.org:${account}` : 'Pupen.org';
-          u.pathname = `/${type}/${encodeURIComponent(label)}`;
-          uri = u.toString();
-        }
-      } catch {
-        uri = rawUri;
-      }
-
-      setMfaFactorId(factorId);
-      const QRCode: any = await import('qrcode');
-      const qr = await QRCode.toDataURL(uri, { margin: 1, width: 320 });
-      setMfaEnrollQr(qr);
-      setMfaVerifyCode('');
-    } catch (e: any) {
-      showToast(e?.message || 'Chyba', 'error');
-    } finally {
-      setMfaLoading(false);
-    }
-  };
-
-  const verifyMfaEnroll = async () => {
-    const authAny: any = supabase.auth as any;
-    if (!mfaFactorId) return;
-    setMfaLoading(true);
-    try {
-      const ch = await authAny?.mfa?.challenge?.({ factorId: mfaFactorId });
-      const challengeId = String(ch?.data?.id || ch?.data?.challengeId || '');
-      if (!challengeId) throw new Error(dict.common.challengeFailed);
-      const res = await authAny?.mfa?.verify?.({ factorId: mfaFactorId, challengeId, code: mfaVerifyCode });
-      if (res?.error) throw res.error;
-      setMfaEnrollQr('');
-      setMfaVerifyCode('');
-      await refreshMfa();
-      showToast(ms.twoFactorEnabledToast, 'success');
-      await logSecurityEvent('MFA_ENABLED', {});
-    } catch (e: any) {
-      showToast(e?.message || dict.common.errorGeneric, 'error');
-    } finally {
-      setMfaLoading(false);
-    }
-  };
-
-  const disableMfa = async () => {
-    if (!mfaEnabled || !mfaFactorId) return;
-    setMfaDisableCode('');
-    setMfaDisableOpen(true);
-  };
-
-  const confirmDisableMfa = async () => {
-    const authAny: any = supabase.auth as any;
-    if (!authAny?.mfa?.unenroll || !authAny?.mfa?.challenge || !authAny?.mfa?.verify || !mfaFactorId) return;
-    const code = String(mfaDisableCode || '').trim();
-    if (!code) return;
-    setMfaLoading(true);
-    try {
-      const ch = await authAny.mfa.challenge({ factorId: mfaFactorId });
-      const challengeId = String(ch?.data?.id || ch?.data?.challengeId || '');
-      if (!challengeId) throw new Error(dict.common.challengeFailed);
-      const v = await authAny.mfa.verify({ factorId: mfaFactorId, challengeId, code });
-      if (v?.error) throw v.error;
-
-      const res = await authAny.mfa.unenroll({ factorId: mfaFactorId });
-      if (res?.error) throw res.error;
-      setMfaDisableOpen(false);
-      setMfaDisableCode('');
-      setMfaEnrollQr('');
-      setMfaVerifyCode('');
-      await refreshMfa();
-      showToast(ms.twoFactorDisabledToast, 'success');
-      await logSecurityEvent('MFA_DISABLED', {});
-    } catch (e: any) {
-      showToast(e?.message || dict.common.errorGeneric, 'error');
-    } finally {
-      setMfaLoading(false);
     }
   };
 
@@ -1918,72 +1813,10 @@ export default function ClenskaSekcePage() {
                   </button>
                 </div>
               </MemberPanel>
+              <SecuritySettingsPanel lang={lang} />
+              {googleAuthEnabled && (
               <MemberPanel className="p-10 mt-8">
-                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-stone-900 dark:text-stone-100">
-                  <ShieldCheck className="text-stone-900 dark:text-stone-100" /> {ms.securityTitle}
-                </h2>
-
                 <div className="space-y-6">
-                  <div className="bg-stone-50 dark:bg-stone-900/60 border border-stone-100 dark:border-stone-800 rounded-[2rem] p-6">
-                    <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">
-                      {ms.twoFactorTitle}
-                    </div>
-                    <div className="mt-2 font-bold text-stone-700 dark:text-stone-200">
-                      {mfaEnabled ? ms.enabled : ms.disabled}
-                    </div>
-
-                    {mfaEnrollQr ? (
-                      <div className="mt-6 grid md:grid-cols-2 gap-6 items-start">
-                        <div className="bg-white dark:bg-stone-950 border border-stone-100 dark:border-stone-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-4">
-                          <Image src="/logo.png" alt="Pupen" width={40} height={40} className="logo-outline h-10 w-10 object-contain" />
-                          <Image src={mfaEnrollQr} alt="2FA QR" width={260} height={260} className="w-full max-w-[260px]" unoptimized />
-                        </div>
-                        <div className="space-y-4">
-                          <div className="text-sm text-stone-600 dark:text-stone-300 font-medium">
-                            {ms.twoFactorScanHint}
-                          </div>
-                          <input
-                            value={mfaVerifyCode}
-                            onChange={(e) => setMfaVerifyCode(e.target.value)}
-                            inputMode="numeric"
-                            className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl px-5 py-4 font-bold text-stone-700 dark:text-stone-100 focus:ring-2 focus:ring-green-500 outline-none transition"
-                            placeholder="123456"
-                          />
-                          <button
-                            type="button"
-                            onClick={verifyMfaEnroll}
-                            disabled={mfaLoading || !mfaVerifyCode}
-                            className="w-full py-4 bg-green-600 text-white rounded-2xl font-bold hover:bg-green-700 transition shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
-                          >
-                            {mfaLoading ? <InlinePulse className="bg-white/80" size={14} /> : <ShieldCheck size={18} />}
-                            {ms.verify}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-4 grid sm:grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={startMfaEnroll}
-                          disabled={mfaLoading || mfaEnabled}
-                          className="w-full py-4 bg-stone-900 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-green-600 transition disabled:opacity-50"
-                        >
-                          {mfaLoading
-                            ? ms.loading
-                            : ms.enable2fa}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={disableMfa}
-                          disabled={mfaLoading || !mfaEnabled}
-                          className="w-full py-4 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 rounded-2xl font-black uppercase tracking-widest text-[10px] border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition disabled:opacity-50"
-                        >
-                          {ms.disable2fa}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
                   {googleAuthEnabled && (
                     <div className="bg-stone-50 dark:bg-stone-900/60 border border-stone-100 dark:border-stone-800 rounded-[2rem] p-6">
                       <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">
@@ -2006,43 +1839,6 @@ export default function ClenskaSekcePage() {
                   )}
                 </div>
               </MemberPanel>
-              {mfaDisableOpen && (
-                <Dialog
-                  open={mfaDisableOpen}
-                  onClose={() => setMfaDisableOpen(false)}
-                  overlayClassName="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-[30000] flex items-center justify-center p-4"
-                  panelClassName="w-full max-w-md bg-white dark:bg-stone-950 rounded-[2rem] border border-stone-100 dark:border-stone-800 shadow-2xl p-6"
-                >
-                      <div className="text-sm font-black text-stone-900 dark:text-stone-100">{ms.disable2fa}</div>
-                      <div className="mt-2 text-xs font-bold text-stone-500 dark:text-stone-400">
-                        {ms.disable2faHint}
-                      </div>
-                      <input
-                        value={mfaDisableCode}
-                        onChange={(e) => setMfaDisableCode(e.target.value)}
-                        inputMode="numeric"
-                        className="mt-4 w-full bg-stone-50 dark:bg-stone-900/60 border border-stone-200 dark:border-stone-800 rounded-2xl px-5 py-4 font-bold text-stone-700 dark:text-stone-100 focus:ring-2 focus:ring-green-500 outline-none transition"
-                        placeholder="123456"
-                      />
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setMfaDisableOpen(false)}
-                          disabled={mfaLoading}
-                          className="w-full py-4 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 rounded-2xl font-black uppercase tracking-widest text-[10px] border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition disabled:opacity-50"
-                        >
-                          {dict.common.cancel}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={confirmDisableMfa}
-                          disabled={mfaLoading || !String(mfaDisableCode || '').trim()}
-                          className="w-full py-4 bg-red-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-red-700 transition disabled:opacity-50"
-                        >
-                          {mfaLoading ? ms.loading : dict.common.disable}
-                        </button>
-                      </div>
-                </Dialog>
               )}
               <MemberPanel className="p-10 mt-8">
                 <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
