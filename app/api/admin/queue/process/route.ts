@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings } from '@/lib/email/mailer';
+import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
 
 export const runtime = 'nodejs';
 
@@ -88,7 +89,19 @@ export async function POST(req: Request) {
         .lt('locked_at', stuckIso);
     }
 
-    const transporter = await getMailerWithSettings();
+    let transporter: Awaited<ReturnType<typeof getMailerWithSettings>>;
+    try {
+      transporter = await getMailerWithSettings();
+    } catch (error: unknown) {
+      if (!isEmailNotConfiguredError(error)) throw error;
+      // Bez SMTP nic neclaimujeme (attempt_count se nespotřebuje), jen doplníme důvod do last_error.
+      const reason = describeEmailError(error);
+      const annotated = await annotatePendingQueueWithError(reason, supabase);
+      return NextResponse.json(
+        { ok: false, code: 'EMAIL_NOT_CONFIGURED', error: reason, processed: 0, okCount: 0, retried: 0, dead: 0, pending: annotated },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     const claim = await supabase.rpc('email_queue_claim', { max_rows: limit, worker_id: workerId });
     if (claim.error) throw claim.error;
     const jobs = (Array.isArray(claim.data) ? claim.data : []) as QueueJobRow[];

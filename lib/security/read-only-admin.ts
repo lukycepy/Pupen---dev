@@ -25,13 +25,23 @@ function text(v: unknown, max: number) {
   return s ? s.slice(0, max) : null;
 }
 
-function isoOrNull(v: unknown, field: string) {
+/**
+ * Klient posílá ISO UTC (`new Date(datetime-local).toISOString()`). Čas bez zóny („2026-12-10T10:00“)
+ * by Node vyložil v časové zóně serveru, proto ho odmítáme – jinak by se plán posunul o 1–2 h.
+ */
+function isoOrNull(v: unknown, label: string) {
   const raw = typeof v === 'string' ? v.trim() : '';
   if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)) {
+    throw new ReadOnlyInputError(`${label}: chybí časová zóna (očekáván ISO čas v UTC, např. 2026-12-10T09:00:00.000Z).`);
+  }
   const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) throw new ReadOnlyInputError(`Invalid ${field}`);
+  if (Number.isNaN(d.getTime())) throw new ReadOnlyInputError(`${label}: neplatné datum a čas.`);
   return d.toISOString();
 }
+
+/** Tolerance pro „teď“ (vyplněno na minuty, odesláno o pár sekund později, drobný rozdíl hodin). */
+const NOW_TOLERANCE_MS = 2 * 60_000;
 
 export function parseReadOnlyAction(v: unknown): ReadOnlyAction | null {
   const s = String(v || '').trim().toLowerCase();
@@ -47,8 +57,10 @@ export async function applyReadOnlyChange(input: ReadOnlyChangeInput): Promise<{
 
   let patch: Record<string, unknown>;
   if (input.action === 'enable') {
-    const autoDisable = isoOrNull(input.autoDisableAt, 'auto_disable_at');
-    if (autoDisable && Date.parse(autoDisable) <= Date.now()) throw new ReadOnlyInputError('auto_disable_at must be in the future');
+    const autoDisable = isoOrNull(input.autoDisableAt, 'Automatické vypnutí');
+    if (autoDisable && Date.parse(autoDisable) <= Date.now()) {
+      throw new ReadOnlyInputError('Automatické vypnutí musí být v budoucnosti.');
+    }
     patch = {
       read_only_mode: true,
       read_only_reason_cs: reason_cs,
@@ -60,11 +72,20 @@ export async function applyReadOnlyChange(input: ReadOnlyChangeInput): Promise<{
       read_only_source: input.source,
     };
   } else if (input.action === 'schedule') {
-    const autoEnable = isoOrNull(input.autoEnableAt, 'auto_enable_at');
-    const autoDisable = isoOrNull(input.autoDisableAt, 'auto_disable_at');
-    if (!autoEnable) throw new ReadOnlyInputError('Missing auto_enable_at');
-    if (Date.parse(autoEnable) <= Date.now()) throw new ReadOnlyInputError('auto_enable_at must be in the future');
-    if (autoDisable && Date.parse(autoDisable) <= Date.parse(autoEnable)) throw new ReadOnlyInputError('auto_disable_at must be after auto_enable_at');
+    let autoEnable = isoOrNull(input.autoEnableAt, 'Naplánované zapnutí');
+    const autoDisable = isoOrNull(input.autoDisableAt, 'Automatické vypnutí');
+    const nowMs = Date.now();
+    if (!autoEnable) throw new ReadOnlyInputError('Vyplňte čas naplánovaného zapnutí (od).');
+    // Začátek „teď“ nebo o chvíli dříve (okno už běží) je v pořádku – režim se zapne okamžitě.
+    // Dřív to server odmítal („auto_enable_at must be in the future“) a plán se neuložil.
+    if (Date.parse(autoEnable) < nowMs - NOW_TOLERANCE_MS && !autoDisable) {
+      throw new ReadOnlyInputError('Začátek plánu je v minulosti. Zadejte budoucí čas, nebo doplňte i čas vypnutí (do), případně použijte „Zapnout ihned“.');
+    }
+    if (Date.parse(autoEnable) < nowMs) autoEnable = new Date(nowMs).toISOString();
+    if (autoDisable && Date.parse(autoDisable) <= nowMs) throw new ReadOnlyInputError('Čas vypnutí (do) už uplynul.');
+    if (autoDisable && Date.parse(autoDisable) <= Date.parse(autoEnable)) {
+      throw new ReadOnlyInputError('Čas vypnutí (do) musí být později než čas zapnutí (od).');
+    }
     patch = {
       read_only_mode: false,
       read_only_reason_cs: reason_cs,

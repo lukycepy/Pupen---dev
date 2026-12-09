@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const sendRes = await sendMailWithQueueFallback({
       transporter,
       supabase,
-      meta: { kind: 'admin_password' },
+      meta: { kind: 'admin_password', source: 'admin_send_password' },
       message: { from, to: email, subject, html },
     });
     if (!sendRes.ok) {
@@ -42,7 +42,8 @@ export async function POST(req: Request) {
           {
             admin_email: user.email || 'admin',
             admin_name: 'Uživatelé',
-            action: 'USER_PASSWORD_SEND_FAILED',
+            // Zařazeno do fronty = nic se neztratilo, jen čeká na SMTP / opakování.
+            action: sendRes.queued === true ? 'USER_PASSWORD_QUEUED' : 'USER_PASSWORD_SEND_FAILED',
             target_id: String(email),
             details: {
               email,
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
               },
               error: sendError.message ? String(sendError.message) : 'Email send failed',
               queued: sendRes.queued === true,
+              queue_id: sendRes.queueId || null,
+              reason: sendRes.lastError || null,
             },
           },
         ]);

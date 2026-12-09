@@ -6,7 +6,7 @@ interface QueueIdRow {
 }
 
 interface QueueInsertRow {
-  status: 'queued';
+  status: 'queued' | 'retry';
   to_email: string;
   from_email: string;
   reply_to: string | null;
@@ -78,6 +78,46 @@ function normalizeError(error: unknown): NormalizedQueueError {
   };
 }
 
+/** Chyba „SMTP není nastavené“ z `getMailer()` (prázdné email_settings i SMTP_* v env). */
+export function isEmailNotConfiguredError(error: unknown) {
+  const msg = errorMessage(error);
+  return msg === 'Email not configured' || msg.startsWith('Invalid SMTP port');
+}
+
+export const EMAIL_NOT_CONFIGURED_REASON =
+  'SMTP není nakonfigurováno (Pupen Control → E-mail → SMTP, nebo SMTP_HOST/SMTP_USER/SMTP_PASS v env). E-mail čeká ve frontě a odešle se po nastavení SMTP tlačítkem „Zpracovat frontu“ nebo cronem. / SMTP is not configured; the e-mail is waiting in the queue.';
+
+/** Čitelný důvod pro `email_send_queue.last_error`. */
+export function describeEmailError(error: unknown) {
+  if (isEmailNotConfiguredError(error)) {
+    const msg = errorMessage(error);
+    return msg === 'Email not configured' ? EMAIL_NOT_CONFIGURED_REASON : `${msg} – e-mail čeká ve frontě.`;
+  }
+  const info = normalizeError(error);
+  const parts = [info.message || 'Odeslání selhalo', info.code ? `code=${info.code}` : '', info.responseCode ? `smtp=${info.responseCode}` : '']
+    .filter(Boolean)
+    .join(' · ');
+  return `Přímé odeslání přes SMTP selhalo: ${parts}. E-mail byl zařazen do fronty k opakování.`.slice(0, 2000);
+}
+
+/**
+ * Bez SMTP nelze frontu zpracovat: čekajícím e-mailům jen doplníme čitelný důvod do `last_error`
+ * (bez navýšení attempt_count), aby bylo v záložce „E-mail fronta“ vidět, proč neodcházejí.
+ */
+export async function annotatePendingQueueWithError(reason: string, supabase?: ReturnType<typeof getServerSupabase>) {
+  try {
+    const sb = supabase || getServerSupabase();
+    const res = await sb
+      .from('email_send_queue')
+      .update({ last_error: reason, updated_at: new Date().toISOString() })
+      .in('status', ['queued', 'retry'])
+      .select('id');
+    return res.error ? 0 : (res.data || []).length;
+  } catch {
+    return 0;
+  }
+}
+
 export type EmailQueueMeta = {
   kind?: string;
   template_key?: string;
@@ -96,13 +136,14 @@ export type EnqueueEmailInput = {
   meta?: EmailQueueMeta;
   maxAttempts?: number;
   lastError?: string;
+  status?: 'queued' | 'retry';
 };
 
 export async function enqueueEmailSend(input: EnqueueEmailInput, supabase?: ReturnType<typeof getServerSupabase>) {
   try {
     const sb = supabase || getServerSupabase();
     const base: QueueInsertRow = {
-      status: 'queued',
+      status: input.status === 'retry' ? 'retry' : 'queued',
       to_email: input.to,
       from_email: input.from,
       reply_to: input.replyTo || null,
@@ -151,7 +192,8 @@ export async function sendMailWithQueueFallback(opts: {
     return { ok: true as const };
   } catch (error: unknown) {
     const info = normalizeError(error);
-    const lastError = info.message;
+    const lastError = describeEmailError(error);
+    const notConfigured = isEmailNotConfiguredError(error);
     const enq = await enqueueEmailSend(
       {
         to: opts.message.to,
@@ -161,11 +203,21 @@ export async function sendMailWithQueueFallback(opts: {
         html: opts.message.html,
         text: opts.message.text,
         headers: opts.message.headers,
-        meta: { ...(opts.meta || {}), last_error: lastError, enqueue_error: info },
+        meta: { ...(opts.meta || {}), last_error: lastError, enqueue_error: info, smtp_configured: !notConfigured },
         lastError,
+        // Nenakonfigurované SMTP → čeká (queued); selhání živého SMTP → retry (opakované doručení).
+        status: notConfigured ? 'queued' : 'retry',
       },
       opts.supabase,
     );
-    return { ok: false as const, queued: enq.ok === true, error, enqueue: enq };
+    return {
+      ok: false as const,
+      queued: enq.ok === true,
+      queueId: enq.ok ? enq.queueId : null,
+      notConfigured,
+      lastError,
+      error,
+      enqueue: enq,
+    };
   }
 }

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
 interface CountResponse {
   count: number | null;
   error: Error | null;
@@ -49,7 +51,7 @@ export async function GET(req: Request) {
       deadLetters: {
         total: Number(dead.count || 0),
       },
-    });
+    }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     const status = message === 'Unauthorized' ? 401 : message === 'Forbidden' ? 403 : 500;

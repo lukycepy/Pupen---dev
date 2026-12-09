@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, hasModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
+
 function clampInt(value: unknown, min: number, max: number, def: number) {
   const n = Number(value);
   if (!Number.isFinite(n)) return def;
@@ -19,7 +24,7 @@ export async function GET(req: Request) {
 
     // Efektivní profil: profil + dynamické role + superadmin.
     const canView = hasModulePermission(profile, 'logs', 'view');
-    if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403, headers: NO_STORE });
 
     const url = new URL(req.url);
     const source = String(url.searchParams.get('source') || 'admin');
@@ -36,7 +41,7 @@ export async function GET(req: Request) {
       }
       const res = await query;
       if (res.error) throw res.error;
-      return NextResponse.json({ source, from, limit, items: res.data || [] });
+      return NextResponse.json({ source, from, limit, items: res.data || [] }, { headers: NO_STORE });
     }
 
     if (source === 'error') {
@@ -49,7 +54,7 @@ export async function GET(req: Request) {
       }
       const res = await query;
       if (res.error) throw res.error;
-      return NextResponse.json({ source, from, limit, items: res.data || [] });
+      return NextResponse.json({ source, from, limit, items: res.data || [] }, { headers: NO_STORE });
     }
 
     if (source === 'server') {
@@ -67,13 +72,13 @@ export async function GET(req: Request) {
       }
       const res = await query;
       if (res.error) throw res.error;
-      return NextResponse.json({ source, from, limit, items: res.data || [] });
+      return NextResponse.json({ source, from, limit, items: res.data || [] }, { headers: NO_STORE });
     }
 
-    return NextResponse.json({ error: 'Invalid source' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid source' }, { status: 400, headers: NO_STORE });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     const status = message === 'Unauthorized' ? 401 : message === 'Forbidden' ? 403 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message }, { status, headers: NO_STORE });
   }
 }

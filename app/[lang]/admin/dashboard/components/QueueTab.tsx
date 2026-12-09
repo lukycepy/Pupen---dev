@@ -46,7 +46,7 @@ export default function QueueTab({ dict }: { dict: Dictionary }) {
       if (q.trim()) url.searchParams.set('q', q.trim());
       url.searchParams.set('limit', String(limit));
       url.searchParams.set('offset', String(offset));
-      const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Chyba');
       return {
@@ -54,6 +54,11 @@ export default function QueueTab({ dict }: { dict: Dictionary }) {
         count: Number(json?.count || 0),
       };
     },
+    // Fronta se mění na serveru (bezpečnostní notifikace, fallback při selhání SMTP) → vždy čerstvá data.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
   });
 
   const items = Array.isArray(listData?.items) ? listData.items : [];
@@ -67,7 +72,7 @@ export default function QueueTab({ dict }: { dict: Dictionary }) {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error('Unauthorized');
-      const res = await fetch('/api/admin/queue/summary', { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch('/api/admin/queue/summary', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Chyba');
       return json;
@@ -181,7 +186,12 @@ export default function QueueTab({ dict }: { dict: Dictionary }) {
         'success',
       );
     },
-    onError: (e: any) => showToast(e?.message || 'Chyba', 'error'),
+    onError: (e: any) => {
+      // Např. nenakonfigurované SMTP: server zapíše důvod do last_error → obnovit seznam.
+      qc.invalidateQueries({ queryKey: ['admin_queue'] });
+      qc.invalidateQueries({ queryKey: ['admin_queue_summary'] });
+      showToast(e?.message || 'Chyba', 'error');
+    },
   });
 
   const deleteMutation = useMutation({

@@ -24,9 +24,22 @@ export function useReadOnlyStatus(enabled = true) {
         reason_en: json.reason_en ?? null,
         enabled_at: json.enabled_at ?? null,
         auto_disable_at: json.auto_disable_at ?? null,
+        next_change_at: json.next_change_at ?? null,
       });
     } catch {}
   }, []);
+
+  // Plánované okno: obnovit stav přesně v okamžiku zapnutí/vypnutí (ne až při dalším 60s pollingu).
+  const nextChangeAt = status?.next_change_at || null;
+  useEffect(() => {
+    if (!enabled || !nextChangeAt) return;
+    const at = Date.parse(nextChangeAt);
+    if (!Number.isFinite(at)) return;
+    const delay = at - Date.now() + 1500;
+    if (delay <= 0 || delay > 24 * 60 * 60 * 1000) return;
+    const timer = setTimeout(refresh, delay);
+    return () => clearTimeout(timer);
+  }, [enabled, nextChangeAt, refresh]);
 
   useEffect(() => {
     if (!enabled) return;

@@ -8,6 +8,6 @@ export async function GET() {
   const status = await getReadOnlyStatus();
   return NextResponse.json(
     { ok: true, ...toPublicReadOnlyStatus(status) },
-    { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' } },
+    { headers: { 'Cache-Control': 'no-store' } },
   );
 }

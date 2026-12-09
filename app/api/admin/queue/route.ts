@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
 type QueueView = 'queue' | 'dead';
 
 interface EmailQueueListRow {
@@ -80,7 +82,7 @@ export async function GET(req: Request) {
 
       const res = await query;
       if (res.error) throw res.error;
-      return NextResponse.json({ ok: true, view, items: (res.data || []) as EmailDeadLetterRow[], count: Number(res.count || 0) });
+      return NextResponse.json({ ok: true, view, items: (res.data || []) as EmailDeadLetterRow[], count: Number(res.count || 0) }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     let query = supabase
@@ -98,7 +100,7 @@ export async function GET(req: Request) {
 
     const res = await query;
     if (res.error) throw res.error;
-    return NextResponse.json({ ok: true, view, items: (res.data || []) as EmailQueueListRow[], count: Number(res.count || 0) });
+    return NextResponse.json({ ok: true, view, items: (res.data || []) as EmailQueueListRow[], count: Number(res.count || 0) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     const status = message === 'Unauthorized' ? 401 : message === 'Forbidden' ? 403 : 500;

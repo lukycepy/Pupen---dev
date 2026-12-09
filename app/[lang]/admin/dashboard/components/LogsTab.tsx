@@ -3,7 +3,7 @@
 import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Search, ChevronDown, ChevronUp, Download, AlertTriangle, Server } from 'lucide-react';
+import { Clock, Search, ChevronDown, ChevronUp, Download, AlertTriangle, Server, RefreshCw } from 'lucide-react';
 import { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { useToast } from '@/app/context/ToastContext';
@@ -47,12 +47,12 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
     return `/api/admin/logs?${params.toString()}`;
   };
 
-  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, isLoading, isFetching, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['logs', source, q, type, level, category],
     queryFn: async ({ pageParam }) => {
       const from = typeof pageParam === 'number' ? pageParam : 0;
       const token = await getToken();
-      const res = await fetch(getListUrl(from), { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(getListUrl(from), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || t.errors.generic);
       const items = Array.isArray(json?.items) ? json.items : [];
@@ -60,6 +60,11 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextFrom,
+    // Logy musí být vždy čerstvé: globální staleTime (5 min) by po přepnutí na záložku ukázal starý/prázdný výsledek.
+    staleTime: 0,
+    gcTime: 60_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const items = React.useMemo(() => data?.pages.flatMap((p) => p.items) || [], [data?.pages]);
@@ -201,9 +206,9 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
       />
 
       <AdminPanel className="p-8">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-end gap-6 mb-8">
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-          <div className="flex items-center gap-2">
+        <div className="mb-8 min-w-0">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             {(['admin', 'error', 'server'] as const).map((s) => (
               <button
                 key={s}
@@ -224,7 +229,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
           </div>
 
           {!readOnly && (
-            <div className="flex items-center gap-2 bg-white border border-stone-200 rounded-2xl px-3 py-2 dark:bg-stone-950 dark:border-stone-800">
+            <div className="flex flex-wrap items-center gap-2 bg-white border border-stone-200 rounded-2xl px-3 py-2 dark:bg-stone-950 dark:border-stone-800">
               <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">{t.purgeLabel}</div>
               <input
                 type="number"
@@ -257,7 +262,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
               </button>
             </div>
           )}
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500" />
             <input
               value={q}
@@ -267,7 +272,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
             />
           </div>
           {source === 'admin' ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(['all', 'admin', 'member', 'system'] as const).map((t) => (
                 <button
                   key={t}
@@ -284,7 +289,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
               ))}
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(source === 'error' ? (['all', 'error', 'warning', 'info'] as const) : (['all', 'error', 'warn', 'info'] as const)).map((t) => (
                 <button
                   key={t}
@@ -325,8 +330,23 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
           >
             <Download size={16} /> {dict.admin.logs.exportCsv}
           </button>
+          <button
+            type="button"
+            disabled={isFetching}
+            onClick={() => refetch()}
+            className="px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition bg-white text-stone-700 border-stone-200 hover:bg-stone-50 disabled:opacity-50 flex items-center gap-2 dark:bg-stone-950 dark:text-stone-200 dark:border-stone-800 dark:hover:bg-stone-900/60"
+          >
+            <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} /> {dict.admin.logs.refresh}
+          </button>
         </div>
       </div>
+
+      {isError ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+          <AlertTriangle size={16} className="shrink-0" />
+          <span className="min-w-0 break-words">{error instanceof Error ? error.message : t.errors.generic}</span>
+        </div>
+      ) : null}
 
       <div className="space-y-4">
         {filtered.length === 0 ? (

@@ -14,6 +14,24 @@ function fmtDate(v: string | null | undefined) {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('cs-CZ');
 }
 
+/** `datetime-local` (místní čas prohlížeče, bez zóny) → ISO UTC pro API. Neplatná hodnota → chyba. */
+function localInputToIso(v: string, label: string) {
+  const raw = String(v || '').trim();
+  if (!raw) return null;
+  const d = new Date(raw); // bez zóny = místní čas prohlížeče (ES2015+)
+  if (Number.isNaN(d.getTime())) throw new Error(`${label}: neplatné datum a čas`);
+  return d.toISOString();
+}
+
+const BROWSER_TZ = (() => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'místní čas';
+  } catch {
+    return 'místní čas';
+  }
+})();
+
+/** ISO UTC z API → hodnota pro `datetime-local` v místním čase prohlížeče. */
 function toLocalInput(v: string | null | undefined) {
   if (!v) return '';
   const d = new Date(v);
@@ -57,6 +75,7 @@ export default function GodModeTab() {
       const st = (json?.status || null) as ReadOnlyStatus | null;
       setRoStatus(st);
       if (st) {
+        // Uložený plán vrátit zpět do formuláře (po F5 nesmí zmizet).
         setRoReasonCs(st.reason_cs || '');
         setRoReasonEn(st.reason_en || '');
         setRoAutoEnableAt(toLocalInput(st.auto_enable_at));
@@ -79,6 +98,19 @@ export default function GodModeTab() {
       schedule: 'Naplánovat krizový režim jen pro čtení?',
       disable: 'Vypnout režim jen pro čtení a obnovit běžný provoz?',
     };
+    let autoEnableIso: string | null = null;
+    let autoDisableIso: string | null = null;
+    try {
+      autoEnableIso = action === 'schedule' ? localInputToIso(roAutoEnableAt, 'Naplánované zapnutí') : null;
+      autoDisableIso = action !== 'disable' ? localInputToIso(roAutoDisableAt, 'Automatické vypnutí') : null;
+    } catch (e: any) {
+      showToast(e?.message || 'Neplatné datum', 'error');
+      return;
+    }
+    if (action === 'schedule' && !autoEnableIso) {
+      showToast('Vyplňte čas naplánovaného zapnutí (od).', 'error');
+      return;
+    }
     if (!confirm(prompts[action])) return;
     setRoSaving(true);
     try {
@@ -92,18 +124,24 @@ export default function GodModeTab() {
           action,
           reason_cs: roReasonCs,
           reason_en: roReasonEn,
-          auto_enable_at: action === 'schedule' && roAutoEnableAt ? new Date(roAutoEnableAt).toISOString() : null,
-          auto_disable_at: action !== 'disable' && roAutoDisableAt ? new Date(roAutoDisableAt).toISOString() : null,
+          auto_enable_at: autoEnableIso,
+          auto_disable_at: autoDisableIso,
         }),
+        cache: 'no-store',
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Chyba');
-      setRoStatus((json?.status || null) as ReadOnlyStatus | null);
+      const st = (json?.status || null) as ReadOnlyStatus | null;
+      setRoStatus(st);
       if (action === 'disable') {
         setRoReasonCs('');
         setRoReasonEn('');
         setRoAutoEnableAt('');
         setRoAutoDisableAt('');
+      } else if (st) {
+        // Zobrazit přesně to, co server uložil.
+        setRoAutoEnableAt(toLocalInput(st.auto_enable_at));
+        setRoAutoDisableAt(toLocalInput(st.auto_disable_at));
       }
       window.dispatchEvent(new Event(READ_ONLY_CHANGED_EVENT));
       showToast(action === 'enable' ? 'Režim jen pro čtení zapnut' : action === 'schedule' ? 'Režim jen pro čtení naplánován' : 'Režim jen pro čtení vypnut', 'success');
@@ -114,7 +152,8 @@ export default function GodModeTab() {
     }
   };
 
-  const roScheduled = !!roStatus && !roStatus.active && !!roStatus.auto_enable_at;
+  const roScheduled =
+    !!roStatus && !roStatus.active && (roStatus.scheduled === true || (!!roStatus.auto_enable_at && Date.parse(roStatus.auto_enable_at) > Date.now()));
   const roSourceLabel =
     roStatus?.source === 'automation' ? 'automaticky (emergency API)' : roStatus?.source === 'schedule' ? 'plánovaně' : roStatus?.source === 'manual' ? 'ručně' : '—';
 
@@ -376,6 +415,10 @@ export default function GodModeTab() {
               className="w-full rounded-2xl px-4 py-3 border border-stone-200 bg-white font-bold text-stone-800"
             />
           </label>
+          <div className="md:col-span-2 text-xs font-bold text-stone-400 px-1">
+            Časy zadávejte v časové zóně prohlížeče ({BROWSER_TZ}); ukládají se v UTC. Začátek „teď“ zapne režim okamžitě a po čase
+            vypnutí se sám vypne.
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -398,7 +441,7 @@ export default function GodModeTab() {
           <button
             type="button"
             onClick={() => changeReadOnly('disable')}
-            disabled={roSaving || !roStatus || (!roStatus.active && !roScheduled && !roStatus.manual)}
+            disabled={roSaving || !roStatus || (!roStatus.active && !roScheduled && !roStatus.manual && !roStatus.auto_enable_at && !roStatus.auto_disable_at)}
             className="bg-green-50 text-green-700 px-6 py-3 rounded-2xl font-black flex items-center gap-2 hover:bg-green-100 transition border border-green-200 disabled:opacity-50"
           >
             <Unlock size={18} /> Vypnout

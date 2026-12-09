@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin } from '@/lib/server-auth';
-import { getMailerDebugInfoWithSettings, getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
+import { getMailerDebugInfoWithSettings, getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
 import { evaluatePassword } from '@/lib/auth/password-policy';
@@ -39,6 +39,8 @@ interface UserUpsertResult {
   id?: string;
   created?: boolean;
   passwordSent?: boolean;
+  passwordQueued?: boolean;
+  passwordQueueId?: string | null;
   passwordError?: string | null;
   error?: string;
 }
@@ -198,15 +200,30 @@ async function findUserIdByEmail(supabase: ReturnType<typeof getServerSupabase>,
   return null;
 }
 
-async function sendPasswordEmail(email: string, password: string, firstName?: string) {
-  const transporter = await getMailerWithSettings();
+/**
+ * Odeslání přístupových údajů. Nenakonfigurované nebo nedostupné SMTP nesmí e-mail ztratit:
+ * `getMailerWithSettingsOrQueueTransporter` vrátí transport, který selže, a `sendMailWithQueueFallback`
+ * pak zprávu zařadí do `email_send_queue` (s čitelným `last_error`). Výjimku hodí jen tehdy,
+ * když se nepodařilo odeslat ani zařadit do fronty.
+ */
+async function sendPasswordEmail(
+  supabase: ReturnType<typeof getServerSupabase>,
+  email: string,
+  password: string,
+  firstName?: string,
+) {
+  const transporter = await getMailerWithSettingsOrQueueTransporter();
   const { subject, html } = await renderEmailTemplateWithDbOverride('admin_password', { email, password, firstName });
   const from = await getSenderFromSettings();
-  await sendMailWithQueueFallback({
+  const res = await sendMailWithQueueFallback({
     transporter,
-    meta: { kind: 'admin_password' },
+    supabase,
+    meta: { kind: 'admin_password', source: 'admin_users' },
     message: { from, to: email, subject, html },
   });
+  if (res.ok) return { sent: true as const, queued: false as const, queueId: null, lastError: null };
+  if (res.queued) return { sent: false as const, queued: true as const, queueId: res.queueId, lastError: res.lastError };
+  throw res.error;
 }
 
 export async function POST(req: Request) {
@@ -300,11 +317,29 @@ export async function POST(req: Request) {
       } catch {}
 
       let passwordSent = false;
+      let passwordQueued = false;
+      let passwordQueueId: string | null = null;
       let passwordError: string | null = null;
       if (shouldSend) {
         try {
-          await sendPasswordEmail(email, password, first_name || undefined);
-          passwordSent = true;
+          const sendRes = await sendPasswordEmail(supabase, email, password, first_name || undefined);
+          passwordSent = sendRes.sent;
+          passwordQueued = sendRes.queued;
+          passwordQueueId = sendRes.queueId;
+          if (sendRes.queued) {
+            passwordError = sendRes.lastError;
+            try {
+              await supabase.from('admin_logs').insert([
+                {
+                  admin_email: adminUser.email || 'admin',
+                  admin_name: 'Uživatelé',
+                  action: 'USER_PASSWORD_QUEUED',
+                  target_id: userId,
+                  details: { email, queue_id: passwordQueueId, reason: sendRes.lastError },
+                },
+              ]);
+            } catch {}
+          }
         } catch (error: unknown) {
           passwordSent = false;
           passwordError = getErrorMessage(error);
@@ -328,7 +363,7 @@ export async function POST(req: Request) {
         }
       }
 
-      return { ok: true, id: userId, email, created, passwordSent, passwordError };
+      return { ok: true, id: userId, email, created, passwordSent, passwordQueued, passwordQueueId, passwordError };
     }
 
     if (usersInput) {

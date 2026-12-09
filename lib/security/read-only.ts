@@ -7,13 +7,18 @@
  * - `proxy.ts` volá `readOnlyGuardResponse()` pro každý požadavek na `/api/**` a při aktivním
  *   režimu vrací 503 na mutace (POST/PUT/PATCH/DELETE).
  * - Výjimky: `/api/auth/**` (přihlášení, security log) a endpointy pro vypnutí režimu.
- * - DB vrstvu (přímé zápisy z prohlížeče přes anon/authenticated) chrání restriktivní RLS politiky
- *   `read_only_block_*` z migrace `migrations/sandbox/01_wave1_core_security.sql`.
+ * - DB vrstvu (přímé zápisy z prohlížeče přes Supabase SDK jako anon/authenticated – i superadmin) chrání
+ *   trigger `enforce_read_only_mode()` + funkce `is_read_only_active()` (migrations/sandbox/02_wave1_fixes.sql)
+ *   a restriktivní RLS politiky `read_only_block_*` (01_wave1_core_security.sql).
+ * - Plánované okno (`auto_enable_at` → `auto_disable_at`) se vyhodnocuje i lokálně podle aktuálního času,
+ *   takže cache stavu nezpůsobí zpoždění na hranici okna.
  */
 
 export type ReadOnlyStatus = {
   active: boolean;
   manual: boolean;
+  /** Plánované okno teprve začne (auto_enable_at v budoucnu). */
+  scheduled: boolean;
   reason_cs: string | null;
   reason_en: string | null;
   enabled_at: string | null;
@@ -23,8 +28,10 @@ export type ReadOnlyStatus = {
   source: string | null;
 };
 
-/** Veřejně bezpečná podmnožina stavu (bez `enabled_by`). */
-export type PublicReadOnlyStatus = Pick<ReadOnlyStatus, 'active' | 'reason_cs' | 'reason_en' | 'enabled_at' | 'auto_disable_at'>;
+/** Veřejně bezpečná podmnožina stavu (bez `enabled_by`). `next_change_at` = kdy se stav příště změní (pro banner). */
+export type PublicReadOnlyStatus = Pick<ReadOnlyStatus, 'active' | 'reason_cs' | 'reason_en' | 'enabled_at' | 'auto_disable_at'> & {
+  next_change_at: string | null;
+};
 
 type CacheEntry = { status: ReadOnlyStatus; atMs: number };
 
@@ -47,6 +54,7 @@ export const READ_ONLY_EXEMPT_API_PREFIXES = [
 export const INACTIVE_READ_ONLY_STATUS: ReadOnlyStatus = {
   active: false,
   manual: false,
+  scheduled: false,
   reason_cs: null,
   reason_en: null,
   enabled_at: null,
@@ -61,12 +69,33 @@ function str(v: unknown) {
   return s || null;
 }
 
+function ms(v: string | null) {
+  if (!v) return null;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * Stejná logika jako SQL `public.is_read_only_active()`: ruční zapnutí NEBO začátek plánovaného okna,
+ * dokud neuplyne automatické vypnutí.
+ */
+export function evaluateReadOnlyStatus(s: ReadOnlyStatus, nowMs = Date.now()): ReadOnlyStatus {
+  const enableAt = ms(s.auto_enable_at);
+  const disableAt = ms(s.auto_disable_at);
+  const started = s.manual || (enableAt !== null && nowMs >= enableAt);
+  const notEnded = disableAt === null || nowMs < disableAt;
+  const active = started && notEnded;
+  const scheduled = !active && enableAt !== null && enableAt > nowMs;
+  return { ...s, active, scheduled };
+}
+
 export function normalizeReadOnlyStatus(raw: unknown): ReadOnlyStatus {
   const r = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | null | undefined;
   if (!r || typeof r !== 'object') return { ...INACTIVE_READ_ONLY_STATUS };
   return {
     active: r.active === true,
     manual: r.manual === true,
+    scheduled: r.scheduled === true,
     reason_cs: str(r.reason_cs),
     reason_en: str(r.reason_en),
     enabled_at: str(r.enabled_at),
@@ -84,6 +113,7 @@ export function toPublicReadOnlyStatus(s: ReadOnlyStatus): PublicReadOnlyStatus 
     reason_en: s.active ? s.reason_en : null,
     enabled_at: s.active ? s.enabled_at : null,
     auto_disable_at: s.active ? s.auto_disable_at : null,
+    next_change_at: s.active ? s.auto_disable_at : s.scheduled ? s.auto_enable_at : null,
   };
 }
 
@@ -107,7 +137,7 @@ export function invalidateReadOnlyCache() {
 export async function getReadOnlyStatus(opts?: { fresh?: boolean }): Promise<ReadOnlyStatus> {
   const now = Date.now();
   const cached = getCache();
-  if (!opts?.fresh && cached && now - cached.atMs < CACHE_TTL_MS) return cached.status;
+  if (!opts?.fresh && cached && now - cached.atMs < CACHE_TTL_MS) return evaluateReadOnlyStatus(cached.status, now);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -125,10 +155,10 @@ export async function getReadOnlyStatus(opts?: { fresh?: boolean }): Promise<Rea
     // Krátce podržíme poslední známý stav, jinak fail-open.
     const fallback = cached?.status || { ...INACTIVE_READ_ONLY_STATUS };
     setCache({ status: fallback, atMs: now - CACHE_TTL_MS + ERROR_CACHE_TTL_MS });
-    return fallback;
+    return evaluateReadOnlyStatus(fallback, now);
   }
 
-  const status = normalizeReadOnlyStatus(await res.json().catch(() => null));
+  const status = evaluateReadOnlyStatus(normalizeReadOnlyStatus(await res.json().catch(() => null)), now);
   setCache({ status, atMs: now });
   return status;
 }

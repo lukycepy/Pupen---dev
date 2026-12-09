@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings } from '@/lib/email/mailer';
+import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
 import { requireCronRequest } from '@/lib/cron-auth';
 
 export const runtime = 'nodejs';
@@ -89,7 +90,15 @@ export async function GET(req: Request) {
   const supabase = getServerSupabase();
 
   try {
-    const transporter = await getMailerWithSettings() as VerifiableTransporter;
+    let transporter: VerifiableTransporter;
+    try {
+      transporter = await getMailerWithSettings() as VerifiableTransporter;
+    } catch (error: unknown) {
+      if (!isEmailNotConfiguredError(error)) throw error;
+      const reason = describeEmailError(error);
+      const pending = await annotatePendingQueueWithError(reason, supabase);
+      return NextResponse.json({ ok: false, code: 'EMAIL_NOT_CONFIGURED', error: reason, processed: 0, pending });
+    }
 
     const claim = await supabase.rpc('email_queue_claim', { max_rows: limit, worker_id: workerId });
     if (claim.error) throw claim.error;

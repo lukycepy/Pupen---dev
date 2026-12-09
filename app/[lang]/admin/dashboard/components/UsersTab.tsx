@@ -408,12 +408,23 @@ export default function UsersTab({ dict }: UsersTabProps) {
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json?.error || 'Chyba');
+        return json as { passwordSent?: boolean; passwordQueued?: boolean; passwordError?: string | null };
       }
+      return null;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['users_paged'] });
+      // Akce zapisuje do admin_logs / email_send_queue → záložky Logy a E-mail fronta musí ukázat čerstvá data.
+      queryClient.invalidateQueries({ queryKey: ['logs'] });
+      queryClient.invalidateQueries({ queryKey: ['admin_queue'] });
+      queryClient.invalidateQueries({ queryKey: ['admin_queue_summary'] });
       handleCancel();
       showToast(dict.admin.alertAdminSuccess, 'success');
+      if (result?.passwordQueued) {
+        showToast(dict.admin.passwordQueuedToast, 'warning');
+      } else if (result && result.passwordSent === false && result.passwordError) {
+        showToast(String(dict.admin.passwordSendFailedToast).replace('{error}', result.passwordError), 'error');
+      }
     },
     onError: (err: any) => {
       showToast(err.message, 'error');
