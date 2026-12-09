@@ -37,6 +37,11 @@ load_env_file ".env.local"
 load_env_file ".env.production"
 load_env_file ".env.production.local"
 
+# Cilovy PM2 proces a port pro health check. Vychozi hodnoty = produkce.
+# Sandbox: PM2_APP=pupen-sandbox HEALTH_PORT=3001 ./Ostatni/scripts/ops/deploy-from-git.sh
+PM2_APP="${PM2_APP:-pupen-app}"
+HEALTH_PORT="${HEALTH_PORT:-3000}"
+
 WITH_DB=0
 SKIP_BUILD=0
 SKIP_INSTALL=0
@@ -62,6 +67,7 @@ done
 
 echo "== Pupen deploy z Gitu =="
 echo "Repo: $REPO_ROOT"
+echo "PM2 app: $PM2_APP | health port: $HEALTH_PORT"
 
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "ERROR: Working tree neni cisty. Nejdriv commitni, stashni nebo odstran lokalni zmeny." >&2
@@ -93,12 +99,12 @@ if [[ "$SKIP_BUILD" -eq 0 ]]; then
   npm run build
 fi
 
-echo "-- pm2 restart pupen-app --update-env"
-pm2 restart pupen-app --update-env
+echo "-- pm2 restart $PM2_APP --update-env"
+pm2 restart "$PM2_APP" --update-env
 
 echo "-- health check"
 if command -v curl >/dev/null 2>&1; then
-  curl -fsS "http://127.0.0.1:3000/api/health" >/dev/null && echo "OK: local health endpoint odpovida."
+  curl -fsS "http://127.0.0.1:${HEALTH_PORT}/api/health" >/dev/null && echo "OK: local health endpoint odpovida."
 else
   echo "INFO: curl neni nainstalovany, health check preskocen."
 fi
