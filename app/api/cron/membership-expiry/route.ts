@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   try {
     const supabase = getServerSupabase();
     const transporter = await getMailerWithSettings();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('membership');
 
     const res = await supabase
       .from('profiles')

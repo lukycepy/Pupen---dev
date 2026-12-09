@@ -203,7 +203,7 @@ export async function POST(req: Request) {
     } catch {}
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('membership');
     const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org').replace(/\/$/, '');
     const actionUrlPublic = `${baseUrl}/api/auth/verify?u=${encodeURIComponent(actionUrl)}`;
     const tokenSecret = process.env.APPLICATION_LINK_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';

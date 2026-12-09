@@ -72,7 +72,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ applicationId:
 
     try {
       const transporter = await getMailerWithSettingsOrQueueTransporter();
-      const from = await getSenderFromSettings();
+      const from = await getSenderFromSettings('membership');
       const tpl = await renderEmailTemplateWithDbOverride('application_approved_access', {
         toEmail: applicantEmail,
         firstName,

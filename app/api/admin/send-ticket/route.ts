@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     } catch {}
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('events');
 
     const { subject, html } = await renderEmailTemplateWithDbOverride('ticket', {
       email,

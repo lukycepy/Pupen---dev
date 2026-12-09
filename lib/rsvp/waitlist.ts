@@ -85,7 +85,7 @@ export async function advanceWaitlistForEvent(opts: {
   const bankAccount = await getPaymentBankAccount(supabase);
 
   const transporter = cfg.notifyOnPromotion ? await getMailerWithSettingsOrQueueTransporter() : null;
-  const from = cfg.notifyOnPromotion ? await getSenderFromSettings() : null;
+  const from = cfg.notifyOnPromotion ? await getSenderFromSettings('events') : null;
 
   let remaining = free;
   let promoted = 0;

@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     if (!recipients.length) return NextResponse.json({ error: 'Nejsou nastavení příjemci notifikací.' }, { status: 400 });
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('membership');
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
     const adminLink = `${baseUrl}/${lang}/admin/dashboard?tab=applications`;
 

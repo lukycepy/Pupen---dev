@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     const digest = await buildWeeklyDigest(supabase);
 
     const transporter = await getMailerWithSettings();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('newsletter');
 
     await sendMailWithQueueFallback({
       transporter,

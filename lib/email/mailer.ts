@@ -1,5 +1,18 @@
 import nodemailer from 'nodemailer';
 import { getServerSupabase } from '@/lib/supabase-server';
+import {
+  DEFAULT_SENDER_EMAIL,
+  DEFAULT_SENDER_NAMES,
+  LEGACY_SENDER_NAMES,
+  categoryForEmailKind,
+  formatFromHeader,
+  normalizeSenderNames,
+  parseFromHeader,
+  type EmailSenderCategory,
+  type SenderNames,
+} from '@/lib/email/sender-names';
+
+export { categoryForEmailKind, type EmailSenderCategory } from '@/lib/email/sender-names';
 
 export type MailerConfig = {
   host: string;
@@ -102,6 +115,7 @@ let cachedSettings:
       applicationNotificationEmailsNew: string[] | null;
       applicationNotificationEmailsStatus: string[] | null;
       dkimSelector: string | null;
+      senderNames: SenderNames;
     }
   | null = null;
 
@@ -119,6 +133,7 @@ interface EmailSettingsRow {
   application_notification_emails_new?: unknown;
   application_notification_emails_status?: unknown;
   dkim_selector?: string | null;
+  sender_names?: unknown;
 }
 
 function normalizeStringArray(input: unknown) {
@@ -173,6 +188,7 @@ async function getEmailSettingsCached() {
     applicationNotificationEmailsNew: normalizeStringArray(data?.application_notification_emails_new),
     applicationNotificationEmailsStatus: normalizeStringArray(data?.application_notification_emails_status),
     dkimSelector: data?.dkim_selector ? String(data.dkim_selector) : null,
+    senderNames: normalizeSenderNames(data?.sender_names, data?.sender_name),
   };
   return cachedSettings;
 }
@@ -206,11 +222,42 @@ export async function getMailerDebugInfoWithSettings() {
   return getMailerDebugInfo();
 }
 
-export async function getSenderFromSettings() {
+/**
+ * Jednotná adresa odesílatele + dynamické zobrazované jméno podle typu e-mailu
+ * (`"Systém Pupen 🌱 - Auth" <no-reply@pupen.org>` – stejná konvence jako pupen-auth-app).
+ * Kvůli SPF/DKIM/DMARC se mění jen jméno, adresa zůstává vždy `sender_email` (výchozí no-reply@pupen.org).
+ */
+export async function getSenderFromSettings(category: EmailSenderCategory = 'default') {
   const settings = await getEmailSettingsCached().catch(() => null);
-  const name = settings?.senderName || 'Pupen.org';
-  const email = settings?.senderEmail || 'info@pupen.org';
-  return `"${name}" <${email}>`;
+  const names = settings?.senderNames || DEFAULT_SENDER_NAMES;
+  const email = settings?.senderEmail || DEFAULT_SENDER_EMAIL;
+  return formatFromHeader(names[category] || names.default || DEFAULT_SENDER_NAMES.default, email);
+}
+
+/**
+ * Pojistka pro frontu i přímé odeslání: podle `meta.kind` / `meta.template_key` doplní správné
+ * zobrazované jméno a sjednotí adresu na `sender_email`, pokud `from` míří na naši doménu
+ * (např. starší `"Pupen.org" <info@pupen.org>` nebo `noreply@pupen.org` z env).
+ * Explicitně zvolenou (ne-výchozí) kategorii volajícího nepřepisuje na výchozí.
+ */
+export async function resolveCategorizedFrom(from: string | null | undefined, meta?: { kind?: unknown; template_key?: unknown } | null) {
+  const settings = await getEmailSettingsCached().catch(() => null);
+  const names = settings?.senderNames || DEFAULT_SENDER_NAMES;
+  const senderEmail = settings?.senderEmail || DEFAULT_SENDER_EMAIL;
+  const parsed = parseFromHeader(from);
+  const senderDomain = senderEmail.split('@').pop()!.toLowerCase();
+  const ownDomain = !parsed.email || parsed.email.toLowerCase().split('@').pop() === senderDomain;
+  if (!ownDomain) return String(from);
+
+  const fromKind = categoryForEmailKind(meta?.kind) || categoryForEmailKind(meta?.template_key);
+  const knownNames = new Set(Object.values(names).concat(Object.values(DEFAULT_SENDER_NAMES)));
+  const currentCategory = (Object.keys(names) as EmailSenderCategory[]).find((k) => names[k] === parsed.name);
+  let name: string;
+  if (fromKind && fromKind !== 'default') name = names[fromKind];
+  else if (currentCategory) name = names[currentCategory];
+  else if (parsed.name && !LEGACY_SENDER_NAMES.has(parsed.name) && !knownNames.has(parsed.name)) name = parsed.name;
+  else name = names.default;
+  return formatFromHeader(name, senderEmail);
 }
 
 export async function getApplicationNotificationEmailsFromSettings() {

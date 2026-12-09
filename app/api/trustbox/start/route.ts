@@ -143,7 +143,7 @@ export async function POST(req: Request) {
       lang,
     });
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('trustbox');
     try {
       await sendMailWithQueueFallback({
         transporter,

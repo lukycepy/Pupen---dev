@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicGet, guardPublicJsonPost } from '@/lib/public-post-guard';
 import { enqueueEmailSend } from '@/lib/email/queue';
+import { getSenderFromSettings } from '@/lib/email/mailer';
 
 interface AccessTokenRow {
   thread_id?: string | null;
@@ -175,7 +176,7 @@ export async function POST(req: Request) {
           await enqueueEmailSend(
             {
               to: toEmail,
-              from: process.env.EMAIL_FROM || 'Pupen <noreply@pupen.org>',
+              from: await getSenderFromSettings('trustbox'),
               subject,
               html,
               meta: { kind: 'trust_box_reporter_reply', threadId: row.thread_id, notifyUserId: String(adminMsg.author_user_id) },

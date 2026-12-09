@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       if (!resetUrl) throw new Error('Missing reset URL');
 
       const { subject, html } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
-      const from = await getSenderFromSettings();
+      const from = await getSenderFromSettings('security');
       await transporter.sendMail({ from, to: email, subject, html });
     } catch {
       const publicSupabase = getPublicSupabase();

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireUser } from '@/lib/server-auth';
-import { getMailer } from '@/lib/email/mailer';
+import { getMailer, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { isEmailBlacklisted } from '@/lib/tickets/blacklist';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
@@ -85,14 +85,13 @@ export async function POST(req: Request) {
 
     const transporter = getMailer({ host, user: smtpUser, pass, port, secure });
 
-    const fromName = emailSettings?.sender_name || 'Pupen.org';
-    const fromEmail = emailSettings?.sender_email || 'info@pupen.org';
+    const from = await getSenderFromSettings('finance');
 
     await sendMailWithQueueFallback({
       transporter,
       supabase,
       meta: { kind: 'refund_request' },
-      message: { from: `"${fromName}" <${fromEmail}>`, to: toEmail, replyTo: replyTo || undefined, subject, html },
+      message: { from, to: toEmail, replyTo: replyTo || undefined, subject, html },
     });
 
     const payload = {

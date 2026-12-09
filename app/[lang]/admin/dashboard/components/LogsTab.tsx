@@ -106,6 +106,8 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
     const email = norm(log?.admin_email);
     const name = norm(log?.admin_name);
     if (!email && !name) return 'system';
+    // Systémoví aktéři (cron, plánovač Read-Only, waitlist…) zapisují admin_email = 'system' / 'automation'.
+    if (email === 'system' || email === 'automation' || email.startsWith('system@') || email.startsWith('cron')) return 'system';
     if (email.includes('webhook') || name.includes('webhook')) return 'system';
     if (name.includes('emailprefs')) return 'member';
     if (email === 'member') return 'member';

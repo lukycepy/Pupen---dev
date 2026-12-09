@@ -110,7 +110,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
         const threadUrl = `${getPublicBaseUrl()}/cs/schranka-duvery/ticket?token=${encodeURIComponent(token)}`;
         const transporter = await getMailerWithSettingsOrQueueTransporter();
-        const from = await getSenderFromSettings();
+        const from = await getSenderFromSettings('trustbox');
         const { subject, html } = await renderEmailTemplateWithDbOverride('trust_box_admin_reply', {
           toEmail: ident.email,
           firstName: ident.first_name || '',

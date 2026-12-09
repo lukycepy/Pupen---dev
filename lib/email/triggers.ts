@@ -1,7 +1,7 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import { enqueueEmailSend } from '@/lib/email/queue';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
-import { getSenderFromSettings } from '@/lib/email/mailer';
+import { categoryForEmailKind, getSenderFromSettings } from '@/lib/email/mailer';
 import { listEmailTemplates, type EmailTemplateKey } from '@/lib/email/templates';
 
 export type EmailTriggerKey =
@@ -160,7 +160,7 @@ export async function enqueueEmailTrigger(opts: EnqueueEmailTriggerOptions) {
   if (!templateKey) return { ok: false as const, skipped: 'disabled' as const };
 
   const rendered = await renderEmailTemplateWithDbOverride(templateKey, { ...opts.vars, lang: opts.lang });
-  const from = await getSenderFromSettings();
+  const from = await getSenderFromSettings(categoryForEmailKind(opts.triggerKey) || categoryForEmailKind(templateKey) || 'default');
   const enq = await enqueueEmailSend(
     {
       to: opts.toEmail,

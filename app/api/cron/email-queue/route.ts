@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getMailerWithSettings } from '@/lib/email/mailer';
+import { getMailerWithSettings, resolveCategorizedFrom } from '@/lib/email/mailer';
 import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
 import { requireCronRequest } from '@/lib/cron-auth';
+import { syncReadOnlyScheduleAudit } from '@/lib/security/read-only';
+import { writeServerLog } from '@/lib/logs/server-logger';
 
 export const runtime = 'nodejs';
 
@@ -83,6 +85,19 @@ function hasVerify(transporter: VerifiableTransporter): transporter is Verifiabl
 
 export async function GET(req: Request) {
   if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  // Heartbeat (cron každou minutu): systémový audit naplánovaného zapnutí/vypnutí Read-Only režimu.
+  // Nezávislé na frontě – chyba syncu nesmí zastavit odesílání.
+  const readOnlyAudit = await syncReadOnlyScheduleAudit().catch(() => null);
+  if (readOnlyAudit?.changed) {
+    await writeServerLog({
+      level: 'warn',
+      category: 'security',
+      message: `Read-only mode ${readOnlyAudit.active ? 'auto-enabled' : 'auto-disabled'} (schedule)`,
+      data: { action: readOnlyAudit.action, source: 'cron' },
+      req,
+    }).catch(() => {});
+  }
 
   const url = new URL(req.url);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 25)));
@@ -208,7 +223,8 @@ export async function GET(req: Request) {
     for (const j of jobs) {
       const id = String(j.id || '');
       const to = String(j.to_email || '');
-      const from = String(j.from_email || '');
+      // Dynamické jméno odesílatele podle meta.kind (i pro e-maily zařazené před zavedením kategorií).
+      const from = await resolveCategorizedFrom(String(j.from_email || ''), getMeta(j.meta)).catch(() => String(j.from_email || ''));
       const replyTo = j.reply_to ? String(j.reply_to) : '';
       const subject = String(j.subject || '');
       const html = String(j.html || '');

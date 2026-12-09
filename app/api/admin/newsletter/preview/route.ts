@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 
     const supabase = getServerSupabase();
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('newsletter');
     
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
     const preheader = stripHtmlToText(html).slice(0, 140);

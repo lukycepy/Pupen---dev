@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     if (!app) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('membership');
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
 
     const firstName = String(app?.first_name || '').trim();

@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     }
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('security');
     const { subject, html } = await renderEmailTemplateWithDbOverride('admin_password', { email, password, firstName });
 
     const supabase = getServerSupabase();

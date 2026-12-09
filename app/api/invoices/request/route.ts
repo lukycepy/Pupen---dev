@@ -73,7 +73,7 @@ export async function POST(req: Request) {
 
     const toEmail = settings?.notification_email || process.env.INVOICE_EMAIL || process.env.SMTP_USER || 'info@pupen.org';
     const transporter = await getMailerWithSettings();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('finance');
     const { subject, html } = await renderEmailTemplateWithDbOverride('invoice_request', {
       toEmail,
       replyTo: email,

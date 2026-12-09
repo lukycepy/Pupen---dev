@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     if (ins.error) throw ins.error;
 
     const transporter = await getMailerWithSettings();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('security');
 
     const subject = `GDPR žádost o smazání: ${user.email || user.id}`;
     const html = `

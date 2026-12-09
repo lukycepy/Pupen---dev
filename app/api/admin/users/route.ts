@@ -214,7 +214,7 @@ async function sendPasswordEmail(
 ) {
   const transporter = await getMailerWithSettingsOrQueueTransporter();
   const { subject, html } = await renderEmailTemplateWithDbOverride('admin_password', { email, password, firstName });
-  const from = await getSenderFromSettings();
+  const from = await getSenderFromSettings('security');
   const res = await sendMailWithQueueFallback({
     transporter,
     supabase,

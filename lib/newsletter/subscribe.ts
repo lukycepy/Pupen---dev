@@ -166,7 +166,7 @@ export async function subscribeToNewsletter(input: SubscribeToNewsletterInput) {
 
     try {
       const transporter = await getMailerWithSettingsOrQueueTransporter();
-      const from = await getSenderFromSettings();
+      const from = await getSenderFromSettings('newsletter');
       const { subject, html } = await renderEmailTemplateWithDbOverride('newsletter_doi_confirm', {
         toEmail: email,
         firstName: '',

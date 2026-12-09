@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireSuperadmin } from '@/lib/server-auth';
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { writeServerLog } from '@/lib/logs/server-logger';
-import { getReadOnlyStatus } from '@/lib/security/read-only';
+import { getReadOnlyStatus, syncReadOnlyScheduleAudit } from '@/lib/security/read-only';
 import { applyReadOnlyChange, parseReadOnlyAction, ReadOnlyInputError } from '@/lib/security/read-only-admin';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +23,10 @@ export async function GET(req: Request) {
   try {
     await requireSuperadmin(req);
     const status = await getReadOnlyStatus({ fresh: true });
+    // Superadmin vidí stav → případný automatický přechod rovnou zalogujeme (idempotentní, právě jednou).
+    if (typeof status.last_logged_active === 'boolean' && status.last_logged_active !== status.active) {
+      await syncReadOnlyScheduleAudit().catch(() => null);
+    }
     return NextResponse.json({ ok: true, status }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: unknown) {
     return errorResponse(error);
@@ -57,7 +61,7 @@ export async function POST(req: Request) {
       adminName: String(user.user_metadata?.full_name || user.email || 'admin'),
       action: `READ_ONLY_${action.toUpperCase()}`,
       targetId: 'site_public_config:read_only',
-      details: { before: before.active, after: after.active, reason_cs: after.reason_cs, auto_enable_at: after.auto_enable_at, auto_disable_at: after.auto_disable_at },
+      details: { before: before.active, after: after.active, reason_cs: after.reason_cs, reason_en: after.reason_en, auto_enable_at: after.auto_enable_at, auto_disable_at: after.auto_disable_at },
     });
     await writeServerLog({
       level: action === 'disable' ? 'info' : 'warn',

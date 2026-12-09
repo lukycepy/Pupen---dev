@@ -12,6 +12,8 @@
  *   a restriktivní RLS politiky `read_only_block_*` (01_wave1_core_security.sql).
  * - Plánované okno (`auto_enable_at` → `auto_disable_at`) se vyhodnocuje i lokálně podle aktuálního času,
  *   takže cache stavu nezpůsobí zpoždění na hranici okna.
+ * - Automatický přechod okna se zapisuje do admin_logs (`syncReadOnlyScheduleAudit`) neblokujícím voláním
+ *   při čtení stavu a z cronu `/api/cron/email-queue` (migrations/sandbox/03_wave1_email_and_ro_audit.sql).
  */
 
 export type ReadOnlyStatus = {
@@ -26,6 +28,8 @@ export type ReadOnlyStatus = {
   auto_enable_at: string | null;
   auto_disable_at: string | null;
   source: string | null;
+  /** Poslední efektivní stav zapsaný do admin_logs (null = neznámý / starší DB bez sloupce). */
+  last_logged_active?: boolean | null;
 };
 
 /** Veřejně bezpečná podmnožina stavu (bez `enabled_by`). `next_change_at` = kdy se stav příště změní (pro banner). */
@@ -103,6 +107,7 @@ export function normalizeReadOnlyStatus(raw: unknown): ReadOnlyStatus {
     auto_enable_at: str(r.auto_enable_at),
     auto_disable_at: str(r.auto_disable_at),
     source: str(r.source),
+    last_logged_active: typeof r.last_logged_active === 'boolean' ? r.last_logged_active : null,
   };
 }
 
@@ -137,7 +142,11 @@ export function invalidateReadOnlyCache() {
 export async function getReadOnlyStatus(opts?: { fresh?: boolean }): Promise<ReadOnlyStatus> {
   const now = Date.now();
   const cached = getCache();
-  if (!opts?.fresh && cached && now - cached.atMs < CACHE_TTL_MS) return evaluateReadOnlyStatus(cached.status, now);
+  if (!opts?.fresh && cached && now - cached.atMs < CACHE_TTL_MS) {
+    const evaluated = evaluateReadOnlyStatus(cached.status, now);
+    maybeSyncReadOnlyScheduleAudit(evaluated);
+    return evaluated;
+  }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -160,7 +169,57 @@ export async function getReadOnlyStatus(opts?: { fresh?: boolean }): Promise<Rea
 
   const status = evaluateReadOnlyStatus(normalizeReadOnlyStatus(await res.json().catch(() => null)), now);
   setCache({ status, atMs: now });
+  maybeSyncReadOnlyScheduleAudit(status);
   return status;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Systémový audit plánovaného zapnutí/vypnutí (READ_ONLY_AUTO_ENABLE / READ_ONLY_AUTO_DISABLE)
+// ---------------------------------------------------------------------------------------------
+
+export type ReadOnlyAuditSyncResult = { changed: boolean; action?: string; active?: boolean; log_id?: string; error?: string };
+
+const SYNC_KEY = '__PUPEN_READ_ONLY_SYNC_AT__';
+const SYNC_MIN_INTERVAL_MS = 5_000;
+
+/**
+ * Zapíše do `admin_logs` automatický přechod Read-Only režimu (pod aktérem `system`), pokud se efektivní
+ * stav liší od posledního zalogovaného. Atomické v DB (`security_read_only_sync_audit()` – podmíněný
+ * UPDATE … RETURNING), takže při souběžných voláních z více requestů/procesů vznikne záznam právě jednou.
+ * Ruční zapnutí/vypnutí synchronizuje `read_only_last_logged_active` triggerem ve stejném UPDATE.
+ */
+export async function syncReadOnlyScheduleAudit(): Promise<ReadOnlyAuditSyncResult> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!url || !key) return { changed: false, error: 'not_configured' };
+  const res = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/rpc/security_read_only_sync_audit`, {
+    method: 'POST',
+    headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: '{}',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(STATUS_TIMEOUT_MS * 2),
+  }).catch(() => null);
+  if (!res || !res.ok) return { changed: false, error: res ? `http_${res.status}` : 'network' };
+  const j = ((await res.json().catch(() => null)) || {}) as ReadOnlyAuditSyncResult;
+  if (j.changed) {
+    const cached = getCache();
+    if (cached) setCache({ ...cached, status: { ...cached.status, last_logged_active: j.active ?? cached.status.last_logged_active } });
+  }
+  return { ...j, changed: j.changed === true };
+}
+
+/**
+ * Neblokující sync při čtení stavu: spustí se jen když se lokálně vyhodnocený stav liší od posledního
+ * zalogovaného (tj. typicky na hranici plánovaného okna), max. 1× za SYNC_MIN_INTERVAL_MS na proces.
+ */
+export function maybeSyncReadOnlyScheduleAudit(status: ReadOnlyStatus) {
+  if (typeof status.last_logged_active !== 'boolean' || status.last_logged_active === status.active) return;
+  const g = globalThis as Record<string, unknown>;
+  const last = Number(g[SYNC_KEY] || 0);
+  const now = Date.now();
+  if (now - last < SYNC_MIN_INTERVAL_MS) return;
+  g[SYNC_KEY] = now;
+  void syncReadOnlyScheduleAudit().catch(() => {});
 }
 
 export function isReadOnlyExemptPath(pathname: string) {

@@ -1,5 +1,6 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import type { Attachment } from 'nodemailer/lib/mailer';
+import { resolveCategorizedFrom } from '@/lib/email/mailer';
 
 interface QueueIdRow {
   id?: string | number | null;
@@ -142,10 +143,11 @@ export type EnqueueEmailInput = {
 export async function enqueueEmailSend(input: EnqueueEmailInput, supabase?: ReturnType<typeof getServerSupabase>) {
   try {
     const sb = supabase || getServerSupabase();
+    const from = await resolveCategorizedFrom(input.from, input.meta).catch(() => input.from);
     const base: QueueInsertRow = {
       status: input.status === 'retry' ? 'retry' : 'queued',
       to_email: input.to,
-      from_email: input.from,
+      from_email: from,
       reply_to: input.replyTo || null,
       subject: input.subject,
       html: input.html,
@@ -178,9 +180,10 @@ export async function sendMailWithQueueFallback(opts: {
   meta?: EmailQueueMeta;
   supabase?: ReturnType<typeof getServerSupabase>;
 }) {
+  const from = await resolveCategorizedFrom(opts.message.from, opts.meta).catch(() => opts.message.from);
   try {
     await opts.transporter.sendMail({
-      from: opts.message.from,
+      from,
       to: opts.message.to,
       subject: opts.message.subject,
       html: opts.message.html,
@@ -197,7 +200,7 @@ export async function sendMailWithQueueFallback(opts: {
     const enq = await enqueueEmailSend(
       {
         to: opts.message.to,
-        from: opts.message.from,
+        from,
         replyTo: opts.message.replyTo,
         subject: opts.message.subject,
         html: opts.message.html,

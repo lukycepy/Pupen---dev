@@ -109,6 +109,9 @@ export async function applyReadOnlyChange(input: ReadOnlyChangeInput): Promise<{
     };
   }
 
+  // Trigger `trg_site_public_config_read_only_mark_logged` (03_wave1_email_and_ro_audit.sql) ve stejném UPDATE
+  // nastaví `read_only_last_logged_active` na nový efektivní stav → ruční READ_ONLY_* změna se nezaloguje
+  // podruhé jako systémový READ_ONLY_AUTO_* záznam.
   const supabase = getServerSupabase();
   const up = await supabase.from('site_public_config').update({ ...patch, updated_at: nowIso }).eq('id', configId).select('id');
   if (up.error) throw up.error;

@@ -135,7 +135,7 @@ export async function GET(req: Request) {
     }
 
     const ticketTransporter = await getMailerWithSettingsOrQueueTransporter().catch(() => null);
-    const ticketFrom = ticketTransporter ? await getSenderFromSettings().catch(() => null) : null;
+    const ticketFrom = ticketTransporter ? await getSenderFromSettings('events').catch(() => null) : null;
     const bankAccount = await getPaymentBankAccount(supabase);
 
     for (const tx of txs) {

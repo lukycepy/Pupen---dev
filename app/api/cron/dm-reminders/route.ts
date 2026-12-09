@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { enqueueEmailSend } from '@/lib/email/queue';
+import { getSenderFromSettings } from '@/lib/email/mailer';
 
 interface DmThreadReminderRow {
   id?: string | null;
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
         await enqueueEmailSend(
           {
             to: side.email,
-            from: process.env.EMAIL_FROM || 'Pupen <noreply@pupen.org>',
+            from: await getSenderFromSettings('default'),
             subject,
             html,
             meta,

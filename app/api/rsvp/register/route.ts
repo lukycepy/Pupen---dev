@@ -826,7 +826,7 @@ export async function POST(req: Request) {
       const bankAccount = await getPaymentBankAccount(supabase);
 
       const transporter = await getMailerWithSettingsOrQueueTransporter();
-      const from = await getSenderFromSettings();
+      const from = await getSenderFromSettings('events');
       const calendarAttachment = await buildEventCalendarAttachment(String(eventId), userLang);
       const ticketPdfAttachment = await buildTicketPdfAttachment({
         event,

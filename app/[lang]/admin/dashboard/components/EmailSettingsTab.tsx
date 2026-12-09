@@ -9,6 +9,58 @@ import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import { useParams } from 'next/navigation';
 import { listEmailTemplates, type EmailTemplateKey } from '@/lib/email/templates';
+import {
+  DEFAULT_SENDER_EMAIL,
+  DEFAULT_SENDER_NAMES,
+  EMAIL_SENDER_CATEGORIES,
+  SENDER_CATEGORY_LABELS,
+  normalizeSenderNames,
+  type SenderNames,
+} from '@/lib/email/sender-names';
+
+/** Vstupní pole: viditelný rámeček, lehce odlišené pozadí, placeholder a focus (styl jako LogsTab / GodModeTab). */
+const FIELD =
+  'w-full bg-stone-50 border border-stone-300 rounded-xl px-4 py-3 font-bold text-stone-800 placeholder:text-stone-400 placeholder:font-medium shadow-sm outline-none hover:border-stone-400 focus:bg-white focus:border-green-500 focus:ring-2 focus:ring-green-500/30 transition dark:bg-stone-900/60 dark:border-stone-700 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:bg-stone-900';
+/** Varianta pro pole uvnitř šedých karet (bg-stone-50) – bílé pozadí, aby se od karty odlišilo. */
+const FIELD_ON_MUTED = FIELD.replace('bg-stone-50 ', 'bg-white ');
+
+/**
+ * Funkční (neveřejné) hodnoty pro pupen.org – stejné jako používá pupen-auth-app:
+ * SMTP mail.pupen.org:587 se STARTTLS, IMAP mail.pupen.org:993 s implicitním TLS, účet no-reply@pupen.org.
+ * Doplňují se jen do prázdných polí; hesla se nikdy nepředvyplňují.
+ */
+const EMAIL_SETTINGS_DEFAULTS = {
+  smtp_host: 'mail.pupen.org',
+  smtp_port: 587,
+  smtp_user: DEFAULT_SENDER_EMAIL,
+  smtp_pass: '',
+  smtp_secure: false,
+  smtp_tls_reject_unauthorized: true,
+  smtp_tls_ca_pem: '',
+  imap_host: 'mail.pupen.org',
+  imap_port: 993,
+  imap_user: DEFAULT_SENDER_EMAIL,
+  imap_pass: '',
+  imap_secure: true,
+  sender_name: DEFAULT_SENDER_NAMES.default,
+  sender_email: DEFAULT_SENDER_EMAIL,
+  sender_names: { ...DEFAULT_SENDER_NAMES } as SenderNames,
+  application_notification_emails: [] as string[],
+  application_notification_emails_new: [] as string[],
+  application_notification_emails_status: [] as string[],
+  dkim_selector: '',
+};
+
+type EmailSettingsState = typeof EMAIL_SETTINGS_DEFAULTS & Record<string, any>;
+
+function withDefaults(data: Record<string, any> | null | undefined): EmailSettingsState {
+  const out: Record<string, any> = { ...EMAIL_SETTINGS_DEFAULTS, ...(data || {}) };
+  for (const [k, v] of Object.entries(EMAIL_SETTINGS_DEFAULTS)) {
+    if (out[k] === null || out[k] === undefined || out[k] === '') out[k] = v;
+  }
+  out.sender_names = normalizeSenderNames(data?.sender_names, data?.sender_name);
+  return out as EmailSettingsState;
+}
 
 export default function EmailSettingsTab() {
   const { showToast } = useToast();
@@ -17,26 +69,7 @@ export default function EmailSettingsTab() {
   const templates = useMemo(() => listEmailTemplates(), []);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState({
-    smtp_host: 'smtp.pupen.org',
-    smtp_port: 587,
-    smtp_user: 'info@pupen.org',
-    smtp_pass: '',
-    smtp_secure: false,
-    smtp_tls_reject_unauthorized: true,
-    smtp_tls_ca_pem: '',
-    imap_host: 'imap.pupen.org',
-    imap_port: 993,
-    imap_user: 'info@pupen.org',
-    imap_pass: '',
-    imap_secure: true,
-    sender_name: 'Pupen Control',
-    sender_email: 'info@pupen.org',
-    application_notification_emails: [] as string[],
-    application_notification_emails_new: [] as string[],
-    application_notification_emails_status: [] as string[],
-    dkim_selector: '',
-  });
+  const [settings, setSettings] = useState<EmailSettingsState>(() => withDefaults(null));
 
   const [dnsLoading, setDnsLoading] = useState(false);
   const [dnsResult, setDnsResult] = useState<any>(null);
@@ -59,7 +92,7 @@ export default function EmailSettingsTab() {
           .single();
         
         if (data && !error) {
-          setSettings(data);
+          setSettings(withDefaults(data));
         }
       } finally {
         setLoading(false);
@@ -72,9 +105,10 @@ export default function EmailSettingsTab() {
     e.preventDefault();
     setSaving(true);
     try {
+      const names = normalizeSenderNames(settings.sender_names, settings.sender_name);
       const { error } = await supabase
         .from('email_settings')
-        .upsert(settings);
+        .upsert({ ...settings, id: settings.id ?? 1, sender_names: names, sender_name: names.default });
 
       if (error) throw error;
       showToast('Nastavení e-mailu uloženo', 'success');
@@ -212,9 +246,10 @@ export default function EmailSettingsTab() {
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Hostitel</label>
               <input 
                 type="text" 
-                value={settings.smtp_host}
+                value={settings.smtp_host ?? ''}
+                placeholder="mail.pupen.org"
                 onChange={e => setSettings({...settings, smtp_host: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                className={FIELD}
               />
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -222,18 +257,21 @@ export default function EmailSettingsTab() {
                 <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Port</label>
                 <input 
                   type="number" 
-                  value={settings.smtp_port}
-                  onChange={e => setSettings({...settings, smtp_port: parseInt(e.target.value)})}
-                  className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                  value={settings.smtp_port ?? ''}
+                placeholder="587"
+                  onChange={e => setSettings({...settings, smtp_port: Number(e.target.value) || ('' as unknown as number)})}
+                  className={FIELD}
                 />
               </div>
               <div className="col-span-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Uživatel</label>
                 <input 
                   type="text" 
-                  value={settings.smtp_user}
+                  value={settings.smtp_user ?? ''}
+                placeholder="no-reply@pupen.org"
+                autoComplete="off"
                   onChange={e => setSettings({...settings, smtp_user: e.target.value})}
-                  className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                  className={FIELD}
                 />
               </div>
             </div>
@@ -263,9 +301,11 @@ export default function EmailSettingsTab() {
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Heslo</label>
               <input 
                 type="password" 
-                value={settings.smtp_pass}
+                value={settings.smtp_pass ?? ''}
+                placeholder="Zadejte heslo k no-reply@pupen.org"
+                autoComplete="new-password"
                 onChange={e => setSettings({...settings, smtp_pass: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                className={FIELD}
               />
             </div>
 
@@ -295,7 +335,7 @@ export default function EmailSettingsTab() {
                 value={settings.smtp_tls_ca_pem || ''}
                 onChange={e => setSettings({ ...settings, smtp_tls_ca_pem: e.target.value })}
                 placeholder="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition min-h-[120px]"
+                className={`${FIELD} min-h-[120px] font-mono text-xs`}
               />
               <div className="mt-2 text-xs font-bold text-stone-500">
                 Pokud SMTP padá na „unable to verify the first certificate“, vlož sem CA chain (PEM).
@@ -315,9 +355,10 @@ export default function EmailSettingsTab() {
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Hostitel</label>
               <input 
                 type="text" 
-                value={settings.imap_host}
+                value={settings.imap_host ?? ''}
+                placeholder="mail.pupen.org"
                 onChange={e => setSettings({...settings, imap_host: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                className={FIELD}
               />
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -325,18 +366,21 @@ export default function EmailSettingsTab() {
                 <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Port</label>
                 <input 
                   type="number" 
-                  value={settings.imap_port}
-                  onChange={e => setSettings({...settings, imap_port: parseInt(e.target.value)})}
-                  className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                  value={settings.imap_port ?? ''}
+                placeholder="993"
+                  onChange={e => setSettings({...settings, imap_port: Number(e.target.value) || ('' as unknown as number)})}
+                  className={FIELD}
                 />
               </div>
               <div className="col-span-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Uživatel</label>
                 <input 
                   type="text" 
-                  value={settings.imap_user}
+                  value={settings.imap_user ?? ''}
+                placeholder="no-reply@pupen.org"
+                autoComplete="off"
                   onChange={e => setSettings({...settings, imap_user: e.target.value})}
-                  className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                  className={FIELD}
                 />
               </div>
             </div>
@@ -361,9 +405,11 @@ export default function EmailSettingsTab() {
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Heslo</label>
               <input 
                 type="password" 
-                value={settings.imap_pass}
+                value={settings.imap_pass ?? ''}
+                placeholder="Zadejte heslo k no-reply@pupen.org"
+                autoComplete="new-password"
                 onChange={e => setSettings({...settings, imap_pass: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                className={FIELD}
               />
             </div>
           </div>
@@ -380,20 +426,58 @@ export default function EmailSettingsTab() {
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Jméno odesílatele</label>
               <input 
                 type="text" 
-                value={settings.sender_name}
-                onChange={e => setSettings({...settings, sender_name: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                value={settings.sender_name ?? ''}
+                placeholder="Studentský spolek Pupen 🌱"
+                onChange={e => setSettings({...settings, sender_name: e.target.value, sender_names: { ...settings.sender_names, default: e.target.value }})}
+                className={FIELD}
               />
             </div>
             <div>
               <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">E-mail odesílatele</label>
               <input 
                 type="email" 
-                value={settings.sender_email}
+                value={settings.sender_email ?? ''}
+                placeholder="no-reply@pupen.org"
                 onChange={e => setSettings({...settings, sender_email: e.target.value})}
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                className={FIELD}
               />
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200 bg-stone-50/60 p-5 space-y-4 dark:border-stone-800 dark:bg-stone-900/40">
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-stone-500">Dynamická jména odesílatele</div>
+              <div className="text-xs font-bold text-stone-500 mt-1">
+                Všechny e-maily odchází z jedné adresy <span className="font-mono">{settings.sender_email || DEFAULT_SENDER_EMAIL}</span> (SPF/DKIM/DMARC).
+                Podle typu zprávy se mění jen zobrazované jméno – přímé odeslání i e-maily z fronty. Výchozí jméno = „Jméno odesílatele“ výše.
+              </div>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {EMAIL_SENDER_CATEGORIES.filter((c) => c !== 'default').map((cat) => (
+                <div key={cat}>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">
+                    {SENDER_CATEGORY_LABELS[cat][lang]} <span className="normal-case tracking-normal font-bold text-stone-400">– {SENDER_CATEGORY_LABELS[cat].hint}</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.sender_names?.[cat] ?? ''}
+                    placeholder={DEFAULT_SENDER_NAMES[cat]}
+                    onChange={(e) => setSettings({ ...settings, sender_names: { ...settings.sender_names, [cat]: e.target.value } })}
+                    className={FIELD_ON_MUTED}
+                  />
+                  <div className="mt-1 px-1 text-[11px] font-mono text-stone-500 truncate">
+                    &quot;{settings.sender_names?.[cat] || DEFAULT_SENDER_NAMES[cat]}&quot; &lt;{settings.sender_email || DEFAULT_SENDER_EMAIL}&gt;
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettings({ ...settings, sender_names: { ...DEFAULT_SENDER_NAMES }, sender_name: DEFAULT_SENDER_NAMES.default })}
+              className="rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 transition"
+            >
+              Obnovit výchozí jména
+            </button>
           </div>
         </AdminPanel>
 
@@ -420,7 +504,7 @@ export default function EmailSettingsTab() {
                   })
                 }
                 placeholder="predseda@pupen.org&#10;sekretariat@pupen.org"
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition min-h-[120px]"
+                className={`${FIELD} min-h-[120px] font-mono text-xs`}
               />
             </div>
             <div className="space-y-2">
@@ -437,7 +521,7 @@ export default function EmailSettingsTab() {
                   })
                 }
                 placeholder="predseda@pupen.org"
-                className="w-full bg-stone-50 border-none rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition min-h-[120px]"
+                className={`${FIELD} min-h-[120px] font-mono text-xs`}
               />
             </div>
           </div>
@@ -518,7 +602,7 @@ export default function EmailSettingsTab() {
                               prev.map((x) => (String((x as any)?.trigger_key || '') === key ? { ...x, template_cs: e.target.value as EmailTemplateKey } : x)),
                             )
                           }
-                          className="w-full bg-white border border-stone-200 rounded-xl px-4 py-3 font-bold text-stone-700 outline-none focus:ring-2 focus:ring-green-500 transition"
+                          className={FIELD_ON_MUTED}
                         >
                           {templates.map((tpl) => (
                             <option key={tpl.key} value={tpl.key}>
@@ -536,7 +620,7 @@ export default function EmailSettingsTab() {
                               prev.map((x) => (String((x as any)?.trigger_key || '') === key ? { ...x, template_en: e.target.value as EmailTemplateKey } : x)),
                             )
                           }
-                          className="w-full bg-white border border-stone-200 rounded-xl px-4 py-3 font-bold text-stone-700 outline-none focus:ring-2 focus:ring-green-500 transition"
+                          className={FIELD_ON_MUTED}
                         >
                           {templates.map((tpl) => (
                             <option key={tpl.key} value={tpl.key}>
@@ -594,7 +678,7 @@ export default function EmailSettingsTab() {
                   value={String((settings as any).dkim_selector || '')}
                   onChange={(e) => setSettings({ ...(settings as any), dkim_selector: e.target.value })}
                   placeholder="např. s1, mail, default"
-                  className="w-full bg-white border border-stone-200 rounded-xl px-4 py-3 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+                  className={FIELD_ON_MUTED}
                 />
               </div>
             </div>

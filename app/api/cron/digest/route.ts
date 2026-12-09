@@ -112,7 +112,7 @@ export async function GET(req: Request) {
     }
 
     const transporter = await getMailerWithSettings();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('newsletter');
 
     const digest = await buildWeeklyDigest(supabase);
 

@@ -202,7 +202,7 @@ export async function POST(req: Request) {
     if (upd.error) throw upd.error;
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('trustbox');
     const threadUrl = followupToken ? `${getPublicBaseUrl()}/${lang}/schranka-duvery/ticket?token=${encodeURIComponent(followupToken)}` : '';
     const { subject: emailSubject, html } = await renderEmailTemplateWithDbOverride('trust_box_confirm', {
       toEmail: reporterEmail,

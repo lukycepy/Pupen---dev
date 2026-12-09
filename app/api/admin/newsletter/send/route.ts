@@ -166,7 +166,7 @@ export async function POST(req: Request) {
     if (!recipients.length) return NextResponse.json({ ok: true, sent: 0, queued: 0, failed: 0, recipients: 0 });
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('newsletter');
     
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
 

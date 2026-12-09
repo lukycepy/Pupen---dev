@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
     const { subject, html } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('security');
     const r = await sendMailWithQueueFallback({
       transporter,
       supabase,

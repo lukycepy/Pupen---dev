@@ -187,7 +187,7 @@ export async function POST(req: Request) {
       const guardianConsent = await ensureGuardianConsentPdf({ event, rsvp, minors, lang });
       const bankAccount = await getPaymentBankAccount(supabase);
       const transporter = await getMailerWithSettingsOrQueueTransporter();
-      const from = await getSenderFromSettings();
+      const from = await getSenderFromSettings('events');
       const ticketPdfAttachment = await buildTicketPdfAttachment({ event, rsvp: { ...rsvp, status: nextStatus }, lang });
       const { subject, html } = await renderEmailTemplateWithDbOverride('ticket', {
         email: String(rsvp.email || offer.recipient_email || ''),

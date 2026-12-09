@@ -82,7 +82,7 @@ export async function POST(req: Request) {
     const reason = String(app?.rejection_reason || app?.decision_reason || '').trim();
 
     const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings();
+    const from = await getSenderFromSettings('membership');
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
     const adminLink = `${baseUrl}/${lang}/admin/dashboard?tab=applications`;
 

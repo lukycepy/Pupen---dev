@@ -86,7 +86,7 @@ git pull --ff-only origin "$CURRENT_BRANCH"
 
 if [[ "$SKIP_INSTALL" -eq 0 ]]; then
   echo "-- npm ci"
-  npm ci
+  npm ci --include=dev
 fi
 
 if [[ "$WITH_DB" -eq 1 ]]; then

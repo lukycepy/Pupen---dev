@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getMailerWithSettings } from '@/lib/email/mailer';
+import { getMailerWithSettings, resolveCategorizedFrom } from '@/lib/email/mailer';
 import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
 
 export const runtime = 'nodejs';
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
     for (const j of jobs) {
       const id = String(j.id || '');
       const to = String(j.to_email || '').trim();
-      const from = String(j.from_email || '').trim();
+      const from = await resolveCategorizedFrom(String(j.from_email || '').trim(), j?.meta && typeof j.meta === 'object' ? j.meta : null).catch(() => String(j.from_email || '').trim());
       const replyTo = String(j.reply_to || '').trim();
       const subject = String(j.subject || '');
       const html = String(j.html || '');

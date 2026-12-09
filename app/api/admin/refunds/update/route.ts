@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     if (requesterEmail && ['approved', 'denied', 'paid'].includes(nextStatus)) {
       try {
         const transporter = await getMailerWithSettings();
-        const from = await getSenderFromSettings();
+        const from = await getSenderFromSettings('finance');
 
         const { subject, html } = await renderEmailTemplateWithDbOverride('refund_status', {
           toEmail: requesterEmail,
