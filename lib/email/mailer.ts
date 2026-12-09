@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
+import type Mail from 'nodemailer/lib/mailer';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { getPublicHost } from '@/lib/public-base-url';
+import { ensurePlainText } from '@/lib/email/plain-text';
 import {
   DEFAULT_SENDER_EMAIL,
   DEFAULT_SENDER_NAMES,
@@ -60,6 +63,54 @@ export function getMailerDebugInfo(config?: MailerConfig) {
   };
 }
 
+/**
+ * Jméno pro EHLO/HELO při spojení na SMTP (mail.pupen.org).
+ * Výchozí nodemailer bere `os.hostname()`; na VPS je to „vmi3072721“ (není FQDN) → posílal `[127.0.0.1]`,
+ * což je vidět v hlavičkách/logu Postfixu (`helo=<[127.0.0.1]>`) a zhoršuje skóre u přísnějších filtrů.
+ * Přednost má `SMTP_EHLO_NAME`, jinak veřejný host aplikace (sandbox.pupen.org / pupen.org).
+ */
+export function getSmtpEhloName() {
+  const explicit = String(process.env.SMTP_EHLO_NAME || '').trim();
+  if (explicit && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(explicit)) return explicit;
+  const host = getPublicHost();
+  return host && host.includes('.') && !/^(localhost|127\.)/.test(host) ? host : 'pupen.org';
+}
+
+type CompileMail = { data: Mail.Options };
+
+/**
+ * Nodemailer „compile“ plugin – pojistka doručitelnosti pro VŠECHNY cesty odesílání
+ * (přímé odeslání, fronta, cron, záloha logů):
+ * - doplní `text/plain` z HTML, pokud chybí → multipart/alternative místo HTML-only,
+ * - systémovým (ne-newsletter) zprávám přidá `Auto-Submitted: auto-generated` (RFC 3834)
+ *   a potlačí automatické odpovědi Exchange (`X-Auto-Response-Suppress`),
+ * - vynutí UTF-8 pro textové části.
+ */
+function deliverabilityPlugin(mail: CompileMail, callback: (err?: Error | null) => void) {
+  try {
+    const d = mail.data;
+    const html = typeof d.html === 'string' ? d.html : '';
+    if (html && (typeof d.text !== 'string' || !String(d.text).trim())) {
+      d.text = ensurePlainText(null, html);
+    }
+    if (!d.textEncoding) d.textEncoding = 'quoted-printable';
+    // Hlavičky jako pole ({ key, value }[]) necháváme beze změny.
+    if (!Array.isArray(d.headers)) {
+      const headers = { ...((d.headers && typeof d.headers === 'object' ? d.headers : {}) as Record<string, string>) };
+      const keys = new Set(Object.keys(headers).map((k) => k.toLowerCase()));
+      const isBulk = keys.has('list-unsubscribe') || keys.has('precedence') || !!d.list;
+      if (!isBulk) {
+        if (!keys.has('auto-submitted')) headers['Auto-Submitted'] = 'auto-generated';
+        if (!keys.has('x-auto-response-suppress')) headers['X-Auto-Response-Suppress'] = 'OOF, AutoReply';
+      }
+      d.headers = headers;
+    }
+    callback();
+  } catch (error: unknown) {
+    callback(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
 export function getMailer(config?: MailerConfig) {
   const host = config?.host || process.env.SMTP_HOST;
   const user = config?.user || process.env.SMTP_USER;
@@ -93,16 +144,19 @@ export function getMailer(config?: MailerConfig) {
     throw new Error(`Invalid SMTP port ${port}. This is typically an IMAP port. Use 465 or 587.`);
   }
 
-  return nodemailer.createTransport({
+  const transporter = nodemailer.createTransport({
     host,
     port,
     secure,
+    name: getSmtpEhloName(),
     auth: { user, pass },
     tls: { rejectUnauthorized: tlsRejectUnauthorized, servername: host, ...(tlsCaPem ? { ca: tlsCaPem } : {}) },
     connectionTimeout: 12_000,
     greetingTimeout: 12_000,
     socketTimeout: 18_000,
   });
+  transporter.use('compile', deliverabilityPlugin);
+  return transporter;
 }
 
 let cachedSettings:

@@ -11,6 +11,7 @@ import { gzipSync } from 'zlib';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { getClientIp } from '@/lib/client-ip';
+import { emailEscapeHtml, emailInfoBox, emailKeyValueRows, renderSystemEmailLayout } from '@/lib/email/templates';
 
 export const LOGS_BACKUP_EMAIL = 'tech@pupen.org';
 
@@ -140,10 +141,6 @@ function formatPrague(d: Date) {
   return `${p.y}-${p.m}-${p.d} ${p.h}:${p.mi}:${p.s} ${tzName}`;
 }
 
-function esc(s: unknown) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
-}
-
 async function loadRecords(spec: LogsPurgeSpec) {
   const sb = getServerSupabase();
   const dateCol = spec.dateColumn || 'created_at';
@@ -194,6 +191,7 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
     log_type: logType,
     table: spec.table,
     retention_days: spec.retentionDays,
+    purge_scope: spec.retentionDays === 0 || spec.retentionDays == null ? 'all_matching' : 'older_than_retention',
     cutoff_iso: spec.cutoffIso,
     filters,
     record_count: records.length,
@@ -229,7 +227,14 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
     ['Prostředí', environment],
     ['Typ logu', logType],
     ['Počet záznamů', records.length],
-    ['Retence (dní)', spec.retentionDays == null ? 'bez retence (vše)' : spec.retentionDays],
+    [
+      'Retence (dní)',
+      spec.retentionDays == null
+        ? 'bez retence (vše)'
+        : spec.retentionDays === 0
+          ? '0 – všechny záznamy odpovídající podmínce (bez ohledu na stáří)'
+          : spec.retentionDays,
+    ],
     ['Hranice (cutoff)', spec.cutoffIso],
     ['Nejstarší záznam', meta.date_range.oldest || '—'],
     ['Nejnovější záznam', meta.date_range.newest || '—'],
@@ -243,16 +248,31 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
     '',
     ...infoRows.map(([k, v]) => `${k}: ${v}`),
     '',
-    'Záznamy budou smazány až po úspěšném odeslání tohoto e-mailu. Kompletní data jsou v příloze (JSON: meta + records).',
+    'Záznamy budou smazány až po úspěšném odeslání tohoto e-mailu. Kompletní data jsou v příloze (JSON v UTF-8: meta + records).',
+    '',
+    '-- ',
+    'Pupen Control · automatická záloha logů',
   ].join('\n');
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:14px;color:#1c1917">
-<h2 style="margin:0 0 8px">Záloha logů před pročištěním – ${esc(logType)}</h2>
-<p style="margin:0 0 16px"><strong>Pročištění provedl:</strong> ${esc(actorLabel)}</p>
-<table cellpadding="6" style="border-collapse:collapse">${infoRows
-    .map(([k, v]) => `<tr><td style="border-bottom:1px solid #e7e5e4;color:#78716c">${esc(k)}</td><td style="border-bottom:1px solid #e7e5e4">${esc(v)}</td></tr>`)
-    .join('')}</table>
-<p style="margin-top:16px;color:#78716c">Záznamy se smažou až po úspěšném odeslání tohoto e-mailu. Kompletní data jsou v příloze (JSON: meta + records).</p>
-</body></html>`;
+  const isSystem = am.actor_type === 'system';
+  const actorCard = emailInfoBox(
+    `<div class="em-muted" style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;margin:0 0 6px 0;">Pročištění provedl</div>
+     <div class="em-text" style="font-size:18px;font-weight:900;color:#1c1917;">${isSystem ? '🤖 Automatický systém (cron)' : '👤 Administrátor (ručně)'}</div>
+     <div class="em-text" style="margin-top:4px;font-size:14px;font-weight:700;color:#292524;">${emailEscapeHtml(actorLabel)}</div>`,
+    isSystem ? 'blue' : 'amber',
+  );
+  const html = renderSystemEmailLayout({
+    subject,
+    title: `Záloha logů před pročištěním`,
+    badge: `${environment === 'sandbox' ? 'Sandbox · ' : ''}Logy · ${logType}`,
+    tone: 'stone',
+    preheader: `${records.length} záznamů (${logType}) – ${actorLabel}`,
+    introHtml: `<p style="margin:0;">Před smazáním logů <strong>${emailEscapeHtml(logType)}</strong> byla vytvořena kompletní záloha. Data jsou v příloze <strong>${emailEscapeHtml(filename)}</strong> (JSON v UTF-8: <code>meta</code> + <code>records</code>).</p>`,
+    contentHtml: `${actorCard}<div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>${emailInfoBox(emailKeyValueRows(infoRows))}
+      <div class="em-muted" style="margin-top:12px;font-size:13px;line-height:1.55;color:#78716c;font-weight:700;">Záznamy se smažou až po úspěšném odeslání tohoto e-mailu. E-mail obsahuje provozní data – nepřeposílejte ho mimo tech tým.</div>`,
+    footerText: 'Pupen Control · automatická záloha logů',
+    toEmail: LOGS_BACKUP_EMAIL,
+    lang: 'cs',
+  });
 
   let messageId: string | null = null;
   let smtpResponse: string | null = null;
@@ -265,7 +285,7 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
       subject,
       text,
       html,
-      attachments: [{ filename, content, contentType: compressed ? 'application/gzip' : 'application/json' }],
+      attachments: [{ filename, content, contentType: compressed ? 'application/gzip' : 'application/json; charset=utf-8' }],
     })) as { messageId?: string; response?: string; rejected?: unknown[] } | undefined;
     if (Array.isArray(info?.rejected) && info.rejected.length) throw new Error(`SMTP odmítl příjemce ${LOGS_BACKUP_EMAIL}`);
     messageId = info?.messageId ? String(info.messageId) : null;

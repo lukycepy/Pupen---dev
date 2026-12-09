@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
+import { getPublicAuthBaseUrl } from '@/lib/request-origin';
 
 interface SendResetBody {
   email?: unknown;
@@ -33,8 +34,7 @@ export async function POST(req: Request) {
     if (!email || !email.includes('@')) return NextResponse.json({ error: 'Missing email' }, { status: 400 });
 
     const supabase = getServerSupabase();
-    const origin = new URL(req.url).origin;
-    const redirectTo = `${origin}/${lang}/reset-password`;
+    const redirectTo = `${getPublicAuthBaseUrl(req)}/${lang}/reset-password`;
     const gen = await supabase.auth.admin.generateLink({
       type: 'recovery',
       email,
@@ -45,14 +45,14 @@ export async function POST(req: Request) {
     const resetUrl = String(genData?.properties?.action_link || '');
     if (!resetUrl) return NextResponse.json({ ok: true });
 
-    const { subject, html } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
+    const { subject, html, text } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
     const transporter = await getMailerWithSettingsOrQueueTransporter();
     const from = await getSenderFromSettings('security');
     const r = await sendMailWithQueueFallback({
       transporter,
       supabase,
       meta: { kind: 'password_reset' },
-      message: { from, to: email, subject, html },
+      message: { from, to: email, subject, html, text },
     });
     if (!r.ok && !r.queued) throw r.error;
 

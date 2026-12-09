@@ -1,5 +1,6 @@
 'use client';
 
+import { buildCsvFromObjects, downloadCsv as downloadCsvFile } from '@/lib/csv';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -162,16 +163,8 @@ export default function TicketsTab() {
     });
 
     const header = Object.keys(rows[0] || { rsvp_id: '' });
-    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const csv = [header.join(','), ...rows.map((r: any) => header.map((h) => esc(r[h])).join(','))].join('\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `attendance_${activeEvent}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+    downloadCsvFile(`attendance_${activeEvent}.csv`, buildCsvFromObjects(rows as Array<Record<string, unknown>>, header));
   }, [activeEvent, attendees, noShowByRsvpId]);
 
   useEffect(() => {

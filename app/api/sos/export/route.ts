@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { buildCsv } from '@/lib/csv';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 interface SosExportRow {
@@ -10,12 +11,6 @@ interface SosExportRow {
   note?: string | null;
   sort_order?: number | null;
   created_at?: string | null;
-}
-
-function csvEscape(value: unknown) {
-  const s = String(value ?? '');
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
 }
 
 function getErrorMessage(error: unknown) {
@@ -61,13 +56,11 @@ export async function GET(req: Request) {
     }
 
     if (format === 'csv') {
-      const header = ['title', 'category', 'phone', 'email', 'url', 'note'].join(',');
-      const body = items
-        .map((contact) =>
-          [contact.title, contact.category, contact.phone, contact.email, contact.url, contact.note].map(csvEscape).join(','),
-        )
-        .join('\n');
-      const out = `${header}\n${body}\n`;
+      // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+      const out = buildCsv([
+        ['Název', 'Kategorie', 'Telefon', 'E-mail', 'URL', 'Poznámka'],
+        ...items.map((contact) => [contact.title, contact.category, contact.phone, contact.email, contact.url, contact.note]),
+      ]);
       return new NextResponse(out, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

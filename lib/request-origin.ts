@@ -64,3 +64,50 @@ export function isSameSiteRequest(req: Request) {
 
   return false;
 }
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);
+
+function extraAllowedAuthHosts() {
+  return String(process.env.AUTH_REDIRECT_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Veřejná základní URL pro odkazy v e-mailech (`redirect_to` u recovery/invite odkazů Supabase).
+ *
+ * Za reverzní proxy (Caddy/Nginx → `next start` na :3000/:3001) je `req.url` interní
+ * (`https://localhost:3001/...`). Skládat z něj `redirect_to` je chyba: Supabase takovou URL nemá
+ * v povolených Redirect URLs, a proto uživatele po kliknutí přesměruje na Site URL (úvodní stránku)
+ * místo `/[lang]/reset-password`. Proto:
+ * - forwarded host (`x-forwarded-host` / `host`) použijeme jen tehdy, je-li to veřejný host aplikace
+ *   (NEXT_PUBLIC_SITE_URL) nebo je výslovně povolený v `AUTH_REDIRECT_HOSTS` (čárkami oddělené),
+ * - localhost jen mimo produkci (lokální vývoj),
+ * - jinak vždy `getPublicBaseUrl()`.
+ */
+export function getPublicAuthBaseUrl(req?: Request | null) {
+  const publicBase = getPublicBaseUrl();
+  if (!req) return publicBase;
+  let publicHost = '';
+  try {
+    publicHost = new URL(publicBase).host.toLowerCase();
+  } catch {}
+
+  const forwarded = forwardedOrigin(req);
+  if (forwarded) {
+    try {
+      const u = new URL(forwarded);
+      const host = u.host.toLowerCase();
+      if (u.protocol === 'https:' && (host === publicHost || extraAllowedAuthHosts().includes(host))) return u.origin;
+    } catch {}
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      const u = new URL(req.url);
+      if (LOCAL_HOSTS.has(u.hostname)) return u.origin;
+    } catch {}
+  }
+  return publicBase;
+}

@@ -1167,6 +1167,16 @@
       "purgeDeletedToast": "Smazáno: {count}",
       "purgeDeletedBackupToast": "Smazáno: {count}. Záloha ({file}) byla odeslána na {to}.",
       "purgeNothingToast": "Nic ke smazání – záloha ani mazání nebyly potřeba.",
+      "purgeZeroHint": "0 dní = smaže všechny záznamy odpovídající aktuálnímu zdroji a filtrům (po záloze na tech@pupen.org).",
+      "purgeConfirmTitleZero": "Smazat VŠECHNY vybrané logy?",
+      "purgeConfirmMessageZero": "Retence 0 dní: smažou se VŠECHNY záznamy odpovídající podmínce ({filter}) bez ohledu na stáří – včetně dnešních. Záznamů ke smazání: {count}.\n\nPřed smazáním se odešle kompletní JSON záloha (UTF-8) na tech@pupen.org s označením, že pročištění provedl ručně přihlášený administrátor. Pokud se zálohu nepodaří odeslat, nic se nesmaže.",
+      "purgeConfirmDeleteAllLabel": "Zálohovat a smazat vše",
+      "purgeZeroConfirmWord": "SMAZAT VŠE",
+      "purgeZeroConfirmPrompt": "Pro potvrzení napište: {word}",
+      "noiseBadge": "Šum prohlížeče",
+      "noiseHint": "Neškodné hlášení View Transitions API (přechod přeskočen/přerušen, např. při rychlé navigaci nebo skrytém panelu). Nejde o chybu aplikace.",
+      "noiseShow": "Zobrazit šum ({count})",
+      "noiseHide": "Skrýt šum ({count})",
       "errors": {
         "unauthorized": "Nepřihlášen",
         "generic": "Chyba"

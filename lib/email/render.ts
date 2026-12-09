@@ -1,5 +1,6 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import { listEmailTemplates, renderEmailTemplate, type EmailTemplateKey } from '@/lib/email/templates';
+import { emailHtmlToText } from '@/lib/email/plain-text';
 
 interface EmailTemplateDefinition {
   key: EmailTemplateKey;
@@ -110,9 +111,11 @@ export async function renderEmailTemplateWithDbOverride(templateKey: EmailTempla
     if (res.error) throw res.error;
     const row = res.data;
     if (row?.is_enabled && (row?.subject || row?.html)) {
+      const html = renderTokens(templateKey, String(row.html || ''), templateVars);
       return {
         subject: renderTokens(templateKey, String(row.subject || ''), templateVars),
-        html: renderTokens(templateKey, String(row.html || ''), templateVars),
+        html,
+        text: emailHtmlToText(html),
       };
     }
   } catch (error: unknown) {

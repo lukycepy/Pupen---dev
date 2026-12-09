@@ -1103,6 +1103,16 @@
       "purgeDeletedToast": "Deleted: {count}",
       "purgeDeletedBackupToast": "Deleted: {count}. Backup ({file}) was sent to {to}.",
       "purgeNothingToast": "Nothing to delete – no backup or purge was needed.",
+      "purgeZeroHint": "0 days = deletes all records matching the current source and filters (after a backup to tech@pupen.org).",
+      "purgeConfirmTitleZero": "Delete ALL selected logs?",
+      "purgeConfirmMessageZero": "Retention 0 days: ALL records matching the condition ({filter}) will be deleted regardless of age – including today's. Records to delete: {count}.\n\nBefore deletion a full JSON backup (UTF-8) is sent to tech@pupen.org, marked as a manual purge by the signed-in administrator. If the backup cannot be sent, nothing is deleted.",
+      "purgeConfirmDeleteAllLabel": "Back up and delete all",
+      "purgeZeroConfirmWord": "DELETE ALL",
+      "purgeZeroConfirmPrompt": "To confirm, type: {word}",
+      "noiseBadge": "Browser noise",
+      "noiseHint": "Harmless View Transitions API report (transition skipped/aborted, e.g. fast navigation or hidden tab). Not an application error.",
+      "noiseShow": "Show noise ({count})",
+      "noiseHide": "Hide noise ({count})",
       "errors": {
         "unauthorized": "Unauthorized",
         "generic": "Error"

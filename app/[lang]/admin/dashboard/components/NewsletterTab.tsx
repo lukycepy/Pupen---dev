@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadCsv } from '@/lib/csv';
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Mail, Users, Send, Trash2, Download, Search, FileText, Save, History, Plus, Edit2, Loader2, Copy, Paperclip, X } from 'lucide-react';
@@ -337,14 +338,8 @@ export default function NewsletterTab({ dict }: { dict: any }) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json?.error || 'Chyba exportu');
       }
-      const csv = await res.text();
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', 'newsletter_subscribers.csv');
-      link.click();
-      URL.revokeObjectURL(url);
+      // res.text() by BOM zahodil (TextDecoder) → downloadCsv ho doplní zpět.
+      downloadCsv('newsletter_subscribers.csv', await res.text());
     } catch (e: any) {
       showToast(e?.message || 'Chyba', 'error');
     }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getPublicAuthBaseUrl } from '@/lib/request-origin';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
@@ -131,7 +132,7 @@ export async function POST(req: Request) {
     const firstName = String(app?.first_name || String(app?.full_name || app?.name || '').split(' ')[0] || '').trim();
     const lastName = String(app?.last_name || String(app?.full_name || app?.name || '').split(' ').slice(1).join(' ') || '').trim();
 
-    const origin = new URL(req.url).origin;
+    const origin = getPublicAuthBaseUrl(req);
     const redirectTo = `${origin}/${lang}/reset-password`;
 
     const role = await ensureMemberRole(supabase);

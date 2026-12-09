@@ -11,6 +11,42 @@ import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import AdminEmptyState from './ui/AdminEmptyState';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import { buildCsv, downloadCsv, type CsvCell } from '@/lib/csv';
+import { formatDateTimePrague } from '@/lib/time/prague';
+
+/**
+ * Neškodný šum prohlížeče z View Transitions API (rychlé přepnutí stránky, skrytý dokument…).
+ * Nejde o chybu aplikace – v záložce Chyby se ve výchozím stavu skrývá.
+ */
+const BROWSER_NOISE_PATTERNS = [
+  /Transition was skipped/i,
+  /Transition was aborted because of invalid state/i,
+  /^(InvalidStateError|AbortError):.*ViewTransition/i,
+  /ViewTransition.*(skipped|aborted)/i,
+];
+
+function isBrowserNoise(log: any) {
+  const msg = String(log?.message || '');
+  return BROWSER_NOISE_PATTERNS.some((re) => re.test(msg));
+}
+
+const INTERNAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);
+
+/**
+ * Server logy ze starších záznamů nesou interní URL (`https://localhost:3001/api/...` za reverzní proxy).
+ * Bez kontextu veřejného hostu ji nenormalizujeme na vymyšlenou doménu – zobrazíme čistou cestu.
+ */
+function displayServerUrl(raw: unknown) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (INTERNAL_HOSTS.has(u.hostname)) return `${u.pathname}${u.search}`;
+    return u.toString();
+  } catch {
+    return s;
+  }
+}
 
 export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
   const { showToast } = useToast();
@@ -27,6 +63,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
   const [purgeModalOpen, setPurgeModalOpen] = React.useState(false);
   const [purgeMessage, setPurgeMessage] = React.useState('');
   const [purgePending, setPurgePending] = React.useState(false);
+  const [showNoise, setShowNoise] = React.useState(false);
 
   const PAGE_SIZE = 100;
   const getToken = async () => {
@@ -71,7 +108,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
 
   const runPurgeDry = async () => {
     const token = await getToken();
-    const body: any = { source, olderThanDays: purgeDays, dryRun: true };
+    const body: any = { source, olderThanDays: purgeDays, dryRun: true, confirmAll: purgeDays === 0 };
     if (level !== 'all') body.level = level;
     if (source === 'server' && category.trim()) body.category = category.trim();
     const res = await fetch('/api/admin/logs/purge', {
@@ -86,7 +123,7 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
 
   const runPurge = async () => {
     const token = await getToken();
-    const body: any = { source, olderThanDays: purgeDays, dryRun: false };
+    const body: any = { source, olderThanDays: purgeDays, dryRun: false, confirmAll: purgeDays === 0 };
     if (level !== 'all') body.level = level;
     if (source === 'server' && category.trim()) body.category = category.trim();
     const res = await fetch('/api/admin/logs/purge', {
@@ -126,7 +163,10 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
     return { label: t.badges.other, cls: 'bg-green-50 text-green-700 border-green-100 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900/40' };
   };
 
+  const noiseCount = React.useMemo(() => (source === 'error' ? items.filter(isBrowserNoise).length : 0), [items, source]);
+
   const filtered = React.useMemo(() => {
+    if (source === 'error') return showNoise ? items : items.filter((log: any) => !isBrowserNoise(log));
     if (source !== 'admin') return items;
     return items.filter((log: any) => {
       const actorType = getActorType(log);
@@ -137,54 +177,63 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
         .join(' ');
       return hay.includes(qq);
     });
-  }, [getActorType, items, qq, source, type]);
+  }, [getActorType, items, qq, showNoise, source, type]);
 
   if (isLoading) return <SkeletonTabContent />;
 
-  const escapeCsv = (value: any) => {
-    const s = String(value ?? '');
-    if (/[\n\r",]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
-    return s;
-  };
-
+  // CSV pro český Excel: UTF-8 BOM + oddělovač „;“ + čitelné sloupce (lib/csv.ts).
   const exportCsv = () => {
     try {
       if (filtered.length === 0) return;
-      const rows =
+      const when = (v: any) => (v ? formatDateTimePrague(String(v), 'cs') : '');
+      const rows: CsvCell[][] =
         source === 'admin'
           ? [
-              ['created_at', 'admin_email', 'admin_name', 'action', 'target_id', 'details'],
-              ...filtered.map((l: any) => [l.created_at, l.admin_email, l.admin_name, l.action, l.target_id, JSON.stringify(l.details || {})]),
+              ['Čas (Praha)', 'Čas (UTC)', 'Aktér', 'E-mail', 'Typ aktéra', 'Akce', 'Cíl', 'Detaily (JSON)'],
+              ...filtered.map((l: any) => [
+                when(l.created_at),
+                l.created_at,
+                l.admin_name,
+                l.admin_email,
+                getActorType(l),
+                l.action,
+                l.target_id,
+                JSON.stringify(l.details || {}),
+              ]),
             ]
           : source === 'error'
             ? [
-                ['created_at', 'level', 'message', 'url', 'user_id', 'user_agent', 'stack'],
-                ...filtered.map((l: any) => [l.created_at, l.level, l.message, l.url, l.user_id, l.user_agent, l.stack]),
+                ['Čas (Praha)', 'Čas (UTC)', 'Úroveň', 'Šum prohlížeče', 'Zpráva', 'URL', 'Uživatel (ID)', 'User agent', 'Stack'],
+                ...filtered.map((l: any) => [
+                  when(l.created_at),
+                  l.created_at,
+                  l.level,
+                  isBrowserNoise(l) ? 'ano' : '',
+                  l.message,
+                  l.url,
+                  l.user_id,
+                  l.user_agent,
+                  l.stack,
+                ]),
               ]
             : [
-                ['created_at', 'level', 'category', 'message', 'request_id', 'user_id', 'method', 'url', 'ip', 'user_agent', 'data'],
+                ['Čas (Praha)', 'Čas (UTC)', 'Úroveň', 'Kategorie', 'Zpráva', 'Metoda', 'Cesta / URL', 'Request ID', 'Uživatel (ID)', 'IP', 'User agent', 'Data (JSON)'],
                 ...filtered.map((l: any) => [
+                  when(l.created_at),
                   l.created_at,
                   l.level,
                   l.category,
                   l.message,
+                  l.method,
+                  displayServerUrl(l.url),
                   l.request_id,
                   l.user_id,
-                  l.method,
-                  l.url,
                   l.ip,
                   l.user_agent,
                   JSON.stringify(l.data || {}),
                 ]),
               ];
-      const csv = rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `${source}_logs_${new Date().toISOString().slice(0, 10)}.csv`);
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadCsv(`pupen_${source}_logs_${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(rows));
     } catch {
       showToast(t.exportFailed, 'error');
     }
@@ -192,6 +241,14 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
 
   const fmt = (template: string, vars: Record<string, string | number>) =>
     template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+  // Popis podmínky pročištění do potvrzení (zdroj + aktivní filtry, které posíláme na backend).
+  const describePurgeFilter = () => {
+    const parts = [source === 'admin' ? t.sourceAdmin : source === 'error' ? t.sourceError : t.sourceServer];
+    if (source === 'server' && level !== 'all') parts.push(`level = ${level}`);
+    if (source === 'server' && category.trim()) parts.push(`category = ${category.trim()}`);
+    return parts.join(', ');
+  };
 
   const description =
     source === 'admin'
@@ -235,10 +292,14 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
               <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">{t.purgeLabel}</div>
               <input
                 type="number"
-                min={7}
+                min={0}
                 max={3650}
                 value={purgeDays}
-                onChange={(e) => setPurgeDays(Number(e.target.value) || 90)}
+                title={t.purgeZeroHint}
+                onChange={(e) => {
+                  const n = Math.trunc(Number(e.target.value));
+                  setPurgeDays(Number.isFinite(n) ? Math.max(0, Math.min(3650, n)) : 90);
+                }}
                 className="w-20 bg-stone-50 border border-stone-100 rounded-xl px-3 py-2 font-bold text-stone-700 outline-none focus:ring-2 focus:ring-green-500 dark:bg-stone-900/60 dark:border-stone-800 dark:text-stone-100"
               />
               <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">{t.purgeDaysSuffix}</div>
@@ -250,7 +311,12 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
                     setPurgePending(true);
                     const dry = await runPurgeDry();
                     const wouldDelete = Number(dry?.wouldDelete || 0);
-                    setPurgeMessage(fmt(t.purgeConfirmMessage, { days: Number(dry?.olderThanDays || purgeDays), count: wouldDelete }));
+                    const days = Number(dry?.olderThanDays ?? purgeDays);
+                    setPurgeMessage(
+                      days === 0
+                        ? fmt(t.purgeConfirmMessageZero, { count: wouldDelete, filter: describePurgeFilter() })
+                        : fmt(t.purgeConfirmMessage, { days, count: wouldDelete }),
+                    );
                     setPurgeModalOpen(true);
                   } catch (e: any) {
                     showToast(e?.message || t.errors.generic, 'error');
@@ -314,6 +380,20 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
                           : dict.admin.logs.levelInfo}
                 </button>
               ))}
+              {source === 'error' && (
+                <button
+                  type="button"
+                  onClick={() => setShowNoise((v) => !v)}
+                  title={t.noiseHint}
+                  className={`px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition ${
+                    showNoise
+                      ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-900 dark:border-stone-100'
+                      : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50 dark:bg-stone-950 dark:text-stone-300 dark:border-stone-800 dark:hover:bg-stone-900/60'
+                  }`}
+                >
+                  {fmt(showNoise ? t.noiseHide : t.noiseShow, { count: noiseCount })}
+                </button>
+              )}
               {source === 'server' && (
                 <input
                   value={category}
@@ -421,7 +501,8 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
           ) : source === 'error' ? (
             filtered.map((log: any) => {
               const isOpen = openId === log.id;
-              const sev = String(log.level || 'error');
+              const noise = isBrowserNoise(log);
+              const sev = noise ? 'info' : String(log.level || 'error');
               const sevCls =
                 sev === 'error'
                   ? 'bg-red-100 text-red-700 border-red-100 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/40'
@@ -436,8 +517,16 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
                         <AlertTriangle size={16} />
                       </div>
                       <div>
-                        <h4 className="font-bold text-stone-900 break-all dark:text-stone-100">{log.message}</h4>
+                        <h4 className={`font-bold break-all ${noise ? 'text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}`}>{log.message}</h4>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2 text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">
+                          {noise && (
+                            <span
+                              className="px-2 py-1 rounded-full border bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-900 dark:text-stone-300 dark:border-stone-700"
+                              title={t.noiseHint}
+                            >
+                              {t.noiseBadge}
+                            </span>
+                          )}
                           <span className="flex items-center gap-1">
                             <Clock size={12} /> {new Date(log.created_at).toLocaleString('cs-CZ')}
                           </span>
@@ -516,7 +605,11 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
                               {String(log.method)}
                             </span>
                           )}
-                          {log.url && <span className="max-w-[300px] truncate" title={String(log.url)}>{String(log.url)}</span>}
+                          {log.url && (
+                            <span className="max-w-[300px] truncate normal-case tracking-normal font-mono" title={String(log.url)}>
+                              {displayServerUrl(log.url)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -572,9 +665,11 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
       <ConfirmModal
         isOpen={purgeModalOpen}
         onClose={() => setPurgeModalOpen(false)}
-        title={t.purgeConfirmTitle}
+        title={purgeDays === 0 ? t.purgeConfirmTitleZero : t.purgeConfirmTitle}
         message={purgeMessage}
-        confirmLabel={t.purgeConfirmDeleteLabel}
+        confirmLabel={purgeDays === 0 ? t.purgeConfirmDeleteAllLabel : t.purgeConfirmDeleteLabel}
+        requireText={purgeDays === 0 ? t.purgeZeroConfirmWord : undefined}
+        requireTextLabel={purgeDays === 0 ? fmt(t.purgeZeroConfirmPrompt, { word: t.purgeZeroConfirmWord }) : undefined}
         cancelLabel={dict.common.cancel}
         variant="danger"
         onConfirm={async () => {

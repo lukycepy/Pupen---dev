@@ -1,5 +1,6 @@
 'use client';
 
+import { buildCsv, downloadCsv } from '@/lib/csv';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -775,20 +776,12 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
       return;
     }
 
-    const csv = [
+    // UTF-8 BOM + „;“ + správné escapování (jména s čárkou/uvozovkou dřív rozbila sloupce).
+    const csv = buildCsv([
       [dict.admin.labelName || 'Jméno', 'Email', dict.admin.labelDateReceived || 'Datum přihlášení'],
-      ...data.map(r => [r.name, r.email, new Date(r.created_at).toLocaleString()])
-    ].map(e => e.join(',')).join('\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `${dict.admin.rsvpCsvName || 'rsvp'}-${eventTitle}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      ...data.map((r) => [r.name, r.email, new Date(r.created_at).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' })]),
+    ]);
+    downloadCsv(`${dict.admin.rsvpCsvName || 'rsvp'}-${eventTitle}.csv`, csv);
   };
 
   useEffect(() => {

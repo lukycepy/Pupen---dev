@@ -17,45 +17,124 @@ export default function ResetPasswordClient({ lang }: { lang: string }) {
 
   const token = useMemo(() => String(search.get('token') || ''), [search]);
   const code = useMemo(() => String(search.get('code') || ''), [search]);
-  const accessToken = useMemo(() => String(search.get('access_token') || ''), [search]);
-  const refreshToken = useMemo(() => String(search.get('refresh_token') || ''), [search]);
-  const type = useMemo(() => String(search.get('type') || ''), [search]);
+  const tokenHash = useMemo(() => String(search.get('token_hash') || ''), [search]);
+  const queryAccessToken = useMemo(() => String(search.get('access_token') || ''), [search]);
+  const queryRefreshToken = useMemo(() => String(search.get('refresh_token') || ''), [search]);
+  const queryType = useMemo(() => String(search.get('type') || ''), [search]);
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
+  const [linkState, setLinkState] = useState<'checking' | 'ready' | 'invalid'>('checking');
+  const [linkError, setLinkError] = useState('');
 
   useEffect(() => {
     getDictionary(lang).then(setDict);
   }, [lang]);
 
+  /**
+   * Odkaz z e-mailu (Supabase `/auth/v1/verify?type=recovery&redirect_to=…/reset-password`) po ověření
+   * přesměruje sem. Podle konfigurace Supabase přijdou údaje:
+   * - v hash fragmentu (implicit flow, výchozí): `#access_token=…&refresh_token=…&type=recovery`
+   *   nebo `#error=access_denied&error_code=otp_expired&error_description=…`,
+   * - v query: `?code=…` (PKCE) nebo `?token_hash=…&type=recovery` (vlastní šablona e-mailu),
+   * - případně vlastní `?token=…` (náš /api/auth/reset-password).
+   * Klient Supabase může hash zpracovat sám (detectSessionInUrl) – proto posloucháme i PASSWORD_RECOVERY
+   * a nakonec ověříme existující session.
+   */
   useEffect(() => {
     let mounted = true;
+    const ready = () => {
+      if (!mounted) return;
+      setRecoveryReady(true);
+      setLinkState('ready');
+    };
+    const invalid = (msg: string) => {
+      if (!mounted) return;
+      setRecoveryReady(false);
+      setLinkError(msg);
+      setLinkState('invalid');
+    };
+    const clearSensitiveUrl = () => {
+      try {
+        const url = new URL(window.location.href);
+        ['code', 'token_hash', 'access_token', 'refresh_token', 'type', 'error', 'error_code', 'error_description'].forEach((k) => url.searchParams.delete(k));
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+      } catch {}
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session) ready();
+    });
+
     (async () => {
       try {
-        if (token) return;
+        if (token) {
+          if (mounted) setLinkState('ready');
+          return;
+        }
+        const hash = new URLSearchParams(typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '');
+        const errCode = hash.get('error_code') || search.get('error_code') || hash.get('error') || search.get('error') || '';
+        if (errCode) {
+          const desc = hash.get('error_description') || search.get('error_description') || '';
+          clearSensitiveUrl();
+          const expired = /expired|otp_expired|invalid/i.test(`${errCode} ${desc}`);
+          return invalid(
+            expired
+              ? lang === 'en'
+                ? 'This password reset link has expired or was already used. Request a new one.'
+                : 'Odkaz pro obnovu hesla vypršel nebo už byl použit. Požádejte o nový.'
+              : desc || errCode,
+          );
+        }
+
         if (code) {
           const res: any = await (supabase.auth as any).exchangeCodeForSession?.(code);
           if (res?.error) throw res.error;
-          if (mounted) setRecoveryReady(true);
-          return;
+          clearSensitiveUrl();
+          return ready();
         }
-        if ((type === 'recovery' || type === 'signup' || type === 'magiclink' || type === 'invite') && accessToken) {
+
+        if (tokenHash) {
+          const otpType = (queryType || 'recovery') as 'recovery' | 'invite' | 'magiclink' | 'signup' | 'email';
+          const res = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
+          if (res.error) throw res.error;
+          clearSensitiveUrl();
+          return ready();
+        }
+
+        const accessToken = hash.get('access_token') || queryAccessToken;
+        const refreshToken = hash.get('refresh_token') || queryRefreshToken;
+        const type = hash.get('type') || queryType;
+        if (accessToken && ['recovery', 'signup', 'magiclink', 'invite'].includes(type || 'recovery')) {
           const res: any = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken || '' });
           if (res?.error) throw res.error;
-          if (mounted) setRecoveryReady(true);
-          return;
+          clearSensitiveUrl();
+          return ready();
         }
-      } catch {
-        if (mounted) setRecoveryReady(false);
+
+        // Hash už mohl zpracovat sám klient Supabase → stačí platná session.
+        const { data } = await supabase.auth.getSession();
+        if (data.session) return ready();
+        invalid(
+          lang === 'en'
+            ? 'The reset link is missing or invalid. Open the link from the email again, or request a new one.'
+            : 'Chybí platný odkaz pro obnovu hesla. Otevřete znovu odkaz z e-mailu, nebo si nechte poslat nový.',
+        );
+      } catch (e: any) {
+        invalid(
+          String(e?.message || '') ||
+            (lang === 'en' ? 'The reset link is invalid or expired.' : 'Odkaz pro obnovu hesla je neplatný nebo vypršel.'),
+        );
       }
     })();
     return () => {
       mounted = false;
+      sub?.subscription?.unsubscribe();
     };
-  }, [accessToken, code, refreshToken, token, type]);
+  }, [code, lang, queryAccessToken, queryRefreshToken, queryType, search, token, tokenHash]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,7 +193,27 @@ export default function ResetPasswordClient({ lang }: { lang: string }) {
           {(dict?.auth?.reset?.subtitle as string) || (lang === 'en' ? 'Choose a strong password.' : 'Zvolte si silné heslo.')}
         </p>
 
-        {done ? (
+        {!done && linkState === 'invalid' ? (
+          <div className="space-y-4 text-left">
+            <div className="p-5 bg-amber-50 rounded-[2rem] border border-amber-100">
+              <div className="text-amber-700 font-black uppercase tracking-widest text-[10px]">
+                {lang === 'en' ? 'Link not valid' : 'Odkaz není platný'}
+              </div>
+              <p className="text-stone-700 font-bold mt-2 text-sm">{linkError}</p>
+            </div>
+            <Link
+              href={`/${lang}/forgot`}
+              className="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-green-700 transition shadow-xl shadow-green-600/20 flex items-center justify-center gap-2"
+            >
+              <KeyRound size={18} /> {lang === 'en' ? 'Send a new link' : 'Poslat nový odkaz'}
+            </Link>
+            <div className="pt-2 text-center">
+              <Link href={`/${lang}/login`} className="text-stone-400 text-sm font-bold hover:text-green-600 transition">
+                {(dict?.auth?.reset?.backToLogin as string) || (lang === 'en' ? 'Back to login' : 'Zpět na přihlášení')}
+              </Link>
+            </div>
+          </div>
+        ) : done ? (
           <div className="bg-green-50 border border-green-100 rounded-[2rem] p-6 text-left">
             <div className="text-green-700 font-black uppercase tracking-widest text-[10px]">
               {(dict?.auth?.reset?.updatedLabel as string) || (lang === 'en' ? 'Updated' : 'Změněno')}
@@ -186,7 +285,7 @@ export default function ResetPasswordClient({ lang }: { lang: string }) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || linkState === 'checking'}
               className="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-green-700 transition shadow-xl shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-50 mt-4"
             >
               {loading ? <InlinePulse className="bg-white/80" size={14} /> : <ShieldCheck size={18} />}

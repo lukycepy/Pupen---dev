@@ -4,17 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { guardPublicJsonPostSilentOk } from '@/lib/public-post-guard';
-import { getPublicBaseUrl } from '@/lib/public-base-url';
-
-function getResetBaseUrl(req: Request) {
-  try {
-    const url = new URL(req.url);
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
-      return url.origin;
-    }
-  } catch {}
-  return getPublicBaseUrl();
-}
+import { getPublicAuthBaseUrl } from '@/lib/request-origin';
 
 function getPublicSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -48,7 +38,9 @@ export async function POST(req: Request) {
     }
 
     const supabase = getServerSupabase();
-    const redirectTo = `${getResetBaseUrl(req)}/${lang}/reset-password`;
+    // Pozor: za proxy je req.url „https://localhost:3001/…“ – nesmí se použít (Supabase by pak poslal
+    // uživatele na Site URL bez formuláře pro nové heslo). Viz getPublicAuthBaseUrl().
+    const redirectTo = `${getPublicAuthBaseUrl(req)}/${lang}/reset-password`;
     try {
       const transporter = await getMailerWithSettings();
       const gen = await supabase.auth.admin.generateLink({
@@ -61,9 +53,9 @@ export async function POST(req: Request) {
       const resetUrl = String((gen.data as any)?.properties?.action_link || '');
       if (!resetUrl) throw new Error('Missing reset URL');
 
-      const { subject, html } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
+      const { subject, html, text } = await renderEmailTemplateWithDbOverride('password_reset', { email, resetUrl, lang });
       const from = await getSenderFromSettings('security');
-      await transporter.sendMail({ from, to: email, subject, html });
+      await transporter.sendMail({ from, to: email, subject, html, text });
     } catch {
       const publicSupabase = getPublicSupabase();
       const recovery = await publicSupabase.auth.resetPasswordForEmail(email, { redirectTo });

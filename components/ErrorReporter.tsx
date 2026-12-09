@@ -2,6 +2,21 @@
 
 import { useEffect } from 'react';
 
+/** Neškodný šum View Transitions API (přechod přeskočen / přerušen) – nejde o chybu aplikace. */
+export function isViewTransitionNoise(message: unknown) {
+  const m = String(message || '');
+  return /Transition was skipped|Transition was aborted because of invalid state|ViewTransition.*(skipped|aborted)/i.test(m);
+}
+
+/** URL bez hash fragmentu (může obsahovat access_token z recovery odkazu). */
+function reportUrl() {
+  try {
+    return `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  } catch {
+    return '';
+  }
+}
+
 export function ErrorReporter() {
   useEffect(() => {
     const maybeRecoverFromChunkError = async (message: string) => {
@@ -30,6 +45,7 @@ export function ErrorReporter() {
     const handleError = (event: ErrorEvent) => {
       // Ignore ResizeObserver loop limit exceeded (harmless and common)
       if (event.message === 'ResizeObserver loop limit exceeded') return;
+      if (isViewTransitionNoise(event.message)) return;
       maybeRecoverFromChunkError(event.message);
 
       fetch('/api/log/error', {
@@ -39,7 +55,7 @@ export function ErrorReporter() {
           level: 'error',
           message: event.message,
           stack: event.error?.stack || null,
-          url: window.location.href,
+          url: reportUrl(),
           user_agent: navigator.userAgent
         })
       }).catch(err => {
@@ -52,6 +68,7 @@ export function ErrorReporter() {
 
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       const msg = String(event.reason?.message || event.reason || 'Unhandled Promise Rejection');
+      if (isViewTransitionNoise(msg)) return;
       maybeRecoverFromChunkError(msg);
       fetch('/api/log/error', {
         method: 'POST',
@@ -60,7 +77,7 @@ export function ErrorReporter() {
           level: 'error',
           message: msg,
           stack: event.reason?.stack || null,
-          url: window.location.href,
+          url: reportUrl(),
           user_agent: navigator.userAgent
         })
       }).catch(err => {

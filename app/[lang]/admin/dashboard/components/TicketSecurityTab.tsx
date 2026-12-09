@@ -1,5 +1,6 @@
 'use client';
 
+import { buildCsvFromObjects, downloadCsv } from '@/lib/csv';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Shield, Plus, Save, Trash2, Download } from 'lucide-react';
 import InlinePulse from '@/app/components/InlinePulse';
@@ -313,16 +314,9 @@ export default function TicketSecurityTab({ dict }: { dict: any }) {
       last_no_show_at: String(r.lastNoShowAt || ''),
     }));
     const header = Object.keys(rows[0] || { email: '' });
-    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const csv = [header.join(','), ...rows.map((row: any) => header.map((h) => esc(row[h])).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `repeat_offenders_${stamp}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+    downloadCsv(`repeat_offenders_${stamp}.csv`, buildCsvFromObjects(rows as Array<Record<string, unknown>>, header));
   }, [repeatOffenders]);
 
   const downloadNoShowCsv = useCallback(() => {
@@ -333,16 +327,9 @@ export default function TicketSecurityTab({ dict }: { dict: any }) {
       last_at: String(r.lastAt || ''),
     }));
     const header = Object.keys(rows[0] || { email: '' });
-    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const csv = [header.join(','), ...rows.map((r: any) => header.map((h) => esc(r[h])).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `no_show_top_180d_${stamp}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+    downloadCsv(`no_show_top_180d_${stamp}.csv`, buildCsvFromObjects(rows as Array<Record<string, unknown>>, header));
   }, [noShowStats.top]);
 
   const downloadIncidentCsv = useCallback(() => {
@@ -364,16 +351,9 @@ export default function TicketSecurityTab({ dict }: { dict: any }) {
     });
 
     const header = Object.keys(rows[0] || { created_at: '' });
-    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const csv = [header.join(','), ...rows.map((r: any) => header.map((h) => esc(r[h])).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `ticket_incident_24h_${stamp}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+    downloadCsv(`ticket_incident_24h_${stamp}.csv`, buildCsvFromObjects(rows as Array<Record<string, unknown>>, header));
   }, [activity]);
 
   const save = async () => {

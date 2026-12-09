@@ -1,5 +1,6 @@
 'use client';
 
+import { buildCsv, downloadCsv as downloadCsvFile } from '@/lib/csv';
 import React, { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,12 +10,12 @@ import CopyButton from '@/app/components/CopyButton';
 import { useToast } from '@/app/context/ToastContext';
 
 function toCsv(rows: any[]) {
-  const escape = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const header = ['created_at', 'status', 'status_note', 'rsvp_id', 'event_title', 'email', 'buyer_type', 'buyer_name', 'buyer_address', 'ico', 'dic', 'note'];
-  const lines = [header.join(',')].concat(
-    rows.map((r) =>
-      header
-        .map((k) => {
+  // UTF-8 BOM + „;“ → správně v českém Excelu (lib/csv.ts).
+  return buildCsv([
+    header,
+    ...rows.map((r) =>
+      header.map((k) => {
           const v =
             k === 'rsvp_id'
               ? r.target_id
@@ -25,12 +26,10 @@ function toCsv(rows: any[]) {
                   : k === 'status_note'
                     ? r.status_note
                     : (r.details?.[k] ?? '');
-          return escape(v);
-        })
-        .join(',')
-    )
-  );
-  return lines.join('\n');
+        return v;
+      }),
+    ),
+  ]);
 }
 
 export default function InvoicesTab() {
@@ -141,15 +140,7 @@ export default function InvoicesTab() {
       }))
     );
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pupen-invoice-requests.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadCsvFile('pupen-invoice-requests.csv', csv);
   };
 
   return (

@@ -29,6 +29,16 @@ interface PurgeLogsBody {
   dryRun?: unknown;
   level?: unknown;
   category?: unknown;
+  /** Povinné `true` pro retenci 0 dní (smazání všech záznamů odpovídajících podmínce). */
+  confirmAll?: unknown;
+}
+
+/** 0 = vše odpovídající podmínce (bez ohledu na stáří); jinak 1–3650. Chybějící hodnota → 90. */
+function parseOlderThanDays(value: unknown) {
+  if (value === undefined || value === null || value === '') return 90;
+  const n = Math.trunc(Number(value));
+  if (!Number.isFinite(n)) return 90;
+  return Math.max(0, Math.min(3650, n));
 }
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -62,11 +72,22 @@ export async function POST(req: Request) {
     const source = String(body.source || 'admin');
     const dryRun = body.dryRun !== false;
 
-    const olderThanDays = Math.max(7, Math.min(3650, Number(body.olderThanDays || 90) || 90));
-    const cutoffIso = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString();
+    const olderThanDays = parseOlderThanDays(body.olderThanDays);
+    // 0 dní → hranice „teď“ (+1 s kvůli zápisům ve stejné sekundě): smaže vše, co odpovídá filtrům.
+    const cutoffIso =
+      olderThanDays === 0
+        ? new Date(Date.now() + 1000).toISOString()
+        : new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString();
 
     const canEdit = hasModulePermission(profile, 'logs', 'edit');
     if (!canEdit) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+    if (olderThanDays === 0 && !dryRun && body.confirmAll !== true) {
+      return NextResponse.json(
+        { error: 'Pročištění 0 dní (všech záznamů) vyžaduje výslovné potvrzení (confirmAll: true).', code: 'CONFIRM_ALL_REQUIRED' },
+        { status: 400 },
+      );
+    }
 
     const spec = buildSpec(source, olderThanDays, cutoffIso, body);
     if (!spec) return NextResponse.json({ error: 'Invalid source' }, { status: 400 });
@@ -90,6 +111,7 @@ export async function POST(req: Request) {
         backup: result.backup,
         backupTo: LOGS_BACKUP_EMAIL,
         purgedBy: result.actorLabel,
+        purgeAll: olderThanDays === 0,
       });
     } catch (error: unknown) {
       if (error instanceof LogsPurgeBackupError) {

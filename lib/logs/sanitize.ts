@@ -15,13 +15,16 @@ function sanitizeString(input: string) {
 
 function sanitizeUrl(input: string) {
   try {
-    const u = new URL(String(input));
+    const raw = String(input);
+    // Relativní cesta (např. „/api/x?code=…“ ze server logu bez veřejného hostu) → zůstane relativní.
+    const relative = raw.startsWith('/') && !raw.startsWith('//');
+    const u = relative ? new URL(raw, 'http://relative.invalid') : new URL(raw);
     for (const [k] of u.searchParams) {
       if (SENSITIVE_KEY_RE.test(k) || /^(code|key|signature|sig|state)$/i.test(k)) {
         u.searchParams.set(k, REDACTED);
       }
     }
-    return sanitizeString(u.toString());
+    return sanitizeString(relative ? `${u.pathname}${u.search}${u.hash}` : u.toString());
   } catch {
     return sanitizeString(String(input ?? ''));
   }

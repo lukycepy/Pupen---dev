@@ -2,6 +2,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import { resolveCategorizedFrom } from '@/lib/email/mailer';
 import { isUrgentEmailKind, scheduleEmailQueueKick } from '@/lib/email/queue-kick';
+import { ensurePlainText } from '@/lib/email/plain-text';
 
 interface QueueIdRow {
   id?: string | number | null;
@@ -161,7 +162,7 @@ export async function enqueueEmailSend(input: EnqueueEmailInput, supabase?: Retu
     };
     let res = await sb
       .from('email_send_queue')
-      .insert([{ ...base, text: input.text || null, headers: input.headers || {} }])
+      .insert([{ ...base, text: ensurePlainText(input.text, input.html) || null, headers: input.headers || {} }])
       .select('id')
       .single<QueueIdRow>();
     if (res.error && isSchemaCacheMissingColumn(res.error)) {
@@ -190,7 +191,7 @@ export async function sendMailWithQueueFallback(opts: {
       to: opts.message.to,
       subject: opts.message.subject,
       html: opts.message.html,
-      text: opts.message.text,
+      text: ensurePlainText(opts.message.text, opts.message.html) || undefined,
       replyTo: opts.message.replyTo || undefined,
       headers: opts.message.headers,
       attachments: opts.message.attachments,

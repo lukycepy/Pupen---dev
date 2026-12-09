@@ -1,5 +1,6 @@
 'use client';
 
+import { buildCsv, downloadCsv } from '@/lib/csv';
 import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -102,12 +103,6 @@ export default function MessagesTab({ dict, readOnly = false }: MessagesTabProps
     setModalOpen(true);
   };
 
-  const escapeCsv = (value: any) => {
-    const s = String(value ?? '');
-    if (/[\n\r",]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
-    return s;
-  };
-
   const exportMessages = async () => {
     try {
       const res = await supabase.from('messages').select('*').order('created_at', { ascending: false }).limit(1000);
@@ -118,17 +113,7 @@ export default function MessagesTab({ dict, readOnly = false }: MessagesTabProps
         ['created_at', 'name', 'email', 'subject', 'message'],
         ...items.map((m: any) => [m.created_at, m.name, m.email, m.subject, m.message]),
       ];
-      const csv = rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `inbox_messages_${new Date().toISOString().slice(0, 10)}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadCsv(`inbox_messages_${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(rows));
       showToast('Export hotový', 'success');
     } catch (e: any) {
       showToast(e?.message || 'Chyba exportu', 'error');

@@ -14,6 +14,9 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'info';
+  /** Volitelně: potvrzení je povoleno až po opsání tohoto textu (např. „SMAZAT VŠE“). */
+  requireText?: string;
+  requireTextLabel?: string;
 }
 
 export default function ConfirmModal({
@@ -24,9 +27,17 @@ export default function ConfirmModal({
   message,
   confirmLabel = 'Potvrdit',
   cancelLabel = 'Zrušit',
-  variant = 'danger'
+  variant = 'danger',
+  requireText,
+  requireTextLabel,
 }: ConfirmModalProps) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const [typed, setTyped] = React.useState('');
+  React.useEffect(() => {
+    if (!isOpen) setTyped('');
+  }, [isOpen]);
+  const needsText = !!(requireText && requireText.trim());
+  const textOk = !needsText || typed.trim() === String(requireText).trim();
   useTopLayer(isOpen, onClose, panelRef, { closeOnEscape: true, lockScroll: true, initialFocus: 'first' });
 
   if (!isOpen) return null;
@@ -74,17 +85,35 @@ export default function ConfirmModal({
             <h3 id="modal-title" className="text-2xl font-black text-black dark:text-white mb-3 tracking-tight">
               {title}
             </h3>
-            <p id="modal-desc" className="text-stone-500 dark:text-stone-400 font-medium leading-relaxed mb-8">
+            <p id="modal-desc" className={`text-stone-500 dark:text-stone-400 font-medium leading-relaxed whitespace-pre-line ${needsText ? 'mb-5' : 'mb-8'}`}>
               {message}
             </p>
 
+            {needsText ? (
+              <label className="block mb-8">
+                <span className="block text-[10px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-2">
+                  {requireTextLabel || `Pro potvrzení napište: ${requireText}`}
+                </span>
+                <input
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={requireText}
+                  className="w-full bg-stone-50 border-2 border-stone-200 rounded-2xl px-4 py-3 font-black tracking-widest text-stone-900 outline-none focus:ring-2 focus:ring-red-500 dark:bg-stone-900 dark:border-stone-700 dark:text-stone-100"
+                />
+              </label>
+            ) : null}
+
             <div className="flex flex-col sm:flex-row gap-3">
               <button
+                disabled={!textOk}
                 onClick={() => {
+                  if (!textOk) return;
                   onConfirm();
                   onClose();
                 }}
-                className={`flex-grow py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs transition-all hover:scale-[1.02] active:scale-[0.98] focus:ring-2 focus:ring-offset-2 focus:outline-none ${colors[variant]}`}
+                className={`disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 flex-grow py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs transition-all hover:scale-[1.02] active:scale-[0.98] focus:ring-2 focus:ring-offset-2 focus:outline-none ${colors[variant]}`}
               >
                 {confirmLabel}
               </button>

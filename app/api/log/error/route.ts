@@ -26,6 +26,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
+    // Šum prohlížeče z View Transitions API (starší klienti ho stále posílají) – neukládáme.
+    if (/Transition was skipped|Transition was aborted because of invalid state|ViewTransition.*(skipped|aborted)/i.test(String(message))) {
+      return NextResponse.json({ success: true, ignored: 'browser_noise' });
+    }
+
     const supabase = getServerSupabase();
     
     let user_id: string | null = null;

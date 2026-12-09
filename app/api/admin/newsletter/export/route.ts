@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { buildCsv } from '@/lib/csv';
+import { formatDateTimePrague } from '@/lib/time/prague';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -8,11 +10,6 @@ interface NewsletterExportRow {
   created_at?: string | null;
 }
 
-function csvEscape(value: unknown) {
-  const s = String(value ?? '');
-  if (s.includes('"') || s.includes(',') || s.includes('\n')) return `"${s.replaceAll('"', '""')}"`;
-  return s;
-}
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
@@ -44,12 +41,14 @@ export async function GET(req: Request) {
 
     const subscribers: NewsletterExportRow[] = Array.isArray(res.data) ? res.data : [];
     const rows = subscribers.map((subscriber) => [
-      csvEscape(subscriber.email || ''),
-      csvEscape(Array.isArray(subscriber.categories) ? subscriber.categories.join('; ') : ''),
-      csvEscape(subscriber.created_at ? new Date(subscriber.created_at).toISOString() : ''),
+      subscriber.email || '',
+      Array.isArray(subscriber.categories) ? subscriber.categories.join(', ') : '',
+      subscriber.created_at ? formatDateTimePrague(subscriber.created_at, 'cs') : '',
+      subscriber.created_at ? new Date(subscriber.created_at).toISOString() : '',
     ]);
 
-    const csv = [['Email', 'Kategorie', 'Datum přihlášení'], ...rows].map((row) => row.join(',')).join('\n');
+    // UTF-8 BOM + „;“ → správné otevření v českém Excelu (lib/csv.ts).
+    const csv = buildCsv([['E-mail', 'Kategorie', 'Datum přihlášení (Praha)', 'Datum přihlášení (UTC)'], ...rows]);
     return new NextResponse(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

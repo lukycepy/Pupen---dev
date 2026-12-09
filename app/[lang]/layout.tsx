@@ -16,6 +16,7 @@ import FAQWidget from './components/FAQWidget'
 import PublicChrome from './components/PublicChrome'
 import ReadOnlyBanner from './components/ReadOnlyBanner'
 import { ErrorReporter } from '@/components/ErrorReporter';
+import { AuthHashRedirect } from '@/components/AuthHashRedirect';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -110,6 +111,7 @@ export default async function RootLayout({
     <DictionaryProvider lang={locale as Locale} dict={dict}>
       <Providers>
         <ErrorReporter />
+        <AuthHashRedirect lang={locale} />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-green-600 text-white p-4 z-[100] rounded-xl font-bold shadow-xl"
