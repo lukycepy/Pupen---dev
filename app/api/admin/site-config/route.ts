@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin, requireUser } from '@/lib/server-auth';
 import { normalizePublicMode } from '@/lib/site/public-mode';
+import { sanitizeHomeConfig } from '@/lib/site/home-sanitize';
 
 const SITE_CONFIG_ID = Number(process.env.SITE_CONFIG_ID || 1);
 
@@ -209,7 +210,7 @@ export async function POST(req: Request) {
         },
       };
     } else if (section === 'home') {
-      out.home = toRecord(patch.home);
+      out.home = sanitizeHomeConfig(toRecord(patch.home));
     } else if (section === 'member') {
       out.member_portal = toRecord(patch.member_portal);
     } else if (section === 'pages') {

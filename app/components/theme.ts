@@ -47,37 +47,60 @@ export function resolveTheme(theme: AppTheme): ResolvedTheme {
   return theme === 'dark' ? 'dark' : 'light';
 }
 
+let themeTransitionTimer: number | undefined;
+
+// Pozn.: prefers-reduced-motion / třídu .reduce-motion záměrně nerespektujeme –
+// prolnutí barev není pohyb (WCAG 2.3.3) a na Windows s vypnutými animacemi
+// by jinak bylo přepnutí vždy skokové.
+
+function setThemeClasses(root: HTMLElement, theme: AppTheme, resolved: ResolvedTheme) {
+  root.classList.toggle('dark', resolved === 'dark');
+  root.dataset.theme = resolved;
+  root.dataset.themePreference = theme;
+  root.style.colorScheme = resolved;
+}
+
 export function applyThemeToDom(theme: AppTheme, opts?: { transition?: boolean }) {
   if (!canAccessWindow()) return;
   const resolved = resolveTheme(theme);
   const root = document.documentElement;
 
-  const withTransition = opts?.transition !== false;
-  if (withTransition) {
-    root.classList.add('theme-transition');
+  // Idempotence: více posluchačů (ThemeSync, useAppTheme, toggly) volá tuto
+  // funkci pro stejnou změnu. Pokud DOM už odpovídá, nic neměníme.
+  if (
+    root.classList.contains('dark') === (resolved === 'dark') &&
+    root.dataset.theme === resolved &&
+    root.dataset.themePreference === theme
+  ) {
+    return;
   }
 
   try {
-    if (resolved === 'dark') root.classList.add('dark');
-    else root.classList.remove('dark');
-
-    try {
-      root.dataset.theme = resolved;
-    } catch {}
-    try {
-      root.dataset.themePreference = theme;
-    } catch {}
-    try {
-      (root.style as any).colorScheme = resolved;
-    } catch {}
-
-    if (withTransition) {
-      window.setTimeout(() => {
-        try { root.classList.remove('theme-transition'); } catch {}
-      }, 420);
+    if (opts?.transition === false) {
+      setThemeClasses(root, theme, resolved);
+      return;
     }
+
+    // 1) Nativní View Transitions: prohlížeč vyfotí starý a nový stav a udělá
+    //    čistý cross-fade (viz ::view-transition-* v globals.css).
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => setThemeClasses(root, theme, resolved));
+      return;
+    }
+
+    // 2) Fallback: dočasná třída s transition na barvách, vynucený reflow,
+    //    teprve pak přepnutí .dark.
+    if (themeTransitionTimer) window.clearTimeout(themeTransitionTimer);
+    root.classList.add('theme-transition');
+    void root.offsetWidth;
+    setThemeClasses(root, theme, resolved);
+    themeTransitionTimer = window.setTimeout(() => {
+      themeTransitionTimer = undefined;
+      root.classList.remove('theme-transition');
+    }, 340);
   } catch {
-    // ignore DOM errors
+    setThemeClasses(root, theme, resolved);
   }
 }
 

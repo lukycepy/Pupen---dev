@@ -1,13 +1,32 @@
 import { redirect } from 'next/navigation';
-import { getServerSupabase } from '@/lib/supabase-server';
 import { normalizePublicMode } from '@/lib/site/public-mode';
+import { getDictionary } from '@/lib/get-dictionary';
+import { getPublicSiteConfigRow, type PublicSiteConfigRow } from '@/lib/site/public-config-server';
+import { sanitizeHomeConfig } from '@/lib/site/home-sanitize';
 import HomePageClient from './HomePageClient';
 
-interface SitePublicModeRow {
-  maintenance_enabled?: boolean | null;
-  maintenance_start_at?: string | null;
-  maintenance_end_at?: string | null;
-  home?: Record<string, unknown> | null;
+// Konfigurace webu se čte při SSR; stránku přegenerujeme nejpozději po 30 s (ISR).
+export const revalidate = 30;
+
+const isSafeImageSrc = (value: unknown): value is string =>
+  typeof value === 'string' && !!value && (value.startsWith('/') || /^https?:\/\//.test(value));
+
+function getMaintenanceWindow(row: PublicSiteConfigRow) {
+  const now = Date.now();
+  const startAt = row?.maintenance_start_at ? Date.parse(String(row.maintenance_start_at)) : null;
+  const endAt = row?.maintenance_end_at ? Date.parse(String(row.maintenance_end_at)) : null;
+  return {
+    ended: !!endAt && now >= endAt,
+    windowAllows: (!startAt || now >= startAt) && (!endAt || now < endAt),
+  };
+}
+
+function pickLegacyHeroBg(legacy: unknown): string {
+  if (Array.isArray(legacy) && legacy.length > 0) {
+    const pick = legacy[Math.floor(Math.random() * legacy.length)];
+    return isSafeImageSrc(pick) ? pick : '';
+  }
+  return isSafeImageSrc(legacy) ? legacy : '';
 }
 
 export default async function PupenWeb({
@@ -18,31 +37,23 @@ export default async function PupenWeb({
   const { lang } = await params;
   const locale = lang === 'en' ? 'en' : 'cs';
 
-  try {
-    const supabase = getServerSupabase();
-    const configId = Number(process.env.SITE_CONFIG_ID || 1) || 1;
-    const { data } = await supabase
-      .from('site_public_config')
-      .select('maintenance_enabled, maintenance_start_at, maintenance_end_at, home')
-      .eq('id', configId)
-      .maybeSingle<SitePublicModeRow>();
+  const row = await getPublicSiteConfigRow();
+  const { ended, windowAllows } = getMaintenanceWindow(row);
+  const home = row?.home && typeof row.home === 'object' ? row.home : {};
+  const publicMode = normalizePublicMode((home as { public_mode?: unknown }).public_mode, !!row?.maintenance_enabled);
 
-    const row: SitePublicModeRow = data || {};
-    const now = Date.now();
-    const startAt = row?.maintenance_start_at ? Date.parse(String(row.maintenance_start_at)) : null;
-    const endAt = row?.maintenance_end_at ? Date.parse(String(row.maintenance_end_at)) : null;
-    const ended = !!endAt && now >= endAt;
-    const windowAllows = (!startAt || now >= startAt) && (!endAt || now < endAt);
-    const home = row?.home && typeof row.home === 'object' ? row.home : {};
-    const publicMode = normalizePublicMode((home as { public_mode?: unknown }).public_mode, !!row?.maintenance_enabled);
-    const isActive = publicMode !== 'default' && !ended && windowAllows;
-
-    if (isActive) {
-      redirect(publicMode === 'maintenance' ? `/${locale}/odstavka` : `/${locale}/info`);
-    }
-  } catch {
-    // If site-config cannot be read, fall back to the standard homepage.
+  // redirect() vyhazuje výjimku, proto nesmí být uvnitř try/catch.
+  if (publicMode !== 'default' && !ended && windowAllows) {
+    redirect(publicMode === 'maintenance' ? `/${locale}/odstavka` : `/${locale}/info`);
   }
 
-  return <HomePageClient lang={locale} />;
+  let dict: any = null;
+  try {
+    dict = (await getDictionary(locale)).homePage;
+  } catch {}
+
+  // Pozadí hero vybereme už na serveru (A/B variantu řeší klient, protože závisí na localStorage).
+  const initialHeroBg = pickLegacyHeroBg((home as any)?.hero?.backgrounds);
+
+  return <HomePageClient lang={locale} initialDict={dict} initialHome={sanitizeHomeConfig(home)} initialHeroBg={initialHeroBg} />;
 }

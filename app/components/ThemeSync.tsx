@@ -42,17 +42,8 @@ export default function ThemeSync() {
       } catch {}
     });
 
-    // Fallback – každých 2s zkontrolovat localStorage pro externí změny (vyladěno na minimum)
-    let rafTid: any;
-    const tick = () => {
-      try { syncTheme({ transition: true }); } catch {}
-    };
-    const interval = window.setInterval(tick, 2000);
-
     return () => {
       offStorage?.();
-      if (rafTid) window.clearTimeout(rafTid);
-      window.clearInterval(interval);
     };
   }, []);
 

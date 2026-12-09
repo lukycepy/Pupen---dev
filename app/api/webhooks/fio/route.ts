@@ -64,6 +64,22 @@ function normalizeFioPayload(payload: any): NormalizedTx[] {
     .filter((t) => (t.amount || 0) > 0);
 }
 
+const AMOUNT_EPSILON = 0.005;
+
+function normalizeCurrency(value: string | null | undefined) {
+  return String(value || '').trim().toUpperCase();
+}
+
+function isCzk(value: string | null | undefined) {
+  return normalizeCurrency(value) === 'CZK';
+}
+
+// Výše členského příspěvku v CZK (lze přepsat env MEMBERSHIP_FEE_CZK).
+function getMembershipFeeCzk() {
+  const raw = Number(process.env.MEMBERSHIP_FEE_CZK);
+  return Number.isFinite(raw) && raw > 0 ? raw : 200;
+}
+
 function addYears(date: Date, years: number) {
   const d = new Date(date);
   d.setFullYear(d.getFullYear() + years);
@@ -128,7 +144,7 @@ export async function POST(req: Request) {
         const now = new Date();
         const rsvpRes = await supabase
           .from('rsvp')
-          .select('id, status, expires_at, email, name, attendees, payment_method, event_id, qr_token')
+          .select('id, status, expires_at, email, name, attendees, payment_method, event_id, qr_token, price_total, currency')
           .eq('qr_token', token)
           .limit(1)
           .maybeSingle();
@@ -138,6 +154,12 @@ export async function POST(req: Request) {
         if (r.status === 'cancelled') continue;
         if (r.status === 'confirmed') continue;
         if (r.expires_at && new Date(r.expires_at) <= now) continue;
+
+        // Platbu potvrdíme jen v CZK a alespoň v očekávané výši ceny.
+        const expectedPrice = Number(r.price_total);
+        if (!Number.isFinite(expectedPrice) || expectedPrice <= 0) continue;
+        if (!isCzk(tx.currency) || !isCzk(r.currency || 'CZK')) continue;
+        if (typeof tx.amount !== 'number' || tx.amount + AMOUNT_EPSILON < expectedPrice) continue;
 
         const { error: updErr } = await supabase.from('rsvp').update({ status: 'confirmed', expires_at: null }).eq('id', r.id);
         if (updErr) throw updErr;
@@ -164,9 +186,17 @@ export async function POST(req: Request) {
         const vsRaw = (tx.variableSymbol || '').trim();
         const txId = tx.id ? String(tx.id) : '';
         const amount = typeof tx.amount === 'number' ? tx.amount : null;
-        const currency = tx.currency ? String(tx.currency) : 'CZK';
+        const currency = normalizeCurrency(tx.currency);
+        const membershipFee = getMembershipFeeCzk();
 
-        if (vsRaw && /^\d{1,12}$/.test(vsRaw) && txId && amount && amount > 0) {
+        if (
+          vsRaw &&
+          /^\d{1,12}$/.test(vsRaw) &&
+          txId &&
+          amount &&
+          currency === 'CZK' &&
+          amount + AMOUNT_EPSILON >= membershipFee
+        ) {
           const vsNum = Number(vsRaw);
           if (Number.isFinite(vsNum) && vsNum <= Number.MAX_SAFE_INTEGER) {
             const profRes = await supabase

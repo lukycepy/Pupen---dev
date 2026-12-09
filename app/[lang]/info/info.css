@@ -1,0 +1,101 @@
+/*
+  Styly onepage /[lang]/info.
+
+  Dark mode v projektu: třída `.dark` na <html> (nastavuje ThemeSync bootstrap
+  skript a applyThemeToDom). globals.css navíc přemapovává zinc/stone/gray
+  utility na černou/bílou (light přes @layer, dark přes !important) a ruší
+  `filter`/`box-shadow` u tříd obsahujících "shadow". Stránka proto používá
+  vlastní třídy `info-*` s proměnnými řízenými přímo `html.dark`.
+*/
+
+.pupen-info {
+  --i-bg: #ffffff;
+  --i-card: #ffffff;
+  --i-fg: #09090b;
+  --i-muted: #3f3f46;
+  --i-border: #e4e4e7;
+  --i-border-strong: #d4d4d8;
+  --i-hover-bg: #f4f4f5;
+  --i-hover-fg: #09090b;
+  --i-accent: #15803d;
+  --i-accent-hover: #166534;
+  --i-on-accent: #ffffff;
+  --i-accent-text: #15803d;
+  background-color: var(--i-bg);
+  color: var(--i-fg);
+}
+
+html.dark .pupen-info {
+  --i-bg: #09090b;
+  --i-card: #18181b;
+  --i-fg: #fafafa;
+  --i-muted: #d4d4d8;
+  --i-border: #27272a;
+  --i-border-strong: #3f3f46;
+  --i-hover-bg: #27272a;
+  --i-hover-fg: #ffffff;
+  --i-accent: #15803d;
+  --i-accent-hover: #166534;
+  --i-on-accent: #ffffff;
+  --i-accent-text: #4ade80;
+}
+
+.pupen-info .info-fg { color: var(--i-fg); }
+.pupen-info .info-muted { color: var(--i-muted); }
+.pupen-info .info-accent-text { color: var(--i-accent-text); }
+.pupen-info .info-divider { border-color: var(--i-border); }
+.pupen-info .info-card {
+  background-color: var(--i-card);
+  border: 1px solid var(--i-border);
+}
+.pupen-info .info-pulse { background-color: var(--i-fg); }
+.pupen-info .info-skeleton { background-color: var(--i-hover-bg); }
+
+/* Logo bez bílého kolečka; v dark režimu jemný světlý obrys (jako navbar),
+   aby tmavé části loga nesplynuly s pozadím. */
+html.dark .pupen-info .info-logo-img {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff);
+}
+
+/* Rich text z adminu: přebije barvy z .prose i případné inline barvy. */
+.pupen-info .prose,
+.pupen-info .prose :where(p, h1, h2, h3, h4, h5, h6, strong, b, em, li, span, div, td, th, blockquote) {
+  color: var(--i-fg) !important;
+  background-color: transparent !important;
+}
+.pupen-info .prose a,
+.pupen-info .prose a * {
+  color: var(--i-accent-text) !important;
+}
+
+.pupen-info .info-btn-ghost {
+  color: var(--i-fg);
+  background-color: transparent;
+  border-color: var(--i-border);
+}
+.pupen-info .info-btn-ghost:hover {
+  color: var(--i-hover-fg);
+  background-color: var(--i-hover-bg);
+  border-color: var(--i-border-strong);
+}
+.pupen-info .info-btn-outline {
+  color: var(--i-fg);
+  background-color: transparent;
+  border: 1px solid var(--i-border-strong);
+}
+.pupen-info .info-btn-outline:hover {
+  color: var(--i-hover-fg);
+  background-color: var(--i-hover-bg);
+  border-color: var(--i-accent);
+}
+.pupen-info .info-btn-primary,
+.pupen-info .info-btn-primary:hover {
+  color: var(--i-on-accent);
+}
+.pupen-info .info-btn-primary { background-color: var(--i-accent); }
+.pupen-info .info-btn-primary:hover { background-color: var(--i-accent-hover); }
+
+.pupen-info :is(.info-btn-ghost, .info-btn-outline, .info-btn-primary):focus-visible {
+  outline: 2px solid var(--i-accent-text);
+  outline-offset: 2px;
+}

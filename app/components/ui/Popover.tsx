@@ -31,7 +31,15 @@ export default function Popover({
   onPanelMouseEnter?: () => void;
   onPanelMouseLeave?: () => void;
 }) {
-  const panelRef = React.useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLDivElement | null>(null);
+  // Portal se připojí až po vlastním efektu → panel v DOM vznikne o render později.
+  // Uložíme ho i do state, aby se pozice přepočítala, jakmile panel opravdu existuje
+  // (jinak zůstane na -9999 a popover není vidět).
+  const [panelNode, setPanelNode] = React.useState<HTMLDivElement | null>(null);
+  const setPanelRef = React.useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node;
+    setPanelNode(node);
+  }, []);
   useTopLayer(open, onClose, panelRef, { closeOnEscape: true, lockScroll: false, initialFocus: 'first' });
 
   const [pos, setPos] = React.useState<{ top: number; left: number; width?: number; maxHeight?: number }>({ top: -9999, left: -9999 });
@@ -88,7 +96,7 @@ export default function Popover({
     if (!open) return;
     const raf = window.requestAnimationFrame(() => updatePosition());
     return () => window.cancelAnimationFrame(raf);
-  }, [open, updatePosition, children]);
+  }, [open, updatePosition, children, panelNode]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -139,7 +147,7 @@ export default function Popover({
   return (
     <Portal>
       <div
-        ref={panelRef}
+        ref={setPanelRef}
         tabIndex={-1}
         className={panelClassName}
         onMouseEnter={onPanelMouseEnter}

@@ -136,7 +136,7 @@ export default function MaintenancePage() {
         </div>
         <div className="flex flex-col items-center text-center mb-10">
           <div className="relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-full border border-stone-100 bg-white shadow-sm">
-            <Image src="/logo.png" alt="Logo Pupen" fill className="object-cover" />
+            <Image src="/logo.png" alt="Logo Pupen" fill className="logo-outline object-cover" />
           </div>
           <div className="mt-4 text-[10px] font-black uppercase tracking-widest text-stone-400">
             {cfg ? (isActive ? (lang === 'en' ? 'Maintenance active' : 'Odstávka aktivní') : (lang === 'en' ? 'Maintenance' : 'Odstávka')) : (

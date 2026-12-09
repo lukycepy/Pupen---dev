@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { getClientIp } from '@/lib/client-ip';
 
 type CacheEntry = { banned: boolean; atMs: number };
 type Locale = 'cs' | 'en';
@@ -6,15 +7,26 @@ type PublicModeCacheEntry = { mode: 'default' | 'maintenance' | 'onepage'; activ
 
 const cache: Map<string, CacheEntry> = (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ || new Map();
 (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ = cache;
-const LOCALE_COOKIE = 'NEXT_LOCALE';
+const BAN_CACHE_TTL_MS = 30_000;
+const BAN_CACHE_MAX_ENTRIES = 5000;
+const BAN_CHECK_TIMEOUT_MS = 1500;
 
-function getClientIp(req: NextRequest) {
-  const xff = req.headers.get('x-forwarded-for');
-  if (xff) return xff.split(',')[0]?.trim() || null;
-  const xri = req.headers.get('x-real-ip');
-  if (xri) return xri.trim() || null;
-  return (req as any).ip || null;
+function setBanCache(key: string, entry: CacheEntry) {
+  // Map drží pořadí vložení: smazání + vložení posune klíč na konec (nejnovější).
+  cache.delete(key);
+  cache.set(key, entry);
+  if (cache.size <= BAN_CACHE_MAX_ENTRIES) return;
+  for (const [k, v] of cache) {
+    if (entry.atMs - v.atMs >= BAN_CACHE_TTL_MS) cache.delete(k);
+    else break;
+  }
+  while (cache.size > BAN_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
 }
+const LOCALE_COOKIE = 'NEXT_LOCALE';
 
 function getBearerToken(req: NextRequest) {
   const auth = req.headers.get('authorization') || req.headers.get('Authorization') || '';
@@ -49,7 +61,7 @@ async function isBanned(ip: string | null, identityId: string | null) {
   const k = `${ip || 'noip'}:${identityId || 'noid'}`;
   const now = Date.now();
   const prev = cache.get(k);
-  if (prev && now - prev.atMs < 30_000) return prev.banned;
+  if (prev && now - prev.atMs < BAN_CACHE_TTL_MS) return prev.banned;
 
   const res = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/rpc/security_is_banned`, {
     method: 'POST',
@@ -59,8 +71,10 @@ async function isBanned(ip: string | null, identityId: string | null) {
       'content-type': 'application/json',
     },
     body: JSON.stringify({ ip_text: ip, identity_id: identityId }),
+    signal: AbortSignal.timeout(BAN_CHECK_TIMEOUT_MS),
   }).catch(() => null);
 
+  // Fail-open: pomalá/nedostupná DB nesmí zablokovat celý web.
   if (!res || !res.ok) return false;
   const json: any = await res.json().catch(() => null);
   const banned =
@@ -69,7 +83,7 @@ async function isBanned(ip: string | null, identityId: string | null) {
       : Array.isArray(json) && typeof json[0] === 'boolean'
         ? json[0]
         : false;
-  cache.set(k, { banned, atMs: now });
+  setBanCache(k, { banned, atMs: now });
   return banned;
 }
 
@@ -87,15 +101,29 @@ function setPublicModeCache(entry: PublicModeCacheEntry) {
   (globalThis as any).__PUPEN_PUBLIC_MODE_CACHE__ = entry;
 }
 
+// Behind Nginx/Cloudflare the public origin may not be reachable from the server itself,
+// so try the local app port first and fall back to the request origin.
+async function fetchSiteConfig(req: NextRequest) {
+  const internalUrl = `http://127.0.0.1:${process.env.PORT || 3000}/api/site-config`;
+  const originUrl = `${req.nextUrl.origin}/api/site-config`;
+  const urls = internalUrl === originUrl ? [internalUrl] : [internalUrl, originUrl];
+  for (const url of urls) {
+    const res = await fetch(url, {
+      headers: { 'x-proxy-site-mode': '1' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => null);
+    if (res?.ok) return res;
+  }
+  return null;
+}
+
 async function getPublicMode(req: NextRequest) {
   const now = Date.now();
   const cached = (globalThis as any).__PUPEN_PUBLIC_MODE_CACHE__ as PublicModeCacheEntry | null;
   if (cached && now - cached.atMs < 15_000) return cached;
 
-  const res = await fetch(`${req.nextUrl.origin}/api/site-config`, {
-    headers: { 'x-proxy-site-mode': '1' },
-    cache: 'no-store',
-  }).catch(() => null);
+  const res = await fetchSiteConfig(req);
   if (!res?.ok) {
     const fallback = { mode: 'default' as const, active: false, atMs: now };
     setPublicModeCache(fallback);

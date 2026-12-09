@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Leaf, Instagram, Facebook, Mail, MapPin, ArrowRight, CheckCircle } from 'lucide-react';
+import Image from 'next/image';
+import { Instagram, Facebook, Mail, MapPin, ArrowRight, CheckCircle } from 'lucide-react';
 import InlinePulse from '@/app/components/InlinePulse';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
 
@@ -88,12 +89,14 @@ export default function Footer({ lang, dict }: FooterProps) {
           {/* 1. Sloupec: Značka a popis */}
           <div className="lg:col-span-1">
             <Link href={`/${lang}`} className="flex items-center gap-3 text-white mb-6 group w-fit">
-              <div className="bg-black p-2.5 rounded-xl group-hover:bg-green-600 transition-all duration-300 border-2 border-white">
-                <Leaf className="text-green-500 w-5 h-5 group-hover:text-white transition-colors" />
-              </div>
-              <span className="font-black text-xl tracking-tight">Pupen</span>
+              <span className="relative block h-12 w-12 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <Image src="/logo.png" alt="Logo Pupen" fill sizes="48px" className="logo-outline-always object-contain" />
+              </span>
+              <span className="font-black text-lg leading-tight tracking-tight text-white group-hover:text-green-500 transition-colors">
+                Studentský spolek Pupen, z.s.
+              </span>
             </Link>
-            <p className="text-sm leading-relaxed mb-6 text-white">
+            <p className="text-sm leading-relaxed mb-6 text-white/85">
               {t.description || ''}
             </p>
           </div>
@@ -153,7 +156,7 @@ export default function Footer({ lang, dict }: FooterProps) {
           {/* 4. Sloupec: Newsletter */}
           <div>
             <h3 className="text-white font-bold mb-6 text-sm uppercase tracking-wider">{t.newsletterTitle || 'Newsletter'}</h3>
-            <p className="text-sm mb-4 text-white">{t.newsletterText || ''}</p>
+            <p className="text-sm mb-4 text-white/85">{t.newsletterText || ''}</p>
             
             <form onSubmit={handleSubscribe} className="relative mb-8">
               <input
@@ -172,7 +175,7 @@ export default function Footer({ lang, dict }: FooterProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.emailPlaceholder || (lang === 'en' ? 'Email' : 'Email')}
-                  className="bg-black text-white text-sm px-4 py-3 rounded-xl w-full focus:outline-none focus:ring-2 focus:ring-green-600 border-2 border-white placeholder:text-white transition-all"
+                  className="bg-black text-white text-sm px-4 py-3 rounded-xl w-full focus:outline-none focus:ring-2 focus:ring-green-600 border-2 border-white placeholder:text-white/60 transition-all"
                 />
                 <button 
                   type="submit"
@@ -207,7 +210,7 @@ export default function Footer({ lang, dict }: FooterProps) {
         </div>
 
         {/* SPODNÍ ČÁST FOOTERU */}
-        <div className="pt-8 border-t border-white flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white">
+        <div className="pt-8 border-t border-white/30 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white">
           <p>© {new Date().getFullYear()} Studentský spolek Pupen, z.s. {t.rights || ''}</p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link href={`/${lang}/ochrana-soukromi`} className="text-white hover:text-green-500 transition">{t.privacy || (lang === 'en' ? 'Privacy' : 'Soukromí')}</Link>

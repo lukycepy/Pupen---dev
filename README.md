@@ -74,7 +74,8 @@ Před každým nasazením do produkce projdi tento seznam. Slouží jako rychlá
 - [ ] `SENTRY_DSN` (+ `NEXT_PUBLIC_SENTRY_DSN`) – bez DSN je Sentry vypnutý
 - [ ] `SENTRY_ENVIRONMENT=production`, `SENTRY_RELEASE=<git sha>`
 - [ ] `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (upload source map; volitelné)
-- [ ] `APP_DATA_DIR` / `APPS_DATA_DIR` ukazuje na existující zapisovatelný adresář
+- [ ] `APP_DATA_DIR` / `APPS_DATA_DIR` ukazuje na existující zapisovatelný adresář mimo git (výchozí `.data/apps`; `public/apps/kontakty.json` je jen read-only fallback)
+- [ ] `TRUSTED_PROXY_MODE` odpovídá prostředí: `cloudflare` (cf-connecting-ip), `nginx` (x-real-ip), `xff` (výchozí, poslední záznam x-forwarded-for; `TRUSTED_PROXY_HOPS` pro víc proxy), `none`
 
 ### 3) Databáze a oprávnění
 - [ ] Všechny migrace aplikované: `npm run db:migrate:prod`

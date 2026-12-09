@@ -15,11 +15,12 @@ import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary } from '@/lib/dictionary-types';
 import type { SearchResponse, SearchResults, SitePageVisibilityConfig } from '@/types/search';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
-import { SITE_PAGES } from '@/lib/site/pages-registry';
+import { SITE_PAGES, buildDefaultPagesConfig } from '@/lib/site/pages-registry';
 
 interface NavbarProps {
   lang: string;
   dict: Dictionary['nav'];
+  initialPages?: Record<string, SitePageVisibilityConfig> | null;
 }
 
 type NavToolCopy = {
@@ -31,7 +32,7 @@ type NavToolsDictionary = Partial<Record<string, NavToolCopy>> & {
   dropdownTitle?: string;
 };
 
-export default function Navbar({ lang, dict }: NavbarProps) {
+export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
   const t = dict;
   const navTools = (t?.tools && typeof t.tools === 'object' ? t.tools : {}) as NavToolsDictionary;
   const toolsTitle = navTools?.dropdownTitle || (lang === 'en' ? 'Tools' : 'Nástroje');
@@ -61,9 +62,14 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   });
   const [isSearching, setIsSearching] = useState(false);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
-  const [sitePages, setSitePages] = useState<Record<string, SitePageVisibilityConfig> | null>(null);
+  // Viditelnost stránek přichází z SSR (layout), takže položky menu jsou stabilní
+  // od prvního vykreslení. Klientský fetch je jen záloha, když SSR data chybí.
+  const [sitePages, setSitePages] = useState<Record<string, SitePageVisibilityConfig>>(
+    () => initialPages || (buildDefaultPagesConfig() as Record<string, SitePageVisibilityConfig>),
+  );
 
   useEffect(() => {
+    if (initialPages) return;
     let mounted = true;
     (async () => {
       try {
@@ -77,10 +83,30 @@ export default function Navbar({ lang, dict }: NavbarProps) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialPages]);
 
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const toolsRef = useRef<HTMLDivElement>(null);
+  const toolsHoverTimer = useRef<number | null>(null);
+  const toolsHoverOpenedAt = useRef(0);
+  const clearToolsHoverTimer = () => {
+    if (toolsHoverTimer.current !== null) {
+      window.clearTimeout(toolsHoverTimer.current);
+      toolsHoverTimer.current = null;
+    }
+  };
+  const openToolsOnHover = () => {
+    clearToolsHoverTimer();
+    setIsToolsOpen((v) => {
+      if (!v) toolsHoverOpenedAt.current = Date.now();
+      return true;
+    });
+  };
+  const closeToolsAfterHover = () => {
+    clearToolsHoverTimer();
+    toolsHoverTimer.current = window.setTimeout(() => setIsToolsOpen(false), 200);
+  };
+  useEffect(() => () => clearToolsHoverTimer(), []);
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -161,6 +187,20 @@ export default function Navbar({ lang, dict }: NavbarProps) {
     faq: 'faq',
   };
 
+  // Nástroje bez záznamu v nav.tools slovníku – jinak by se zobrazil jen slug („prvni pomoc“).
+  const TOOL_FALLBACK_TITLE: Record<string, { cs: string; en: string }> = {
+    changelog: { cs: 'Changelog', en: 'Changelog' },
+    support: { cs: 'Podpora', en: 'Support' },
+    roadmap: { cs: 'Roadmapa', en: 'Roadmap' },
+    'prvni-pomoc': { cs: 'První pomoc', en: 'First aid' },
+    bezpecnost: { cs: 'Bezpečnost', en: 'Safety' },
+    'vyrocni-zpravy': { cs: 'Výroční zprávy', en: 'Annual reports' },
+  };
+  const toolTitle = (tool: { key: string; slug: string }) =>
+    navTools?.[tool.key]?.title ||
+    TOOL_FALLBACK_TITLE[tool.slug]?.[lang === 'en' ? 'en' : 'cs'] ||
+    humanizeSlug(tool.slug);
+
   const TOOLS = SITE_PAGES
     .filter((page) => page.group === 'Nástroje')
     .map((page) => ({
@@ -171,7 +211,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
     }));
 
   const isToolPathActive = (slug: string) =>
-    pathname === `/${lang}/${slug}` || pathname?.startsWith(`/${lang}/${slug}/`) || false;
+    pathname === `/${lang}/${slug}` || pathname.startsWith(`/${lang}/${slug}/`);
 
   const isToolsSectionActive = TOOLS.some((tool) => isToolPathActive(tool.slug));
 
@@ -190,6 +230,9 @@ export default function Navbar({ lang, dict }: NavbarProps) {
     if (!cfg) return true;
     return cfg.tools !== false;
   };
+  const visibleTools = TOOLS.filter((tool) => isPageEnabled(tool.slug) && showInTools(tool.slug));
+  // Šířka a počet sloupců podle počtu položek: 1–3 → úzký jeden sloupec, 4+ → dva sloupce.
+  const toolsCompact = visibleTools.length <= 3;
 
   // Funkce pro změnu jazyka v aktuální URL
   const getTransliteratedPath = (newLang: string) => {
@@ -200,7 +243,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   };
 
   // Hide navbar in admin and member portal
-  const isAppSection = pathname?.includes('/admin') || pathname?.includes('/clen') || pathname?.includes('/odstavka');
+  const isAppSection = pathname.includes('/admin') || pathname.includes('/clen') || pathname.includes('/odstavka');
   if (isAppSection) return null;
 
   return (
@@ -210,12 +253,12 @@ export default function Navbar({ lang, dict }: NavbarProps) {
           
           {/* LOGO */}
           <Link href={`/${lang}`} className="flex items-center gap-2 sm:gap-3 group shrink-0 mr-4">
-            <div className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-full transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
               <Image 
                 src="/logo.png" 
                 alt="Logo Spolek Pupen" 
                 fill
-                className="object-contain dark:[filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_2px_#fff)]"
+                className="logo-outline object-contain"
               />
             </div>
             <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:max-w-none sm:text-lg dark:text-white">
@@ -252,10 +295,18 @@ export default function Navbar({ lang, dict }: NavbarProps) {
             <div 
               ref={toolsRef}
               className="relative"
+              onMouseEnter={openToolsOnHover}
+              onMouseLeave={closeToolsAfterHover}
             >
               <button 
                 type="button"
                 onClick={() => {
+                  clearToolsHoverTimer();
+                  // Klik hned po otevření hoverem menu nezavírá (jinak by se „neotevřelo“).
+                  if (Date.now() - toolsHoverOpenedAt.current < 400) {
+                    setIsToolsOpen(true);
+                    return;
+                  }
                   setIsToolsOpen((v) => !v);
                 }}
                 aria-haspopup="menu"
@@ -278,35 +329,39 @@ export default function Navbar({ lang, dict }: NavbarProps) {
                   anchorRef={toolsRef}
                   placement="bottom-center"
                   offset={10}
-                  zIndex={10000}
-                  panelClassName="w-[520px] bg-white dark:bg-black border-2 border-black dark:border-white rounded-[2.5rem] p-8 animate-in fade-in slide-in-from-top-2 duration-300"
+                  zIndex={10050}
+                  onPanelMouseEnter={openToolsOnHover}
+                  onPanelMouseLeave={closeToolsAfterHover}
+                  panelClassName={`${toolsCompact ? 'w-72' : 'w-[34rem]'} max-w-[calc(100vw-1rem)] rounded-xl border border-stone-200 bg-white p-2 shadow-lg shadow-black/5 dark:border-stone-800 dark:bg-stone-950 dark:shadow-black/40 animate-in fade-in slide-in-from-top-1 duration-200`}
                 >
-                  <div className="grid grid-cols-2 gap-3">
-                    {TOOLS.filter((t) => isPageEnabled(t.slug) && showInTools(t.slug)).map((tool) => (
+                  <div className={`grid gap-1 ${toolsCompact ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                    {visibleTools.map((tool) => (
                       <Link 
                         key={tool.href}
                         href={`/${lang}${tool.href}`} 
-                        className={`flex items-center gap-4 rounded-2xl border-2 p-4 transition group/tool ${
+                        className={`group/tool flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
                           isToolPathActive(tool.slug)
-                            ? 'border-green-600 bg-green-50 dark:border-green-500 dark:bg-green-950'
-                            : 'border-transparent hover:border-green-600 hover:bg-green-50 dark:hover:border-green-500 dark:hover:bg-green-950'
+                            ? 'bg-green-50 dark:bg-green-950/60'
+                            : 'hover:bg-stone-100 dark:hover:bg-stone-900'
                         }`}
                         onClick={() => setIsToolsOpen(false)}
                       >
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 transition-all duration-300 ${
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                           isToolPathActive(tool.slug)
                             ? 'border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500 dark:text-black'
-                            : 'border-black bg-white text-black group-hover/tool:border-green-600 group-hover/tool:bg-green-600 group-hover/tool:text-white dark:border-white dark:bg-black dark:text-white dark:group-hover/tool:border-green-500 dark:group-hover/tool:bg-green-500 dark:group-hover/tool:text-black'
+                            : 'border-stone-200 bg-white text-stone-700 group-hover/tool:border-green-600 group-hover/tool:text-green-600 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-300 dark:group-hover/tool:border-green-500 dark:group-hover/tool:text-green-500'
                         }`}>
                           {tool.icon}
                         </div>
-                        <div className="flex flex-col">
-                          <span className="mb-0.5 text-sm font-bold leading-tight text-black normal-case dark:text-white">
-                            {navTools?.[tool.key]?.title || humanizeSlug(tool.slug)}
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-semibold normal-case leading-tight tracking-normal text-stone-900 dark:text-stone-100">
+                            {toolTitle(tool)}
                           </span>
-                          <span className="text-[10px] font-medium text-black transition-colors group-hover/tool:text-green-600 dark:text-white dark:group-hover/tool:text-green-500">
-                            {navTools?.[tool.key]?.sub || ''}
-                          </span>
+                          {navTools?.[tool.key]?.sub ? (
+                            <span className="mt-0.5 truncate text-xs font-normal normal-case tracking-normal text-stone-500 dark:text-stone-400">
+                              {navTools[tool.key]?.sub}
+                            </span>
+                          ) : null}
                         </div>
                       </Link>
                     ))}
@@ -551,7 +606,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
                 {toolsTitle}
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-6">
-                {TOOLS.filter((t) => isPageEnabled(t.slug) && showInTools(t.slug)).map((tool) => (
+                {visibleTools.map((tool) => (
                   <Link 
                     key={tool.href}
                     href={`/${lang}${tool.href}`} 
@@ -559,7 +614,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
                     className="text-[11px] font-black text-black dark:text-white hover:text-green-600 dark:hover:text-green-400 flex items-center gap-3"
                   >
                     <span className="text-stone-400 dark:text-stone-500">{tool.icon}</span>
-                    {navTools?.[tool.key]?.title || humanizeSlug(tool.slug)}
+                    {toolTitle(tool)}
                   </Link>
                 ))}
               </div>

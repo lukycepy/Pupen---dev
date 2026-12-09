@@ -24,9 +24,12 @@ const passthroughLoader = ({ src }: { src: string }) => src;
 
 interface HomePageClientProps {
   lang: string;
+  initialDict?: any;
+  initialHome?: any;
+  initialHeroBg?: string;
 }
 
-export default function HomePageClient({ lang }: HomePageClientProps) {
+export default function HomePageClient({ lang, initialDict = null, initialHome = null, initialHeroBg = "" }: HomePageClientProps) {
 
   const isSafeImageSrc = (value: unknown) => {
     if (typeof value !== 'string') return false;
@@ -36,21 +39,24 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
   };
 
   const [openFaq, setOpenFaq] = useState<string | null>(null);
-  const [dict, setDict] = useState<any>(null);
-  const [homeCfg, setHomeCfg] = useState<any>(null);
+  const [dict, setDict] = useState<any>(initialDict);
+  const [homeCfg, setHomeCfg] = useState<any>(initialHome);
   const [faqs, setFaqs] = useState<any[]>([]);
   const [partners, setPartners] = useState<any[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
   const [nextEvent, setNextEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [heroBg, setHeroBg] = useState<string>('');
+  const [heroBg, setHeroBg] = useState<string>(initialHeroBg);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const d = await getDictionary(lang);
-        setDict(d.homePage);
+        // Slovník normálně přichází z SSR; načítáme ho jen jako zálohu.
+        if (!initialDict) {
+          const d = await getDictionary(lang);
+          setDict(d.homePage);
+        }
 
         const today = new Date().toISOString().split('T')[0];
         const nowIso = new Date().toISOString();
@@ -94,7 +100,7 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
             .maybeSingle();
         } catch {}
 
-        setHomeCfg(cfgRes?.config?.home || null);
+        setHomeCfg(cfgRes?.config?.home || initialHome || null);
         setFaqs(faqRes?.data || []);
         setPartners(partnerRes?.data || []);
         setPosts(postsRes?.data || []);
@@ -132,7 +138,9 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
           heroBgUrl = chooseFromPool(v === 'a' ? backgroundsA : backgroundsB, `${v}|${dateKey}`);
         }
 
-        if (!heroBgUrl) {
+        // Bez A/B testu ponecháme pozadí vybrané na serveru (žádná výměna fotky po hydrataci).
+        if (!heroBgUrl && initialHeroBg) heroBgUrl = initialHeroBg;
+        if (!heroBgUrl && !initialHome) {
           if (Array.isArray(legacyBgRaw) && legacyBgRaw.length > 0) {
             const randomIndex = Math.floor(Math.random() * legacyBgRaw.length);
             heroBgUrl = isSafeImageSrc(legacyBgRaw[randomIndex]) ? String(legacyBgRaw[randomIndex]) : '';
@@ -143,17 +151,17 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
 
         setHeroBg(heroBgUrl);
       } catch {
-        setHomeCfg(null);
+        if (!initialHome) setHomeCfg(null);
         setFaqs([]);
         setPartners([]);
         setPosts([]);
         setNextEvent(null);
-        setHeroBg('');
       } finally {
         setLoading(false);
       }
     }
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
 
   const toggleFaq = (id: string) => {
@@ -377,12 +385,12 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
           <div className="space-y-8">
             <PollComponent lang={lang} />
             
-            <div className="bg-black dark:bg-white p-10 rounded-[2.5rem] text-white dark:text-black relative overflow-hidden group border-2 border-black dark:border-white">
-               <div className="absolute top-0 right-0 p-8 text-white/5 dark:text-black/5 opacity-20 group-hover:opacity-40 transition-opacity">
+            <div className="bg-black dark:bg-[#0d0d0d] p-10 rounded-[2.5rem] text-white relative overflow-hidden group border-2 border-black dark:border-white/80">
+               <div className="absolute top-0 right-0 p-8 text-white/5 opacity-20 group-hover:opacity-40 transition-opacity">
                   <UserPlusIcon size={120} />
                </div>
                <h3 className="text-2xl font-black mb-4 leading-tight relative z-10">{dict.ctaJoinTitle}</h3>
-               <p className="text-stone-300 dark:text-stone-600 text-sm mb-8 relative z-10 leading-relaxed">{dict.ctaJoinSub}</p>
+               <p className="text-white/80 text-sm mb-8 relative z-10 leading-relaxed">{dict.ctaJoinSub}</p>
                <Link href={`/${lang}/kontakt`} className="inline-flex items-center gap-2 bg-green-600 text-white px-6 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-green-700 transition relative z-10 border-2 border-green-600 hover:border-green-700">
                   {dict.ctaJoinBtn} <ArrowRight size={16} />
                </Link>
@@ -439,77 +447,45 @@ export default function HomePageClient({ lang }: HomePageClientProps) {
       {widgets.partners !== false && partners.length > 0 && (
         <section className="py-20 bg-white dark:bg-black border-y-2 border-black dark:border-white">
           <div className="max-w-6xl mx-auto px-6">
-            <h2 className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-stone-400 dark:text-stone-500 mb-12">Spolupracujeme s</h2>
-            {partners.length > 5 ? (
-              <div className="relative overflow-hidden">
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white dark:from-black to-transparent z-10" />
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white dark:from-black to-transparent z-10" />
-                <div className="partner-marquee flex items-center gap-16 md:gap-24 w-max">
-                  {[...partners, ...partners].map((p, i) => (
-                    <a
-                      key={`${p.id}-${i}`}
-                      href={p.link_url || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group relative grayscale opacity-60 hover:opacity-100 hover:grayscale-0 transition duration-500 hover:brightness-110"
-                    >
-                      {p.logo_url ? (
-                        <div className="relative w-32 h-16">
-                          <Image src={p.logo_url} alt={p.name} fill className="object-contain" />
-                        </div>
-                      ) : (
-                        <span className="font-black text-xl text-stone-300 dark:text-stone-600 group-hover:text-green-600 dark:group-hover:text-green-400 transition">{p.name}</span>
-                      )}
-                      {p.link_url && (
-                        <ExternalLink
-                          size={10}
-                          className="absolute -top-2 -right-4 text-stone-300 dark:text-stone-600 opacity-0 group-hover:opacity-100 transition"
-                        />
-                      )}
-                    </a>
-                  ))}
+            <h2 className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-stone-500 dark:text-white/70 mb-12">Spolupracujeme s</h2>
+            {(() => {
+              const renderPartner = (p: any, key: string) => (
+                <a
+                  key={key}
+                  href={p.link_url || '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="partner-card group relative shrink-0"
+                >
+                  {p.logo_url ? (
+                    <div className="relative w-40 h-20 md:w-48 md:h-24">
+                      <Image src={p.logo_url} alt={p.name} fill sizes="192px" className="object-contain" />
+                    </div>
+                  ) : (
+                    <span className="font-black text-2xl text-stone-500 dark:text-black group-hover:text-green-600 transition">{p.name}</span>
+                  )}
+                  {p.link_url && (
+                    <ExternalLink
+                      size={12}
+                      className="absolute top-1 right-1 text-stone-400 opacity-0 group-hover:opacity-100 transition"
+                    />
+                  )}
+                </a>
+              );
+              return partners.length > 3 ? (
+                <div className="partner-marquee-wrap relative overflow-hidden py-4">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 w-16 md:w-28 bg-gradient-to-r from-white dark:from-black to-transparent z-10" />
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-16 md:w-28 bg-gradient-to-l from-white dark:from-black to-transparent z-10" />
+                  <div className="partner-marquee flex items-center gap-12 md:gap-16 w-max pr-12 md:pr-16">
+                    {[...partners, ...partners].map((p, i) => renderPartner(p, `${p.id}-${i}`))}
+                  </div>
                 </div>
-                <style jsx>{`
-                  .partner-marquee {
-                    animation: partner-marquee 26s linear infinite;
-                  }
-                  @keyframes partner-marquee {
-                    0% {
-                      transform: translateX(0);
-                    }
-                    100% {
-                      transform: translateX(-50%);
-                    }
-                  }
-                `}</style>
-              </div>
-            ) : (
-              <div className="flex flex-wrap justify-center items-center gap-12 md:gap-20">
-                {partners.map((p) => (
-                  <a
-                    key={p.id}
-                    href={p.link_url || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group relative grayscale opacity-60 hover:opacity-100 hover:grayscale-0 transition duration-500 hover:brightness-110"
-                  >
-                    {p.logo_url ? (
-                      <div className="relative w-32 h-16">
-                        <Image src={p.logo_url} alt={p.name} fill className="object-contain" />
-                      </div>
-                    ) : (
-                      <span className="font-black text-xl text-stone-300 dark:text-stone-600 group-hover:text-green-600 dark:group-hover:text-green-400 transition">{p.name}</span>
-                    )}
-                    {p.link_url && (
-                      <ExternalLink
-                        size={10}
-                        className="absolute -top-2 -right-4 text-stone-300 dark:text-stone-600 opacity-0 group-hover:opacity-100 transition"
-                      />
-                    )}
-                  </a>
-                ))}
-              </div>
-            )}
+              ) : (
+                <div className="flex flex-wrap justify-center items-center gap-10 md:gap-16 py-4">
+                  {partners.map((p) => renderPartner(p, String(p.id)))}
+                </div>
+              );
+            })()}
           </div>
         </section>
       )}

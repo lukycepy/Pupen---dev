@@ -19,7 +19,9 @@ export default function ThemeToggleButton({
     const update = () => {
       const pref = (readStoredTheme() || 'light') satisfies AppTheme;
       setPreference(pref);
-      setResolved(resolveTheme(pref));
+      // Skutečný stav určuje třída `dark` na <html> (nastavuje applyThemeToDom
+      // i inline skript v layoutu); localStorage s ním nemusí být v souladu.
+      setResolved(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     };
     update();
     const obs = new MutationObserver(update);
@@ -29,8 +31,8 @@ export default function ThemeToggleButton({
 
   const toggle = () => {
     const next: AppTheme = resolved === 'dark' ? 'light' : 'dark';
-    writeStoredTheme(next);
     applyThemeToDom(next);
+    writeStoredTheme(next);
     setPreference(next);
     setResolved(resolveTheme(next));
   };

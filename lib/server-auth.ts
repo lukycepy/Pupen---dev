@@ -129,7 +129,10 @@ export async function requireUser(req: Request) {
   const user = res.data?.user;
   if (!user) throw new Error('Unauthorized');
   const ip = getClientIp(req) || 'unknown';
-  if (await isRequestBanned({ ip, identityId: user.id })) throw new Error('Banned');
+  if (await isRequestBanned({ ip, identityId: user.id })) {
+    // Routy mapují 'Forbidden' na 403; 'Banned' by ve většině z nich spadlo do 500.
+    throw Object.assign(new Error('Forbidden'), { code: 'Banned', banned: true });
+  }
   return user;
 }
 

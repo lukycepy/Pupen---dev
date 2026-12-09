@@ -3,13 +3,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { ArrowRight, Facebook, Instagram, Mail, Info, Users } from 'lucide-react';
 import InlinePulse from '@/app/components/InlinePulse';
+import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import { richTextToClientHtml } from '@/lib/richtext-client';
 import type { OnepageConfig, PublicSiteMode } from '@/lib/site/public-mode';
 import { DEFAULT_ONEPAGE_CONFIG } from '@/lib/site/public-mode';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
+import './info.css';
 
 type SiteConfig = {
   public_mode?: PublicSiteMode;
@@ -35,7 +37,6 @@ function localizeInternalHref(href: string, lang: string) {
 
 export default function InfoPage() {
   const params = useParams();
-  const router = useRouter();
   const lang = (params?.lang as string) || 'cs';
   const isEn = lang === 'en';
   const [cfg, setCfg] = useState<SiteConfig | null>(null);
@@ -50,13 +51,6 @@ export default function InfoPage() {
       mounted = false;
     };
   }, []);
-
-  const isActive = cfg?.public_mode === 'onepage' && cfg?.onepage_active === true && cfg?.mode_active === true;
-
-  useEffect(() => {
-    if (!cfg) return;
-    if (!isActive) router.replace(`/${lang}`);
-  }, [cfg, isActive, lang, router]);
 
   const onepage = useMemo(() => ({ ...DEFAULT_ONEPAGE_CONFIG, ...(cfg?.onepage || {}) }), [cfg]);
   const otherLang = isEn ? 'cs' : 'en';
@@ -83,144 +77,112 @@ export default function InfoPage() {
     socialsTitle: isEn ? 'Social channels' : 'Sociální sítě',
   };
 
-  return (
-    <>
-      <style jsx global>{`
-        [data-pupen-banner],
-        [data-pupen-navbar],
-        [data-pupen-footer],
-        [data-pupen-cookie],
-        [data-pupen-faq] {
-          display: none !important;
-        }
-      `}</style>
-      <div className="min-h-screen bg-white px-6 py-10 text-black dark:bg-black dark:text-white">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-          <Link
-            href={`/${otherLang}/info`}
-            className="inline-flex items-center justify-center rounded-xl border-2 border-black bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-black transition hover:border-green-600 hover:bg-green-50 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-950"
-          >
-            {otherLang.toUpperCase()}
-          </Link>
+  // Pozn.: globals.css přemapovává zinc/stone/gray utility na binární černou/bílou
+  // (light přes @layer, dark přes !important). Stránka proto používá vlastní
+  // třídy `info-*` s CSS proměnnými, aby kontrast nezávisel na těchto přepisech.
+  const linkButtonClass = 'info-btn-outline inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition';
+  const utilityButtonClass =
+    'info-btn-ghost inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-xs font-bold uppercase tracking-wider transition';
+
+  const sections: { key: string; title: string; icon: React.ReactNode; html: string; extra?: React.ReactNode }[] = [
+    { key: 'about', title: copy.aboutTitle, icon: <Users size={16} />, html: copy.about },
+    { key: 'membership', title: copy.membershipTitle, icon: <ArrowRight size={16} />, html: copy.membership },
+    {
+      key: 'contacts',
+      title: copy.contactsTitle,
+      icon: <Mail size={16} />,
+      html: copy.contacts,
+      extra: (
+        <div className="mt-5 space-y-4">
+          <a href={`mailto:${contactEmail}`} className={linkButtonClass}>
+            <Mail size={14} className="shrink-0" />
+            <span className="break-all">{contactEmail}</span>
+          </a>
+          {(instagramHref || facebookHref) && (
+            <div>
+              <div className="info-muted mb-2 text-xs font-semibold uppercase tracking-wider">{copy.socialsTitle}</div>
+              <div className="flex flex-wrap gap-2">
+                {instagramHref ? (
+                  <a href={instagramHref} target="_blank" rel="noreferrer" className={linkButtonClass}>
+                    <Instagram size={14} />
+                    Instagram
+                  </a>
+                ) : null}
+                {facebookHref ? (
+                  <a href={facebookHref} target="_blank" rel="noreferrer" className={linkButtonClass}>
+                    <Facebook size={14} />
+                    Facebook
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
+      ),
+    },
+    { key: 'status', title: copy.statusTitle, icon: <Info size={16} />, html: copy.status },
+  ];
+
+  return (
+      <div className="pupen-info min-h-screen">
+        <header className="info-divider border-b">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Image src="/logo.png" alt="Logo Pupen" width={32} height={32} className="info-logo-img block h-8 w-8 shrink-0 object-contain" />
+              <span className="info-fg truncate text-sm font-bold leading-none">Studentský spolek Pupen, z.s.</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link href={`/${otherLang}/info`} className={utilityButtonClass} aria-label={isEn ? 'Česky' : 'English'}>
+                {otherLang.toUpperCase()}
+              </Link>
+              <ThemeToggleButton testId="info-theme-toggle" className={utilityButtonClass} />
+            </div>
+          </div>
+        </header>
 
         {!cfg ? (
-          <div className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center">
-            <span className="inline-flex items-center gap-3 rounded-2xl border-2 border-black bg-white px-5 py-4 text-sm font-bold text-black dark:border-white dark:bg-black dark:text-white">
-              <InlinePulse className="bg-black dark:bg-white" size={14} />
+          <div className="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center px-6">
+            <span className="info-muted inline-flex items-center gap-3 text-sm font-medium">
+              <InlinePulse className="info-pulse" size={12} />
               {isEn ? 'Loading onepage...' : 'Načítám onepage...'}
             </span>
           </div>
         ) : (
-          <div className="mx-auto mt-8 w-full max-w-6xl space-y-8">
-            <section className="rounded-[2rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black md:p-12">
-              <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-                <div className="max-w-3xl">
-                  <div className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-white px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-black dark:border-white dark:bg-black dark:text-white">
-                    <Image src="/logo.png" alt="Logo Pupen" width={22} height={22} className="rounded-full border border-black bg-white p-0.5 dark:border-white" />
-                    {copy.badge}
-                  </div>
-                  <h1 className="mt-6 text-4xl font-black tracking-tight md:text-6xl">{copy.title}</h1>
-                  <p className="mt-5 max-w-2xl text-base font-medium leading-relaxed text-black dark:text-white">{copy.intro}</p>
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <Link
-                      href={primaryHref}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-green-600 bg-green-600 px-6 py-4 text-[10px] font-black uppercase tracking-widest text-white transition hover:border-green-700 hover:bg-green-700"
-                    >
-                      {copy.primaryLabel}
-                      <ArrowRight size={16} />
-                    </Link>
-                    <Link
-                      href={secondaryHref}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-white px-6 py-4 text-[10px] font-black uppercase tracking-widest text-black transition hover:border-green-600 hover:bg-green-50 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-950"
-                    >
-                      {copy.secondaryLabel}
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="flex min-w-[220px] items-center justify-center self-start rounded-[2rem] border-2 border-black bg-white p-6 dark:border-white dark:bg-black">
-                  <div className="relative flex h-28 w-28 items-center justify-center rounded-full border-2 border-black bg-white dark:border-white dark:bg-white">
-                    <Image src="/logo.png" alt="Logo Pupen" fill className="object-contain p-3" />
-                  </div>
-                </div>
+          <main className="mx-auto w-full max-w-3xl px-6 pb-20">
+            <section className="py-14 md:py-20">
+              <h1 className="info-fg text-4xl font-black tracking-tight md:text-5xl">{copy.title}</h1>
+              {copy.intro ? <p className="info-muted mt-5 max-w-2xl text-lg leading-relaxed">{copy.intro}</p> : null}
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href={primaryHref}
+                  className="info-btn-primary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition"
+                >
+                  {copy.primaryLabel}
+                  <ArrowRight size={16} />
+                </Link>
+                <Link
+                  href={secondaryHref}
+                  className="info-btn-outline inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold transition"
+                >
+                  {copy.secondaryLabel}
+                </Link>
               </div>
             </section>
 
-            <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-[2rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black">
-                <div className="mb-4 flex items-center gap-3 text-sm font-black uppercase tracking-widest">
-                  <Users size={18} className="text-green-600 dark:text-green-500" />
-                  {copy.aboutTitle}
-                </div>
-                <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: copy.about }} />
-              </section>
-
-              <section className="rounded-[2rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black">
-                <div className="mb-4 flex items-center gap-3 text-sm font-black uppercase tracking-widest">
-                  <ArrowRight size={18} className="text-green-600 dark:text-green-500" />
-                  {copy.membershipTitle}
-                </div>
-                <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: copy.membership }} />
-              </section>
-
-              <section className="rounded-[2rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black">
-                <div className="mb-4 flex items-center gap-3 text-sm font-black uppercase tracking-widest">
-                  <Mail size={18} className="text-green-600 dark:text-green-500" />
-                  {copy.contactsTitle}
-                </div>
-                <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: copy.contacts }} />
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <a
-                    href={`mailto:${contactEmail}`}
-                    className="inline-flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-3 text-[10px] font-black uppercase tracking-widest text-black transition hover:border-green-600 hover:bg-green-50 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-950"
-                  >
-                    <Mail size={14} />
-                    {contactEmail}
-                  </a>
-                </div>
-                {(instagramHref || facebookHref) && (
-                  <div className="mt-6">
-                    <div className="mb-3 text-[10px] font-black uppercase tracking-widest text-black dark:text-white">{copy.socialsTitle}</div>
-                    <div className="flex flex-wrap gap-3">
-                      {instagramHref ? (
-                        <a
-                          href={instagramHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-3 text-[10px] font-black uppercase tracking-widest text-black transition hover:border-green-600 hover:bg-green-50 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-950"
-                        >
-                          <Instagram size={14} />
-                          Instagram
-                        </a>
-                      ) : null}
-                      {facebookHref ? (
-                        <a
-                          href={facebookHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-3 text-[10px] font-black uppercase tracking-widest text-black transition hover:border-green-600 hover:bg-green-50 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-950"
-                        >
-                          <Facebook size={14} />
-                          Facebook
-                        </a>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              <section className="rounded-[2rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black">
-                <div className="mb-4 flex items-center gap-3 text-sm font-black uppercase tracking-widest">
-                  <Info size={18} className="text-green-600 dark:text-green-500" />
-                  {copy.statusTitle}
-                </div>
-                <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: copy.status }} />
-              </section>
+            <div className="grid gap-4 md:grid-cols-2">
+              {sections.map((s) => (
+                <section key={s.key} className="info-card min-w-0 rounded-2xl p-6 md:p-7">
+                  <h2 className="info-fg mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
+                    <span className="info-accent-text">{s.icon}</span>
+                    {s.title}
+                  </h2>
+                  <div className="prose max-w-none break-words leading-relaxed" dangerouslySetInnerHTML={{ __html: s.html }} />
+                  {s.extra}
+                </section>
+              ))}
             </div>
-          </div>
+          </main>
         )}
       </div>
-    </>
   );
 }

@@ -1935,7 +1935,7 @@ export default function ClenskaSekcePage() {
                     {mfaEnrollQr ? (
                       <div className="mt-6 grid md:grid-cols-2 gap-6 items-start">
                         <div className="bg-white dark:bg-stone-950 border border-stone-100 dark:border-stone-800 rounded-2xl p-6 flex flex-col items-center justify-center gap-4">
-                          <Image src="/logo.png" alt="Pupen" width={40} height={40} className="h-10 w-10 object-contain" />
+                          <Image src="/logo.png" alt="Pupen" width={40} height={40} className="logo-outline h-10 w-10 object-contain" />
                           <Image src={mfaEnrollQr} alt="2FA QR" width={260} height={260} className="w-full max-w-[260px]" unoptimized />
                         </div>
                         <div className="space-y-4">

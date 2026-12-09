@@ -59,7 +59,6 @@ body {
   background: rgb(var(--bg-rgb));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* HTML obsah z adminu a právních stránek.
@@ -592,16 +591,26 @@ body {
   color: rgb(var(--text-rgb)) !important;
 }
 
-/* Zamezit bliknutí při přechodu mezi světlým a tmavým */
-.theme-transition,
-.theme-transition *,
-.theme-transition *::before,
-.theme-transition *::after {
-  transition: background-color 0.35s ease,
-              color 0.35s ease,
-              border-color 0.35s ease,
-              fill 0.35s ease,
-              stroke 0.35s ease !important;
+/* Plynulé přepnutí světlý/tmavý (applyThemeToDom).
+   1) View Transitions: čistý cross-fade celé stránky. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: ease;
+  mix-blend-mode: normal;
+}
+
+/* 2) Fallback bez View Transitions: třída je na <html> jen ~340 ms.
+   Selektor html.… má vyšší specificitu než .reduce-motion * a vyhrává i nad
+   @media (prefers-reduced-motion) – prolnutí barev není pohyb. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition-property: background-color, color, border-color, fill, stroke !important;
+  transition-duration: 280ms !important;
+  transition-timing-function: ease !important;
+  transition-delay: 0s !important;
 }
 
 :where(a, button, input, textarea, select, summary, [role="button"], [tabindex]):focus-visible {
@@ -904,4 +913,73 @@ select:-webkit-autofill:focus {
 .banner-rich-text em, .banner-rich-text i {
   font-style: italic;
   opacity: 0.9;
+}
+
+/* ------------------------------------------------------------------
+   Logo: v dark režimu jemný bílý obrys kolem siluety, aby černé části
+   loga nesplývaly s tmavým pozadím. Použití: className="logo-outline".
+   ------------------------------------------------------------------ */
+.dark .logo-outline,
+.logo-outline-always {
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.55));
+}
+
+/* ------------------------------------------------------------------
+   Partneři: světlá karta pod logem v dark režimu (tmavá loga typu ČZU
+   jsou pak čitelná) + nekonečný pás, který se na hover zastaví.
+   ------------------------------------------------------------------ */
+.partner-card {
+  display: block;
+  border-radius: 1rem;
+  padding: 0.75rem 1.25rem;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.partner-card:hover,
+.partner-card:focus-visible {
+  transform: scale(1.05);
+}
+/* Čistě bílá karta (ne třída bg-white – tu dark override přebarví na černou). */
+.dark .partner-card {
+  background-color: #fff;
+}
+.dark .partner-card:hover,
+.dark .partner-card:focus-visible {
+  box-shadow: 0 0 0 2px rgb(22, 163, 74);
+}
+/* Vyjmuto z globálního vypínání animací (@media prefers-reduced-motion
+   i html.reduce-motion => `* { animation-duration: 0.01ms !important;
+   animation-iteration-count: 1 !important }`). Selektor (0,2,1) + !important
+   ty obecné (0,0,0)/(0,1,0) přebije. */
+html .partner-marquee.partner-marquee {
+  animation: partner-marquee 35s linear infinite !important;
+}
+html .partner-marquee-wrap:hover .partner-marquee.partner-marquee,
+html .partner-marquee-wrap:focus-within .partner-marquee.partner-marquee {
+  animation-play-state: paused !important;
+}
+@keyframes partner-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* Bez vypínání při prefers-reduced-motion (Windows ho často hlásí);
+   pás je pomalý a na hover/focus se zastaví. */
+
+/* ------------------------------------------------------------------
+   Dark režim: světlé barevné tónované boxy (bg-*-50/100 bez dark: varianty)
+   by na černém pozadí svítily jako ostré bílé plochy => tmavý tón.
+   ------------------------------------------------------------------ */
+.dark .bg-green-50, .dark .bg-emerald-50 { background-color: rgba(22, 163, 74, 0.12) !important; }
+.dark .bg-green-100, .dark .bg-emerald-100 { background-color: rgba(22, 163, 74, 0.2) !important; }
+.dark .bg-amber-50, .dark .bg-yellow-50 { background-color: rgba(217, 119, 6, 0.12) !important; }
+.dark .bg-amber-100, .dark .bg-yellow-100 { background-color: rgba(217, 119, 6, 0.2) !important; }
+.dark .bg-red-50, .dark .bg-rose-50 { background-color: rgba(220, 38, 38, 0.12) !important; }
+.dark .bg-red-100, .dark .bg-rose-100 { background-color: rgba(220, 38, 38, 0.2) !important; }
+.dark .bg-blue-50, .dark .bg-sky-50 { background-color: rgba(37, 99, 235, 0.12) !important; }
+.dark .bg-blue-100, .dark .bg-sky-100 { background-color: rgba(37, 99, 235, 0.2) !important; }
+
+/* Globální dark override šedých textů (=> bílá) rozbíjel kontrast uvnitř
+   invertovaných prvků `dark:bg-white` (bílý text na bílé). Tam text ztmavíme. */
+.dark .dark\:bg-white :is(.text-stone-300, .text-stone-400, .text-stone-500, .text-stone-600,
+  .text-gray-400, .text-gray-500, .text-gray-600) {
+  color: rgba(0, 0, 0, 0.72) !important;
 }

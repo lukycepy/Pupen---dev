@@ -1,11 +1,39 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+
+export const runtime = 'nodejs';
+
+function safeEqual(a: string, b: string) {
+  // Hash vyrovná délky, takže timingSafeEqual neprozradí ani délku tajemství.
+  const ha = createHash('sha256').update(a, 'utf8').digest();
+  const hb = createHash('sha256').update(b, 'utf8').digest();
+  return timingSafeEqual(ha, hb);
+}
 
 function requireBootstrap(req: Request) {
   const secret = process.env.PUPEN_BOOTSTRAP_SECRET;
   if (!secret) throw new Error('Bootstrap disabled');
   const provided = req.headers.get('x-pupen-bootstrap') || '';
-  if (!provided || provided !== secret) throw new Error('Unauthorized');
+  if (!provided || !safeEqual(provided, secret)) throw new Error('Unauthorized');
+}
+
+async function checkBootstrapRateLimit(req: Request) {
+  const ip = getClientIp(req) || 'unknown';
+  const perIp = await rateLimit({ bucket: 'bootstrap_superadmin', key: `ip:${ip}`, windowMs: 15 * 60_000, max: 5 });
+  if (!perIp.ok) return perIp;
+  // Globální strop pro případ podvržené IP v hlavičkách.
+  return rateLimit({ bucket: 'bootstrap_superadmin', key: 'global', windowMs: 60 * 60_000, max: 20 });
+}
+
+async function superadminExists(supabase: ReturnType<typeof getServerSupabase>) {
+  const res = await supabase
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .eq('can_manage_admins', true);
+  if (res.error) throw res.error;
+  return (res.count || 0) > 0;
 }
 
 function buildFullAdminPermissions(email: string) {
@@ -86,7 +114,20 @@ async function findUserIdByEmail(supabase: any, email: string) {
 
 export async function POST(req: Request) {
   try {
+    const limited = await checkBootstrapRateLimit(req);
+    if (!limited.ok) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil(limited.retryAfterMs / 1000)) } },
+      );
+    }
+
     requireBootstrap(req);
+
+    // Bootstrap slouží jen pro první instalaci: jakmile existuje superadmin, je vypnutý.
+    if (await superadminExists(getServerSupabase())) {
+      return NextResponse.json({ error: 'Bootstrap already completed' }, { status: 409 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email || '').trim().toLowerCase();

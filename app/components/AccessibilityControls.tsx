@@ -33,7 +33,7 @@ export default function AccessibilityControls() {
     const storedTheme = readStoredTheme();
     const nextTheme = storedTheme || 'light';
     setTheme(nextTheme);
-    applyThemeToDom(nextTheme);
+    applyThemeToDom(nextTheme, { transition: false });
     setResolvedTheme(resolveTheme(nextTheme));
 
     const storedMotion = window.localStorage.getItem(MOTION_KEY);
@@ -58,8 +58,8 @@ export default function AccessibilityControls() {
   const cycleTheme = () => {
     const next: AppTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    writeStoredTheme(next);
     applyThemeToDom(next);
+    writeStoredTheme(next);
     setResolvedTheme(resolveTheme(next));
   };
 

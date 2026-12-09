@@ -4,6 +4,7 @@ import { buildDefaultPagesConfig } from '@/lib/site/pages-registry';
 import { writeServerLog } from '@/lib/logs/server-logger';
 import { DEFAULT_ONEPAGE_CONFIG, mergeOnepageConfig, normalizePublicMode } from '@/lib/site/public-mode';
 import { DEFAULT_HOME_INSTAGRAM_CONFIG, mergeHomeInstagramConfig } from '@/lib/site/instagram-feed';
+import { sanitizeHomeConfig } from '@/lib/site/home-sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +110,7 @@ export async function GET() {
     const homeRow = row.home && typeof row.home === 'object' ? row.home : {};
     const publicMode = normalizePublicMode(homeRow.public_mode, !!row.maintenance_enabled);
     const mergedOnepage = mergeOnepageConfig(homeRow.onepage);
-    const mergedHome = {
+    const mergedHome = sanitizeHomeConfig({
       ...defaultHome,
       ...homeRow,
       widgets: { ...defaultHome.widgets, ...(homeRow.widgets && typeof homeRow.widgets === 'object' ? homeRow.widgets : {}) },
@@ -117,7 +118,7 @@ export async function GET() {
       instagram: mergeHomeInstagramConfig(homeRow.instagram),
       public_mode: publicMode,
       onepage: mergedOnepage,
-    };
+    });
 
     const memberPortalRow = row.member_portal && typeof row.member_portal === 'object' ? row.member_portal : {};
     const mergedMemberPortal = {

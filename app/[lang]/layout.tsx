@@ -7,11 +7,13 @@ import type { Dictionary, Locale } from '@/lib/dictionary-types';
 
 
 // Import komponent
-import Navbar from './components/Navbar' 
+import Navbar from './components/Navbar'
+import { getPublicSitePages } from '@/lib/site/public-config-server'
 import Footer from './components/Footer' 
 import CookieBanner from './components/CookieBanner'
 import Banner from './components/Banner'
 import FAQWidget from './components/FAQWidget'
+import PublicChrome from './components/PublicChrome'
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
@@ -76,6 +78,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
+// Konfigurace webu se čte při SSR; stránku přegenerujeme nejpozději po 30 s (ISR).
+export const revalidate = 30;
+
 export async function generateStaticParams() {
   return [{ lang: 'cs' }, { lang: 'en' }]
 }
@@ -98,6 +103,7 @@ export default async function RootLayout({
   } catch {
     dict = await getDictionary('cs');
   }
+  const sitePages = await getPublicSitePages();
 
   return (
     <DictionaryProvider lang={locale as Locale} dict={dict}>
@@ -110,10 +116,10 @@ export default async function RootLayout({
           {dict.common.skipToContent}
         </a>
         <div data-pupen-banner>
-          <Banner lang={lang} dict={dict.homePage} />
+          <PublicChrome><Banner lang={lang} dict={dict.homePage} /></PublicChrome>
         </div>
         <div data-pupen-navbar>
-          <Navbar lang={lang} dict={dict.nav || {}} />
+          <PublicChrome><Navbar lang={lang} dict={dict.nav || {}} initialPages={sitePages} /></PublicChrome>
         </div>
 
         <div className="flex flex-col min-h-screen">
@@ -122,15 +128,15 @@ export default async function RootLayout({
           </main>
 
           <div data-pupen-footer>
-            <Footer lang={lang} dict={dict.footer} />
+            <PublicChrome><Footer lang={lang} dict={dict.footer} /></PublicChrome>
           </div>
         </div>
 
         <div data-pupen-cookie>
-          <CookieBanner lang={lang} dict={dict} />
+          <PublicChrome><CookieBanner lang={lang} dict={dict} /></PublicChrome>
         </div>
         <div data-pupen-faq>
-          <FAQWidget lang={lang} />
+          <PublicChrome><FAQWidget lang={lang} /></PublicChrome>
         </div>
       </Providers>
     </DictionaryProvider>

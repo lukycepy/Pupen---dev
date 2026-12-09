@@ -3,25 +3,27 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DEFAULT_LINKA_DATA, LinkaPayload, LinkaPayloadSchema } from './types';
 
+/**
+ * Runtime data (zápisy z adminu) patří MIMO verzovaný repozitář:
+ * - APPS_DATA_DIR / APP_DATA_DIR, jinak výchozí `.data/apps` (v .gitignore).
+ * Verzovaný `public/apps/kontakty.json` je jen read-only výchozí fallback a nikdy se nepřepisuje,
+ * aby úpravy v adminu nešpinily git a neblokovaly deploy-from-git.sh.
+ */
 export function getAppsDataDir(): string {
   const explicit = process.env.APPS_DATA_DIR || process.env.APP_DATA_DIR;
   if (explicit) return path.resolve(explicit);
-  const repoRoot = process.cwd();
-  const rootAppsDir = path.join(repoRoot, 'apps');
-  if (fs.existsSync(rootAppsDir)) return rootAppsDir;
-  return path.join(repoRoot, 'public', 'apps');
+  return path.join(process.cwd(), '.data', 'apps');
 }
 
-function getAppsDataDirCandidates(): string[] {
+/** Pořadí čtení: zapisovatelný datový adresář → starý neverzovaný `apps/` → verzovaný seed v `public/apps`. */
+function getReadCandidates(): string[] {
   const repoRoot = process.cwd();
-  const explicit = process.env.APPS_DATA_DIR || process.env.APP_DATA_DIR;
   const candidates = [
-    explicit ? path.resolve(explicit) : '',
+    getAppsDataDir(),
     path.join(repoRoot, 'apps'),
     path.join(repoRoot, 'public', 'apps'),
-  ].filter(Boolean);
-
-  return Array.from(new Set(candidates));
+  ];
+  return Array.from(new Set(candidates.map((dir) => path.resolve(dir))));
 }
 
 export function getKontaktyJsonPath(): string {
@@ -61,7 +63,7 @@ export function sanitizeJsonOutput(payload: LinkaPayload): LinkaPayload {
 }
 
 export function readKontaktyJson(): { payload: LinkaPayload; source: 'file' | 'default'; pathUsed: string } {
-  const filePaths = getAppsDataDirCandidates().map((dir) => path.join(dir, 'kontakty.json'));
+  const filePaths = getReadCandidates().map((dir) => path.join(dir, 'kontakty.json'));
   for (const filePath of filePaths) {
     try {
       if (fs.existsSync(filePath)) {
@@ -108,17 +110,6 @@ export function writeKontaktyJsonAtomically(payload: LinkaPayload): { path: stri
       if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
     } catch {
       // ignore
-    }
-  }
-
-  for (const mirrorDir of getAppsDataDirCandidates()) {
-    const mirrorPath = path.join(mirrorDir, 'kontakty.json');
-    if (path.resolve(mirrorPath) === path.resolve(filePath)) continue;
-    try {
-      ensureDir(path.dirname(mirrorPath));
-      fs.writeFileSync(mirrorPath, json, { encoding: 'utf8', flag: 'w' });
-    } catch {
-      // Ignore mirror failures and keep the primary write authoritative.
     }
   }
 

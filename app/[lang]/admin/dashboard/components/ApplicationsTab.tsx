@@ -197,7 +197,8 @@ export default function ApplicationsTab({ dict, readOnly }: { dict: any; readOnl
   );
   const selectedProvisioning = detailQuery.data?.provisioning || null;
   const selectedDedupe = detailQuery.data?.dedupe || null;
-  const selectedFiles = useMemo(() => (Array.isArray(detailQuery.data?.files) ? detailQuery.data.files : []), [detailQuery.data?.files]);
+  const detailFiles = detailQuery.data?.files;
+  const selectedFiles = useMemo(() => (Array.isArray(detailFiles) ? detailFiles : []), [detailFiles]);
   const hasApplicationPdf = useMemo(() => selectedFiles.some((file) => getMembershipFileKind(file) === 'application_pdf'), [selectedFiles]);
   const hasApplicationDocx = useMemo(() => selectedFiles.some((file) => getMembershipFileKind(file) === 'application_docx'), [selectedFiles]);
   const sourceMergeProfileId = String(selectedProvisioning?.userId || '');

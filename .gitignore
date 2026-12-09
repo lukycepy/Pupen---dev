@@ -70,3 +70,7 @@ Automigrace/Migrace_databaze.ps1
 
 # Archív starých snapshotů (necommitovat)
 /Ostatní/deploy_29_9/
+
+# Runtime data aplikací (APPS_DATA_DIR výchozí; legacy apps/) – mimo git
+/.data/
+/apps/
