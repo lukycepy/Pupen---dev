@@ -2,6 +2,7 @@ import { PDFDocument, PDFFont, rgb } from 'pdf-lib';
 import { getPdfFonts } from '@/lib/pdf/fonts';
 import { formatDatePrague } from '@/lib/time/prague';
 import { type BillingInvoiceItemRowLike, type BillingInvoiceRowLike } from '@/lib/billing/invoices';
+import { buildAssociationSpd, renderQrPng } from '@/lib/payments/qr';
 
 export const BILLING_INVOICE_PDF_BUCKET = 'billing_invoices';
 const LOGO_PNG_URL = new URL('../../public/logo.png', import.meta.url);
@@ -278,6 +279,46 @@ export async function buildBillingInvoicePdfBytes(input: BillingInvoicePdfInput)
       drawSafe(noteLines[i], { x: margin, y: y - i * 12, size: 10, font, color: black });
     }
     y -= Math.min(4, noteLines.length) * 12 + 10;
+  }
+
+  // Platební údaje + QR platba (SPD 1.0) – jen u faktur/záloh k úhradě v CZK, ne u dobropisů.
+  const invType = String(invoice?.type || '').toLowerCase();
+  const toPay = Math.max(0, toNum(invoice?.total) - toNum(invoice?.paid_amount));
+  if (invType !== 'credit_note' && currency.toUpperCase() === 'CZK' && toPay > 0) {
+    try {
+      const vsRaw = cleanText(invoice?.vs, '');
+      const spd = await buildAssociationSpd({
+        amount: toPay,
+        vs: vsRaw,
+        message: `Faktura ${cleanText(invoice?.number, '')}`.trim(),
+        dueDate: due || null,
+        currency: 'CZK',
+      });
+      const boxH = 120;
+      const boxY = y - boxH - 6;
+      // Box se kreslí jen, pokud se vejde nad patičku (dlouhé faktury ho vynechají – údaje jsou v e-mailu).
+      if (boxY >= 72) {
+        page.drawRectangle({ x: margin, y: boxY, width: width - margin * 2, height: boxH, borderColor: green, borderWidth: 1, color: paper });
+        drawSafe('Platební údaje', { x: margin + 12, y: boxY + boxH - 18, size: 10, font: fontBold, color: green });
+        let ly = boxY + boxH - 36;
+        if (spd.ok) {
+          const acc = spd.settings.czechAccount || spd.settings.bankAccount;
+          if (acc) { drawSafe(`Účet: ${acc}`, { x: margin + 12, y: ly, size: 10, font, color: black }); ly -= 14; }
+          if (spd.settings.ibanFormatted) { drawSafe(`IBAN: ${spd.settings.ibanFormatted}`, { x: margin + 12, y: ly, size: 9, font, color: gray }); ly -= 14; }
+        }
+        if (vsRaw) { drawSafe(`Variabilní symbol: ${vsRaw}`, { x: margin + 12, y: ly, size: 10, font: fontBold, color: black }); ly -= 14; }
+        drawSafe(`K úhradě: ${formatMoney(toPay, currency)}`, { x: margin + 12, y: ly, size: 10, font: fontBold, color: black });
+        if (spd.ok) {
+          const png = await renderQrPng(spd.spd, 300);
+          const img = await pdfDoc.embedPng(new Uint8Array(png));
+          const q = boxH - 16;
+          page.drawImage(img, { x: width - margin - q - 8, y: boxY + 8, width: q, height: q });
+          drawSafe('QR Platba', { x: width - margin - q - 70, y: boxY + 12, size: 8, font: fontBold, color: gray });
+        }
+      }
+    } catch {
+      // QR je doplněk – chyba nastavení účtu nesmí zablokovat vystavení faktury.
+    }
   }
 
   drawSafe('Tento dokument byl vygenerován systémem Pupen.', { x: margin, y: 58, size: 9, font, color: gray });

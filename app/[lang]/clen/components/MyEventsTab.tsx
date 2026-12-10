@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Calendar, Clock, MapPin, Ticket, X, Download, Send } from 'lucide-react';
+import { Calendar, Clock, MapPin, Ticket, X, Download, Send, QrCode } from 'lucide-react';
 import InlinePulse from '@/app/components/InlinePulse';
 import { supabase } from '@/lib/supabase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useDictionary } from '@/app/context/DictionaryContext';
 import TicketModal from './TicketModal';
 import InvoiceRequestModal from './InvoiceRequestModal';
 import RefundRequestModal from './RefundRequestModal';
+import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 
 type RSVP = {
   id: string;
@@ -64,6 +65,7 @@ function buildIcs(events: any[]) {
 }
 
 export default function MyEventsTab({ lang, userEmail }: { lang: string; userEmail: string }) {
+  const [payOpenId, setPayOpenId] = useState<string | null>(null);
   const dict = useDictionary();
   const locale = lang === 'en' ? 'en' : 'cs';
   const dateLocale = ({ cs: 'cs-CZ', en: 'en-US' } as const)[locale];
@@ -369,6 +371,16 @@ export default function MyEventsTab({ lang, userEmail }: { lang: string; userEma
 
                     {r.status !== 'cancelled' && (
                       <div className="flex items-center gap-2">
+                        {r.status === 'reserved' && Number(r.price_total || 0) > 0 && r.variable_symbol ? (
+                          <button
+                            type="button"
+                            onClick={() => setPayOpenId(payOpenId === r.id ? null : r.id)}
+                            className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border border-green-600 bg-green-600 text-white hover:bg-green-700 transition"
+                          >
+                            <QrCode size={16} />
+                            {lang === 'en' ? 'Pay' : 'Zaplatit'}
+                          </button>
+                        ) : null}
                         {r.qr_code && (
                           <button
                             type="button"
@@ -451,6 +463,18 @@ export default function MyEventsTab({ lang, userEmail }: { lang: string; userEma
                     )}
                   </div>
                 </div>
+
+                {payOpenId === r.id && r.status === 'reserved' && r.variable_symbol ? (
+                  <PaymentQrCard
+                    className="mt-5"
+                    lang={lang}
+                    amount={Number(r.price_total || 0)}
+                    vs={String(r.variable_symbol)}
+                    message={`Pupen ${String(r.event?.title || '').slice(0, 40)}`.trim()}
+                    dueDate={r.expires_at || null}
+                    size={180}
+                  />
+                ) : null}
 
                 {cancelId === r.id && (
                   <div className="mt-5 bg-white border border-stone-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

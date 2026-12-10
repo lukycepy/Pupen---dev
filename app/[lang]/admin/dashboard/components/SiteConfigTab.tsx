@@ -50,6 +50,7 @@ const MEMBER_TABS: string[] = [
   'my_events',
   'documents',
   'card',
+  'membership_fee',
   'guidelines',
   'release_notes',
   'articles',
@@ -57,6 +58,7 @@ const MEMBER_TABS: string[] = [
   'directory',
   'projects',
   'polls',
+  'voting',
   'governance',
   'board',
   'settings',
@@ -1695,6 +1697,8 @@ export default function SiteConfigTab({ dict, permissions }: Props) {
                         ? dict?.member?.tabDocuments
                         : id === 'card'
                           ? dict?.member?.tabCard
+                          : id === 'membership_fee'
+                            ? dict?.member?.tabMembershipFee
                           : id === 'guidelines'
                             ? dict?.member?.tabGuidelines
                             : id === 'articles'
@@ -1707,6 +1711,8 @@ export default function SiteConfigTab({ dict, permissions }: Props) {
                                     ? dict?.member?.tabProjects
                                     : id === 'polls'
                                       ? dict?.member?.tabPolls
+                                      : id === 'voting'
+                                        ? dict?.member?.tabVoting
                                       : id === 'governance'
                                         ? dict?.member?.tabGovernance
                                         : id === 'board'

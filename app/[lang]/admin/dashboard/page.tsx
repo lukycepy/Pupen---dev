@@ -28,6 +28,8 @@ const GovernanceTab = dynamic<any>(() => import('./components/GovernanceTab'), {
 const DocumentsTab = dynamic<any>(() => import('./components/DocumentsTab'), { loading: () => <SkeletonTabContent /> });
 const QuizzesTab = dynamic<any>(() => import('./components/QuizzesTab'), { loading: () => <SkeletonTabContent /> });
 const PollsTab = dynamic<any>(() => import('./components/PollsTab'), { loading: () => <SkeletonTabContent /> });
+const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loading: () => <SkeletonTabContent /> });
+const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
 const JobsTab = dynamic<any>(() => import('./components/JobsTab'), { loading: () => <SkeletonTabContent /> });
 const ScheduleTab = dynamic<any>(() => import('./components/ScheduleTab'), { loading: () => <SkeletonTabContent /> });
 const GuideTab = dynamic<any>(() => import('./components/GuideTab'), { loading: () => <SkeletonTabContent /> });
@@ -711,6 +713,14 @@ export default function AdminDashboard() {
 
             {activeTab === 'polls' && canView('polls') && (
               <PollsTab dict={dict} />
+            )}
+
+            {activeTab === 'bank_sync' && canView('payments') && (
+              <BankSyncTab lang={lang} readOnly={!canEdit('payments')} />
+            )}
+
+            {activeTab === 'voting' && canView('voting') && (
+              <VotingTab lang={lang} readOnly={!canEdit('voting')} />
             )}
 
             {activeTab === 'jobs' && canView('jobs') && (

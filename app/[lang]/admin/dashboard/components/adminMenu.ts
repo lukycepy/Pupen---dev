@@ -35,6 +35,8 @@ import {
   Phone,
   ClipboardCheck,
   Link as LinkIcon,
+  Gavel,
+  Landmark,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -87,6 +89,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'badges', label: dict.admin.tabBadges, icon: Award, visible: permissions.can_manage_admins },
         { id: 'trustbox', label: dict.admin.tabTrustbox, icon: Inbox, visible: permissions.can_manage_admins || permissions.trustbox_admin },
         { id: 'polls', label: dict.admin.tabPolls, icon: BarChart3, visible: canView('polls') },
+        { id: 'voting', label: dict.admin.tabVoting, icon: Gavel, visible: canView('voting') },
         { id: 'feedback', label: dict.admin.tabFeedback, icon: MessageSquare, visible: canView('feedback') },
         { id: 'projects', label: dict.admin.tabProjects, icon: FolderKanban, visible: canView('projects') },
         { id: 'moderation', label: dict.admin.tabModeration, icon: Shield, visible: canView('moderation') },
@@ -122,6 +125,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'budget', label: dict.admin.tabBudget, icon: Wallet, visible: canView('budget') },
         { id: 'invoices', label: dict.admin.tabInvoices, icon: FileText, visible: canViewFinance },
         { id: 'billing', label: dict.admin.tabBilling, icon: FileText, visible: canViewFinance },
+        { id: 'bank_sync', label: dict.admin.tabBankSync, icon: Landmark, visible: canView('payments') },
         { id: 'refunds', label: dict.admin.tabRefunds, icon: RefreshCcw, visible: canView('refunds') },
         { id: 'promo_rules', label: dict.admin.tabPromoRules, icon: Tag, visible: canView('events') },
         { id: 'tickets', label: dict.admin.tabTickets, icon: QrCode, visible: canView('events') },

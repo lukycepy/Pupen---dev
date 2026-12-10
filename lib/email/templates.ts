@@ -1,6 +1,7 @@
 import { formatDatePrague, formatDateTimePrague } from '@/lib/time/prague';
 
 import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { buildPaymentQrPath } from '@/lib/payments/spd';
 import { ensurePlainText } from '@/lib/email/plain-text';
 
 export type EmailTemplateKey =
@@ -1406,9 +1407,10 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
     const attendees = Array.isArray(vars?.attendees) ? vars.attendees : [];
     const attendeeList = attendees.map((a: any) => `<li style="margin:4px 0;">${escapeHtml(a?.name || a || '')}</li>`).join('');
     const dueDateLabel = dueDate ? formatDateTimePrague(dueDate, lang) : '';
-    const paymentQrData =
-      bankAccount && (vs || priceTotal > 0)
-        ? `SPD:1.0*ACC:${bankAccount}*AM:${priceTotal.toFixed(2)}*CC:CZK*X-VS:${vs || eventTitle}*MSG:Pupen ${vs || eventTitle}`
+    // QR platba SPD 1.0 – vykresluje vlastní endpoint na účet spolku (payment_settings), viz lib/payments/spd.ts.
+    const paymentQrUrl =
+      bankAccount && priceTotal > 0
+        ? `${getPublicBaseUrl()}${buildPaymentQrPath({ amount: priceTotal, vs, message: `Pupen ${eventTitle}`.slice(0, 60), format: 'png', size: 400 })}`
         : '';
 
     const subject =
@@ -1480,11 +1482,11 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
           <div style="margin-top:12px; font-size:13px; color:#57534e; font-weight:800;">${escapeHtml(urgency)}</div>
         </td></tr></table>
         ${
-          paymentQrData
+          paymentQrUrl
             ? `<div style="margin-top:14px; border:2px dashed ${accentColor()}; border-radius:18px; padding:16px; text-align:center;">
                 <div style="font-weight:950; font-size:16px;">${escapeHtml(lang === 'en' ? 'Payment QR' : 'QR platba')}</div>
                 <div style="margin-top:10px;">
-                  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(paymentQrData)}" alt="QR platba / Payment QR" width="200" height="200" style="display:block;margin:0 auto;border-radius:14px;width:200px;height:200px;" />
+                  <img src="${escapeHtml(paymentQrUrl)}" alt="QR platba / Payment QR" width="200" height="200" style="display:block;margin:0 auto;border-radius:14px;width:200px;height:200px;" />
                 </div>
               </div>`
             : ''
@@ -1746,7 +1748,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
               ${vs ? `<div style="margin-top:6px; font-size:12px; color:#78716c; font-weight:900;">${escapeHtml(lang === 'en' ? 'Variable symbol' : 'Variabilní symbol')}: ${escapeHtml(vs)}</div>` : ''}
               ${dueDate ? `<div style="margin-top:6px; font-size:12px; color:#78716c; font-weight:900;">${escapeHtml(lang === 'en' ? 'Pay before' : 'Uhraďte do')}: ${escapeHtml(new Date(dueDate).toLocaleString(lang === 'en' ? 'en-US' : 'cs-CZ'))}</div>` : '' }
               <div style="margin-top:10px;">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`SPD:1.0*ACC:${bankAccount}*AM:${priceTotal.toFixed(2)}*CC:CZK*X-VS:${vs || qrToken}*MSG:Pupen ${vs || qrToken}`)}" alt="QR platba" width="200" height="200" style="display:block;margin:0 auto;border-radius:14px;width:200px;height:200px;" />
+                <img src="${escapeHtml(`${baseUrl}${buildPaymentQrPath({ amount: priceTotal > 0 ? priceTotal : null, vs, message: `Pupen ${eventTitle}`.slice(0, 60), format: 'png', size: 400 })}`)}" alt="QR platba" width="200" height="200" style="display:block;margin:0 auto;border-radius:14px;width:200px;height:200px;" />
               </div>
             </div>`
           : ''

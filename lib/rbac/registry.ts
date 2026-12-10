@@ -43,6 +43,8 @@ export const RBAC_MODULE_IDS = [
   'site_member_portal',
   'site_maintenance',
   'links',
+  'payments',
+  'voting',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -93,7 +95,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'community',
     labelCs: 'Členové & spolek',
     labelEn: 'Members & association',
-    modules: ['apps', 'messages', 'member_portal', 'polls', 'feedback', 'projects', 'moderation', 'meetings', 'governance'],
+    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'moderation', 'meetings', 'governance'],
   },
   {
     id: 'operations',
@@ -105,7 +107,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'finance',
     labelCs: 'Finance & vstupenky',
     labelEn: 'Finance & tickets',
-    modules: ['budget', 'refunds', 'ticket_security'],
+    modules: ['budget', 'payments', 'refunds', 'ticket_security'],
   },
   {
     id: 'system',
@@ -165,6 +167,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   site_member_portal: { cs: 'Konfigurace portálu', en: 'Portal config' },
   site_maintenance: { cs: 'Odstávka / režim webu', en: 'Maintenance / site mode' },
   links: { cs: 'Zkracovač odkazů', en: 'Link shortener' },
+  payments: { cs: 'Bankovní pohyby a párování plateb', en: 'Bank transactions & payment matching' },
+  voting: { cs: 'Formální hlasování (per rollam)', en: 'Formal voting (per rollam)' },
 };
 
 /**

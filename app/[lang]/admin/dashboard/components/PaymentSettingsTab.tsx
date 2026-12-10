@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ShieldCheck, Save, Loader2, Landmark, Mail, Key, Globe, CreditCard, Hash } from 'lucide-react';
+import { ShieldCheck, Save, Loader2, Landmark, Mail, Key, Globe, CreditCard, Hash, HeartHandshake, Inbox } from 'lucide-react';
+import { resolveIban, formatIban } from '@/lib/payments/spd';
 import { useToast } from '@/app/context/ToastContext';
 import { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 import AdminModuleHeader from './ui/AdminModuleHeader';
@@ -12,12 +13,28 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<Record<string, any>>({
     bank_account: '',
     integration_type: 'mail', // 'fio' | 'mail' | 'vs'
     fio_api_token: '',
-    notification_email: ''
+    notification_email: '',
+    iban: '',
+    bic: '',
+    recipient_name: 'Studentský spolek Pupen, z.s.',
+    donation_presets: [100, 200, 500, 1000],
+    donation_vs: '',
+    donation_message: 'Dar spolku Pupen',
+    membership_fee_amount: 0,
+    membership_fee_months: 12,
+    bank_imap_enabled: false,
+    bank_imap_folder: 'INBOX',
+    bank_imap_senders: ['automat@fio.cz'],
+    bank_imap_lookback_days: 14,
+    bank_imap_mark_seen: false,
   });
+  const [presetsText, setPresetsText] = useState('100, 200, 500, 1000');
+  const [sendersText, setSendersText] = useState('automat@fio.cz');
+  const w = dict.adminPaymentsWave4;
 
   useEffect(() => {
     async function fetchSettings() {
@@ -28,7 +45,9 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
           .single();
         
         if (data && !error) {
-          setSettings(data);
+          setSettings((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null)) }));
+          if (Array.isArray(data.donation_presets)) setPresetsText(data.donation_presets.join(', '));
+          if (Array.isArray(data.bank_imap_senders)) setSendersText(data.bank_imap_senders.join(', '));
         }
       } catch {
       } finally {
@@ -44,11 +63,35 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
     try {
       // In a real app, you would have a 'payment_settings' table.
       // If it doesn't exist yet, this might fail unless created in Supabase.
+      const ibanInput = String(settings.iban || '').trim();
+      const resolvedIban = ibanInput ? resolveIban(ibanInput) : null;
+      if (ibanInput && !resolvedIban) throw new Error(w.invalidIban);
+      if (!ibanInput && settings.bank_account && !resolveIban(settings.bank_account)) throw new Error(w.invalidAccount);
+      const presets = presetsText
+        .split(/[,;\s]+/)
+        .map((v) => Number(v.replace(',', '.')))
+        .filter((v) => Number.isFinite(v) && v > 0)
+        .slice(0, 8);
+      const senders = sendersText
+        .split(/[,;\s]+/)
+        .map((v) => v.trim().toLowerCase())
+        .filter(Boolean)
+        .slice(0, 20);
+      const donationVs = String(settings.donation_vs || '').replace(/\D/g, '');
+      if (donationVs.length > 10) throw new Error(w.invalidVs);
       const { error } = await supabase
         .from('payment_settings')
         .upsert({
           id: 1, // Ensure single row
           ...settings,
+          iban: resolvedIban,
+          bic: String(settings.bic || '').replace(/\s+/g, '').toUpperCase() || null,
+          donation_presets: presets.length ? presets : [100, 200, 500, 1000],
+          donation_vs: donationVs || null,
+          membership_fee_amount: Math.max(0, Number(settings.membership_fee_amount) || 0),
+          membership_fee_months: Math.min(60, Math.max(1, Number(settings.membership_fee_months) || 12)),
+          bank_imap_senders: senders,
+          bank_imap_lookback_days: Math.min(90, Math.max(1, Number(settings.bank_imap_lookback_days) || 14)),
           updated_at: new Date().toISOString()
         });
 
@@ -98,6 +141,70 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
               />
             </div>
             <p className="text-[10px] text-stone-400 mt-2 px-1">{t?.bankAccountHelp || 'Tento účet se bude zobrazovat členům v přihlášce a na výzvách k platbě.'}</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-4">
+            <Field label={w.iban} help={settings.iban ? (resolveIban(settings.iban) ? formatIban(resolveIban(settings.iban) as string) : w.invalidIban) : (resolveIban(settings.bank_account || '') ? `${w.ibanDerived}: ${formatIban(resolveIban(settings.bank_account) as string)}` : w.ibanHelp)}>
+              <input value={settings.iban || ''} onChange={(e) => setSettings({ ...settings, iban: e.target.value })} placeholder="CZ65 0800 0000 1920 0014 5399" className={inputCls} />
+            </Field>
+            <Field label={w.bic}>
+              <input value={settings.bic || ''} onChange={(e) => setSettings({ ...settings, bic: e.target.value })} placeholder="FIOBCZPPXXX" className={inputCls} />
+            </Field>
+            <Field label={w.recipientName}>
+              <input value={settings.recipient_name || ''} maxLength={35} onChange={(e) => setSettings({ ...settings, recipient_name: e.target.value })} className={inputCls} />
+            </Field>
+          </div>
+        </AdminPanel>
+
+        {/* MEMBERSHIP FEES + DONATIONS */}
+        <AdminPanel className="p-8 space-y-6">
+          <h3 className="text-lg font-bold flex items-center gap-2 text-stone-900">
+            <HeartHandshake className="text-green-600" size={20} />
+            {w.feesTitle}
+          </h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <Field label={w.feeAmount} help={w.feeAmountHelp}>
+              <input type="number" min={0} step="1" value={settings.membership_fee_amount ?? 0} onChange={(e) => setSettings({ ...settings, membership_fee_amount: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={w.feeMonths}>
+              <input type="number" min={1} max={60} value={settings.membership_fee_months ?? 12} onChange={(e) => setSettings({ ...settings, membership_fee_months: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={w.donationPresets} help={w.donationPresetsHelp}>
+              <input value={presetsText} onChange={(e) => setPresetsText(e.target.value)} className={inputCls} />
+            </Field>
+            <Field label={w.donationVs}>
+              <input value={settings.donation_vs || ''} inputMode="numeric" onChange={(e) => setSettings({ ...settings, donation_vs: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={w.donationMessage}>
+              <input value={settings.donation_message || ''} maxLength={40} onChange={(e) => setSettings({ ...settings, donation_message: e.target.value })} className={inputCls} />
+            </Field>
+          </div>
+        </AdminPanel>
+
+        {/* IMAP BANK NOTIFICATIONS */}
+        <AdminPanel className="p-8 space-y-6">
+          <h3 className="text-lg font-bold flex items-center gap-2 text-stone-900">
+            <Inbox className="text-green-600" size={20} />
+            {w.imapTitle}
+          </h3>
+          <p className="text-xs text-stone-500 font-medium">{w.imapHelp}</p>
+          <label className="flex items-center gap-3 text-sm font-bold text-stone-700">
+            <input type="checkbox" checked={!!settings.bank_imap_enabled} onChange={(e) => setSettings({ ...settings, bank_imap_enabled: e.target.checked })} />
+            {w.imapEnabled}
+          </label>
+          <div className="grid md:grid-cols-2 gap-4">
+            <Field label={w.imapFolder}>
+              <input value={settings.bank_imap_folder || 'INBOX'} onChange={(e) => setSettings({ ...settings, bank_imap_folder: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={w.imapLookback}>
+              <input type="number" min={1} max={90} value={settings.bank_imap_lookback_days ?? 14} onChange={(e) => setSettings({ ...settings, bank_imap_lookback_days: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={w.imapSenders} help={w.imapSendersHelp}>
+              <input value={sendersText} onChange={(e) => setSendersText(e.target.value)} className={inputCls} />
+            </Field>
+            <label className="flex items-center gap-3 text-sm font-bold text-stone-700 self-end pb-4">
+              <input type="checkbox" checked={!!settings.bank_imap_mark_seen} onChange={(e) => setSettings({ ...settings, bank_imap_mark_seen: e.target.checked })} />
+              {w.imapMarkSeen}
+            </label>
           </div>
         </AdminPanel>
 
@@ -238,6 +345,18 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+const inputCls = 'w-full bg-stone-50 border-none px-4 py-4 rounded-2xl font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition shadow-inner';
+
+function Field({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{label}</label>
+      <div className="mt-1">{children}</div>
+      {help ? <p className="text-[10px] text-stone-400 mt-2 px-1">{help}</p> : null}
     </div>
   );
 }

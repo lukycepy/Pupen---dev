@@ -82,6 +82,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'newsletter', label: 'Newsletter' },
     { id: 'email_settings', label: 'E-mail Nastavení' },
     { id: 'links', label: lang === 'en' ? 'Link shortener' : 'Zkracovač odkazů' },
+    { id: 'voting', label: dict.admin?.tabVoting || 'Hlasování' },
+    { id: 'payments', label: dict.admin?.tabBankSync || 'Banka' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {

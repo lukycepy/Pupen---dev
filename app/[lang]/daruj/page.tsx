@@ -6,6 +6,7 @@ import PageHeader from '@/app/components/ui/PageHeader';
 import Panel from '@/app/components/ui/Panel';
 import PageBlocksRenderer from '@/app/[lang]/components/PageBlocksRenderer';
 import { parsePageBlocks } from '@/lib/site/page-blocks';
+import DonateQrWidget from './DonateQrWidget';
 
 // Obsah se načítá z tabulky `site_page_contents` a je editovatelný v adminu.
 // Bez tohoto by Next stránku předrenderoval při buildu a změny z adminu by se
@@ -60,6 +61,10 @@ export default async function DonatePage({ params }: { params: Promise<{ lang: s
               </div>
             </div>
           )}
+        </Panel>
+
+        <Panel className="mt-8" padded>
+          <DonateQrWidget lang={lang} />
         </Panel>
       </div>
     </div>

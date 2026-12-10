@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { 
   LayoutDashboard, FileText, Calendar, Users, BookOpen, 
   Settings, LogOut, ShieldCheck, ChevronRight, X, 
-  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award
+  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard
 } from 'lucide-react';
 import Drawer from '@/app/components/ui/Drawer';
 import { useQuery } from '@tanstack/react-query';
@@ -70,6 +70,7 @@ const SidebarContent = ({
         { id: 'my_events', label: dict.member.tabMyEvents, icon: Ticket },
         { id: 'documents', label: dict.member.tabDocuments, icon: FileText },
         { id: 'card', label: dict.member.tabCard, icon: QrCode },
+        { id: 'membership_fee', label: dict.member.tabMembershipFee, icon: CreditCard },
         { id: 'guidelines', label: dict.member.tabGuidelines, icon: ShieldCheck },
         { id: 'articles', label: dict.member.tabArticles, icon: BookOpen },
         { id: 'release_notes', label: dict.member.tabReleaseNotes, icon: ScrollText },
@@ -82,6 +83,7 @@ const SidebarContent = ({
         { id: 'directory', label: dict.member.tabDirectory, icon: Users },
         { id: 'projects', label: dict.member.tabProjects, icon: FolderKanban },
         { id: 'polls', label: dict.member.tabPolls, icon: BarChart3 },
+        { id: 'voting', label: dict.member.tabVoting, icon: Gavel },
         { id: 'badges', label: dict.member.tabBadges, icon: Award },
         { id: 'governance', label: dict.member.tabGovernance, icon: ScrollText },
         { id: 'board', label: dict.member.tabBoard, icon: Users },

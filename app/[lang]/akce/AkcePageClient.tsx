@@ -13,6 +13,7 @@ import MonthlyCalendar from '../components/MonthlyCalendar';
 import InlinePulse from '@/app/components/InlinePulse';
 import SocialShareMenu from '@/app/components/SocialShareMenu';
 import CopyButton from '@/app/components/CopyButton';
+import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 import { trackAnalyticsEvent } from '@/lib/analytics-client';
 import { normalizeRsvpSharedDraft, readRsvpSharedDraft, writeRsvpSharedDraft, type RsvpSharedDraft } from '@/lib/client-preferences';
 import { pickActivePriceRule, type EventPriceRule, type EventRegistrationField } from '@/lib/rsvp/eventRegistration';
@@ -1000,6 +1001,17 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
                           <CopyButton value={rsvpResult.variableSymbol} className="border-2 border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:bg-green-50 dark:hover:bg-green-950" />
                         </div>
                       </div>
+                    ) : null}
+
+                    {rsvpResult.status === 'reserved' && typeof rsvpResult.priceTotal === 'number' && rsvpResult.priceTotal > 0 && rsvpResult.variableSymbol ? (
+                      <PaymentQrCard
+                        lang={lang}
+                        amount={rsvpResult.priceTotal}
+                        vs={rsvpResult.variableSymbol}
+                        message={`Pupen ${String(events.find((e) => String(e.id) === rsvpResult.eventId)?.title || '').slice(0, 40)}`.trim()}
+                        dueDate={rsvpResult.expiresAt}
+                        size={180}
+                      />
                     ) : null}
 
                     <div className="bg-white dark:bg-black border-2 border-black dark:border-white rounded-2xl p-4">

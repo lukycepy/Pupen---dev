@@ -43,7 +43,9 @@ export async function getPaymentBankAccount(supabase: SupabaseClientLike) {
 }
 
 export async function generateUniqueVariableSymbol(supabase: SupabaseClientLike, now = new Date()) {
-  const yearPrefix = String(now.getFullYear());
+  // Banky přenášejí VS nejvýše 10 číslic: 2místný rok + 8 náhodných číslic (začíná 2–8, nekoliduje
+  // s VS členských příspěvků, které začínají 9). Dřívější 12místné VS nešly automaticky spárovat.
+  const yearPrefix = String(now.getFullYear()).slice(-2);
 
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const candidate = `${yearPrefix}${String(randomInt(0, 100000000)).padStart(8, '0')}`;

@@ -13,6 +13,7 @@ import { useToast } from '@/app/context/ToastContext';
 import { billingInvoiceCreateSchema, type BillingInvoiceStatus, type BillingInvoiceType } from '@/lib/validations/billing';
 import type { BillingInvoiceDto, BillingInvoiceItemDto } from '@/lib/billing/invoices';
 import { useParams } from 'next/navigation';
+import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 
 type FormValues = {
   invoice: {
@@ -527,6 +528,21 @@ export default function BillingTab({ dict }: any) {
                   <div className="px-1 text-xs font-bold text-stone-500">
                     Uhrazeno: {formatMoney(selectedInvoice.paidAmount || 0, selectedInvoice.currency)} / {formatMoney(selectedInvoice.total || 0, selectedInvoice.currency)}
                   </div>
+                ) : null}
+                {selectedInvoice &&
+                selectedInvoice.type !== 'credit_note' &&
+                String(selectedInvoice.currency || 'CZK').toUpperCase() === 'CZK' &&
+                Number(selectedInvoice.total || 0) - Number(selectedInvoice.paidAmount || 0) > 0 ? (
+                  <PaymentQrCard
+                    className="mt-3"
+                    lang={String(params?.lang || 'cs')}
+                    amount={Number(selectedInvoice.total || 0) - Number(selectedInvoice.paidAmount || 0)}
+                    vs={selectedInvoice.vs || null}
+                    message={`Faktura ${selectedInvoice.number || ''}`.trim()}
+                    dueDate={selectedInvoice.dueDate || null}
+                    size={150}
+                    note={selectedInvoice.status === 'draft' ? 'Náhled – po vystavení bude QR kód i v PDF faktury.' : 'Stejný QR kód je i v PDF faktury.'}
+                  />
                 ) : null}
               </div>
 

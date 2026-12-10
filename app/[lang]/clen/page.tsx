@@ -38,6 +38,8 @@ const ReportModal = dynamic<any>(() => import('./components/ReportModal'), { loa
 const GuidelinesTab = dynamic<any>(() => import('./components/GuidelinesTab'), { loading: () => <SkeletonTabContent /> });
 const ProjectsTab = dynamic<any>(() => import('./components/ProjectsTab'), { loading: () => <SkeletonTabContent /> });
 const MemberPollsTab = dynamic<any>(() => import('./components/MemberPollsTab'), { loading: () => <SkeletonTabContent /> });
+const MembershipFeeTab = dynamic<any>(() => import('./components/MembershipFeeTab'), { loading: () => <SkeletonTabContent /> });
+const MemberVotingTab = dynamic<any>(() => import('./components/MemberVotingTab'), { loading: () => <SkeletonTabContent /> });
 const MemberBoardTab = dynamic<any>(() => import('./components/MemberBoardTab'), { loading: () => <SkeletonTabContent /> });
 const MemberGovernanceTab = dynamic<any>(() => import('./components/MemberGovernanceTab'), { loading: () => <SkeletonTabContent /> });
 const ReleaseNotesTab = dynamic<any>(() => import('./components/ReleaseNotesTab'), { loading: () => <SkeletonTabContent /> });
@@ -792,6 +794,7 @@ export default function ClenskaSekcePage() {
       { id: 'my_events', group: navContent, label: t.tabMyEvents },
       { id: 'documents', group: navContent, label: t.tabDocuments },
       { id: 'card', group: navContent, label: t.tabCard },
+      { id: 'membership_fee', group: navContent, label: t.tabMembershipFee },
       { id: 'guidelines', group: navContent, label: t.tabGuidelines },
       { id: 'articles', group: navContent, label: t.tabArticles },
       { id: 'release_notes', group: navContent, label: t.tabReleaseNotes },
@@ -799,6 +802,7 @@ export default function ClenskaSekcePage() {
       { id: 'directory', group: navCommunity, label: t.tabDirectory },
       { id: 'projects', group: navCommunity, label: t.tabProjects },
       { id: 'polls', group: navCommunity, label: t.tabPolls },
+      { id: 'voting', group: navCommunity, label: t.tabVoting },
       { id: 'badges', group: navCommunity, label: t.tabBadges },
       { id: 'governance', group: navCommunity, label: t.tabGovernance },
       { id: 'board', group: navCommunity, label: t.tabBoard },
@@ -1115,6 +1119,16 @@ export default function ClenskaSekcePage() {
           {/* POLLS TAB */}
           {activeTab === 'polls' && (
             <MemberPollsTab lang={lang} />
+          )}
+
+          {/* MEMBERSHIP FEE TAB */}
+          {activeTab === 'membership_fee' && (
+            <MembershipFeeTab lang={lang} />
+          )}
+
+          {/* VOTING TAB */}
+          {activeTab === 'voting' && (
+            <MemberVotingTab lang={lang} />
           )}
 
           {/* BADGES TAB */}
