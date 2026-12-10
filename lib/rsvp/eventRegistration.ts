@@ -1,3 +1,11 @@
+export const TICKET_TYPES = ['free', 'member', 'standard', 'vip'] as const;
+export type TicketType = (typeof TICKET_TYPES)[number];
+
+export function normalizeTicketType(value: unknown): TicketType {
+  const v = String(value || '').trim().toLowerCase();
+  return (TICKET_TYPES as readonly string[]).includes(v) ? (v as TicketType) : 'standard';
+}
+
 export type EventPriceRule = {
   id?: string;
   sort_order: number;
@@ -7,6 +15,8 @@ export type EventPriceRule = {
   ends_at?: string | null;
   amount_czk: number;
   is_active: boolean;
+  /** Typ vstupenky: free = zdarma, member = jen pro členy (sleva), standard, vip (jen při výslovné volbě). */
+  ticket_type?: TicketType;
 };
 
 export type EventRegistrationFieldOption = {
@@ -63,7 +73,13 @@ export function normalizePriceRules(input: unknown): EventPriceRule[] {
       label_en: row.label_en ? String(row.label_en).trim() : row.labelEn ? String(row.labelEn).trim() : '',
       starts_at: row.starts_at ? String(row.starts_at) : row.startsAt ? String(row.startsAt) : null,
       ends_at: row.ends_at ? String(row.ends_at) : row.endsAt ? String(row.endsAt) : null,
-      amount_czk: Number.isFinite(amountRaw) ? Math.max(0, Math.round(amountRaw * 100) / 100) : 0,
+      ticket_type: normalizeTicketType(row.ticket_type ?? row.ticketType),
+      amount_czk:
+        normalizeTicketType(row.ticket_type ?? row.ticketType) === 'free'
+          ? 0
+          : Number.isFinite(amountRaw)
+            ? Math.max(0, Math.round(amountRaw * 100) / 100)
+            : 0,
       is_active: row.is_active !== false && row.isActive !== false,
     };
   }).filter((rule) => rule.label);
@@ -107,6 +123,63 @@ export function normalizeRegistrationFields(input: unknown): EventRegistrationFi
       };
     })
     .filter((field) => field.field_key && field.label);
+}
+
+function isRuleInWindow(rule: EventPriceRule, timestamp: number) {
+  if (!rule.is_active) return false;
+  const startsAt = rule.starts_at ? new Date(rule.starts_at).getTime() : null;
+  const endsAt = rule.ends_at ? new Date(rule.ends_at).getTime() : null;
+  if (startsAt != null && Number.isFinite(startsAt) && timestamp < startsAt) return false;
+  if (endsAt != null && Number.isFinite(endsAt) && timestamp > endsAt) return false;
+  return true;
+}
+
+const bySortOrder = (left: EventPriceRule, right: EventPriceRule) => {
+  if (left.sort_order !== right.sort_order) return left.sort_order - right.sort_order;
+  return String(left.starts_at || '').localeCompare(String(right.starts_at || ''));
+};
+
+/** Pravidla, která si daný návštěvník může vybrat (aktivní v čase, členské jen pro členy). */
+export function listSelectablePriceRules(rules: EventPriceRule[], opts: { isMember: boolean; now?: Date }) {
+  const ts = (opts.now || new Date()).getTime();
+  return rules
+    .filter((rule) => isRuleInWindow(rule, ts))
+    .filter((rule) => normalizeTicketType(rule.ticket_type) !== 'member' || opts.isMember)
+    .sort(bySortOrder);
+}
+
+export type PriceRuleSelection =
+  | { ok: true; rule: EventPriceRule | null }
+  | { ok: false; error: 'PRICE_RULE_MEMBERS_ONLY' | 'PRICE_RULE_UNAVAILABLE' };
+
+/**
+ * Výběr cenového pravidla pro registraci:
+ * - výslovně zvolené pravidlo (`requestedRuleId`) musí být aktivní a pro členská pravidla musí být uživatel člen,
+ * - jinak: člen → nejlevnější členské pravidlo, pokud existuje; ostatní → první dle pořadí mimo VIP
+ *   (VIP jen při výslovné volbě; pokud existují jen VIP pravidla, použije se první z nich).
+ */
+export function selectPriceRule(
+  rules: EventPriceRule[],
+  opts: { isMember: boolean; requestedRuleId?: string | null; now?: Date },
+): PriceRuleSelection {
+  const ts = (opts.now || new Date()).getTime();
+  const active = rules.filter((rule) => isRuleInWindow(rule, ts)).sort(bySortOrder);
+  const selectable = listSelectablePriceRules(rules, opts);
+  const requested = String(opts.requestedRuleId || '').trim();
+  if (requested) {
+    const hit = selectable.find((rule) => rule.id === requested);
+    if (hit) return { ok: true, rule: hit };
+    if (active.some((rule) => rule.id === requested)) return { ok: false, error: 'PRICE_RULE_MEMBERS_ONLY' };
+    return { ok: false, error: 'PRICE_RULE_UNAVAILABLE' };
+  }
+  if (opts.isMember) {
+    const member = selectable
+      .filter((rule) => normalizeTicketType(rule.ticket_type) === 'member')
+      .sort((a, b) => a.amount_czk - b.amount_czk)[0];
+    if (member) return { ok: true, rule: member };
+  }
+  const nonVip = selectable.filter((rule) => normalizeTicketType(rule.ticket_type) !== 'vip');
+  return { ok: true, rule: nonVip[0] || selectable[0] || null };
 }
 
 export function pickActivePriceRule(rules: EventPriceRule[], now = new Date()) {

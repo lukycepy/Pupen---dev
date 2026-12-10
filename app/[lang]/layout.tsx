@@ -1,4 +1,5 @@
 // app/[lang]/layout.tsx
+import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import Providers from '../providers'
@@ -95,6 +96,9 @@ export default async function RootLayout({
 }) {
   // 1. Rozbalení parametrů (Next.js 15)
   const { lang } = await params;
+  // Jen podporované jazyky. Proxy cesty `/api/*` záměrně nepřesměrovává, takže bez této kontroly
+  // `/api/changelog`, `/api/kontakt` … vykreslily stránku webu s lang="api" (HTML 200 místo 404).
+  if (lang !== 'cs' && lang !== 'en') notFound();
   const locale = normalizeLocale(lang);
   
   // 2. Načtení slovníku podle aktuálního jazyka

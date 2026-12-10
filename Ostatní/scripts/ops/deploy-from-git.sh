@@ -94,6 +94,11 @@ if [[ "$WITH_DB" -eq 1 ]]; then
   npm run db:migrate:prod
 fi
 
+# Changelog: nové commity od posledního zaznamenaného -> data/changelog.auto.json (v .gitignore,
+# takže pracovní strom zůstane čistý pro příští deploy). Chyba changelogu deploy nikdy nezastaví.
+echo "-- changelog sync"
+node scripts/sync-changelog.mjs --auto || echo "WARN: changelog sync selhal (deploy pokracuje)."
+
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
   echo "-- npm run build"
   npm run build

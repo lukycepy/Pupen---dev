@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { buildTicketPdfBytes, buildTicketPdfFileName } from '@/lib/tickets/pdf';
+import { normalizeTicketToken } from '@/lib/tickets/token';
 
 type EventRow = {
   id?: string | null;
@@ -31,10 +32,6 @@ type RsvpRow = {
   checked_in_at?: string | null;
 };
 
-function asTrimmedString(value: unknown) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function isMissingColumnError(message: string) {
   return /(variable_symbol|price_total|pricing_label|checked_in|end_date|location_en)/i.test(message) && /(schema cache|does not exist|column)/i.test(message);
 }
@@ -43,7 +40,8 @@ export async function GET(req: Request) {
   try {
     const supabase = getServerSupabase();
     const url = new URL(req.url);
-    const token = asTrimmedString(url.searchParams.get('token'));
+    // Bezpečná normalizace (jen [A-Za-z0-9_-], bez podpisu) – token jde do PostgREST `.or()` filtru.
+    const token = normalizeTicketToken(url.searchParams.get('token'));
     const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'cs';
     if (!token) return NextResponse.json({ error: 'Missing token' }, { status: 400 });
 

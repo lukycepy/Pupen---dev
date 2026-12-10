@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { normalizePriceRules, normalizeRegistrationFields, pickActivePriceRule } from '@/lib/rsvp/eventRegistration';
+import { listSelectablePriceRules, normalizePriceRules, normalizeRegistrationFields, selectPriceRule } from '@/lib/rsvp/eventRegistration';
+import { getBearerToken } from '@/lib/server-auth';
 
 type EventPriceRule = ReturnType<typeof normalizePriceRules>[number];
 type EventRegistrationField = ReturnType<typeof normalizeRegistrationFields>[number];
@@ -40,12 +41,17 @@ export async function GET(req: Request) {
 
     let priceRules: EventPriceRule[] = [];
     try {
-      const res = await supabase
-        .from('event_price_rules')
-        .select('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active')
-        .eq('event_id', eventId)
-        .order('sort_order', { ascending: true })
-        .order('starts_at', { ascending: true });
+      const query = (select: string) =>
+        supabase
+          .from('event_price_rules')
+          .select(select)
+          .eq('event_id', eventId)
+          .order('sort_order', { ascending: true })
+          .order('starts_at', { ascending: true });
+      let res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active, ticket_type');
+      if (res.error && /ticket_type/i.test(res.error.message)) {
+        res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active');
+      }
       if (!res.error) priceRules = normalizePriceRules(res.data || []);
     } catch {}
 
@@ -60,14 +66,33 @@ export async function GET(req: Request) {
       if (!res.error) registrationFields = normalizeRegistrationFields(res.data || []);
     } catch {}
 
-    const activePriceRule = pickActivePriceRule(priceRules);
+    // Přihlášený člen vidí i členské vstupné (token je volitelný – anonymní návštěvník dostane veřejné ceny).
+    let isMember = false;
+    const bearer = getBearerToken(req);
+    if (bearer) {
+      try {
+        const userRes = await supabase.auth.getUser(bearer);
+        const userId = userRes.data.user?.id;
+        if (userId) {
+          const prof = await supabase.from('profiles').select('is_member').eq('id', userId).maybeSingle();
+          isMember = prof.data?.is_member === true;
+        }
+      } catch {}
+    }
+    const selectableRules = listSelectablePriceRules(priceRules, { isMember });
+    const selection = selectPriceRule(priceRules, { isMember });
+    const activePriceRule = selection.ok ? selection.rule : null;
+    // Veřejně jen pravidla, která si návštěvník může vybrat (členské ceny anonymům neukazujeme).
+    const publicRules = isMember ? priceRules : priceRules.filter((rule) => rule.ticket_type !== 'member');
 
     return NextResponse.json({
       ok: true,
       config: {
         minAge: event.min_age ?? null,
         maxAge: event.max_age ?? null,
-        priceRules,
+        priceRules: publicRules,
+        selectableRules,
+        isMember,
         registrationFields,
         activePriceRule,
       },

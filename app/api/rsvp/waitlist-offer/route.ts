@@ -1,3 +1,4 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
@@ -113,6 +114,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   const guard = await guardPublicJsonPost(req, { keyPrefix: 'rsvp:waitlist-offer-claim', max: 10, windowMs: 60_000 });
   if (!guard.ok) return guard.response;
 

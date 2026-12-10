@@ -74,3 +74,6 @@ Automigrace/Migrace_databaze.ps1
 # Runtime data aplikací (APPS_DATA_DIR výchozí; legacy apps/) – mimo git
 /.data/
 /apps/
+
+# changelog generovaný při deployi (scripts/sync-changelog.mjs --auto)
+/data/changelog.auto.json

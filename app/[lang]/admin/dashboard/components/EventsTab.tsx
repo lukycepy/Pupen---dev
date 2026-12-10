@@ -17,7 +17,7 @@ import Drawer from '@/app/components/ui/Drawer';
 import { draftEventDescriptionHtmlCz, draftEventDescriptionHtmlEn, seoSuggestions, suggestEnglishText } from '@/lib/ai/pilot';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import { DEFAULT_WAITLIST_CONFIG, normalizeWaitlistConfig } from '@/lib/rsvp/waitlistConfig';
-import { normalizePriceRules, normalizeRegistrationFields, slugifyFieldKey, type EventPriceRule, type EventRegistrationField } from '@/lib/rsvp/eventRegistration';
+import { normalizePriceRules, normalizeRegistrationFields, normalizeTicketType, slugifyFieldKey, type EventPriceRule, type EventRegistrationField, type TicketType } from '@/lib/rsvp/eventRegistration';
 
 const Editor = dynamic(() => import('../../../components/Editor'), { 
   ssr: false,
@@ -55,6 +55,7 @@ type PriceRuleDraft = {
   ends_at: string;
   amount_czk: string;
   is_active: boolean;
+  ticket_type: TicketType;
 };
 
 type RegistrationFieldDraft = {
@@ -256,12 +257,17 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
     queryKey: ['event_price_rules', editingEvent?.id],
     enabled: !!editingEvent?.id,
     queryFn: async () => {
-      const res = await supabase
-        .from('event_price_rules')
-        .select('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active')
-        .eq('event_id', editingEvent.id)
-        .order('sort_order', { ascending: true })
-        .order('starts_at', { ascending: true });
+      const query = (select: string) =>
+        supabase
+          .from('event_price_rules')
+          .select(select)
+          .eq('event_id', editingEvent.id)
+          .order('sort_order', { ascending: true })
+          .order('starts_at', { ascending: true });
+      let res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active, ticket_type');
+      if (res.error && /ticket_type/i.test(res.error.message)) {
+        res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active');
+      }
       if (res.error) {
         if (isMissingSchemaFeature(res.error.message, 'event_price_rules')) return [];
         throw res.error;
@@ -300,6 +306,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
         ends_at: toDateTimeLocalValue(rule.ends_at),
         amount_czk: Number(rule.amount_czk || 0).toFixed(2),
         is_active: rule.is_active !== false,
+        ticket_type: normalizeTicketType(rule.ticket_type),
       })),
     );
   }, [editingEvent?.id, priceRulesData]);
@@ -461,6 +468,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
         ends_at: rule.ends_at ? new Date(rule.ends_at).toISOString() : null,
         amount_czk: Number(rule.amount_czk || 0),
         is_active: rule.is_active,
+        ticket_type: rule.ticket_type,
       })),
     );
 
@@ -471,18 +479,22 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
     }
     if (normalized.length === 0) return;
 
-    const insertRes = await supabase.from('event_price_rules').insert(
-      normalized.map((rule, index) => ({
-        event_id: eventId,
-        sort_order: index,
-        label: rule.label,
-        label_en: rule.label_en || null,
-        starts_at: rule.starts_at || null,
-        ends_at: rule.ends_at || null,
-        amount_czk: rule.amount_czk,
-        is_active: rule.is_active,
-      })),
-    );
+    const rows = normalized.map((rule, index) => ({
+      event_id: eventId,
+      sort_order: index,
+      label: rule.label,
+      label_en: rule.label_en || null,
+      starts_at: rule.starts_at || null,
+      ends_at: rule.ends_at || null,
+      amount_czk: rule.amount_czk,
+      is_active: rule.is_active,
+      ticket_type: normalizeTicketType(rule.ticket_type),
+    }));
+    let insertRes = await supabase.from('event_price_rules').insert(rows);
+    // DB bez migrace 04 (sloupec ticket_type) → uložit bez typu.
+    if (insertRes.error && /ticket_type/i.test(insertRes.error.message)) {
+      insertRes = await supabase.from('event_price_rules').insert(rows.map((row) => { const rest: Partial<typeof row> = { ...row }; delete rest.ticket_type; return rest; }));
+    }
     if (insertRes.error) {
       if (isMissingSchemaFeature(insertRes.error.message, 'event_price_rules')) return;
       throw insertRes.error;
@@ -1104,7 +1116,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
                     </div>
                     <button
                       type="button"
-                      onClick={() => setPriceRuleDrafts((prev) => [...prev, { sort_order: prev.length, label: '', label_en: '', starts_at: '', ends_at: '', amount_czk: '', is_active: true }])}
+                      onClick={() => setPriceRuleDrafts((prev) => [...prev, { sort_order: prev.length, label: '', label_en: '', starts_at: '', ends_at: '', amount_czk: '', is_active: true, ticket_type: 'standard' }])}
                       className="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition"
                     >
                       Přidat vlnu
@@ -1125,7 +1137,21 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
                             <Trash2 size={16} />
                           </button>
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-3 gap-3">
+                          <select
+                            value={rule.ticket_type}
+                            onChange={(e) => {
+                              const ticketType = normalizeTicketType(e.target.value);
+                              setPriceRuleDrafts((prev) => prev.map((item, itemIndex) => itemIndex === index ? { ...item, ticket_type: ticketType, amount_czk: ticketType === 'free' ? '0.00' : item.amount_czk } : item));
+                            }}
+                            aria-label="Typ vstupenky"
+                            className="w-full border-none p-3 rounded-xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-green-500 bg-stone-50 font-bold text-stone-700 transition"
+                          >
+                            <option value="standard">Standard</option>
+                            <option value="member">Členská (jen členové)</option>
+                            <option value="free">Zdarma</option>
+                            <option value="vip">VIP (jen na výběr)</option>
+                          </select>
                           <input value={rule.label} onChange={(e) => setPriceRuleDrafts((prev) => prev.map((item, itemIndex) => itemIndex === index ? { ...item, label: e.target.value } : item))} placeholder="Název CZ" className="w-full border-none p-3 rounded-xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-green-500 bg-stone-50 font-bold text-stone-700 transition" />
                           <input value={rule.label_en} onChange={(e) => setPriceRuleDrafts((prev) => prev.map((item, itemIndex) => itemIndex === index ? { ...item, label_en: e.target.value } : item))} placeholder="Title EN" className="w-full border-none p-3 rounded-xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-green-500 bg-stone-50 font-bold text-stone-700 transition" />
                         </div>

@@ -8,11 +8,15 @@ import { useToast } from '@/app/context/ToastContext';
 import { supabase } from '@/lib/supabase';
 import { normalizeEntryValue } from '@/lib/tickets/blacklist';
 import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'next/navigation';
+import WalletStatusPanel from './WalletStatusPanel';
 import { DEFAULT_TICKET_SECURITY_CONFIG, normalizeTicketSecurityConfig } from '@/lib/tickets/securityConfig';
 
 type Entry = { value: string; note?: string };
 
 export default function TicketSecurityTab({ dict }: { dict: any }) {
+  const routeParams = useParams();
+  const walletLang = routeParams?.lang === 'en' ? 'en' : 'cs';
   const { showToast } = useToast();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -410,6 +414,7 @@ export default function TicketSecurityTab({ dict }: { dict: any }) {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      <WalletStatusPanel lang={walletLang} />
       <div className="bg-white p-8 rounded-[2.5rem] border shadow-sm">
         <div className="flex items-start justify-between gap-6">
           <div>

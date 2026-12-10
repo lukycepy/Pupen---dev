@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import { loadChangelog } from '@/lib/changelog';
+
+export const runtime = 'nodejs';
+export const revalidate = 300;
+
+/** GET /api/changelog[?lang=cs|en] – strukturovaný changelog (data/changelog.json + auto záznamy z deploye). */
+export async function GET(req: Request) {
+  try {
+    const lang = new URL(req.url).searchParams.get('lang');
+    const data = await loadChangelog();
+    const releases =
+      lang === 'cs' || lang === 'en'
+        ? data.releases.map((r) => ({
+            version: r.version,
+            date: r.date,
+            title: r.title[lang] || r.title.cs,
+            items: r.items.map((i) => ({ type: i.type, area: i.area, access: i.access, href: i.href ? `/${lang}${i.href === '/' ? '' : i.href}` : null, text: i.text[lang] || i.text.cs })),
+          }))
+        : data.releases;
+    return NextResponse.json(
+      { ok: true, latest: data.releases[0]?.version || null, count: data.releases.length, releases },
+      { headers: { 'Cache-Control': 'public, max-age=300' } },
+    );
+  } catch (error) {
+    console.error('[api/changelog]', error instanceof Error ? error.message : error);
+    return NextResponse.json({ ok: false, error: 'CHANGELOG_UNAVAILABLE' }, { status: 500 });
+  }
+}

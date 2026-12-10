@@ -122,7 +122,16 @@ export default function RefundsTab({ dict }: { dict: any }) {
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || 'Request failed');
+      if (!res.ok) {
+        const messages: Record<string, string> = {
+          'Invalid transition': `Nepovolený přechod stavu (${json?.from || '?'} → ${json?.to || '?'}). Vyplacenou refundaci nelze měnit.`,
+          'Status unchanged': 'Refundace už tento stav má.',
+          'Invalid amount': 'Neplatná částka.',
+          'Amount required for paid': 'Pro stav „vyplaceno“ vyplňte částku.',
+          'Amount exceeds ticket price': `Částka převyšuje cenu vstupenky (max. ${json?.max ?? '?'} Kč).`,
+        };
+        throw new Error(messages[String(json?.error)] || json?.error || 'Request failed');
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['refund_logs'] });

@@ -1661,7 +1661,22 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
     .join('');
 
   const baseUrl = getPublicBaseUrl();
-  const validateUrl = `${baseUrl}/${lang}/admin/tickets/validate?token=${encodeURIComponent(qrToken)}`;
+  // QR nese podepsaný token (HMAC, doplní lib/email/render.ts); starší volání bez podpisu fungují dál.
+  const qrSigned = String(vars?.qrSigned || '').trim() || qrToken;
+  const validateUrl = `${baseUrl}/${lang}/admin/tickets/validate?token=${encodeURIComponent(qrSigned)}`;
+  const walletAppleUrl = String(vars?.walletAppleUrl || '').trim();
+  const walletGoogleUrl = String(vars?.walletGoogleUrl || '').trim();
+  const walletBlock =
+    !isWaitlist && (walletAppleUrl || walletGoogleUrl)
+      ? `<div style="margin-top:12px;">${[
+          walletAppleUrl
+            ? `<a href="${escapeHtml(walletAppleUrl)}" style="display:inline-block;margin:4px 6px 4px 0;padding:9px 14px;border-radius:12px;background:#111827;color:#ffffff;font-weight:900;font-size:13px;text-decoration:none;">${escapeHtml(lang === 'en' ? 'Add to Apple Wallet' : 'Přidat do Apple Wallet')}</a>`
+            : '',
+          walletGoogleUrl
+            ? `<a href="${escapeHtml(walletGoogleUrl)}" style="display:inline-block;margin:4px 6px 4px 0;padding:9px 14px;border-radius:12px;background:#1f2937;color:#ffffff;font-weight:900;font-size:13px;text-decoration:none;">${escapeHtml(lang === 'en' ? 'Add to Google Wallet' : 'Přidat do Google Wallet')}</a>`
+            : '',
+        ].join('')}</div>`
+      : '';
   const qrPayload = validateUrl;
   const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrPayload)}`;
 
@@ -1709,6 +1724,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
             lang === 'en' ? 'Open organizer validation page' : 'Otevřít validační stránku pořadatele',
           )}</a>
         </div>
+        ${walletBlock}
       </td></tr></table>
       ${
         isPrevod && !isWaitlist

@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin } from '@/lib/server-auth';
-import { normalizeTicketToken } from '@/lib/tickets/token';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
+import { verifyTicketCode } from '@/lib/tickets/signing';
 import { loadTicketValidation } from '@/lib/tickets/validation';
+import { countRecentScans, hashTicketToken, recordScanAttempt, type ScanResult } from '@/lib/tickets/scan-log';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 interface TicketCheckInBody {
   eventId?: unknown;
@@ -15,6 +21,11 @@ interface TicketCheckInBody {
   source?: unknown;
 }
 
+/** Kolik skenů stejné vstupenky za 10 min je už podezřelé (předávání QR, screenshoty). */
+const REPEAT_SCAN_THRESHOLD = 3;
+/** Rate-limit čtečky na jednoho pořadatele. */
+const SCANS_PER_MINUTE = 120;
+
 function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
@@ -23,33 +34,115 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
 }
 
+const ERROR_BY_STATUS: Record<string, { error: string; http: number }> = {
+  cancelled: { error: 'Cancelled', http: 400 },
+  expired: { error: 'Expired', http: 400 },
+  awaiting_payment: { error: 'AwaitingPayment', http: 400 },
+  waitlist: { error: 'Waitlist', http: 400 },
+};
+
+/**
+ * POST /api/admin/tickets/check-in – odbavení vstupenky čtečkou (QR / ruční kód).
+ * Odpověď vždy nese `status`: checked_in | already_checked_in | unchecked | invalid | invalid_signature |
+ * wrong_event | cancelled | expired | awaiting_payment | waitlist | rate_limited (+ `suspicious`).
+ */
 export async function POST(req: Request) {
+  const blocked = await readOnlyGuardResponse(req);
+  if (blocked) return blocked;
+
   try {
     const { user } = await requireAdmin(req);
+    const supabase = getServerSupabase();
     const body = toRecord(await req.json().catch(() => ({}))) as TicketCheckInBody;
     const eventId = String(body.eventId || body.event_id || '').trim();
     const rsvpId = String(body.rsvpId || body.rsvp_id || '').trim();
-    const token = normalizeTicketToken(String(body.token || body.qr || ''));
+    const code = verifyTicketCode(body.token || body.qr || '');
+    const token = code.token;
     const checkedIn = body.checkedIn === false ? false : true;
     const source = body.source ? String(body.source).slice(0, 40) : null;
+    const scannedBy = user.email || 'admin';
+    const ip = getClientIp(req);
+    const userAgent = req.headers.get('user-agent');
+    const tokenHash = hashTicketToken(token);
+    const log = (result: ScanResult, extra: { rsvpId?: string | null; eventId?: string | null; suspicious?: boolean; details?: Record<string, unknown> } = {}) =>
+      recordScanAttempt(supabase, {
+        eventId: extra.eventId ?? eventId,
+        rsvpId: extra.rsvpId ?? null,
+        tokenHash,
+        result,
+        signature: code.signature,
+        scannedBy,
+        source,
+        ip,
+        userAgent,
+        suspicious: extra.suspicious,
+        details: extra.details,
+      });
 
-    if (!eventId) return NextResponse.json({ error: 'Missing eventId' }, { status: 400 });
-    if (!rsvpId && !token) return NextResponse.json({ error: 'Missing rsvpId/token' }, { status: 400 });
+    if (!eventId) return NextResponse.json({ error: 'Missing eventId', status: 'invalid' }, { status: 400 });
+    if (!rsvpId && !token) return NextResponse.json({ error: 'Missing rsvpId/token', status: 'invalid' }, { status: 400 });
 
-    const supabase = getServerSupabase();
-    const now = new Date();
+    const rl = await rateLimit({ bucket: 'ticket_checkin', key: user.id || scannedBy, windowMs: 60_000, max: SCANS_PER_MINUTE });
+    if (!rl.ok) {
+      await log('rate_limited', { suspicious: true });
+      return NextResponse.json({ error: 'RateLimited', status: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(Math.ceil(rl.retryAfterMs / 1000)) } });
+    }
+
+    // Padělaný / přepsaný QR: podpis nesedí → odmítnout ještě před dotazem na vstupenku.
+    if (!rsvpId && code.signature === 'invalid') {
+      await log('invalid_signature', { suspicious: true });
+      return NextResponse.json({ error: 'InvalidSignature', status: 'invalid_signature', suspicious: true }, { status: 400 });
+    }
 
     const validation = await loadTicketValidation(supabase, { token, eventId, rsvpId, lang: 'cs' });
-    if (!validation.found) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!validation.found) {
+      // Existuje vstupenka, ale na jinou akci?
+      if (token) {
+        const other = await loadTicketValidation(supabase, { token, lang: 'cs' });
+        if (other.found) {
+          await log('wrong_event', { rsvpId: other.ticket.rsvpId, details: { ticketEventId: other.ticket.eventId } });
+          return NextResponse.json(
+            {
+              error: 'WrongEvent',
+              status: 'wrong_event',
+              ticket: { name: other.ticket.name, eventId: other.ticket.eventId, eventTitle: other.ticket.eventTitle, eventDate: other.ticket.eventDate },
+            },
+            { status: 409 },
+          );
+        }
+      }
+      const recent = await countRecentScans(supabase, tokenHash);
+      const suspicious = recent + 1 >= REPEAT_SCAN_THRESHOLD;
+      await log('invalid', { suspicious });
+      return NextResponse.json({ error: 'Not found', status: 'invalid', suspicious }, { status: 404 });
+    }
+
     const r = validation.ticket;
-    if (validation.validationStatus === 'cancelled') return NextResponse.json({ error: 'Cancelled', validation }, { status: 400 });
-    if (validation.validationStatus === 'expired') return NextResponse.json({ error: 'Expired', validation }, { status: 400 });
-    if (validation.validationStatus === 'awaiting_payment') return NextResponse.json({ error: 'AwaitingPayment', validation }, { status: 400 });
-    if (validation.validationStatus === 'waitlist') return NextResponse.json({ error: 'Waitlist', validation }, { status: 400 });
+    const mapped = ERROR_BY_STATUS[validation.validationStatus];
+    if (mapped) {
+      await log(validation.validationStatus as ScanResult, { rsvpId: r.rsvpId });
+      return NextResponse.json({ error: mapped.error, status: validation.validationStatus, validation, ticket: r }, { status: mapped.http });
+    }
+
+    const now = new Date();
 
     if (checkedIn) {
       if (r.checkedIn) {
-        return NextResponse.json({ ok: true, status: 'already_checked_in', rsvpId: r.rsvpId, ticket: validation.ticket });
+        const recent = await countRecentScans(supabase, tokenHash);
+        const suspicious = recent + 1 >= REPEAT_SCAN_THRESHOLD;
+        await log('already_checked_in', {
+          rsvpId: r.rsvpId,
+          suspicious,
+          details: { firstCheckedInAt: r.firstCheckedInAt, firstCheckedInBy: r.firstCheckedInBy, repeatScans: recent + 1 },
+        });
+        return NextResponse.json({
+          ok: true,
+          status: 'already_checked_in',
+          rsvpId: r.rsvpId,
+          suspicious,
+          repeatScans: recent + 1,
+          ticket: validation.ticket,
+        });
       }
 
       const ins = await supabase
@@ -60,9 +153,9 @@ export async function POST(req: Request) {
               event_id: eventId,
               rsvp_id: r.rsvpId,
               checked_in_at: now.toISOString(),
-              checked_in_by_email: user.email || 'admin',
+              checked_in_by_email: scannedBy,
               source,
-              raw: { token, by: user.email || null },
+              raw: { tokenHash, signature: code.signature, by: scannedBy },
             },
           ],
           { onConflict: 'event_id,rsvp_id', ignoreDuplicates: true },
@@ -71,15 +164,23 @@ export async function POST(req: Request) {
         .maybeSingle();
       if (ins.error) throw ins.error;
 
+      // Souběh dvou čteček: upsert s ignoreDuplicates nic nevložil → někdo byl rychlejší.
+      if (!ins.data) {
+        const again = await loadTicketValidation(supabase, { token, eventId, rsvpId: r.rsvpId, lang: 'cs' });
+        await log('already_checked_in', { rsvpId: r.rsvpId, details: { race: true } });
+        return NextResponse.json({ ok: true, status: 'already_checked_in', rsvpId: r.rsvpId, ticket: again.found ? again.ticket : r });
+      }
+
       await supabase.from('rsvp').update({ checked_in: true, checked_in_at: now.toISOString() }).eq('id', r.rsvpId);
+      await log('checked_in', { rsvpId: r.rsvpId });
 
       await supabase.from('admin_logs').insert([
         {
-          admin_email: user.email || 'admin',
+          admin_email: scannedBy,
           admin_name: 'CheckIn',
           action: 'TICKET_CHECKIN',
           target_id: String(eventId),
-          details: { rsvpId: r.rsvpId, token: token || r.token || null, email: r.email || null, name: r.name || null },
+          details: { rsvpId: r.rsvpId, tokenHash, signature: code.signature, email: r.email || null, name: r.name || null, source },
         },
       ]);
 
@@ -87,7 +188,8 @@ export async function POST(req: Request) {
         ok: true,
         status: 'checked_in',
         rsvpId: r.rsvpId,
-        ticket: { ...validation.ticket, checkedIn: true, checkedInAt: now.toISOString(), firstCheckedInAt: now.toISOString() },
+        signature: code.signature,
+        ticket: { ...validation.ticket, checkedIn: true, checkedInAt: now.toISOString(), firstCheckedInAt: now.toISOString(), firstCheckedInBy: scannedBy },
       });
     }
 
@@ -95,14 +197,15 @@ export async function POST(req: Request) {
 
     await supabase.from('rsvp_checkins').delete().eq('event_id', eventId).eq('rsvp_id', r.rsvpId);
     await supabase.from('rsvp').update({ checked_in: false }).eq('id', r.rsvpId);
+    await log('unchecked', { rsvpId: r.rsvpId });
 
     await supabase.from('admin_logs').insert([
       {
-        admin_email: user.email || 'admin',
+        admin_email: scannedBy,
         admin_name: 'CheckIn',
         action: 'TICKET_CHECKIN_UNDO',
         target_id: String(eventId),
-        details: { rsvpId: r.rsvpId, token: token || r.token || null, email: r.email || null, name: r.name || null },
+        details: { rsvpId: r.rsvpId, tokenHash, email: r.email || null, name: r.name || null },
       },
     ]);
 

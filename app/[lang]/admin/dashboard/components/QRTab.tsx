@@ -1,12 +1,16 @@
 'use client';
 
 import React from 'react';
+import { useParams } from 'next/navigation';
 import { QrCode } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
 import QrDesigner from '@/app/components/QrDesigner';
+import CheckInScanner from './CheckInScanner';
 
-export default function QRTab({ dict }: { dict: any }) {
+export default function QRTab({ dict, readOnly = false }: { dict: any; readOnly?: boolean }) {
   const { showToast } = useToast();
+  const params = useParams();
+  const lang = params?.lang === 'en' ? 'en' : 'cs';
 
   return (
     <div className="space-y-8">
@@ -19,6 +23,9 @@ export default function QRTab({ dict }: { dict: any }) {
           <p className="text-stone-500 font-medium">{dict.qr.subtitle}</p>
         </div>
       </div>
+
+      {/* Pořadatelská čtečka vstupenek (check-in + anti-fraud) */}
+      <CheckInScanner lang={lang} readOnly={readOnly} />
 
       <QrDesigner onToast={(m, t) => showToast(m, t)} />
     </div>

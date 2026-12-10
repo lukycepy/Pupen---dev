@@ -1,3 +1,4 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -16,6 +17,7 @@ import { buildEventCalendarAttachment } from '@/lib/tickets/calendarInvite';
 import { buildTicketPdfAttachment, buildTicketPdfUrl } from '@/lib/tickets/pdf';
 import { ensureGuardianConsentPdf, getMinorAttendees } from '@/lib/rsvp/guardianConsent';
 import { subscribeToNewsletter } from '@/lib/newsletter/subscribe';
+import { normalizePriceRules, normalizeTicketType, selectPriceRule } from '@/lib/rsvp/eventRegistration';
 
 interface EventRow {
   id?: string | null;
@@ -38,17 +40,6 @@ interface RsvpExistingRow {
 interface AttendeeRow {
   name: string;
   birth_date?: string | null;
-}
-
-interface PriceRuleRow {
-  id?: string | null;
-  sort_order?: number | null;
-  label?: string | null;
-  label_en?: string | null;
-  starts_at?: string | null;
-  ends_at?: string | null;
-  amount_czk?: number | string | null;
-  is_active?: boolean | null;
 }
 
 interface RegistrationFieldOption {
@@ -87,6 +78,7 @@ interface RsvpInsertRow {
   pricing_label?: string | null;
   pricing_label_en?: string | null;
   pricing_rule_id?: string | null;
+  ticket_type?: string | null;
   event_order_id?: string | null;
   variable_symbol?: string | null;
   payment_due_at?: string | null;
@@ -162,12 +154,18 @@ function normalizeFieldValue(field: RegistrationFieldRow, rawValue: unknown) {
 }
 
 async function loadEventPriceRules(supabase: ReturnType<typeof getServerSupabase>, eventId: string) {
-  const res = await supabase
-    .from('event_price_rules')
-    .select('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active')
-    .eq('event_id', eventId)
-    .order('sort_order', { ascending: true })
-    .order('starts_at', { ascending: true });
+  const query = (select: string) =>
+    supabase
+      .from('event_price_rules')
+      .select(select)
+      .eq('event_id', eventId)
+      .order('sort_order', { ascending: true })
+      .order('starts_at', { ascending: true });
+  let res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active, ticket_type');
+  // Starší DB bez sloupce ticket_type (migrace 04) → bez typů vstupenek.
+  if (res.error && /ticket_type/i.test(res.error.message)) {
+    res = await query('id, sort_order, label, label_en, starts_at, ends_at, amount_czk, is_active');
+  }
 
   if (res.error) {
     if (/event_price_rules/i.test(res.error.message) && /(schema cache|does not exist|relation)/i.test(res.error.message)) {
@@ -176,7 +174,7 @@ async function loadEventPriceRules(supabase: ReturnType<typeof getServerSupabase
     throw res.error;
   }
 
-  return (res.data || []) as PriceRuleRow[];
+  return normalizePriceRules(res.data || []);
 }
 
 async function loadRegistrationFields(supabase: ReturnType<typeof getServerSupabase>, eventId: string) {
@@ -217,6 +215,9 @@ async function getOptionalUser(req: Request) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   const supabase = getServerSupabase();
   const ua = req.headers.get('user-agent') || '';
 
@@ -539,25 +540,20 @@ export async function POST(req: Request) {
       promoDiscountPercentage = Number(ruleRecord.discountPercentage);
     }
 
-    const activePriceRules = (await loadEventPriceRules(supabase, eventId)).filter((rule) => {
-      if (rule.is_active === false) return false;
-      const startsAt = rule.starts_at ? new Date(rule.starts_at).getTime() : null;
-      const endsAt = rule.ends_at ? new Date(rule.ends_at).getTime() : null;
-      const nowMs = now.getTime();
-      if (startsAt != null && Number.isFinite(startsAt) && nowMs < startsAt) return false;
-      if (endsAt != null && Number.isFinite(endsAt) && nowMs > endsAt) return false;
-      return true;
+    // Typ vstupenky: členská cena jen pro členy, VIP jen při výslovné volbě (priceRuleId), zdarma = 0 Kč.
+    let isMember = false;
+    if (user) {
+      const memberRes = await supabase.from('profiles').select('is_member').eq('id', user.id).maybeSingle();
+      isMember = memberRes.data?.is_member === true;
+    }
+    const requestedPriceRuleId = asTrimmedString(body.priceRuleId || body.price_rule_id) || null;
+    const priceSelection = selectPriceRule(await loadEventPriceRules(supabase, eventId), {
+      isMember,
+      requestedRuleId: requestedPriceRuleId,
+      now,
     });
-
-    const activePriceRule =
-      activePriceRules
-        .slice()
-        .sort((left, right) => {
-          const leftOrder = Number(left.sort_order ?? 0);
-          const rightOrder = Number(right.sort_order ?? 0);
-          if (leftOrder !== rightOrder) return leftOrder - rightOrder;
-          return String(left.starts_at || '').localeCompare(String(right.starts_at || ''));
-        })[0] || null;
+    if (!priceSelection.ok) return err(priceSelection.error, priceSelection.error === 'PRICE_RULE_MEMBERS_ONLY' ? 403 : 400);
+    const activePriceRule = priceSelection.rule;
 
     const unitPrice = activePriceRule ? Number(activePriceRule.amount_czk || 0) : 0;
     const subtotal = toMoney((Number.isFinite(unitPrice) ? unitPrice : 0) * attendeeNames.length);
@@ -732,6 +728,7 @@ export async function POST(req: Request) {
       pricing_label: activePriceRule?.label ? String(activePriceRule.label) : null,
       pricing_label_en: activePriceRule?.label_en ? String(activePriceRule.label_en) : null,
       pricing_rule_id: activePriceRule?.id ? String(activePriceRule.id) : null,
+      ticket_type: activePriceRule ? normalizeTicketType(activePriceRule.ticket_type) : null,
       event_order_id: eventOrder.id,
       variable_symbol: eventOrder.variableSymbol,
       payment_due_at: expiresAt,
@@ -748,7 +745,7 @@ export async function POST(req: Request) {
     let ins = await tryInsert(baseRow);
     if (
       ins?.error &&
-      /(qr_code|qr_token|form_answers|price_total|pricing_label|pricing_rule_id|currency|event_order_id|variable_symbol|payment_due_at|paid_at|has_minor_attendee|guardian_consent_required|guardian_consent_status)/i.test(ins.error.message) &&
+      /(qr_code|qr_token|form_answers|price_total|pricing_label|pricing_rule_id|ticket_type|currency|event_order_id|variable_symbol|payment_due_at|paid_at|has_minor_attendee|guardian_consent_required|guardian_consent_status)/i.test(ins.error.message) &&
       /(schema cache|does not exist|column)/i.test(ins.error.message)
     ) {
       const row2 = { ...baseRow };
@@ -760,6 +757,7 @@ export async function POST(req: Request) {
       if (/pricing_label/i.test(ins.error.message)) delete row2.pricing_label;
       if (/pricing_label_en/i.test(ins.error.message)) delete row2.pricing_label_en;
       if (/pricing_rule_id/i.test(ins.error.message)) delete row2.pricing_rule_id;
+      if (/ticket_type/i.test(ins.error.message)) delete row2.ticket_type;
       if (/event_order_id/i.test(ins.error.message)) delete row2.event_order_id;
       if (/variable_symbol/i.test(ins.error.message)) delete row2.variable_symbol;
       if (/payment_due_at/i.test(ins.error.message)) delete row2.payment_due_at;

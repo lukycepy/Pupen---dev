@@ -1,3 +1,4 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireUser } from '@/lib/server-auth';
@@ -16,6 +17,9 @@ function getErrorMessage(error: unknown) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   try {
     const user = await requireUser(req);
     const g = await guardPublicJsonPost(req, {

@@ -1,3 +1,4 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin } from '@/lib/server-auth';
@@ -37,6 +38,9 @@ function getErrorMessage(error: unknown) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   try {
     const { user } = await requireAdmin(req);
     const body = toRecord(await req.json().catch(() => ({}))) as RefundUpdateBody;
@@ -50,9 +54,47 @@ export async function POST(req: Request) {
     if (!['open', 'approved', 'denied', 'paid'].includes(nextStatus)) return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
 
     const supabase = getServerSupabase();
-    const reqRow = await supabase.from('admin_logs').select('id, details, created_at').eq('id', refundLogId).maybeSingle();
+    const reqRow = await supabase.from('admin_logs').select('id, action, details, created_at').eq('id', refundLogId).maybeSingle();
     if (reqRow.error) throw reqRow.error;
-    if (!reqRow.data) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    // Jen skutečné žádosti o refundaci (ne libovolný záznam admin_logs).
+    if (!reqRow.data || (reqRow.data as { action?: string }).action !== 'REFUND_REQUEST') {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
+    // Bezpečné přechody stavů: open → approved/denied, approved → paid/denied, denied → open; paid je konečný.
+    const lastWorkflow = await supabase
+      .from('admin_logs')
+      .select('details, created_at')
+      .eq('action', 'REFUND_WORKFLOW')
+      .eq('target_id', refundLogId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastWorkflow.error) throw lastWorkflow.error;
+    const currentStatus = String((lastWorkflow.data?.details as { status?: string } | null)?.status || 'open');
+    const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+      open: ['approved', 'denied'],
+      approved: ['paid', 'denied', 'open'],
+      denied: ['open'],
+      paid: [],
+    };
+    if (currentStatus === nextStatus) {
+      return NextResponse.json({ error: 'Status unchanged', status: currentStatus }, { status: 409 });
+    }
+    if (!(ALLOWED_TRANSITIONS[currentStatus] || []).includes(nextStatus)) {
+      return NextResponse.json({ error: 'Invalid transition', from: currentStatus, to: nextStatus }, { status: 409 });
+    }
+
+    // Částka: nezáporné číslo, nejvýš cena vstupenky (pokud je známá).
+    let amountValue: number | null = null;
+    if (amount != null && amount !== '') {
+      amountValue = Number(String(amount).replace(',', '.'));
+      if (!Number.isFinite(amountValue) || amountValue < 0) return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
+      amountValue = Math.round(amountValue * 100) / 100;
+    }
+    if (nextStatus === 'paid' && amountValue == null) {
+      return NextResponse.json({ error: 'Amount required for paid' }, { status: 400 });
+    }
 
     const row = reqRow.data as RefundLogRow;
     const details = row.details || {};
@@ -60,6 +102,14 @@ export async function POST(req: Request) {
     const eventTitle = details.eventTitle ? String(details.eventTitle) : '';
     const rsvpId = details.rsvpId ? String(details.rsvpId) : '';
     const eventId = details.eventId ? String(details.eventId) : '';
+
+    if (amountValue != null && rsvpId) {
+      const priceRes = await supabase.from('rsvp').select('price_total').eq('id', rsvpId).maybeSingle();
+      const priceTotal = Number(priceRes.data?.price_total);
+      if (!priceRes.error && Number.isFinite(priceTotal) && priceTotal > 0 && amountValue > priceTotal) {
+        return NextResponse.json({ error: 'Amount exceeds ticket price', max: priceTotal }, { status: 400 });
+      }
+    }
 
     const ins = await supabase.from('admin_logs').insert([
       {
@@ -70,7 +120,8 @@ export async function POST(req: Request) {
         details: {
           refundLogId,
           status: nextStatus,
-          amount: amount == null || amount === '' ? null : amount,
+          previousStatus: currentStatus,
+          amount: amountValue,
           currency,
           note: note || null,
           rsvpId: rsvpId || null,
@@ -95,7 +146,7 @@ export async function POST(req: Request) {
           eventId,
           eventTitle,
           status: nextStatus,
-          amount: amount == null || amount === '' ? null : amount,
+          amount: amountValue,
           currency,
           note,
         });

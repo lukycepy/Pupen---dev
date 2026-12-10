@@ -1,6 +1,28 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import { listEmailTemplates, renderEmailTemplate, type EmailTemplateKey } from '@/lib/email/templates';
 import { emailHtmlToText } from '@/lib/email/plain-text';
+import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { signTicketToken } from '@/lib/tickets/signing';
+import { getAppleWalletStatus, getGoogleWalletStatus } from '@/lib/tickets/wallet/config';
+
+/** Vstupenka: podepsaný QR (HMAC) + odkazy do Apple/Google Wallet, pokud jsou nakonfigurované. */
+function enrichTicketVars(vars: Record<string, unknown>): Record<string, unknown> {
+  const token = String(vars.qrToken || '').trim();
+  if (!token) return vars;
+  const lang = vars.lang === 'en' ? 'en' : 'cs';
+  const status = String(vars.status || 'confirmed');
+  const out: Record<string, unknown> = { ...vars };
+  if (!out.qrSigned) out.qrSigned = signTicketToken(token);
+  if (status === 'confirmed' || status === 'paid') {
+    const q = `token=${encodeURIComponent(token)}&lang=${lang}`;
+    const base = getPublicBaseUrl();
+    try {
+      if (!out.walletAppleUrl && getAppleWalletStatus().configured) out.walletAppleUrl = `${base}/api/rsvp/wallet/apple?${q}`;
+      if (!out.walletGoogleUrl && getGoogleWalletStatus().configured) out.walletGoogleUrl = `${base}/api/rsvp/wallet/google?${q}&redirect=1`;
+    } catch {}
+  }
+  return out;
+}
 
 interface EmailTemplateDefinition {
   key: EmailTemplateKey;
@@ -100,7 +122,7 @@ function renderTokens(templateKey: EmailTemplateKey, template: string, vars: Rec
 }
 
 export async function renderEmailTemplateWithDbOverride(templateKey: EmailTemplateKey, vars: Record<string, unknown>) {
-  const templateVars = toRecord(vars);
+  const templateVars = templateKey === 'ticket' ? enrichTicketVars(toRecord(vars)) : toRecord(vars);
   try {
     const supabase = getServerSupabase();
     const res = await supabase

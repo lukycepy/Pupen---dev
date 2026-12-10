@@ -1,5 +1,7 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { randomUUID } from 'crypto';
 import { NextResponse } from 'next/server';
+import { normalizeTicketToken } from '@/lib/tickets/token';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicPostNoBody } from '@/lib/public-post-guard';
 import { ensureGuardianConsentPdf, getMinorAttendees, GUARDIAN_CONSENT_BUCKET, formatGuardianConsentFileName } from '@/lib/rsvp/guardianConsent';
@@ -39,7 +41,10 @@ function fileExt(name: string) {
   return idx > 0 ? name.slice(idx + 1).toLowerCase() : '';
 }
 
-async function loadRsvpByToken(supabase: ReturnType<typeof getServerSupabase>, token: string) {
+async function loadRsvpByToken(supabase: ReturnType<typeof getServerSupabase>, rawToken: string) {
+  // Token jde do PostgREST `.or()` filtru → jen [A-Za-z0-9_-] (ochrana proti filter injection).
+  const token = normalizeTicketToken(rawToken);
+  if (!token) return null;
   const withExtras =
     'id, event_id, name, email, attendees, qr_token, qr_code, guardian_consent_document_bucket, guardian_consent_document_path, guardian_consent_signed_bucket, guardian_consent_signed_path';
   const fallback = 'id, event_id, name, email, attendees, qr_token, qr_code';
@@ -101,6 +106,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   const guard = await guardPublicPostNoBody(req, { keyPrefix: 'rsvp_guardian_consent_upload', windowMs: 60_000, max: 10 });
   if (!guard.ok) return guard.response;
 

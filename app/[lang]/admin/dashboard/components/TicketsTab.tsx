@@ -192,7 +192,8 @@ export default function TicketsTab() {
       const resp = await fetch('/api/admin/tickets/check-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth}` },
-        body: JSON.stringify({ eventId: activeEvent, token, checkedIn: true, source: 'scan' }),
+        // Naskenovaný kód beze změny (s HMAC podpisem) – podpis ověřuje server.
+        body: JSON.stringify({ eventId: activeEvent, token: String(rawToken).trim(), checkedIn: true, source: 'scan' }),
       });
       const json = await resp.json().catch(() => ({}));
       if (!resp.ok) {

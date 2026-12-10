@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { normalizeTicketToken } from '@/lib/tickets/token';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
     const eventId = String(body.eventId || '').trim().slice(0, 80);
     const attendees = body.attendees;
     const paymentMethod = String(body.paymentMethod || '').trim().slice(0, 80);
-    const qrToken = String(body.qrToken || '').trim().slice(0, 500);
+    const qrToken = normalizeTicketToken(body.qrToken);
     const status = String(body.status || '').trim().slice(0, 80);
     const vs = String(body.vs || '').trim().slice(0, 40);
     const dueDate = String(body.dueDate || '').trim().slice(0, 80);

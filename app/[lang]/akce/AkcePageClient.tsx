@@ -50,6 +50,7 @@ type RsvpEventConfig = {
   priceRules: EventPriceRule[];
   registrationFields: EventRegistrationField[];
   activePriceRule: EventPriceRule | null;
+  selectableRules?: EventPriceRule[];
 };
 
 const EMPTY_RSVP_FORM: RsvpFormState = {
@@ -130,6 +131,8 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
   const [rsvpForm, setRsvpForm] = useState({ 
     ...EMPTY_RSVP_FORM,
   });
+  /** Výslovně zvolený typ vstupenky (null = výchozí podle serveru, např. členská cena pro členy). */
+  const [selectedPriceRuleId, setSelectedPriceRuleId] = useState<string | null>(null);
 
   const readDrafts = useCallback(() => {
     try {
@@ -270,7 +273,12 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
     let cancelled = false;
     const loadConfig = async () => {
       try {
-        const res = await fetch(`/api/rsvp/event-config?eventId=${encodeURIComponent(rsvpOpen)}`);
+        // S tokenem přihlášeného člena vrátí server i členské vstupné.
+        const session = await supabase.auth.getSession().catch(() => null);
+        const accessToken = session?.data?.session?.access_token;
+        const res = await fetch(`/api/rsvp/event-config?eventId=${encodeURIComponent(rsvpOpen)}`, {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || cancelled) return;
         const config = json?.config || {};
@@ -280,7 +288,9 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
           priceRules: Array.isArray(config.priceRules) ? config.priceRules : [],
           registrationFields: Array.isArray(config.registrationFields) ? config.registrationFields : [],
           activePriceRule: config.activePriceRule || pickActivePriceRule(Array.isArray(config.priceRules) ? config.priceRules : []),
+          selectableRules: Array.isArray(config.selectableRules) ? config.selectableRules : [],
         });
+        setSelectedPriceRuleId(null);
       } catch {
         if (!cancelled) {
           setRsvpEventConfig({
@@ -407,6 +417,7 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
           attendeesCount: requestedCount,
           payment_method: rsvpForm.payment_method,
           promoCode,
+          priceRuleId: selectedPriceRuleId || undefined,
           subscribeNewsletter: !!(rsvpForm as any).subscribe_newsletter,
           lang,
         }),
@@ -681,7 +692,11 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
   const monthFilteredEvents = filteredEvents.filter((e) => toYmd(e.date).slice(0, 7) === monthKey);
   const todayKey = toYmd(new Date());
   const futureEvents = filteredEvents.filter((e) => toYmd(e.date) >= todayKey);
-  const activePriceRule = rsvpEventConfig?.activePriceRule || null;
+  const selectableRules = rsvpEventConfig?.selectableRules || [];
+  const activePriceRule =
+    (selectedPriceRuleId ? selectableRules.find((rule) => rule.id === selectedPriceRuleId) : null) ||
+    rsvpEventConfig?.activePriceRule ||
+    null;
   const estimatedPrice = activePriceRule
     ? Number(activePriceRule.amount_czk || 0) * Math.max(1, Number(rsvpForm.attendeesCount || 1))
     : 0;
@@ -1074,6 +1089,30 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
                       </div>
                       {rsvpEventConfig && (
                         <div className="rounded-2xl border-2 border-green-600 dark:border-green-400 bg-green-50 dark:bg-green-950 px-5 py-4 space-y-2">
+                          {selectableRules.length > 1 ? (
+                            <label className="block">
+                              <span className="block text-[10px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-1">
+                                {lang === 'en' ? 'Ticket type' : 'Typ vstupenky'}
+                              </span>
+                              <select
+                                value={activePriceRule?.id || ''}
+                                onChange={(e) => setSelectedPriceRuleId(e.target.value || null)}
+                                className="w-full rounded-xl border-2 border-black dark:border-white bg-white dark:bg-black px-3 py-2 text-sm font-bold"
+                              >
+                                {selectableRules.map((rule) => (
+                                  <option key={rule.id || rule.label} value={rule.id || ''}>
+                                    {(lang === 'en' ? rule.label_en || rule.label : rule.label) +
+                                      ' – ' +
+                                      (Number(rule.amount_czk || 0) > 0
+                                        ? `${Number(rule.amount_czk).toFixed(2)} CZK`
+                                        : lang === 'en'
+                                          ? 'free'
+                                          : 'zdarma')}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          ) : null}
                           {activePriceRule ? (
                             <div className="flex items-center justify-between gap-4 text-sm">
                               <div>

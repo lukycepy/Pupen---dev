@@ -1,8 +1,8 @@
+import { buildSignedTicketValidateUrl } from './signing';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import QRCode from 'qrcode';
 import { getPdfFonts } from '@/lib/pdf/fonts';
-import { getPublicBaseUrl } from '@/lib/public-base-url';
 
 type TicketPdfEvent = {
   id?: string | null;
@@ -116,9 +116,7 @@ function sanitizeFileBase(input: string) {
     .slice(0, 80);
 }
 
-export function buildTicketPdfUrl(token: string, lang: 'cs' | 'en' = 'cs') {
-  return `${getPublicBaseUrl()}/api/rsvp/ticket-pdf?token=${encodeURIComponent(token)}&lang=${encodeURIComponent(lang)}`;
-}
+export { buildTicketPdfUrl } from './urls';
 
 export function buildTicketPdfFileName(input: { eventTitle?: string; token?: string }) {
   const base = sanitizeFileBase(String(input.eventTitle || 'ticket'));
@@ -189,7 +187,7 @@ export async function buildTicketPdfBytes(input: {
           ? 'On-site payment'
           : 'Platba na miste'
         : paymentMethod || '-';
-  const validateUrl = `${getPublicBaseUrl()}/${lang}/admin/tickets/validate?token=${encodeURIComponent(token)}`;
+  const validateUrl = buildSignedTicketValidateUrl(token, lang);
 
   page.drawRectangle({ x: 0, y: 835, width, height: 6, color: green });
   page.drawRectangle({ x: margin, y: 680, width: width - margin * 2, height: 122, borderColor: light, borderWidth: 1, color: card });

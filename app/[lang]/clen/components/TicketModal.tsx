@@ -6,7 +6,7 @@ import CopyButton from '@/app/components/CopyButton';
 import Image from 'next/image';
 import Dialog from '@/app/components/ui/Dialog';
 import { useDictionary } from '@/app/context/DictionaryContext';
-import { buildTicketPdfUrl } from '@/lib/tickets/pdf';
+import { buildTicketPdfUrl } from '@/lib/tickets/urls';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
 export default function TicketModal({
@@ -39,8 +39,32 @@ export default function TicketModal({
     return s || '—';
   }, [status, t.statusCancelled, t.statusConfirmed, t.statusReserved, t.statusWaitlist]);
 
-  const payload = useMemo(() => `${getPublicBaseUrl()}/${locale}/admin/tickets/validate?token=${encodeURIComponent(qrToken)}`, [locale, qrToken]);
+  const fallbackPayload = useMemo(() => `${getPublicBaseUrl()}/${locale}/admin/tickets/validate?token=${encodeURIComponent(qrToken)}`, [locale, qrToken]);
+  const [signedPayload, setSignedPayload] = useState('');
+  const [wallet, setWallet] = useState<{ apple: string | null; google: string | null }>({ apple: null, google: null });
+  const payload = signedPayload || fallbackPayload;
   const [qrUrl, setQrUrl] = useState('');
+
+  // Podepsaný obsah QR (HMAC) a odkazy do Apple/Google Wallet – podpis umí jen server.
+  useEffect(() => {
+    if (!open || !qrToken) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const resp = await fetch(`/api/rsvp/wallet?token=${encodeURIComponent(qrToken)}&lang=${locale}`, { cache: 'no-store' });
+        const json = await resp.json().catch(() => ({}));
+        if (!mounted) return;
+        if (resp.ok && json?.validateUrl) setSignedPayload(String(json.validateUrl));
+        setWallet({
+          apple: json?.apple?.available && json.apple.url ? String(json.apple.url) : null,
+          google: json?.google?.available && json.google.url ? String(json.google.url) : null,
+        });
+      } catch {}
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [open, qrToken, locale]);
 
   useEffect(() => {
     if (!open) return;
@@ -138,6 +162,29 @@ export default function TicketModal({
                 )}
               </div>
             </div>
+
+            {wallet.apple || wallet.google ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {wallet.apple ? (
+                  <a
+                    href={wallet.apple}
+                    className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-black text-white hover:bg-stone-800 transition"
+                  >
+                    {locale === 'en' ? 'Add to Apple Wallet' : 'Přidat do Apple Wallet'}
+                  </a>
+                ) : null}
+                {wallet.google ? (
+                  <a
+                    href={wallet.google}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-stone-800 text-white hover:bg-stone-700 transition"
+                  >
+                    {locale === 'en' ? 'Add to Google Wallet' : 'Přidat do Google Wallet'}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="flex items-center gap-3">
               <button

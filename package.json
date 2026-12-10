@@ -27,7 +27,10 @@
     "backup:record": "node \"Ostatní/scripts/ops/record-backup-to-md.mjs\"",
     "restore:db": "node \"Ostatní/scripts/ops/restore-db.mjs\" --env staging",
     "restore:record": "node \"Ostatní/scripts/ops/record-restore-to-md.mjs\"",
-    "env:check": "node \"Ostatní/scripts/ops/check-env.mjs\""
+    "env:check": "node \"Ostatní/scripts/ops/check-env.mjs\"",
+    "changelog:sync": "node scripts/sync-changelog.mjs",
+    "changelog:sync:auto": "node scripts/sync-changelog.mjs --auto",
+    "changelog:preview": "node scripts/sync-changelog.mjs --dry-run"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

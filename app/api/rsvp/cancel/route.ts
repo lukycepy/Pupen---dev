@@ -1,4 +1,6 @@
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { NextResponse } from 'next/server';
+import { normalizeTicketToken } from '@/lib/tickets/token';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 import { DEFAULT_WAITLIST_CONFIG, getWaitlistConfigFromAdminLogs } from '@/lib/rsvp/waitlistConfig';
@@ -22,11 +24,9 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
 }
 
+/** Bezpečná normalizace (QR URL, podpis, PUPEN-TICKET:) – výstup jen [A-Za-z0-9_-], jde do DB filtru. */
 function normalizeToken(raw: unknown) {
-  const t = String(raw || '').trim();
-  if (!t) return '';
-  if (t.startsWith('PUPEN-TICKET:')) return t.replace('PUPEN-TICKET:', '').trim();
-  return t;
+  return normalizeTicketToken(raw);
 }
 
 function normalizeEmail(input: unknown) {
@@ -34,6 +34,9 @@ function normalizeEmail(input: unknown) {
 }
 
 export async function POST(req: Request) {
+  // Krizový Read-Only režim (druhá vrstva za proxy.ts).
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   try {
     const g = await guardPublicJsonPost(req, {
       keyPrefix: 'rsvp_cancel',

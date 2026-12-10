@@ -77,7 +77,8 @@ function statusMeta(status: string, lang: string) {
 
 export default function ValidateTicketClient({ lang }: { lang: string }) {
   const searchParams = useSearchParams();
-  const initialToken = normalizeTicketToken(searchParams.get('token') || '');
+  const initialRawToken = searchParams.get('token') || '';
+  const initialToken = normalizeTicketToken(initialRawToken);
   const [token, setToken] = useState(initialToken);
   const [scanBusy, setScanBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -99,7 +100,8 @@ export default function ValidateTicketClient({ lang }: { lang: string }) {
         const auth = data.session?.access_token;
         if (!auth) throw new Error(lang === 'en' ? 'Unauthorized' : 'Nepřihlášený administrátor');
 
-        const resp = await fetch(`/api/admin/tickets/validate?token=${encodeURIComponent(normalized)}&lang=${encodeURIComponent(lang)}`, {
+        // Na server jde kód tak, jak byl naskenován (včetně HMAC podpisu) – ověření podpisu dělá server.
+        const resp = await fetch(`/api/admin/tickets/validate?token=${encodeURIComponent(String(rawToken).trim())}&lang=${encodeURIComponent(lang)}`, {
           headers: { Authorization: `Bearer ${auth}` },
         });
         const json = await resp.json().catch(() => ({}));
@@ -153,8 +155,8 @@ export default function ValidateTicketClient({ lang }: { lang: string }) {
   }, [result]);
 
   useEffect(() => {
-    if (initialToken) validateTicket(initialToken);
-  }, [initialToken, validateTicket]);
+    if (initialToken) validateTicket(initialRawToken);
+  }, [initialRawToken, initialToken, validateTicket]);
 
   useEffect(() => {
     scanBusyRef.current = scanBusy;

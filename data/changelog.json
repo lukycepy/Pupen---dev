@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "lastCommit": "d2358394c75373b4626555c7223be0470557f040",
+    "updatedAt": "2026-12-10",
+    "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
+  },
+  "releases": [
+    {
+      "version": "v2.4.0",
+      "date": "2026-12-10",
+      "title": { "cs": "Akce, vstupenky do Walletu a QR odbavení", "en": "Events, Wallet tickets and QR check-in" },
+      "items": [
+        { "type": "added", "area": "tickets", "access": "public", "href": "/akce", "text": { "cs": "Vstupenku lze přidat do Apple Wallet (.pkpass) a Google Wallet přímo z potvrzovacího e-mailu i z členské sekce.", "en": "Tickets can be added to Apple Wallet (.pkpass) and Google Wallet from the confirmation email and the member area." } },
+        { "type": "added", "area": "tickets", "access": "public", "href": "/akce", "text": { "cs": "QR kód každé vstupenky je kryptograficky podepsaný (HMAC) – padělaný nebo přepsaný kód čtečka okamžitě odmítne.", "en": "Every ticket QR code is cryptographically signed (HMAC) – forged or altered codes are rejected instantly." } },
+        { "type": "added", "area": "events", "access": "admin", "href": "/admin/dashboard#qr", "text": { "cs": "Pořadatelská čtečka vstupenek: skenování kamerou i ruční zadání, barevná a zvuková odezva (platná / již odbaveno – kdo a kdy / neplatná / jiná akce).", "en": "Organizer ticket scanner: camera or manual entry with colour and sound feedback (valid / already checked in – by whom and when / invalid / other event)." } },
+        { "type": "added", "area": "security", "access": "admin", "href": "/admin/dashboard#qr", "text": { "cs": "Ochrana proti podvodům při vstupu: log pokusů o odbavení, upozornění na opakované skenování, rate-limit čtečky.", "en": "Entry anti-fraud: scan attempt log, repeated-scan warnings and scanner rate limiting." } },
+        { "type": "added", "area": "events", "access": "public", "href": "/akce", "text": { "cs": "Typy vstupenek: zdarma, členská (jen pro přihlášené členy), standard a VIP s výběrem ve formuláři registrace.", "en": "Ticket types: free, member (signed-in members only), standard and VIP, selectable in the registration form." } },
+        { "type": "added", "area": "tickets", "access": "admin", "href": "/admin/dashboard#ticket_security", "text": { "cs": "Přehled konfigurace Apple/Google Wallet a podpisu QR v administraci (bez zobrazení tajných klíčů).", "en": "Admin overview of Apple/Google Wallet and QR signing configuration (secrets are never displayed)." } },
+        { "type": "added", "area": "web", "access": "public", "href": "/changelog", "text": { "cs": "Automatický changelog s filtrováním podle typu změny a oblasti webu.", "en": "Automatic changelog with filtering by change type and site area." } },
+        { "type": "added", "area": "events", "access": "public", "href": "/akce", "text": { "cs": "Veřejné JSON API se seznamem akcí (/api/events) s odkazy na detail a kalendář (.ics).", "en": "Public JSON API listing events (/api/events) with links to details and calendar (.ics)." } },
+        { "type": "changed", "area": "email", "access": "public", "text": { "cs": "E-maily mají barvy podle kategorie (členství, akce, novinky, finance, zabezpečení, systém, schránka důvěry) a jednotnou hlavičku a patičku spolku.", "en": "Emails are coloured by category (membership, events, news, finance, security, system, trust box) with a unified association header and footer." } },
+        { "type": "changed", "area": "email", "access": "public", "text": { "cs": "Šablony e-mailů jsou bezpečné pro Outlook (pevná šířka 600 px, zalamování dlouhých textů) a mají textovou verzi.", "en": "Email templates are Outlook-safe (fixed 600 px width, long-text wrapping) and include a plain-text version." } },
+        { "type": "changed", "area": "finance", "access": "admin", "href": "/admin/dashboard#refunds", "text": { "cs": "Refundace mají hlídané přechody stavů (vyplacenou nelze změnit) a kontrolu částky proti ceně vstupenky.", "en": "Refunds now enforce state transitions (paid refunds are final) and validate the amount against the ticket price." } },
+        { "type": "changed", "area": "admin", "access": "admin", "href": "/admin/dashboard#logs", "text": { "cs": "CSV exporty se otevírají v Excelu se správnou diakritikou (UTF-8 BOM, středník).", "en": "CSV exports open in Excel with correct diacritics (UTF-8 BOM, semicolon)." } },
+        { "type": "fixed", "area": "security", "access": "public", "text": { "cs": "Kód vstupenky z odkazu se bezpečně ošetřuje před dotazem do databáze.", "en": "Ticket codes from links are safely sanitised before database lookups." } },
+        { "type": "fixed", "area": "web", "access": "public", "href": "/login", "text": { "cs": "Přihlašovací stránka už nehlásí chybu hydratace (React #418) při vyplňování správcem hesel.", "en": "The login page no longer reports a hydration error (React #418) when a password manager fills it." } },
+        { "type": "fixed", "area": "security", "access": "public", "href": "/forgot", "text": { "cs": "Odkaz pro obnovu hesla vede vždy na veřejnou adresu webu a na stránku pro nastavení nového hesla.", "en": "Password recovery links always point to the public site and the new-password page." } },
+        { "type": "fixed", "area": "web", "access": "public", "text": { "cs": "Neexistující adresy pod /api/… vracejí 404 místo stránky webu.", "en": "Non-existent /api/… addresses return 404 instead of a site page." } }
+      ]
+    },
+    {
+      "version": "v2.3.0",
+      "date": "2026-12-09",
+      "title": { "cs": "Bezpečnost a krizový režim", "en": "Security and crisis mode" },
+      "items": [
+        { "type": "added", "area": "security", "access": "member", "href": "/clen#settings", "text": { "cs": "Přihlášení pomocí Passkeys a dvoufázové ověření (TOTP).", "en": "Sign-in with Passkeys and two-factor authentication (TOTP)." } },
+        { "type": "added", "area": "security", "access": "admin", "href": "/admin/dashboard#roles", "text": { "cs": "Role a oprávnění po modulech (zobrazit / upravit) pro celou administraci.", "en": "Per-module roles and permissions (view / edit) across the admin panel." } },
+        { "type": "added", "area": "security", "access": "admin", "href": "/admin/dashboard#god_mode", "text": { "cs": "Krizový režim „jen pro čtení“ s plánovaným zapnutím a vypnutím a auditem.", "en": "Read-only crisis mode with scheduled enable/disable and auditing." } },
+        { "type": "added", "area": "security", "access": "member", "text": { "cs": "Bezpečnostní upozornění e-mailem (nové přihlášení, změna hesla, 2FA, Passkeys).", "en": "Security notifications by email (new sign-in, password change, 2FA, Passkeys)." } },
+        { "type": "added", "area": "email", "access": "admin", "href": "/admin/dashboard#email_settings", "text": { "cs": "Okamžitá e-mailová fronta a jména odesílatele podle kategorie zprávy.", "en": "Instant email queue and sender names per message category." } },
+        { "type": "added", "area": "system", "access": "admin", "href": "/admin/dashboard#logs", "text": { "cs": "Před pročištěním logů se automaticky odešle záloha na technický kontakt.", "en": "Logs are automatically backed up to the technical contact before purging." } },
+        { "type": "fixed", "area": "security", "access": "public", "href": "/login", "text": { "cs": "Stabilní přihlášení a obnova relace po aktualizaci aplikace.", "en": "Stable sign-in and session recovery after app updates." } }
+      ]
+    },
+    {
+      "version": "v2.2.0",
+      "date": "2026-10-29",
+      "title": { "cs": "Vlastní server, tmavý režim a jednostránkový režim", "en": "Self-hosting, dark mode and one-page mode" },
+      "items": [
+        { "type": "added", "area": "web", "access": "public", "text": { "cs": "Plná podpora tmavého režimu na celém webu.", "en": "Full dark mode support across the site." } },
+        { "type": "added", "area": "web", "access": "public", "href": "/info", "text": { "cs": "Jednostránkový a údržbový režim webu.", "en": "One-page and maintenance modes for the site." } },
+        { "type": "added", "area": "web", "access": "public", "text": { "cs": "Instagram feed a telefonní kontakty.", "en": "Instagram feed and phone contacts." } },
+        { "type": "added", "area": "membership", "access": "public", "href": "/prihlaska", "text": { "cs": "PDF přihlášky ke členství.", "en": "PDF membership applications." } },
+        { "type": "added", "area": "admin", "access": "admin", "href": "/admin/dashboard#users", "text": { "cs": "Zobrazení webu očima uživatele (impersonace) pro podporu.", "en": "View the site as a user (impersonation) for support." } },
+        { "type": "changed", "area": "system", "access": "public", "text": { "cs": "Web běží na vlastním serveru s automatickým nasazením z Gitu.", "en": "The site runs on its own server with automatic deployment from Git." } },
+        { "type": "changed", "area": "web", "access": "public", "text": { "cs": "Sjednocené rozhraní, chybové a načítací stránky.", "en": "Unified UI, error and loading pages." } },
+        { "type": "fixed", "area": "membership", "access": "public", "text": { "cs": "Bezpečné odkazy na soubory přihlášek.", "en": "Secure links to application files." } },
+        { "type": "removed", "area": "system", "access": "public", "text": { "cs": "Staré nepoužívané soubory nasazení.", "en": "Old unused deployment files." } }
+      ]
+    },
+    {
+      "version": "v2.1.0",
+      "date": "2026-06-23",
+      "title": { "cs": "Nábor, vstupenky a zpětná vazba", "en": "Recruitment, tickets and feedback" },
+      "items": [
+        { "type": "added", "area": "membership", "access": "public", "href": "/prihlaska", "text": { "cs": "Nový náborový formulář s oficiálním zněním GDPR.", "en": "New recruitment form with official GDPR wording." } },
+        { "type": "added", "area": "events", "access": "admin", "href": "/admin/dashboard#tickets", "text": { "cs": "Správa vstupenek a účastníků v administraci.", "en": "Ticket and attendee management in the admin panel." } },
+        { "type": "added", "area": "events", "access": "public", "href": "/feedback", "text": { "cs": "Žádosti o zpětnou vazbu po akci.", "en": "Post-event feedback requests." } },
+        { "type": "added", "area": "web", "access": "public", "text": { "cs": "Přepínání tématu podle systému a vyhledávání ve stránkách webu.", "en": "System theme toggle and site page search." } },
+        { "type": "changed", "area": "system", "access": "public", "text": { "cs": "Stabilnější chod, lepší zpracování chyb a typová bezpečnost.", "en": "Improved stability, error handling and type safety." } }
+      ]
+    },
+    {
+      "version": "v2.0.0",
+      "date": "2026-05-24",
+      "title": { "cs": "Nová generace webu Pupen", "en": "The new generation of the Pupen site" },
+      "items": [
+        { "type": "added", "area": "finance", "access": "admin", "href": "/admin/dashboard#billing", "text": { "cs": "Fakturace a párování plateb.", "en": "Invoicing and payment matching." } },
+        { "type": "added", "area": "membership", "access": "public", "href": "/prihlaska", "text": { "cs": "Přihlášky ke členství ve verzi 2 se schvalováním.", "en": "Membership applications v2 with approval workflow." } },
+        { "type": "added", "area": "web", "access": "public", "text": { "cs": "Obsahové bloky stránek a tmavý režim.", "en": "Page content blocks and dark mode." } },
+        { "type": "added", "area": "security", "access": "public", "href": "/login", "text": { "cs": "Ochrana přihlášení a omezení počtu pokusů.", "en": "Login protection and attempt rate limiting." } },
+        { "type": "added", "area": "admin", "access": "admin", "href": "/admin/dashboard#moderation", "text": { "cs": "Moderace obsahu a bezpečnostní nástroje.", "en": "Content moderation and security tools." } },
+        { "type": "added", "area": "email", "access": "public", "text": { "cs": "Oslovení v e-mailech v 5. pádě.", "en": "Czech vocative salutations in emails." } },
+        { "type": "changed", "area": "system", "access": "public", "text": { "cs": "Databázové migrace ve standardním formátu Supabase.", "en": "Database migrations in the standard Supabase layout." } },
+        { "type": "removed", "area": "web", "access": "public", "text": { "cs": "Burza knih (nahrazena novými moduly).", "en": "Book exchange (replaced by new modules)." } }
+      ]
+    },
+    {
+      "version": "v1.1.0",
+      "date": "2026-04-20",
+      "title": { "cs": "Schránka důvěry a čekací listiny", "en": "Trust box and waitlists" },
+      "items": [
+        { "type": "added", "area": "trustbox", "access": "public", "href": "/schranka-duvery", "text": { "cs": "Anonymní schránka důvěry s přílohami a přístupovým kódem.", "en": "Anonymous trust box with attachments and access code." } },
+        { "type": "added", "area": "events", "access": "public", "href": "/akce", "text": { "cs": "Automatická čekací listina s nabídkou uvolněného místa.", "en": "Automatic waitlist offering freed-up places." } },
+        { "type": "added", "area": "newsletter", "access": "public", "text": { "cs": "Přihlášení k newsletteru s potvrzením (double opt-in).", "en": "Newsletter sign-up with confirmation (double opt-in)." } },
+        { "type": "added", "area": "web", "access": "public", "href": "/ztraty-a-nalezy", "text": { "cs": "Ztráty a nálezy, právní stránky z databáze.", "en": "Lost & found, legal pages from the database." } },
+        { "type": "added", "area": "admin", "access": "admin", "text": { "cs": "Přizpůsobitelné rozhraní administrace a audit schránky důvěry.", "en": "Customisable admin UI and trust box audit log." } }
+      ]
+    },
+    {
+      "version": "v1.0.0",
+      "date": "2026-03-28",
+      "title": { "cs": "Spuštění webu Pupen", "en": "Pupen website launch" },
+      "items": [
+        { "type": "added", "area": "web", "access": "public", "href": "/", "text": { "cs": "Veřejný web spolku v češtině a angličtině.", "en": "Public association website in Czech and English." } },
+        { "type": "added", "area": "events", "access": "public", "href": "/akce", "text": { "cs": "Akce s registrací, QR vstupenkami, akcemi jen pro členy a koncem prodeje.", "en": "Events with registration, QR tickets, member-only events and sale end." } },
+        { "type": "added", "area": "membership", "access": "member", "href": "/clen", "text": { "cs": "Členská sekce a přihlášky ke členství s PDF.", "en": "Member area and membership applications with PDF." } },
+        { "type": "added", "area": "newsletter", "access": "admin", "href": "/admin/dashboard#newsletter", "text": { "cs": "Newsletter s cílením podle rolí a historií kampaní.", "en": "Newsletter with role targeting and campaign history." } },
+        { "type": "added", "area": "web", "access": "public", "href": "/search", "text": { "cs": "Vyhledávání, FAQ, galerie a novinky.", "en": "Search, FAQ, gallery and news." } },
+        { "type": "added", "area": "admin", "access": "admin", "href": "/admin/dashboard", "text": { "cs": "Administrace Pupen Control s e-mailovou frontou a správou uživatelů.", "en": "Pupen Control admin with email queue and user management." } },
+        { "type": "added", "area": "membership", "access": "public", "text": { "cs": "Našeptávač adres (RÚIAN) ve formulářích.", "en": "Address autocomplete (RÚIAN) in forms." } }
+      ]
+    }
+  ]
+}
