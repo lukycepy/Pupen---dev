@@ -1,46 +1,45 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { requireUser } from '@/lib/server-auth';
+import { requireMember } from '@/lib/server-auth';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
+import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
+import { PROJECT_JOINABLE, type ProjectStatus } from '@/lib/projects';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** POST /api/projects/join { projectId, message? } – žádost o zapojení (project_members, stav pending). */
 export async function POST(req: Request) {
+  const blocked = await readOnlyGuardResponse(req);
+  if (blocked) return blocked;
   try {
-    const user = await requireUser(req);
-    const body = await req.json().catch(() => ({}));
-    const { projectId, message } = body || {};
-    if (!projectId) return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    const { user } = await requireMember(req);
+    const body = ((await req.json().catch(() => ({}))) || {}) as Record<string, unknown>;
+    const projectId = body.projectId;
+    if (!isUuid(projectId)) return badRequest('MISSING_PROJECT');
+    const message = body.message ? String(body.message).trim().slice(0, 1000) : null;
 
     const supabase = getServerSupabase();
+    const pr = await supabase.from('projects').select('id, status').eq('id', projectId).maybeSingle();
+    if (pr.error) throw pr.error;
+    if (!pr.data) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    if (!PROJECT_JOINABLE.includes(pr.data.status as ProjectStatus)) return badRequest('PROJECT_NOT_OPEN');
 
-    const exists = await supabase.from('admin_logs').select('id').eq('action', 'PROJECT').eq('id', projectId).maybeSingle();
-    if (exists.error) throw exists.error;
-    if (!exists.data) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    const existing = await supabase.from('project_members').select('id, status').eq('project_id', projectId).eq('user_id', user.id).maybeSingle();
+    if (existing.error) throw existing.error;
+    if (existing.data?.status === 'approved') throw new Error('ALREADY_MEMBER');
+    if (existing.data?.status === 'pending') throw new Error('ALREADY_PENDING');
 
-    const details = {
-      projectId: String(projectId),
-      user: { id: user.id, email: user.email },
-      message: message ? String(message) : null,
-      status: 'open',
-      createdAt: new Date().toISOString(),
-    };
-
-    const res = await supabase
-      .from('admin_logs')
-      .insert([
-        {
-          admin_email: user.email || 'member',
-          admin_name: 'ProjectJoin',
-          action: 'PROJECT:join',
-          target_id: String(projectId),
-          details,
-        },
-      ])
-      .select('id')
-      .single();
+    const now = new Date().toISOString();
+    const res = existing.data
+      ? await supabase
+          .from('project_members')
+          .update({ status: 'pending', role: 'member', message, decided_at: null, decided_by_email: null, updated_at: now })
+          .eq('id', existing.data.id)
+      : await supabase.from('project_members').insert([{ project_id: projectId, user_id: user.id, status: 'pending', message }]);
     if (res.error) throw res.error;
-
-    return NextResponse.json({ ok: true, id: res.data?.id });
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Error' }, { status: e?.message === 'Unauthorized' ? 401 : 500 });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return routeError(e);
   }
 }
-

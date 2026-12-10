@@ -40,6 +40,7 @@ const ProjectsTab = dynamic<any>(() => import('./components/ProjectsTab'), { loa
 const MemberPollsTab = dynamic<any>(() => import('./components/MemberPollsTab'), { loading: () => <SkeletonTabContent /> });
 const MembershipFeeTab = dynamic<any>(() => import('./components/MembershipFeeTab'), { loading: () => <SkeletonTabContent /> });
 const MemberVotingTab = dynamic<any>(() => import('./components/MemberVotingTab'), { loading: () => <SkeletonTabContent /> });
+const MemberShiftsTab = dynamic<any>(() => import('./components/MemberShiftsTab'), { loading: () => <SkeletonTabContent /> });
 const MemberBoardTab = dynamic<any>(() => import('./components/MemberBoardTab'), { loading: () => <SkeletonTabContent /> });
 const MemberGovernanceTab = dynamic<any>(() => import('./components/MemberGovernanceTab'), { loading: () => <SkeletonTabContent /> });
 const ReleaseNotesTab = dynamic<any>(() => import('./components/ReleaseNotesTab'), { loading: () => <SkeletonTabContent /> });
@@ -801,6 +802,7 @@ export default function ClenskaSekcePage() {
       { id: 'messages', group: navCommunity, label: t.tabMessages },
       { id: 'directory', group: navCommunity, label: t.tabDirectory },
       { id: 'projects', group: navCommunity, label: t.tabProjects },
+      { id: 'shifts', group: navCommunity, label: t.tabShifts },
       { id: 'polls', group: navCommunity, label: t.tabPolls },
       { id: 'voting', group: navCommunity, label: t.tabVoting },
       { id: 'badges', group: navCommunity, label: t.tabBadges },
@@ -1124,6 +1126,11 @@ export default function ClenskaSekcePage() {
           {/* MEMBERSHIP FEE TAB */}
           {activeTab === 'membership_fee' && (
             <MembershipFeeTab lang={lang} />
+          )}
+
+          {/* SHIFTS TAB */}
+          {activeTab === 'shifts' && (
+            <MemberShiftsTab lang={lang} />
           )}
 
           {/* VOTING TAB */}

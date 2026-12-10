@@ -45,6 +45,8 @@ export const RBAC_MODULE_IDS = [
   'links',
   'payments',
   'voting',
+  'shifts',
+  'roadmap',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -95,7 +97,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'community',
     labelCs: 'Členové & spolek',
     labelEn: 'Members & association',
-    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'moderation', 'meetings', 'governance'],
+    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'shifts', 'moderation', 'meetings', 'governance'],
   },
   {
     id: 'operations',
@@ -113,7 +115,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links'],
+    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap'],
   },
 ];
 
@@ -169,6 +171,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   links: { cs: 'Zkracovač odkazů', en: 'Link shortener' },
   payments: { cs: 'Bankovní pohyby a párování plateb', en: 'Bank transactions & payment matching' },
   voting: { cs: 'Formální hlasování (per rollam)', en: 'Formal voting (per rollam)' },
+  shifts: { cs: 'Směny a tým akcí (odbavení)', en: 'Shifts & event staff (check-in)' },
+  roadmap: { cs: 'Roadmapa a changelog', en: 'Roadmap & changelog' },
 };
 
 /**

@@ -30,6 +30,8 @@ const QuizzesTab = dynamic<any>(() => import('./components/QuizzesTab'), { loadi
 const PollsTab = dynamic<any>(() => import('./components/PollsTab'), { loading: () => <SkeletonTabContent /> });
 const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loading: () => <SkeletonTabContent /> });
 const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
+const ShiftsTab = dynamic<any>(() => import('./components/ShiftsTab'), { loading: () => <SkeletonTabContent /> });
+const RoadmapTab = dynamic<any>(() => import('./components/RoadmapTab'), { loading: () => <SkeletonTabContent /> });
 const JobsTab = dynamic<any>(() => import('./components/JobsTab'), { loading: () => <SkeletonTabContent /> });
 const ScheduleTab = dynamic<any>(() => import('./components/ScheduleTab'), { loading: () => <SkeletonTabContent /> });
 const GuideTab = dynamic<any>(() => import('./components/GuideTab'), { loading: () => <SkeletonTabContent /> });
@@ -688,7 +690,15 @@ export default function AdminDashboard() {
             )}
 
             {activeTab === 'projects' && canView('projects') && (
-              <ProjectsTab currentUser={currentUser} userProfile={userProfile} />
+              <ProjectsTab lang={lang} readOnly={!canEdit('projects')} />
+            )}
+
+            {activeTab === 'shifts' && canView('shifts') && (
+              <ShiftsTab lang={lang} readOnly={!canEdit('shifts')} />
+            )}
+
+            {activeTab === 'roadmap' && canView('roadmap') && (
+              <RoadmapTab lang={lang} readOnly={!canEdit('roadmap')} />
             )}
 
             {activeTab === 'meetings' && canView('meetings') && (

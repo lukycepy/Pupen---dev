@@ -27,7 +27,10 @@ const MEMBER_CMS_PAGES: CmsPageRegistryItem[] = [
   { slug: 'governance', label: 'Governance (člen)' },
 ];
 
+/** Stránky, jejichž obsah už není CMS (roadmapa = modul nad roadmap_items, správa v Pupen Control → Roadmapa). */
+const NON_CMS_SLUGS = new Set(['roadmap']);
+
 export const CMS_PAGES: CmsPageRegistryItem[] = [
-  ...SITE_PAGES.map((p) => ({ slug: p.slug, label: CMS_LABEL_OVERRIDES[p.slug] || p.slug })),
+  ...SITE_PAGES.filter((p) => !NON_CMS_SLUGS.has(p.slug)).map((p) => ({ slug: p.slug, label: CMS_LABEL_OVERRIDES[p.slug] || p.slug })),
   ...MEMBER_CMS_PAGES,
 ].filter((p, idx, arr) => arr.findIndex((x) => x.slug === p.slug) === idx);

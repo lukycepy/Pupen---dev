@@ -178,7 +178,13 @@ function formatTime(value: string | null | undefined, lang: Lang) {
   return d.toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'numeric' });
 }
 
-export default function CheckInScanner({ lang, readOnly = false }: { lang: Lang; readOnly?: boolean }) {
+type ScannerEvent = { id: string; title: string; title_en?: string | null; date: string | null };
+
+/**
+ * `events` = pevný seznam akcí (čtečka v /clen pro organizátory a dobrovolníky bez admin práv – API
+ * check-in i scan-log je pustí jen k akcím, které smějí odbavovat). Bez něj se načtou akce z DB jako dřív.
+ */
+export default function CheckInScanner({ lang, readOnly = false, events: eventsOverride }: { lang: Lang; readOnly?: boolean; events?: ScannerEvent[] }) {
   const t = T[lang];
   const queryClient = useQueryClient();
   const [eventId, setEventId] = useState('');
@@ -198,8 +204,9 @@ export default function CheckInScanner({ lang, readOnly = false }: { lang: Lang;
     soundRef.current = soundOn;
   }, [soundOn]);
 
-  const { data: events = [] } = useQuery({
+  const { data: loadedEvents = [] } = useQuery({
     queryKey: ['checkin_scanner_events'],
+    enabled: !eventsOverride,
     queryFn: async () => {
       const since = new Date(Date.now() - 60 * 24 * 3600_000).toISOString();
       const { data } = await supabase
@@ -208,9 +215,10 @@ export default function CheckInScanner({ lang, readOnly = false }: { lang: Lang;
         .gte('date', since)
         .order('date', { ascending: true })
         .limit(100);
-      return (data || []) as Array<{ id: string; title: string; title_en?: string | null; date: string | null }>;
+      return (data || []) as ScannerEvent[];
     },
   });
+  const events = eventsOverride || loadedEvents;
 
   // Výchozí volba: nejbližší akce od dneška (nebo poslední proběhlá).
   useEffect(() => {

@@ -5,8 +5,10 @@ import { getDictionary } from '@/lib/get-dictionary';
 import { loadChangelog } from '@/lib/changelog';
 import ChangelogClient from './ChangelogClient';
 
-// Changelog je soubor v repu (data/changelog.json + changelog.auto.json z deploye) → stačí občasná revalidace.
-export const revalidate = 300;
+// Changelog = soubory v repu (data/changelog.json + changelog.auto.json) + DB záznamy (changelog_entries,
+// např. dokončené položky roadmapy). DB část má 30s cache v paměti, kterou admin API při zápisu vyprázdní,
+// takže nový záznam je vidět hned – stránka se proto renderuje dynamicky.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;

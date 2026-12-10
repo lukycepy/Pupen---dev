@@ -1,46 +1,40 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { requireUser } from '@/lib/server-auth';
+import { requireMember } from '@/lib/server-auth';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
+import { badRequest, routeError } from '@/lib/http/route-error';
+import { rateLimit } from '@/lib/rate-limit';
+import { parseProjectInput } from '@/lib/projects';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** POST /api/projects/create – člen založí projekt; stane se jeho schváleným vedoucím. */
 export async function POST(req: Request) {
+  const blocked = await readOnlyGuardResponse(req);
+  if (blocked) return blocked;
   try {
-    const user = await requireUser(req);
-    const body = await req.json().catch(() => ({}));
-    const { title, description, tags } = body || {};
+    const { user } = await requireMember(req);
+    const rl = await rateLimit({ bucket: 'projects_create', key: user.id, windowMs: 3600_000, max: 10 });
+    if (!rl.ok) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-    if (!title || !description) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
-    }
+    const body = ((await req.json().catch(() => ({}))) || {}) as Record<string, unknown>;
+    const parsed = parseProjectInput({ title: body.title, description: body.description, tags: body.tags }, 'create');
+    if (!parsed.ok) return badRequest(parsed.error);
 
     const supabase = getServerSupabase();
-    const payload = {
-      kind: 'project',
-      title: String(title),
-      description: String(description),
-      tags: Array.isArray(tags) ? tags.map((t: any) => String(t)).slice(0, 12) : [],
-      status: 'open',
-      createdBy: { id: user.id, email: user.email },
-      updatedAt: new Date().toISOString(),
-    };
-
-    const res = await supabase
-      .from('admin_logs')
-      .insert([
-        {
-          admin_email: user.email || 'member',
-          admin_name: 'Project',
-          action: 'PROJECT',
-          target_id: null,
-          details: payload,
-        },
-      ])
+    const ins = await supabase
+      .from('projects')
+      .insert([{ ...parsed.row, status: 'open', owner_id: user.id, created_by_email: user.email || null }])
       .select('id')
       .single();
-
-    if (res.error) throw res.error;
-    return NextResponse.json({ ok: true, id: res.data?.id });
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Error' }, { status: e?.message === 'Unauthorized' ? 401 : 500 });
+    if (ins.error) throw ins.error;
+    const lead = await supabase
+      .from('project_members')
+      .insert([{ project_id: ins.data.id, user_id: user.id, role: 'lead', status: 'approved', decided_at: new Date().toISOString() }]);
+    if (lead.error) throw lead.error;
+    return NextResponse.json({ ok: true, id: ins.data.id });
+  } catch (e) {
+    return routeError(e);
   }
 }
-

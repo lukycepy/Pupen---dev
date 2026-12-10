@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { loadChangelog } from '@/lib/changelog';
 
 export const runtime = 'nodejs';
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
-/** GET /api/changelog[?lang=cs|en] – strukturovaný changelog (data/changelog.json + auto záznamy z deploye). */
+/** GET /api/changelog[?lang=cs|en] – strukturovaný changelog (data/changelog.json + auto záznamy z deploye + DB changelog_entries). */
 export async function GET(req: Request) {
   try {
     const lang = new URL(req.url).searchParams.get('lang');
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
         : data.releases;
     return NextResponse.json(
       { ok: true, latest: data.releases[0]?.version || null, count: data.releases.length, releases },
-      { headers: { 'Cache-Control': 'public, max-age=300' } },
+      { headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } },
     );
   } catch (error) {
     console.error('[api/changelog]', error instanceof Error ? error.message : error);

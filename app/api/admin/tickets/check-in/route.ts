@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireEventCheckIn } from '@/lib/events/checkin-access';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { verifyTicketCode } from '@/lib/tickets/signing';
@@ -51,15 +51,16 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
 
   try {
-    const { user } = await requireAdmin(req);
-    const supabase = getServerSupabase();
     const body = toRecord(await req.json().catch(() => ({}))) as TicketCheckInBody;
     const eventId = String(body.eventId || body.event_id || '').trim();
+    // Admin, nebo organizátor / dobrovolník této akce (event_staff, směna s grants_check_in).
+    const { user, scope } = await requireEventCheckIn(req, eventId);
+    const supabase = getServerSupabase();
     const rsvpId = String(body.rsvpId || body.rsvp_id || '').trim();
     const code = verifyTicketCode(body.token || body.qr || '');
     const token = code.token;
     const checkedIn = body.checkedIn === false ? false : true;
-    const source = body.source ? String(body.source).slice(0, 40) : null;
+    const source = body.source ? `${scope === 'staff' ? 'staff:' : ''}${String(body.source)}`.slice(0, 40) : scope === 'staff' ? 'staff' : null;
     const scannedBy = user.email || 'admin';
     const ip = getClientIp(req);
     const userAgent = req.headers.get('user-agent');

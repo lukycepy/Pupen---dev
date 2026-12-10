@@ -37,6 +37,8 @@ import {
   Link as LinkIcon,
   Gavel,
   Landmark,
+  CalendarClock,
+  Route,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -92,6 +94,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'voting', label: dict.admin.tabVoting, icon: Gavel, visible: canView('voting') },
         { id: 'feedback', label: dict.admin.tabFeedback, icon: MessageSquare, visible: canView('feedback') },
         { id: 'projects', label: dict.admin.tabProjects, icon: FolderKanban, visible: canView('projects') },
+        { id: 'shifts', label: dict.admin.tabShifts, icon: CalendarClock, visible: canView('shifts') },
         { id: 'moderation', label: dict.admin.tabModeration, icon: Shield, visible: canView('moderation') },
         { id: 'meetings', label: dict.admin.tabMeetings, icon: Users, visible: canView('meetings') },
         { id: 'governance', label: dict.admin.tabGovernance, icon: ShieldCheck, visible: canView('governance') },
@@ -138,6 +141,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'analytics', label: dict.admin.tabAnalytics, icon: BarChart3, visible: canView('analytics') },
         { id: 'logs', label: dict.admin.tabLogs, icon: FileSearch, visible: canView('logs') },
         { id: 'newsletter', label: dict.admin.tabNewsletter, icon: Mail, visible: canView('newsletter') },
+        { id: 'roadmap', label: dict.admin.tabRoadmap, icon: Route, visible: canView('roadmap') },
         { id: 'email_settings', label: dict.admin.tabEmailSettings, icon: Server, visible: canView('email_settings') },
         { id: 'email_templates', label: dict.admin.tabEmailTemplates, icon: Mail, visible: canView('email_settings') },
         { id: 'automation', label: dict.admin.tabAutomation, icon: Bot, visible: canView('email_settings') },

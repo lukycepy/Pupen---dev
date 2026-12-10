@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { requireAdmin } from '@/lib/server-auth';
+import { requireEventCheckIn } from '@/lib/events/checkin-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 /** GET ?eventId=… – posledních 60 pokusů o odbavení + souhrn (anti-fraud přehled pro čtečku v QRTab). */
 export async function GET(req: Request) {
   try {
-    await requireAdmin(req);
     const url = new URL(req.url);
     const eventId = String(url.searchParams.get('eventId') || '').trim();
+    await requireEventCheckIn(req, eventId);
     if (!/^[0-9a-f-]{36}$/i.test(eventId)) return NextResponse.json({ ok: false, error: 'Missing eventId' }, { status: 400 });
     const supabase = getServerSupabase();
 
