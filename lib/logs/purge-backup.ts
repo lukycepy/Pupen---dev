@@ -267,7 +267,7 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
         )}</div>
       </td>
     </tr></table>`,
-    isSystem ? 'blue' : 'amber',
+    isSystem ? 'system' : 'security',
   );
   const summaryCard = emailInfoBox(
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;table-layout:fixed;width:100%;"><tr>
@@ -287,7 +287,8 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
     subject,
     title: 'Záloha logů před pročištěním',
     badge: `${environment === 'sandbox' ? 'Sandbox · ' : ''}Logy`,
-    tone: 'stone',
+    category: 'system',
+    audience: 'internal',
     preheader: `${records.length} záznamů (${logType}) – ${actorLabel}`,
     introHtml: `<p style="margin:0;">Před smazáním logů byla vytvořena kompletní záloha. Data jsou v příloze (<code>meta</code> + <code>records</code>).</p>`,
     contentHtml: `${actorCard}${emailSpacer(12)}${summaryCard}${emailSpacer(12)}${emailInfoBox(emailKeyValueRows(infoRows))}

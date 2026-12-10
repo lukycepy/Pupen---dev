@@ -241,15 +241,80 @@ function csVocativeFirstName(input: any) {
  * - text/plain verzi generuje `emailHtmlToText()` (lib/email/plain-text.ts) + nodemailer plugin v mailer.ts.
  * ---------------------------------------------------------------------------------------------- */
 
-export type EmailTone = 'green' | 'amber' | 'red' | 'blue' | 'stone';
+type ToneColors = { accent: string; soft: string; border: string; ink: string; emoji: string };
 
-const TONES: Record<EmailTone, { accent: string; soft: string; border: string; ink: string; emoji: string }> = {
-  green: { accent: '#16a34a', soft: '#f0fdf4', border: '#bbf7d0', ink: '#166534', emoji: '🌱' },
-  amber: { accent: '#d97706', soft: '#fffbeb', border: '#fde68a', ink: '#92400e', emoji: '🔐' },
-  red: { accent: '#dc2626', soft: '#fef2f2', border: '#fecaca', ink: '#991b1b', emoji: '⚠️' },
-  blue: { accent: '#2563eb', soft: '#eff6ff', border: '#bfdbfe', ink: '#1e40af', emoji: '📨' },
-  stone: { accent: '#44403c', soft: '#f5f5f4', border: '#e7e5e4', ink: '#292524', emoji: '🗂️' },
+/**
+ * Kategorie e-mailu → barevné téma (horní pruh karty, štítek, CTA tlačítko, zvýrazněné boxy).
+ * Sémantika: zelená = spolek/členství, smaragdová = akce, teal = novinky, modrá = finance,
+ * jantarová = zabezpečení, břidlicová = systém/zálohy, fialová = schránka důvěry.
+ */
+export type EmailCategory = 'default' | 'membership' | 'events' | 'newsletter' | 'finance' | 'security' | 'system' | 'trustbox';
+
+export const EMAIL_CATEGORY_THEMES: Record<EmailCategory, ToneColors & { accentDark: string; label: { cs: string; en: string } }> = {
+  default: { accent: '#16a34a', accentDark: '#15803d', soft: '#f0fdf4', border: '#bbf7d0', ink: '#166534', emoji: '🌱', label: { cs: 'Pupen', en: 'Pupen' } },
+  membership: { accent: '#16a34a', accentDark: '#15803d', soft: '#f0fdf4', border: '#bbf7d0', ink: '#166534', emoji: '🌱', label: { cs: 'Členství', en: 'Membership' } },
+  events: { accent: '#059669', accentDark: '#047857', soft: '#ecfdf5', border: '#a7f3d0', ink: '#065f46', emoji: '🎟️', label: { cs: 'Akce', en: 'Events' } },
+  newsletter: { accent: '#0d9488', accentDark: '#0f766e', soft: '#f0fdfa', border: '#99f6e4', ink: '#115e59', emoji: '📰', label: { cs: 'Novinky', en: 'News' } },
+  finance: { accent: '#2563eb', accentDark: '#1d4ed8', soft: '#eff6ff', border: '#bfdbfe', ink: '#1e40af', emoji: '💳', label: { cs: 'Finance', en: 'Finance' } },
+  security: { accent: '#d97706', accentDark: '#b45309', soft: '#fffbeb', border: '#fde68a', ink: '#92400e', emoji: '🔐', label: { cs: 'Zabezpečení', en: 'Security' } },
+  system: { accent: '#475569', accentDark: '#334155', soft: '#f8fafc', border: '#e2e8f0', ink: '#334155', emoji: '⚙️', label: { cs: 'Systém', en: 'System' } },
+  trustbox: { accent: '#7c3aed', accentDark: '#6d28d9', soft: '#f5f3ff', border: '#ddd6fe', ink: '#5b21b6', emoji: '🛡️', label: { cs: 'Schránka důvěry', en: 'Trust box' } },
 };
+
+/** Komu je e-mail určen: veřejnost/členové/uchazeči vs. interní (admini, systém, zabezpečení). */
+export type EmailAudience = 'public' | 'internal';
+
+/** Šablona → kategorie a publikum. Určuje barvy i hlavičku („Studentský spolek Pupen, z.s.“ vs. „Systém Pupen 🌱“). */
+export const EMAIL_TEMPLATE_META: Record<EmailTemplateKey, { category: EmailCategory; audience: EmailAudience }> = {
+  ticket: { category: 'events', audience: 'public' },
+  rsvp_payment_reminder: { category: 'events', audience: 'public' },
+  event_feedback_request: { category: 'events', audience: 'public' },
+  waitlist_offer: { category: 'events', audience: 'public' },
+  admin_password: { category: 'security', audience: 'internal' },
+  password_reset: { category: 'security', audience: 'internal' },
+  security_notification: { category: 'security', audience: 'internal' },
+  trust_box_verify: { category: 'trustbox', audience: 'public' },
+  trust_box_confirm: { category: 'trustbox', audience: 'public' },
+  trust_box_admin_reply: { category: 'trustbox', audience: 'public' },
+  newsletter_doi_confirm: { category: 'newsletter', audience: 'public' },
+  newsletter: { category: 'newsletter', audience: 'public' },
+  member_access: { category: 'membership', audience: 'public' },
+  member_welcome: { category: 'membership', audience: 'public' },
+  membership_expiry: { category: 'membership', audience: 'public' },
+  application_received: { category: 'membership', audience: 'public' },
+  application_approved_access: { category: 'membership', audience: 'public' },
+  application_status: { category: 'membership', audience: 'public' },
+  application_new_admin: { category: 'membership', audience: 'internal' },
+  application_status_admin: { category: 'membership', audience: 'internal' },
+  invoice_request: { category: 'finance', audience: 'internal' },
+  billing_invoice_sent: { category: 'finance', audience: 'public' },
+  invoice_paid: { category: 'finance', audience: 'public' },
+  refund_request: { category: 'finance', audience: 'internal' },
+  refund_status: { category: 'finance', audience: 'public' },
+  contact_message: { category: 'default', audience: 'internal' },
+};
+
+/** Tóny pro boxy uvnitř obsahu (stav, varování). Kategorie z EMAIL_CATEGORY_THEMES mají přednost pro layout. */
+export type EmailTone = 'green' | 'amber' | 'red' | 'blue' | 'stone' | EmailCategory;
+
+const BASE_TONES: Record<'green' | 'amber' | 'red' | 'blue' | 'stone', ToneColors> = {
+  green: EMAIL_CATEGORY_THEMES.membership,
+  amber: EMAIL_CATEGORY_THEMES.security,
+  red: { accent: '#dc2626', soft: '#fef2f2', border: '#fecaca', ink: '#991b1b', emoji: '⚠️' },
+  blue: EMAIL_CATEGORY_THEMES.finance,
+  stone: EMAIL_CATEGORY_THEMES.system,
+};
+const TONES: Record<EmailTone, ToneColors> = { ...EMAIL_CATEGORY_THEMES, ...BASE_TONES };
+
+/** Kontext právě vykreslované šablony (renderEmailTemplate je synchronní → bezpečné). */
+let activeTemplateMeta: { category: EmailCategory; audience: EmailAudience } | null = null;
+
+/** Barvy kategorie aktivní šablony pro zvýraznění uvnitř obsahu (odkazy, rámečky, QR bloky). */
+const activeTheme = () => EMAIL_CATEGORY_THEMES[activeTemplateMeta?.category || 'default'];
+const accentColor = () => activeTheme().accentDark;
+const accentSoft = () => activeTheme().soft;
+const accentBorder = () => activeTheme().border;
+const accentInk = () => activeTheme().ink;
 
 /** Šedý informační box (používají ho jednotlivé šablony); třída `em-box` = dark mode. */
 const BOX_STYLE = 'background:#f5f5f4;border:1px solid #e7e5e4;border-radius:16px;padding:16px 18px;';
@@ -360,12 +425,21 @@ function hardenEmailHtml(html: string) {
 }
 
 const CONTAINER_WIDTH = 600;
+const ORG_NAME = 'Studentský spolek Pupen, z.s.';
+const ORG_FACULTY = 'Fakulta agrobiologie, potravinových a přírodních zdrojů ČZU v Praze';
+const SYSTEM_NAME = 'Systém Pupen 🌱';
+const TECH_CONTACT = 'tech@pupen.org';
 
 function emailDoc(opts: {
   subject: string;
   title: string;
   preheader?: string;
   badge?: string;
+  /** Kategorie e-mailu (barvy). Bez uvedení se vezme z EMAIL_TEMPLATE_META vykreslované šablony. */
+  category?: EmailCategory;
+  /** Publikum (hlavička + kontakt v patičce). Bez uvedení z EMAIL_TEMPLATE_META, jinak 'public'. */
+  audience?: EmailAudience;
+  /** @deprecated barvu layoutu určuje `category`; ponecháno kvůli kompatibilitě. */
   tone?: EmailTone;
   introHtml?: string;
   contentHtml?: string;
@@ -386,7 +460,10 @@ function emailDoc(opts: {
   const footerHtml = String(opts.footerHtml || '').trim();
   const toEmail = String(opts.toEmail || '').trim();
   const lang = opts.lang === 'en' ? 'en' : 'cs';
-  const tone = TONES[opts.tone || 'green'];
+  const category: EmailCategory = opts.category || activeTemplateMeta?.category || 'default';
+  const audience: EmailAudience = opts.audience || activeTemplateMeta?.audience || 'public';
+  const tone = EMAIL_CATEGORY_THEMES[category];
+  const isInternal = audience === 'internal';
   const base = getPublicBaseUrl();
   const host = (() => {
     try {
@@ -424,8 +501,15 @@ function emailDoc(opts: {
       : '';
 
   const footerLine = footerHtml ? footerHtml : footerText ? escapeHtml(footerText) : '';
-  const orgLine = lang === 'en' ? 'Pupen student association, z.s.' : 'Studentský spolek Pupen, z.s.';
-  const autoLine = lang === 'en' ? 'This is an automated message from the Pupen system.' : 'Toto je automatická zpráva systému Pupen.';
+  // Sjednocená patička (CZ i EN): oficiální název spolku a fakulty.
+  const orgLine = `${ORG_NAME} · ${ORG_FACULTY}`;
+  const autoLine = isInternal
+    ? lang === 'en'
+      ? 'Automated message from the Pupen system. Technical issues: '
+      : 'Automatická zpráva systému Pupen. Technické potíže: '
+    : lang === 'en'
+      ? 'This is an automated message from Studentský spolek Pupen.'
+      : 'Toto je automatická zpráva Studentského spolku Pupen.';
 
   // Preheader + výplň, aby se do náhledu v klientovi nepropsal začátek těla e-mailu.
   const preheaderBlock = preheader
@@ -439,8 +523,12 @@ function emailDoc(opts: {
   // Hlavička: logo | „Pupen 🌱“ | host – vše v jedné tabulce s pevnými sloupci (nerozpadne se v Outlooku).
   const header = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="${TABLE_FIXED}"><tr>
 <td width="52" valign="middle" style="width:52px;padding:0;"><a href="${escapeHtml(base)}" style="text-decoration:none;"><img src="${escapeHtml(logoUrl)}" width="40" height="43" alt="Pupen" style="display:block;width:40px;height:43px;border:0;"/></a></td>
-<td valign="middle" class="em-text" style="${font}font-size:20px;line-height:1.2;font-weight:900;letter-spacing:-0.01em;color:#1c1917;${WRAP}">Pupen&nbsp;🌱</td>
-<td width="180" align="right" valign="middle" style="width:180px;${font}font-size:12px;${WRAP}"><a class="em-link" href="${escapeHtml(base)}" style="color:#16a34a;text-decoration:none;font-weight:700;">${escapeHtml(host)}</a></td>
+<td valign="middle" style="${font}${WRAP}">${
+    isInternal
+      ? `<div class="em-text" style="font-size:18px;line-height:1.2;font-weight:900;letter-spacing:-0.01em;color:#1c1917;">${SYSTEM_NAME}</div><div class="em-muted" style="margin-top:2px;font-size:12px;line-height:1.3;font-weight:700;color:#78716c;">${ORG_NAME}</div>`
+      : `<div class="em-text" style="font-size:17px;line-height:1.25;font-weight:900;letter-spacing:-0.01em;color:#1c1917;">${ORG_NAME}</div><div class="em-muted" style="margin-top:2px;font-size:12px;line-height:1.3;font-weight:700;color:${tone.ink};">🌱 ${escapeHtml(lang === 'en' ? 'Student association at CZU Prague' : 'Studentský spolek FAPPZ ČZU')}</div>`
+  }</td>
+<td width="140" align="right" valign="middle" style="width:140px;${font}font-size:12px;${WRAP}"><a class="em-link" href="${escapeHtml(base)}" style="color:${tone.accentDark};text-decoration:none;font-weight:700;">${escapeHtml(host)}</a></td>
 </tr></table>`;
 
   const html = `<!doctype html>
@@ -477,9 +565,10 @@ ${secondaryBlock}
 </td></tr>
 <tr><td align="center" class="em-muted" style="padding:20px 16px 0 16px;${font}color:#78716c;font-size:12px;line-height:1.6;${WRAP}">
 ${footerLine ? `<div style="margin-bottom:8px;">${footerLine}</div>` : ''}
-<div style="font-weight:700;">🌱 ${escapeHtml(orgLine)} · <a class="em-link" href="${escapeHtml(base)}" style="color:#16a34a;text-decoration:none;">${escapeHtml(host)}</a></div>
+<div style="font-weight:700;">🌱 ${escapeHtml(orgLine)}</div>
+<div style="margin-top:4px;"><a class="em-link" href="${escapeHtml(base)}" style="color:${tone.accentDark};text-decoration:none;font-weight:700;">${escapeHtml(host)}</a></div>
 ${toEmail ? `<div style="margin-top:6px;">${lang === 'en' ? 'This email was sent to' : 'Tento e-mail byl odeslán na'} <span class="em-text" style="font-weight:700;color:#44403c;">${escapeHtml(toEmail)}</span>.</div>` : ''}
-<div style="margin-top:6px;">${escapeHtml(autoLine)}</div>
+<div style="margin-top:6px;">${escapeHtml(autoLine)}${isInternal ? `<a class="em-link" href="mailto:${TECH_CONTACT}" style="color:${tone.accentDark};text-decoration:none;font-weight:700;">${TECH_CONTACT}</a>` : ''}</div>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -492,8 +581,14 @@ ${toEmail ? `<div style="margin-top:6px;">${lang === 'en' ? 'This email was sent
 
 /** Vykreslí šablonu a vždy doplní `text/plain` verzi (pro multipart/alternative). */
 export function renderEmailTemplate(key: EmailTemplateKey, vars: any): { subject: string; html: string; text: string } {
-  const r = renderEmailTemplateHtml(key, vars);
-  return { subject: r.subject, html: r.html, text: ensurePlainText(r.text, r.html) };
+  const prev = activeTemplateMeta;
+  activeTemplateMeta = EMAIL_TEMPLATE_META[key] || null;
+  try {
+    const r = renderEmailTemplateHtml(key, vars);
+    return { subject: r.subject, html: r.html, text: ensurePlainText(r.text, r.html) };
+  } finally {
+    activeTemplateMeta = prev;
+  }
 }
 
 function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: string; html: string; text?: string } {
@@ -540,7 +635,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       preferencesLink || unsubLink
         ? `<div style="margin-top:8px;">${
             preferencesLink
-              ? `<a href="${escapeHtml(preferencesLink)}" style="color:#16a34a;font-weight:900;text-decoration:none;">Upravit odběr</a>`
+              ? `<a href="${escapeHtml(preferencesLink)}" style="color:${accentColor()};font-weight:900;text-decoration:none;">Upravit odběr</a>`
               : ''
           }${preferencesLink && unsubLink ? `<span style="display:inline-block;width:12px;">&nbsp;</span>` : ''}${
             unsubLink ? `<a href="${escapeHtml(unsubLink)}" style="color:#78716c;font-weight:900;text-decoration:underline;">Zrušit odběr</a>` : ''
@@ -683,7 +778,6 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       subject,
       title: 'Přístup do administrace',
       badge: 'Admin · Bezpečnost',
-      tone: 'amber',
       preheader: 'Dočasné heslo pro první přihlášení do Pupen Control.',
       introHtml: `<p style="margin:0;">Ahoj${firstNameVoc ? ` ${escapeHtml(firstNameVoc)}` : ''}! Byl ti zřízen přístup do administrace <strong>Pupen Control</strong>. Níže je dočasné heslo pro první přihlášení.</p>`,
       contentHtml: `
@@ -712,7 +806,6 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       subject,
       title: isEn ? 'Reset your password' : 'Obnova hesla',
       badge: isEn ? 'Security' : 'Bezpečnost',
-      tone: 'amber',
       preheader: isEn ? 'Use the button inside to set a new password. The link is valid for a limited time.' : 'Tlačítkem v e-mailu si nastavíte nové heslo. Odkaz má omezenou platnost.',
       introHtml: `<p style="margin:0;">${escapeHtml(
         isEn
@@ -782,7 +875,6 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       subject,
       title: lang === 'en' ? `Security alert: ${labelEn}` : `Bezpečnostní upozornění: ${labelCs}`,
       badge: lang === 'en' ? 'Security' : 'Bezpečnost',
-      tone: 'red',
       preheader: lang === 'en' ? `${labelEn} – check that it was you.` : `${labelCs} – ověřte, že jste to byli vy.`,
       contentHtml: order.map(block).join(''),
       cta: securityUrl ? { href: securityUrl, label: lang === 'en' ? 'Review account security' : 'Zkontrolovat zabezpečení' } : undefined,
@@ -901,7 +993,6 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       subject,
       title,
       badge: 'Admin',
-      tone: 'blue',
       preheader: lang === 'en' ? 'A new application was submitted.' : 'Byla podána nová přihláška.',
       contentHtml: `
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="${TABLE_FIXED}"><tr><td class="em-box" bgcolor="#f5f5f4" style="${BOX_STYLE}${WRAP}">
@@ -1000,12 +1091,10 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
             ? 'We will contact you after review.'
             : 'Po posouzení vás budeme kontaktovat.';
 
-    const statusTone: EmailTone = status === 'approved' ? 'green' : status === 'rejected' ? 'red' : 'amber';
     const html = emailDoc({
       subject,
       title,
       badge: lang === 'en' ? 'Application' : 'Přihláška',
-      tone: statusTone,
       preheader: `${lang === 'en' ? 'Status' : 'Stav'}: ${statusLabel}`,
       introHtml: `<p style="margin:0;">${intro}</p>`,
       secondaryCta: pdfUrl
@@ -1019,7 +1108,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
           `${section(lang === 'en' ? 'Status' : 'Stav', `${status === 'approved' ? '✅' : status === 'rejected' ? '✖️' : '⏳'} ${statusLabel}`)}
            ${reason ? section(lang === 'en' ? 'Reason' : 'Důvod', reason) : ''}
            ${note(hint)}`,
-          { tone: statusTone },
+          { tone: 'membership' },
         )}
       `,
       toEmail,
@@ -1058,7 +1147,6 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       subject,
       title,
       badge: 'Admin',
-      tone: 'blue',
       preheader: `${lang === 'en' ? 'Status' : 'Stav'}: ${statusLabel}`,
       contentHtml: `
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="${TABLE_FIXED}"><tr><td class="em-box" bgcolor="#f5f5f4" style="${BOX_STYLE}${WRAP}">
@@ -1161,7 +1249,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
           ${vs ? section('VS', vs) : ''}
           ${total ? section(lang === 'en' ? 'Total' : 'Celkem', `${total} ${currency}`) : ''}
           ${dueDate ? section(lang === 'en' ? 'Due date' : 'Splatnost', dueDate) : ''}
-          ${pdfUrl ? `<p style="margin: 14px 0 0 0; font-weight:900;"><a href="${escapeHtml(pdfUrl)}" style="color:#16a34a;text-decoration:underline;">${escapeHtml(lang === 'en' ? 'Download PDF' : 'Stáhnout PDF')}</a></p>` : ''}
+          ${pdfUrl ? `<p style="margin: 14px 0 0 0; font-weight:900;"><a href="${escapeHtml(pdfUrl)}" style="color:${accentColor()};text-decoration:underline;">${escapeHtml(lang === 'en' ? 'Download PDF' : 'Stáhnout PDF')}</a></p>` : ''}
         </td></tr></table>
       `,
       toEmail,
@@ -1393,7 +1481,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
         </td></tr></table>
         ${
           paymentQrData
-            ? `<div style="margin-top:14px; border:2px dashed #16a34a; border-radius:18px; padding:16px; text-align:center;">
+            ? `<div style="margin-top:14px; border:2px dashed ${accentColor()}; border-radius:18px; padding:16px; text-align:center;">
                 <div style="font-weight:950; font-size:16px;">${escapeHtml(lang === 'en' ? 'Payment QR' : 'QR platba')}</div>
                 <div style="margin-top:10px;">
                   <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(paymentQrData)}" alt="QR platba / Payment QR" width="200" height="200" style="display:block;margin:0 auto;border-radius:14px;width:200px;height:200px;" />
@@ -1616,15 +1704,15 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
         <div style="margin-top:10px; font-size:12px; color:#78716c; font-weight:800;">${escapeHtml(
           lang === 'en' ? 'Show the QR code (or token) at the entrance.' : 'Při vstupu ukažte QR kód (nebo token).',
         )}</div>
-        <div style="margin-top:6px; font-size:12px; color:#16a34a; font-weight:900;">
-          <a href="${escapeHtml(validateUrl)}" style="color:#16a34a; text-decoration:none;">${escapeHtml(
+        <div style="margin-top:6px; font-size:12px; color:${accentColor()}; font-weight:900;">
+          <a href="${escapeHtml(validateUrl)}" style="color:${accentColor()}; text-decoration:none;">${escapeHtml(
             lang === 'en' ? 'Open organizer validation page' : 'Otevřít validační stránku pořadatele',
           )}</a>
         </div>
       </td></tr></table>
       ${
         isPrevod && !isWaitlist
-          ? `<div style="margin-top:14px; border:2px dashed #16a34a; border-radius:18px; padding:16px; text-align:center;">
+          ? `<div style="margin-top:14px; border:2px dashed ${accentColor()}; border-radius:18px; padding:16px; text-align:center;">
               <div style="font-weight:950; font-size:16px;">${escapeHtml(lang === 'en' ? 'Payment details' : 'Platební údaje')}</div>
               <div style="margin-top:8px; font-weight:800;">${escapeHtml(
                 lang === 'en' ? 'Please pay within 24 hours, otherwise the reservation will be cancelled.' : 'Prosíme o úhradu do 24 hodin, jinak bude rezervace zrušena.',
@@ -1657,14 +1745,14 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
                   : 'Alespoň jeden účastník je mladší 18 let. Stáhněte si předvyplněné PDF, nechte ho podepsat zákonným zástupcem a nahrajte ho zpět před akcí.',
               )}</div>
               <div style="margin-top:12px;">
-                <a href="${escapeHtml(guardianConsentUrl)}" style="color:#16a34a; font-weight:900; text-decoration:none;">${escapeHtml(
+                <a href="${escapeHtml(guardianConsentUrl)}" style="color:${accentColor()}; font-weight:900; text-decoration:none;">${escapeHtml(
                   lang === 'en' ? 'Download consent PDF' : 'Stáhnout PDF souhlasu',
                 )}</a>
               </div>
               ${
                 guardianConsentUploadUrl
                   ? `<div style="margin-top:8px;">
-                      <a href="${escapeHtml(guardianConsentUploadUrl)}" style="color:#16a34a; font-weight:900; text-decoration:none;">${escapeHtml(
+                      <a href="${escapeHtml(guardianConsentUploadUrl)}" style="color:${accentColor()}; font-weight:900; text-decoration:none;">${escapeHtml(
                         lang === 'en' ? 'Upload signed consent' : 'Nahrát podepsaný souhlas',
                       )}</a>
                     </div>`
@@ -1675,15 +1763,15 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
       }
       ${
         ticketPdfUrl
-          ? `<div style="margin-top:14px; border:1px solid #dcfce7; background:#f0fdf4; border-radius:18px; padding:16px;">
-              <div style="font-weight:950; font-size:16px; color:#166534;">${escapeHtml(lang === 'en' ? 'Printable ticket PDF' : 'Tisknutelna PDF vstupenka')}</div>
-              <div style="margin-top:8px; font-size:13px; color:#166534; font-weight:800;">${escapeHtml(
+          ? `<div style="margin-top:14px; border:1px solid ${accentBorder()}; background:${accentSoft()}; border-radius:18px; padding:16px;">
+              <div style="font-weight:950; font-size:16px; color:${accentInk()};">${escapeHtml(lang === 'en' ? 'Printable ticket PDF' : 'Tisknutelna PDF vstupenka')}</div>
+              <div style="margin-top:8px; font-size:13px; color:${accentInk()}; font-weight:800;">${escapeHtml(
                 lang === 'en'
                   ? 'A printable PDF ticket is attached to this email. You can also download it again using the link below.'
                   : 'Tisknutelna PDF vstupenka je prilozena k tomuto e-mailu. Znovu si ji muzete stahnout i pres odkaz nize.',
               )}</div>
               <div style="margin-top:12px;">
-                <a href="${escapeHtml(ticketPdfUrl)}" style="color:#16a34a; font-weight:900; text-decoration:none;">${escapeHtml(
+                <a href="${escapeHtml(ticketPdfUrl)}" style="color:${accentColor()}; font-weight:900; text-decoration:none;">${escapeHtml(
                   lang === 'en' ? 'Download ticket PDF' : 'Stahnout PDF vstupenku',
                 )}</a>
               </div>

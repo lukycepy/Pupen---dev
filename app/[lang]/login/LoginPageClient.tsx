@@ -10,6 +10,7 @@ import Link from 'next/link';
 import InlinePulse from '@/app/components/InlinePulse';
 import PasswordField from '@/app/components/PasswordField';
 import Image from 'next/image';
+import ClientOnly from '@/app/components/ClientOnly';
 import type { Dictionary } from '@/lib/dictionary-types';
 
 interface LoginPageClientProps {
@@ -65,6 +66,22 @@ async function fetchEffectiveProfile(token: string) {
     throw new Error(`[HTTP ${res.status} ${res.statusText || ""} | ${endpoint} | fetchEffectiveProfile] Server odmítl načtení profilu. Detail: ${serverMsg} | tokenLen=${token?.length || 0}`);
   }
   return json?.profile || null;
+}
+
+/** Statický zástupce formuláře (SSR + první render) – stejné rozměry, žádné inputy. */
+function LoginFormSkeleton() {
+  return (
+    <div className="space-y-4 text-left" aria-busy="true" aria-live="polite">
+      {[0, 1].map((i) => (
+        <div key={i} className="space-y-1">
+          <div className="h-3 w-16 rounded bg-stone-200 dark:bg-stone-800 mx-1" />
+          <div className="h-[60px] w-full rounded-2xl border-2 border-black/20 dark:border-white/20 bg-white dark:bg-black" />
+        </div>
+      ))}
+      <div className="h-4" />
+      <div className="h-[52px] w-full rounded-2xl bg-green-600/80 mt-4" />
+    </div>
+  );
 }
 
 export default function LoginPageClient({ lang }: LoginPageClientProps) {
@@ -669,6 +686,13 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
           {t.subtitle || (lang === 'cs' ? 'Přihlášení do ekosystému Pupen' : 'Log in to the Pupen ecosystem')}
         </p>
         
+        {/*
+          Formulář (e-mail/heslo) se vykreslí až po hydrataci. Správci hesel a jiná rozšíření prohlížeče
+          vkládají do polí přihlášení vlastní elementy ještě PŘED hydratací Reactu → server HTML ≠ klient
+          → „Minified React error #418“ (args[]=HTML). SSR i první klientský render proto ukazují stejný
+          statický skeleton bez inputů (není do čeho zasahovat), formulář naskočí hned po hydrataci.
+        */}
+        <ClientOnly fallback={<LoginFormSkeleton />}>
         <form onSubmit={adminMfaEnroll ? verifyAdminMfaEnroll : mfa ? handleMfaVerify : handleLogin} className="space-y-4 text-left">
           {adminMfaEnroll ? (
             <div className="space-y-4">
@@ -843,6 +867,7 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
             </div>
           )}
         </form>
+        </ClientOnly>
 
         <div className="mt-10 pt-8 border-t border-black/20 dark:border-white/20">
           <Link href={`/${lang}/prihlaska`} className="text-black dark:text-white/80 text-sm font-bold hover:text-green-600 dark:hover:text-green-400 transition">
