@@ -18,6 +18,10 @@ const CODE_STATUS: Record<string, number> = {
   ALREADY_MEMBER: 409,
   ALREADY_PENDING: 409,
   CATEGORY_NOT_EMPTY: 409,
+  MERCH_ORDER_NOT_FOUND: 404,
+  MERCH_OUT_OF_STOCK: 409,
+  MERCH_VARIANT_UNAVAILABLE: 409,
+  MERCH_ORDER_CANCELLED: 409,
 };
 
 /** Kód chyby: vlastní Error(message) nebo PostgREST chyba z RAISE EXCEPTION ('SHIFT_FULL' apod.). */

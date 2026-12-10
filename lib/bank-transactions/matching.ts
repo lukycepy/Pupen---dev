@@ -11,6 +11,7 @@ import { ensureGuardianConsentPdf, getMinorAttendees } from '@/lib/rsvp/guardian
 import { buildTicketPdfAttachment, buildTicketPdfUrl } from '@/lib/tickets/pdf';
 
 import { settleMembershipFeeRequest, type MembershipFeeRequestRow } from '@/lib/membership/fees';
+import { matchMerchOrders } from '@/lib/merch/server';
 
 interface BankTransactionMatchRow {
   id?: string | null;
@@ -94,6 +95,7 @@ export type BankMatchingResult = {
   skippedMultipleEventOrders: number;
   eventOrderEmailsSent: number;
   membershipMatched: number;
+  merchMatched?: number;
   errors: MatchErrorPayload[];
   error?: string;
 };
@@ -121,6 +123,7 @@ export async function runBankMatching(opts: { req?: Request | null; limit?: numb
   let skippedMultipleEventOrders = 0;
   let eventOrderEmailsSent = 0;
   let membershipMatched = 0;
+  let merchMatched = 0;
   const errors: MatchErrorPayload[] = [];
 
   try {
@@ -519,6 +522,19 @@ export async function runBankMatching(opts: { req?: Request | null; limit?: numb
       }
     }
 
+    // Objednávky merche (VS začíná 1, plná úhrada).
+    const merchCandidates = txs.filter((tx) => {
+      const id = String(tx.id || '');
+      return id && !paired.has(id);
+    });
+    if (merchCandidates.length) {
+      const merch = await matchMerchOrders(supabase, merchCandidates, { dryRun, req });
+      for (const id of merch.pairedIds) paired.add(id);
+      merchMatched += merch.matched;
+      matched += merch.matched;
+      for (const e of merch.errors) errors.push({ bankTransactionId: e.bankTransactionId, vs: e.vs, error: normalizeError(new Error(e.error)) });
+    }
+
     return {
       ok: true,
       dryRun,
@@ -533,6 +549,7 @@ export async function runBankMatching(opts: { req?: Request | null; limit?: numb
       skippedMultipleEventOrders,
       eventOrderEmailsSent,
       membershipMatched,
+      merchMatched,
       errors,
     };
   } catch (error: unknown) {

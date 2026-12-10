@@ -29,6 +29,7 @@ export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'archiv', group: 'Nástroje', toolKey: 'archive', defaults: { enabled: true, tools: true } },
   { slug: 'galerie', group: 'Nástroje', toolKey: 'gallery', defaults: { enabled: true, tools: true } },
   { slug: 'daruj', group: 'Nástroje', toolKey: 'donate', defaults: { enabled: true, tools: true } },
+  { slug: 'merch', group: 'Nástroje', toolKey: 'merch', defaults: { enabled: true, tools: true } },
   { slug: 'partnerstvi', group: 'Nástroje', toolKey: 'partnership', defaults: { enabled: true, tools: true } },
   { slug: 'slevy', group: 'Nástroje', toolKey: 'discounts', defaults: { enabled: true, tools: true } },
   { slug: 'oteviraci-doba', group: 'Nástroje', toolKey: 'hours', defaults: { enabled: true, tools: true } },

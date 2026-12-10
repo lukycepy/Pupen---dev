@@ -47,6 +47,7 @@ export const RBAC_MODULE_IDS = [
   'voting',
   'shifts',
   'roadmap',
+  'merch',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -109,7 +110,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'finance',
     labelCs: 'Finance & vstupenky',
     labelEn: 'Finance & tickets',
-    modules: ['budget', 'payments', 'refunds', 'ticket_security'],
+    modules: ['budget', 'payments', 'merch', 'refunds', 'ticket_security'],
   },
   {
     id: 'system',
@@ -173,6 +174,7 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   voting: { cs: 'Formální hlasování (per rollam)', en: 'Formal voting (per rollam)' },
   shifts: { cs: 'Směny a tým akcí (odbavení)', en: 'Shifts & event staff (check-in)' },
   roadmap: { cs: 'Roadmapa a changelog', en: 'Roadmap & changelog' },
+  merch: { cs: 'Merch a e-shop (produkty, sklad, objednávky)', en: 'Merch & shop (products, stock, orders)' },
 };
 
 /**

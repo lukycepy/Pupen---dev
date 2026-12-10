@@ -86,6 +86,7 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'payments', label: dict.admin?.tabBankSync || 'Banka' },
     { id: 'shifts', label: dict.admin?.tabShifts || 'Směny' },
     { id: 'roadmap', label: dict.admin?.tabRoadmap || 'Roadmapa' },
+    { id: 'merch', label: dict.admin?.tabMerch || 'Merch' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {

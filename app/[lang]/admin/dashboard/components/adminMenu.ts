@@ -1,4 +1,5 @@
 import {
+  ShoppingBag,
   Archive,
   BarChart3,
   BookOpen,
@@ -129,6 +130,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'invoices', label: dict.admin.tabInvoices, icon: FileText, visible: canViewFinance },
         { id: 'billing', label: dict.admin.tabBilling, icon: FileText, visible: canViewFinance },
         { id: 'bank_sync', label: dict.admin.tabBankSync, icon: Landmark, visible: canView('payments') },
+        { id: 'merch', label: dict.admin.tabMerch, icon: ShoppingBag, visible: canView('merch') },
         { id: 'refunds', label: dict.admin.tabRefunds, icon: RefreshCcw, visible: canView('refunds') },
         { id: 'promo_rules', label: dict.admin.tabPromoRules, icon: Tag, visible: canView('events') },
         { id: 'tickets', label: dict.admin.tabTickets, icon: QrCode, visible: canView('events') },

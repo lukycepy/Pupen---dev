@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Menu, X, Search, Calendar, FileText, 
-  ChevronDown, BookOpen, ShieldCheck, Users, Tag, Clock, PenTool, BrainCircuit, Briefcase, HelpCircle, KeyRound, Siren, Archive, LifeBuoy, Image as ImageIcon, HeartHandshake, Handshake, Map
+  ChevronDown, BookOpen, ShieldCheck, Users, Tag, Clock, PenTool, BrainCircuit, Briefcase, HelpCircle, KeyRound, Siren, Archive, LifeBuoy, Image as ImageIcon, HeartHandshake, Handshake, Map, ShoppingBag
 } from 'lucide-react';
 import Image from 'next/image';
 import InlinePulse from '@/app/components/InlinePulse';
@@ -152,6 +152,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
     archiv: <Archive size={18} />,
     galerie: <ImageIcon size={18} />,
     daruj: <HeartHandshake size={18} />,
+    merch: <ShoppingBag size={18} />,
     partnerstvi: <Handshake size={18} />,
     slevy: <Tag size={18} />,
     'oteviraci-doba': <Clock size={18} />,

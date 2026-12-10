@@ -31,6 +31,7 @@ const PollsTab = dynamic<any>(() => import('./components/PollsTab'), { loading: 
 const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loading: () => <SkeletonTabContent /> });
 const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
 const ShiftsTab = dynamic<any>(() => import('./components/ShiftsTab'), { loading: () => <SkeletonTabContent /> });
+const MerchTab = dynamic<any>(() => import('./components/MerchTab'), { loading: () => <SkeletonTabContent /> });
 const RoadmapTab = dynamic<any>(() => import('./components/RoadmapTab'), { loading: () => <SkeletonTabContent /> });
 const JobsTab = dynamic<any>(() => import('./components/JobsTab'), { loading: () => <SkeletonTabContent /> });
 const ScheduleTab = dynamic<any>(() => import('./components/ScheduleTab'), { loading: () => <SkeletonTabContent /> });
@@ -695,6 +696,10 @@ export default function AdminDashboard() {
 
             {activeTab === 'shifts' && canView('shifts') && (
               <ShiftsTab lang={lang} readOnly={!canEdit('shifts')} />
+            )}
+
+            {activeTab === 'merch' && canView('merch') && (
+              <MerchTab lang={lang} uploadImage={uploadImage} readOnly={!canEdit('merch')} />
             )}
 
             {activeTab === 'roadmap' && canView('roadmap') && (

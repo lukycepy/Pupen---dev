@@ -13,7 +13,7 @@ import AdminPanel from './ui/AdminPanel';
 
 type Status = 'planned' | 'in_progress' | 'testing' | 'done';
 type Category = { id: string; slug: string; title_cs: string; title_en: string; description_cs: string; description_en: string; changelog_area: string; sort_order: number; is_active: boolean };
-type Item = { id: string; category_id: string; title_cs: string; title_en: string; description_cs: string; description_en: string; status: Status; progress: number; sort_order: number; is_public: boolean; changelog_entry_id: string | null; completed_at: string | null };
+type Item = { id: string; category_id: string; title_cs: string; title_en: string; description_cs: string; description_en: string; status: Status; progress: number; sort_order: number; is_public: boolean; auto_sync?: boolean; changelog_entry_id: string | null; completed_at: string | null };
 type Entry = { id: string; entry_date: string; version: string | null; type: string; area: string; access: string; text_cs: string; text_en: string; href: string | null; is_published: boolean; roadmap_item_id: string | null };
 type Data = { categories: Category[]; items: Item[]; entries: Entry[] };
 
@@ -128,7 +128,7 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
         return;
       }
     }
-    const fields = { category_id: rest.category_id, title_cs: rest.title_cs, title_en: rest.title_en, description_cs: rest.description_cs, description_en: rest.description_en, status: rest.status, progress: rest.progress, is_public: rest.is_public };
+    const fields = { category_id: rest.category_id, title_cs: rest.title_cs, title_en: rest.title_en, description_cs: rest.description_cs, description_en: rest.description_en, status: rest.status, progress: rest.progress, is_public: rest.is_public, auto_sync: rest.auto_sync !== false };
     await call(id ? { action: 'item_update', id, ...fields } : { action: 'item_create', ...fields }, t.saved).then(() => setItemDraft(null)).catch(() => {});
   };
 
@@ -378,6 +378,7 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
                 <input type="range" min={0} max={100} step={5} className="w-full" value={itemDraft.progress ?? 0} onChange={(e) => setItemDraft({ ...itemDraft, progress: Number(e.target.value) })} />
               </Field>
               <label className="flex items-center gap-2 pt-5 text-sm font-bold"><input type="checkbox" checked={itemDraft.is_public !== false} onChange={(e) => setItemDraft({ ...itemDraft, is_public: e.target.checked })} />{t.public}</label>
+              <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={itemDraft.auto_sync !== false} onChange={(e) => setItemDraft({ ...itemDraft, auto_sync: e.target.checked })} />{t.autoSync}</label>
             </div>
             {itemDraft.status === 'done' ? <p className="text-xs font-bold text-green-700">{t.doneViaComplete}</p> : null}
             <button type="button" className={primary} disabled={busy || !itemDraft.title_cs?.trim()} onClick={saveItem}>{t.save}</button>

@@ -29,6 +29,7 @@ export type RoadmapItem = {
   progress: number;
   sort_order: number;
   is_public: boolean;
+  auto_sync?: boolean;
   changelog_entry_id: string | null;
   completed_at: string | null;
   updated_at: string;
@@ -147,6 +148,7 @@ export function parseItemInput(body: Record<string, unknown>, mode: 'create' | '
   }
   if ('sort_order' in body) row.sort_order = Math.round(Number(body.sort_order) || 0);
   if ('is_public' in body) row.is_public = body.is_public !== false;
+  if ('auto_sync' in body) row.auto_sync = body.auto_sync !== false;
   return { ok: true as const, row };
 }
 
