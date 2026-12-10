@@ -2,7 +2,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
-import Providers from '../providers'
 import { DictionaryProvider } from '@/app/context/DictionaryContext';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 
@@ -111,8 +110,9 @@ export default async function RootLayout({
   const sitePages = await getPublicSitePages();
 
   return (
+    // Providers (React Query, toasty, RouteLoadingBar, ScrollToTop) obaluje už kořenový app/layout.tsx.
+    // Druhá vrstva tady zdvojovala indikátor načítání i scroll na začátek stránky.
     <DictionaryProvider lang={locale as Locale} dict={dict}>
-      <Providers>
         <AuthHashRedirect lang={locale} />
         <a
           href="#main-content"
@@ -146,7 +146,6 @@ export default async function RootLayout({
         <div data-pupen-faq>
           <PublicChrome><FAQWidget lang={lang} /></PublicChrome>
         </div>
-      </Providers>
     </DictionaryProvider>
   )
 }

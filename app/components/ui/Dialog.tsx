@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Portal from './Portal';
-import { useTopLayer } from './topLayer';
+import { useBackdropClose, useTopLayer } from './topLayer';
 
 export default function Dialog({
   open,
@@ -24,12 +24,13 @@ export default function Dialog({
   panelClassName?: string;
 }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const backdrop = useBackdropClose(onClose, closeOnBackdrop);
   useTopLayer(open, onClose, panelRef, { closeOnEscape: true, lockScroll: true, initialFocus: 'first' });
   if (!open) return null;
 
   return (
     <Portal>
-      <div className={overlayClassName} onMouseDown={closeOnBackdrop ? onClose : undefined}>
+      <div className={overlayClassName} {...backdrop}>
         <div
           ref={panelRef}
           tabIndex={-1}
@@ -38,7 +39,6 @@ export default function Dialog({
           aria-label={ariaLabel}
           aria-labelledby={labelledBy}
           className={panelClassName}
-          onMouseDown={(e) => e.stopPropagation()}
         >
           {children}
         </div>

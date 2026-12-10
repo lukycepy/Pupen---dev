@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Portal from './Portal';
-import { useTopLayer } from './topLayer';
+import { useBackdropClose, useTopLayer } from './topLayer';
 
 export default function Modal({
   open,
@@ -20,13 +20,14 @@ export default function Modal({
   maxWidthClassName?: string;
 }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const backdrop = useBackdropClose(onClose);
   useTopLayer(open, onClose, panelRef, { closeOnEscape: true, lockScroll: true, initialFocus: 'first' });
 
   if (!open) return null;
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onMouseDown={onClose}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" {...backdrop}>
         <div
           ref={panelRef}
           tabIndex={-1}
@@ -35,7 +36,6 @@ export default function Modal({
           aria-label={ariaLabel}
           aria-labelledby={labelledBy}
           className={['bg-white rounded-[2rem] p-6 w-full shadow-2xl relative', maxWidthClassName].join(' ')}
-          onMouseDown={(e) => e.stopPropagation()}
         >
           <button onClick={onClose} aria-label="Zavřít" className="absolute top-5 right-5 text-stone-400 hover:text-stone-900">
             ✕

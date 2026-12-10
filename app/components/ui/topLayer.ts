@@ -60,6 +60,25 @@ function focusableElements(container: HTMLElement) {
   });
 }
 
+/** Dotykové zařízení bez myši (telefon, tablet). */
+function isCoarsePointer() {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Prvek, jehož fokus na mobilu vysune klávesnici. */
+function opensVirtualKeyboard(el: HTMLElement) {
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
+  if (el.isContentEditable) return true;
+  if (el instanceof HTMLInputElement) {
+    return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image', 'hidden'].includes(el.type);
+  }
+  return false;
+}
+
 export function useTopLayer(
   open: boolean,
   onClose: () => void,
@@ -78,13 +97,13 @@ export function useTopLayer(
 
     const el = containerRef.current;
     if (el) {
-      const target =
-        options.initialFocus === 'container'
-          ? el
-          : focusableElements(el)[0] || el;
+      const first = options.initialFocus === 'container' ? null : focusableElements(el)[0] || null;
+      // Na dotykovém zařízení nefokusujeme textové pole: vysunula by se klávesnice, rozložení poskočí
+      // a první klepnutí uživatele jen zavře klávesnici (tlačítka v menu/modalu pak „nereagují“).
+      const target = first && !(isCoarsePointer() && opensVirtualKeyboard(first)) ? first : el;
       window.setTimeout(() => {
         try {
-          target.focus();
+          target.focus({ preventScroll: true });
         } catch {}
       }, 0);
     }
@@ -135,4 +154,23 @@ export function useTopLayer(
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose, containerRef, options.closeOnEscape, id]);
+}
+
+/**
+ * Zavření kliknutím na pozadí: jen když stisk i puštění proběhly na pozadí (ne tažení z panelu)
+ * a až na `click`, ne na `mousedown` – na dotyku by jinak následný click propadl na prvek pod
+ * zavřeným oknem (ghost click) a otevřel by třeba odkaz.
+ */
+export function useBackdropClose(onClose: () => void, enabled = true) {
+  const downOnBackdrop = React.useRef(false);
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      downOnBackdrop.current = e.target === e.currentTarget;
+    },
+    onClick: (e: React.MouseEvent<HTMLElement>) => {
+      const ok = enabled && downOnBackdrop.current && e.target === e.currentTarget;
+      downOnBackdrop.current = false;
+      if (ok) onClose();
+    },
+  };
 }

@@ -35,13 +35,13 @@ export default function CookieBanner({ lang, dict }: { lang: string, dict: any }
 
   return (
     <Portal>
-      <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-8 md:w-[420px] z-[9999] animate-in slide-in-from-bottom-10 duration-700">
-        <div className="bg-white border border-stone-100 shadow-2xl rounded-[2.5rem] p-8 relative overflow-hidden">
+      <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 sm:bottom-6 sm:left-6 sm:right-6 md:left-auto md:right-8 md:w-[420px] z-[9999] animate-in slide-in-from-bottom-10 duration-700">
+        <div className="bg-white border border-stone-100 shadow-2xl rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-8 relative overflow-hidden max-h-[70dvh] overflow-y-auto">
         {/* Pozadí efekt */}
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-green-50 rounded-full blur-3xl opacity-50" />
         
         <div className="relative">
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex items-center gap-4 mb-4 sm:mb-6 pr-8">
             <div className="bg-green-100 p-3 rounded-2xl text-green-600">
               <Cookie size={28} />
             </div>
@@ -55,14 +55,14 @@ export default function CookieBanner({ lang, dict }: { lang: string, dict: any }
             </div>
           </div>
 
-          <p className="text-sm text-stone-600 leading-relaxed font-medium mb-8">
+          <p className="text-sm text-stone-600 leading-relaxed font-medium mb-5 sm:mb-8">
             {dict.cookies?.description || 'Používáme cookies, abychom zajistili nejlepší zážitek z našeho webu a pochopili, co vás nejvíce zajímá.'}
           </p>
 
           <div className="flex flex-col gap-3">
             <button 
               onClick={handleAccept}
-              className="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] hover:bg-green-700 transition-all shadow-xl shadow-green-600/20 flex items-center justify-center gap-2 group"
+              className="touch-manipulation w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] hover:bg-green-700 transition-all shadow-xl shadow-green-600/20 flex items-center justify-center gap-2 group"
             >
               {dict.cookies?.acceptAll || 'Přijmout vše'}
               <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -70,7 +70,7 @@ export default function CookieBanner({ lang, dict }: { lang: string, dict: any }
             <div className="flex gap-2">
               <button 
                 onClick={handleDecline}
-                className="flex-1 bg-stone-50 text-stone-500 py-3 rounded-xl font-bold text-xs hover:bg-stone-100 transition"
+                className="touch-manipulation flex-1 bg-stone-50 text-stone-500 py-3 rounded-xl font-bold text-xs hover:bg-stone-100 transition"
               >
                 {dict.cookies?.necessaryOnly || 'Jen nutné'}
               </button>
@@ -88,7 +88,8 @@ export default function CookieBanner({ lang, dict }: { lang: string, dict: any }
 
         <button 
           onClick={() => setIsVisible(false)}
-          className="absolute top-6 right-6 p-2 text-stone-300 hover:text-stone-900 transition-colors"
+          aria-label={lang === 'en' ? 'Close' : 'Zavřít'}
+          className="touch-manipulation absolute top-3 right-3 sm:top-6 sm:right-6 p-3 text-stone-300 hover:text-stone-900 transition-colors"
         >
           <X size={20} />
         </button>

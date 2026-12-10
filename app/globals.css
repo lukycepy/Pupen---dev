@@ -983,3 +983,16 @@ html .partner-marquee-wrap:focus-within .partner-marquee.partner-marquee {
   .text-gray-400, .text-gray-500, .text-gray-600) {
   color: rgba(0, 0, 0, 0.72) !important;
 }
+
+/* Skeleton při přechodu stránek: objeví se až po krátké prodlevě, takže rychlá navigace
+   (nebo stránka z cache) neprobliká šedými bloky. */
+@keyframes route-skeleton-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.route-skeleton {
+  animation: route-skeleton-in 200ms ease-out 250ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-skeleton { animation-duration: 1ms; }
+}

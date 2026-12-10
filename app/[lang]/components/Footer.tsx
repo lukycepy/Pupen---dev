@@ -80,7 +80,7 @@ export default function Footer({ lang, dict }: FooterProps) {
   const isAppSection = pathname?.includes('/admin') || pathname?.includes('/clen');
 
   return (
-    <footer className={`bg-black text-white py-16 border-t-2 border-white font-sans ${isAppSection ? 'lg:pl-72' : ''}`}>
+    <footer className={`bg-black text-white pt-16 pb-28 sm:pb-16 border-t-2 border-white font-sans ${isAppSection ? 'lg:pl-72' : ''}`}>
       <div className="max-w-7xl mx-auto px-6">
         
         {/* HORNÍ ČÁST FOOTERU */}
@@ -212,7 +212,7 @@ export default function Footer({ lang, dict }: FooterProps) {
         {/* SPODNÍ ČÁST FOOTERU */}
         <div className="pt-8 border-t border-white/30 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white">
           <p>© {new Date().getFullYear()} Studentský spolek Pupen, z.s. {t.rights || ''}</p>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap justify-center gap-x-4 sm:gap-x-6 gap-y-0 sm:gap-y-2 [&>a]:inline-block [&>a]:py-2 sm:[&>a]:py-0">
             <Link href={`/${lang}/ochrana-soukromi`} className="text-white hover:text-green-500 transition">{t.privacy || (lang === 'en' ? 'Privacy' : 'Soukromí')}</Link>
             <Link href={`/${lang}/tos`} className="text-white hover:text-green-500 transition">{t.tos || (lang === 'en' ? 'Terms' : 'Podmínky')}</Link>
             <Link href={`/${lang}/cookies`} className="text-white hover:text-green-500 transition">{t.cookies || (lang === 'en' ? 'Cookies' : 'Cookies')}</Link>

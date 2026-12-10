@@ -35,13 +35,13 @@ export default function FAQWidget({ lang }: { lang: string }) {
   if (isAppSection) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end">
+    <div className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-[100] flex flex-col items-end">
       {isOpen && (
         <div
           id="faq-widget-panel"
           role="dialog"
           aria-label={lang === 'en' ? 'Frequently asked questions' : 'Časté dotazy'}
-          className="mb-4 bg-white rounded-3xl border shadow-2xl w-[350px] max-h-[500px] overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 duration-300"
+          className="pointer-events-auto mb-4 bg-white rounded-3xl border shadow-2xl w-[min(350px,calc(100vw-2rem))] max-h-[min(500px,calc(100dvh-7rem))] overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 duration-300"
         >
           <div className="p-6 bg-green-600 text-white flex items-center justify-between">
             <div>
@@ -105,7 +105,7 @@ export default function FAQWidget({ lang }: { lang: string }) {
         aria-label={lang === 'en' ? 'Frequently asked questions' : 'Časté dotazy'}
         aria-expanded={isOpen}
         aria-controls="faq-widget-panel"
-        className={`w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 ${isOpen ? 'bg-stone-900 text-white rotate-90 scale-90' : 'bg-green-600 text-white hover:scale-110 hover:rotate-12'}`}
+        className={`pointer-events-auto touch-manipulation w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 ${isOpen ? 'bg-stone-900 text-white rotate-90 scale-90' : 'bg-green-600 text-white hover:scale-110 hover:rotate-12'}`}
       >
         {isOpen ? <X size={28} aria-hidden="true" /> : <HelpCircle size={28} aria-hidden="true" />}
       </button>

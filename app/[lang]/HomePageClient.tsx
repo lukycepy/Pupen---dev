@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { 
   Leaf, Calendar, Users, ArrowRight,
   HelpCircle, ChevronDown, ChevronUp, ExternalLink, 
-  UserPlus as UserPlusIcon, Image as ImageIcon
+  UserPlus as UserPlusIcon
 } from 'lucide-react';
 import { getDictionary } from '@/lib/get-dictionary';
 import { supabase } from '@/lib/supabase';
@@ -47,6 +47,9 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
   const [nextEvent, setNextEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [heroBg, setHeroBg] = useState<string>(initialHeroBg);
+  // Příspěvky, jejichž obrázek se nepodařilo načíst → zobrazí se náhradní grafika místo prázdného boxu.
+  const [brokenPostImages, setBrokenPostImages] = useState<Record<string, true>>({});
+  const markPostImageBroken = (id: unknown) => setBrokenPostImages((prev) => ({ ...prev, [String(id)]: true }));
 
   useEffect(() => {
     async function loadData() {
@@ -84,7 +87,7 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
             .not('published_at', 'is', null)
             .lte('published_at', nowIso)
             .order('published_at', { ascending: false })
-            .limit(2);
+            .limit(6);
         } catch {}
 
         let nextEventRes: any = { data: null };
@@ -103,7 +106,11 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
         setHomeCfg(cfgRes?.config?.home || initialHome || null);
         setFaqs(faqRes?.data || []);
         setPartners(partnerRes?.data || []);
-        setPosts(postsRes?.data || []);
+        // Jen platné položky: bez titulku by karta zůstala prázdná.
+        const validPosts = (Array.isArray(postsRes?.data) ? postsRes.data : []).filter(
+          (p: any) => p && p.id != null && String(p.title || p.title_en || '').trim(),
+        );
+        setPosts(validPosts.slice(0, 2));
         setNextEvent(nextEventRes?.data || null);
 
         const hero = cfgRes?.config?.home?.hero || {};
@@ -223,7 +230,7 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
             sizes="100vw"
             className="object-cover blur-sm transition-all duration-700"
             onError={() => setHeroBg('/img/prezentace_pupen.jpg')}
-            onLoadingComplete={(target) => target.classList.remove('blur-sm')}
+            onLoad={(e) => e.currentTarget.classList.remove('blur-sm')}
           />
         </div>
         
@@ -299,7 +306,7 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
               height={550}
               className="rounded-2xl border-2 border-black dark:border-white w-full aspect-[4/3] lg:aspect-auto object-cover h-auto lg:h-[550px] blur-sm transition-all duration-700"
               style={{ objectPosition: '50% 25%' }}
-              onLoadingComplete={(target) => target.classList.remove('blur-sm')}
+              onLoad={(e) => e.currentTarget.classList.remove('blur-sm')}
             />
           </div>
         </div>
@@ -309,11 +316,11 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
       <section className="py-20 sm:py-32 px-6 max-w-6xl mx-auto overflow-hidden">
         <div className="grid lg:grid-cols-3 gap-12">
           <div className="lg:col-span-2 space-y-12">
-            <header className="flex items-center justify-between mb-12">
+            <header className="flex items-center justify-between gap-4 mb-12">
               <h2 className="text-3xl sm:text-5xl font-black text-black dark:text-white tracking-tighter leading-none">
                 {dict.newsTitle}
               </h2>
-              <Link href={`/${lang}/novinky`} className="hidden sm:flex items-center gap-2 text-green-600 dark:text-green-400 font-bold hover:gap-3 transition-all">
+              <Link href={`/${lang}/novinky`} className="flex shrink-0 items-center gap-2 py-2 text-sm sm:text-base text-green-600 dark:text-green-400 font-bold hover:gap-3 transition-all">
                 {dict.allNews} <ArrowRight size={20} />
               </Link>
             </header>
@@ -321,46 +328,37 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
             <div className="grid sm:grid-cols-2 gap-8">
                {posts.length > 0 ? (
                  posts.map((post) => (
-                   <article key={post.id} className="bg-white dark:bg-black p-6 rounded-[2.5rem] border-2 border-black dark:border-white transition-all duration-500 group">
+                   <article key={post.id} className="relative bg-white dark:bg-black p-6 rounded-[2.5rem] border-2 border-black dark:border-white transition-all duration-500 group">
                       <div className="h-48 bg-white dark:bg-black rounded-[2rem] mb-6 overflow-hidden relative border-2 border-black dark:border-white">
-                         {isSafeImageSrc(String(post.image_url ?? '')) ? (
-                           String(post.image_url).startsWith('http') ? (
-                             <Image
-                               loader={passthroughLoader}
-                               unoptimized
-                               src={String(post.image_url)}
-                               alt={post.title}
-                               fill
-                               className="object-cover group-hover:scale-105 transition duration-500 blur-sm"
-                               sizes="(max-width: 768px) 100vw, 50vw"
-                               referrerPolicy="no-referrer"
-                               onLoadingComplete={(target) => target.classList.remove('blur-sm')}
-                             />
-                           ) : (
-                             <Image
-                               src={post.image_url}
-                               alt={post.title}
-                               fill
-                               className="object-cover group-hover:scale-105 transition duration-500 blur-sm"
-                               onLoadingComplete={(target) => target.classList.remove('blur-sm')}
-                             />
-                           )
+                         {isSafeImageSrc(String(post.image_url ?? '')) && !brokenPostImages[String(post.id)] ? (
+                           <Image
+                             {...(String(post.image_url).startsWith('http') ? { loader: passthroughLoader, unoptimized: true, referrerPolicy: 'no-referrer' as const } : {})}
+                             src={String(post.image_url)}
+                             alt={(lang === 'en' && post.title_en ? post.title_en : post.title) || ''}
+                             fill
+                             className="object-cover group-hover:scale-105 transition duration-500"
+                             sizes="(max-width: 640px) 100vw, 50vw"
+                             onError={() => markPostImageBroken(post.id)}
+                           />
                          ) : (
-                           <div className="w-full h-full flex items-center justify-center bg-white dark:bg-black text-stone-300 dark:text-stone-600">
-                             <ImageIcon size={48} />
+                           <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400" aria-hidden="true">
+                             <Leaf size={44} />
+                             <span className="text-[10px] font-black uppercase tracking-[0.3em]">Pupen</span>
                            </div>
                          )}
                       </div>
                       <span className="text-[10px] font-black uppercase tracking-widest text-green-600 dark:text-green-400 mb-2 block">
-                        {post.category || (lang === 'en' ? 'News' : 'Novinka')} • {new Date(post.created_at).toLocaleDateString(lang === 'cs' ? 'cs-CZ' : 'en-US')}
+                        {post.category || (lang === 'en' ? 'News' : 'Novinka')} • {new Date(post.published_at || post.created_at).toLocaleDateString(lang === 'cs' ? 'cs-CZ' : 'en-US')}
                       </span>
                       <h3 className="text-xl font-bold text-black dark:text-white mb-4 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors line-clamp-2">
                         {lang === 'en' && post.title_en ? post.title_en : post.title}
                       </h3>
-                      <p className="text-stone-500 dark:text-stone-400 text-sm mb-6 line-clamp-2">
-                        {lang === 'en' && post.excerpt_en ? post.excerpt_en : post.excerpt}
-                      </p>
-                      <Link href={`/${lang}/novinky/${post.id}`} className="inline-flex items-center gap-2 text-black dark:text-white font-black uppercase tracking-widest text-[10px] hover:text-green-600 dark:hover:text-green-400 transition">
+                      {(lang === 'en' && post.excerpt_en ? post.excerpt_en : post.excerpt) ? (
+                        <p className="text-stone-500 dark:text-stone-400 text-sm mb-6 line-clamp-2">
+                          {lang === 'en' && post.excerpt_en ? post.excerpt_en : post.excerpt}
+                        </p>
+                      ) : null}
+                      <Link href={`/${lang}/novinky/${post.id}`} className="inline-flex items-center gap-2 text-black dark:text-white font-black uppercase tracking-widest text-[10px] hover:text-green-600 dark:hover:text-green-400 transition after:absolute after:inset-0 after:rounded-[2.5rem] after:content-['']">
                          {dict.readMore} <ArrowRight size={14} />
                       </Link>
                    </article>
@@ -375,8 +373,12 @@ export default function HomePageClient({ lang, initialDict = null, initialHome =
                    </div>
                  ))
                ) : (
-                 <div className="col-span-2 py-12 text-center text-stone-400 dark:text-stone-500 font-medium">
-                   {dict.newsEmpty}
+                 <div className="sm:col-span-2 rounded-[2.5rem] border-2 border-dashed border-black/30 dark:border-white/30 px-6 py-12 text-center">
+                   <Leaf className="mx-auto mb-4 text-green-600 dark:text-green-400" size={32} aria-hidden="true" />
+                   <p className="font-medium text-stone-500 dark:text-stone-400">{dict.newsEmpty}</p>
+                   <Link href={`/${lang}/akce`} className="mt-6 inline-flex items-center gap-2 rounded-xl border-2 border-black dark:border-white px-5 py-3 text-[10px] font-black uppercase tracking-widest text-black dark:text-white hover:border-green-600 hover:text-green-600 dark:hover:border-green-400 dark:hover:text-green-400 transition">
+                     {dict.ctaBtnEvents} <ArrowRight size={14} />
+                   </Link>
                  </div>
                )}
             </div>

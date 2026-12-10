@@ -7,7 +7,7 @@ function Shimmer({ className }: { className: string }) {
 
 export function PublicPageLoading() {
   return (
-    <div className="min-h-[70vh] bg-white px-6 py-10 dark:bg-black">
+    <div aria-busy="true" className="route-skeleton min-h-[70vh] bg-white px-6 py-10 dark:bg-black">
       <div className="mx-auto max-w-6xl space-y-8">
         <Shimmer className="h-[48vh] w-full rounded-[2.5rem]" />
         <div className="-mt-14 grid gap-5 md:grid-cols-3">
@@ -29,7 +29,7 @@ export function PublicPageLoading() {
 
 export function CenteredCardLoading() {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-6 py-12">
+    <div aria-busy="true" className="route-skeleton flex min-h-[70vh] items-center justify-center px-6 py-12">
       <div className="w-full max-w-xl rounded-[2.5rem] border-2 border-black bg-white p-8 dark:border-white dark:bg-black">
         <div className="mx-auto mb-8 h-16 w-16 animate-pulse rounded-[1.75rem] bg-black/10 dark:bg-white/10" />
         <div className="space-y-4">
@@ -49,7 +49,7 @@ export function CenteredCardLoading() {
 
 export function ListPageLoading() {
   return (
-    <div className="min-h-[70vh] bg-white px-6 py-10 dark:bg-black">
+    <div aria-busy="true" className="route-skeleton min-h-[70vh] bg-white px-6 py-10 dark:bg-black">
       <div className="mx-auto max-w-6xl space-y-10">
         <div className="space-y-4">
           <Shimmer className="h-4 w-24 rounded-full" />
@@ -73,7 +73,7 @@ export function ListPageLoading() {
 
 export function MemberAreaLoading() {
   return (
-    <div className="min-h-[70vh] bg-white px-4 py-6 dark:bg-black">
+    <div aria-busy="true" className="route-skeleton min-h-[70vh] bg-white px-4 py-6 dark:bg-black">
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[280px_1fr]">
         <div className="rounded-[2rem] border-2 border-black bg-white p-5 dark:border-white dark:bg-black">
           <div className="mb-6 flex items-center gap-4">
@@ -112,7 +112,7 @@ export function MemberAreaLoading() {
 
 export function AdminDashboardLoading() {
   return (
-    <div className="min-h-[70vh] bg-white px-4 py-6 dark:bg-black">
+    <div aria-busy="true" className="route-skeleton min-h-[70vh] bg-white px-4 py-6 dark:bg-black">
       <div className="mx-auto grid max-w-6xl gap-6 xl:grid-cols-[290px_1fr]">
         <div className="rounded-[2rem] border-2 border-black bg-white p-5 dark:border-white dark:bg-black">
           <div className="mb-6 space-y-3">
