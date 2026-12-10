@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Command } from 'lucide-react';
+import { Search, Command, ClipboardCheck } from 'lucide-react';
+import { APPROVAL_SECTION_LABELS, fetchApprovals } from '@/lib/approvals/client';
 import { buildAdminMenuGroups } from './adminMenu';
 import Dialog from '@/app/components/ui/Dialog';
 
@@ -10,6 +11,9 @@ type Item = {
   label: string;
   groupTitle: string;
   icon: any;
+  /** Počet čekajících položek (schvalovací fronta). */
+  badge?: number;
+  key?: string;
 };
 
 export default function AdminCommandPalette({
@@ -28,21 +32,57 @@ export default function AdminCommandPalette({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [approvalCounts, setApprovalCounts] = useState<{ total: number; sections: Array<{ id: string; tab: string; count: number }> } | null>(null);
+  const isEn = typeof window !== 'undefined' && window.location.pathname.startsWith('/en');
+
+  const canSeeApprovals = useMemo(
+    () => buildAdminMenuGroups(dict, permissions).some((g) => g.items.some((it) => it.id === 'approvals' && it.visible)),
+    [dict, permissions],
+  );
+
+  // Při otevření palety načteme počty čekajících položek (bez detailů).
+  useEffect(() => {
+    if (!open || !canSeeApprovals) return;
+    let cancelled = false;
+    fetchApprovals(true)
+      .then((r) => {
+        if (!cancelled) setApprovalCounts({ total: r.total, sections: r.sections.map((x) => ({ id: x.id, tab: x.tab, count: x.count })) });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, canSeeApprovals]);
 
   const allItems = useMemo<Item[]>(() => {
     const groups = buildAdminMenuGroups(dict, permissions);
-    return groups
-      .flatMap((g) =>
-        g.items
-          .filter((it) => !!it.visible)
-          .map((it) => ({
-            id: it.id,
-            label: it.label,
-            groupTitle: g.title,
-            icon: it.icon,
-          }))
-      );
-  }, [dict, permissions]);
+    const base: Item[] = groups.flatMap((g) =>
+      g.items
+        .filter((it) => !!it.visible)
+        .map((it) => ({
+          id: it.id,
+          label: it.label,
+          groupTitle: g.title,
+          icon: it.icon,
+          badge: it.id === 'approvals' ? approvalCounts?.total : undefined,
+        }))
+    );
+    // Schvalovací fronta nahoře + přímé prokliky na zdroje s čekajícími položkami.
+    const approvals = base.filter((it) => it.id === 'approvals');
+    const rest = base.filter((it) => it.id !== 'approvals');
+    const approvalsTitle = dict?.admin?.tabApprovals || (isEn ? 'Approvals' : 'Ke schválení');
+    const quick: Item[] = (approvalCounts?.sections || [])
+      .filter((x) => x.count > 0)
+      .map((x) => ({
+        id: x.tab,
+        key: `approval-${x.id}`,
+        label: `${isEn ? 'Resolve' : 'Vyřídit'}: ${(APPROVAL_SECTION_LABELS as Record<string, { cs: string; en: string }>)[x.id]?.[isEn ? 'en' : 'cs'] || x.id}`,
+        groupTitle: approvalsTitle,
+        icon: ClipboardCheck,
+        badge: x.count,
+      }));
+    return [...approvals, ...quick, ...rest];
+  }, [approvalCounts, dict, isEn, permissions]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -119,7 +159,7 @@ export default function AdminCommandPalette({
               <div className="space-y-1">
                 {filtered.map((it, idx) => (
                   <button
-                    key={`${it.id}-${it.groupTitle}`}
+                    key={it.key || `${it.id}-${it.groupTitle}`}
                     type="button"
                     onClick={() => {
                       onSelectTab(it.id);
@@ -134,10 +174,19 @@ export default function AdminCommandPalette({
                     <div className="w-10 h-10 rounded-2xl bg-white dark:bg-black border-2 border-black dark:border-white flex items-center justify-center text-green-600 dark:text-green-500 shrink-0">
                       <it.icon size={18} />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-grow">
                       <div className="font-black text-black dark:text-white">{it.label}</div>
                       <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 truncate">{it.groupTitle}</div>
                     </div>
+                    {typeof it.badge === 'number' ? (
+                      <span
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black ${
+                          it.badge > 0 ? 'bg-amber-500 text-white' : 'bg-stone-100 text-stone-500 dark:bg-stone-900 dark:text-stone-400'
+                        }`}
+                      >
+                        {it.badge}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
               </div>

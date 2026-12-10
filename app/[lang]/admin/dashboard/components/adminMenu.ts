@@ -33,6 +33,8 @@ import {
   Award,
   Webhook,
   Phone,
+  ClipboardCheck,
+  Link as LinkIcon,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -54,15 +56,18 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
 
   const canViewContent = canView('news') || canView('events') || canView('faq') || canView('site_pages');
   const canViewFinance = canView('budget') || permissions.can_manage_admins;
+  const canViewApprovals = canView('apps') || canView('refunds') || canView('blog_mod') || canView('moderation');
 
   return [
     {
       title: dict.admin.navContent,
       items: [
+        { id: 'approvals', label: dict.admin.tabApprovals, icon: ClipboardCheck, visible: canViewApprovals },
         { id: 'content', label: dict.admin.tabContent, icon: FileText, visible: canViewContent },
         { id: 'site_pages', label: dict.admin.tabSitePages, icon: Globe, visible: permissions.can_manage_admins || permissions.site_pages_any || canView('site_pages') },
         { id: 'events', label: dict.admin.tabEvents, icon: Calendar, visible: canView('events') },
         { id: 'blog', label: dict.admin.tabNews, icon: FileText, visible: canView('news') },
+        { id: 'blog_mod', label: dict.admin.tabBlog, icon: FileText, visible: canView('blog_mod') },
         { id: 'gallery', label: dict.admin.tabGallery, icon: ImageIcon, visible: canView('gallery') },
         { id: 'banners', label: dict.admin.tabBanners, icon: Tag, visible: canView('banners') },
         { id: 'faq', label: dict.admin.tabFaq, icon: HelpCircle, visible: canView('faq') },
@@ -71,6 +76,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'documents', label: dict.admin.tabDocuments, icon: FileText, visible: canView('documents') },
         { id: 'archive', label: dict.admin.tabArchive, icon: Archive, visible: canView('archive') },
         { id: 'og_preview', label: dict.admin.tabOgPreview, icon: Globe, visible: canView('og_preview') },
+        { id: 'links', label: dict.admin.tabLinks, icon: LinkIcon, visible: canView('links') },
       ],
     },
     {

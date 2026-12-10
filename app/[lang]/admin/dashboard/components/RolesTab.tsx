@@ -3,15 +3,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useParams } from 'next/navigation';
-import { ShieldCheck, Save, Trash2, UserPlus, History } from 'lucide-react';
+import { ShieldCheck, Save, Trash2, UserPlus, History, LayoutTemplate } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
 import InlinePulse from '@/app/components/InlinePulse';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import Popover from '@/app/components/ui/Popover';
-import { RBAC_MODULE_CATEGORIES, RBAC_MODULE_IDS, RBAC_MODULE_LABELS, type RbacModuleId } from '@/lib/rbac/registry';
+import {
+  RBAC_MODULE_CATEGORIES,
+  RBAC_MODULE_IDS,
+  RBAC_MODULE_LABELS,
+  RBAC_ROLE_TEMPLATES,
+  diffPermissions,
+  type RbacModuleId,
+  type RbacRoleTemplate,
+} from '@/lib/rbac/registry';
+import CriticalConfirmDialog, { type PermissionDiff } from './ui/CriticalConfirmDialog';
 
-type Role = { id: string; name: string; permissions: any; color_hex?: string };
+type Role = { id: string; name: string; permissions: any; color_hex?: string; description?: string | null };
 type Assignment = { user_id: string; role_id: string; assigned_at: string; assigned_by_email?: string | null; profiles?: any };
 type Category = { id: string; labelCs: string; labelEn: string; modules: readonly string[] };
 type AuditEntry = {
@@ -23,6 +32,18 @@ type AuditEntry = {
   target_id?: string | null;
   details?: Record<string, any> | null;
 };
+
+type PendingConfirm = {
+  title: string;
+  message?: React.ReactNode;
+  diff?: PermissionDiff | null;
+  criticalKeys?: string[];
+  requireText?: string | null;
+  confirmLabel?: string;
+  run: () => Promise<void>;
+};
+
+const SUPERADMIN_CONFIRM_TEXT = 'SUPERADMIN';
 
 const BASE_KEYS = ['is_admin', 'is_member', 'can_manage_admins', 'trustbox_admin'] as const;
 const MODULE_ID_SET = new Set<string>(RBAC_MODULE_IDS);
@@ -54,6 +75,10 @@ export default function RolesTab({ dict }: { dict: any }) {
   const [roleName, setRoleName] = useState('');
   const [roleColorHex, setRoleColorHex] = useState('#16a34a');
   const [rolePerms, setRolePerms] = useState<any>({});
+  const [roleDescription, setRoleDescription] = useState('');
+  const [templates, setTemplates] = useState<RbacRoleTemplate[]>(RBAC_ROLE_TEMPLATES as unknown as RbacRoleTemplate[]);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const [assignQuery, setAssignQuery] = useState('');
   const [assignSelectedUser, setAssignSelectedUser] = useState<any>(null);
@@ -100,6 +125,7 @@ export default function RolesTab({ dict }: { dict: any }) {
       setPermissionKeys(Array.isArray(json?.permissionKeys) ? json.permissionKeys : []);
       if (Array.isArray(json?.categories) && json.categories.length) setCategories(json.categories as Category[]);
       setAudit(Array.isArray(json?.audit) ? (json.audit as AuditEntry[]) : []);
+      if (Array.isArray(json?.templates) && json.templates.length) setTemplates(json.templates as RbacRoleTemplate[]);
 
       try {
         const tbRes = await fetch('/api/admin/trustbox/admins', { headers: { Authorization: `Bearer ${token}` } });
@@ -241,6 +267,7 @@ export default function RolesTab({ dict }: { dict: any }) {
     setRoleName('');
     setRoleColorHex('#16a34a');
     setRolePerms({});
+    setRoleDescription('');
   };
 
   const startEdit = (r: Role) => {
@@ -248,6 +275,46 @@ export default function RolesTab({ dict }: { dict: any }) {
     setRoleName(r.name || '');
     setRoleColorHex(String(r.color_hex || '#16a34a'));
     setRolePerms(r.permissions && typeof r.permissions === 'object' ? r.permissions : {});
+    setRoleDescription(String(r.description || ''));
+  };
+
+  // Šablona = předvyplněný editor; pokud role stejného jména už existuje, otevře se k úpravě.
+  const startFromTemplate = (tpl: RbacRoleTemplate) => {
+    const existing = roles.find((r) => String(r.name || '').trim().toLowerCase() === tpl.name.trim().toLowerCase());
+    if (existing) {
+      startEdit(existing);
+      showToast(lang === 'en' ? `Role "${tpl.name}" already exists – opened for editing.` : `Role „${tpl.name}“ už existuje – otevřena k úpravě.`, 'info');
+      return;
+    }
+    setEditing(null);
+    setRoleName(tpl.name);
+    setRoleColorHex(tpl.colorHex);
+    setRolePerms({ ...tpl.permissions });
+    setRoleDescription(lang === 'en' ? tpl.descriptionEn : tpl.descriptionCs);
+  };
+
+  // Jen klíče, které server skutečně povoluje (stejně jako pickPermissions v API).
+  const cleanPerms = useCallback(
+    (m: any) => {
+      const out: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(m && typeof m === 'object' ? m : {})) {
+        if (permissionKeys.length && !permissionKeys.includes(k)) continue;
+        out[k] = v === true;
+      }
+      return out;
+    },
+    [permissionKeys],
+  );
+
+  const runConfirm = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
+    try {
+      await pendingConfirm.run();
+      setPendingConfirm(null);
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
   const textColorForBg = (hex: string) => {
@@ -262,7 +329,7 @@ export default function RolesTab({ dict }: { dict: any }) {
     return lum > 0.6 ? '#111827' : '#ffffff';
   };
 
-  const saveRole = async () => {
+  const saveRole = async (confirmCritical = false) => {
     setSaving(true);
     try {
       const { data } = await supabase.auth.getSession();
@@ -271,7 +338,14 @@ export default function RolesTab({ dict }: { dict: any }) {
       const res = await fetch('/api/admin/roles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ id: editing?.id || null, name: roleName, color_hex: roleColorHex, permissions: rolePerms }),
+        body: JSON.stringify({
+          id: editing?.id || null,
+          name: roleName,
+          description: roleDescription,
+          color_hex: roleColorHex,
+          permissions: rolePerms,
+          confirmCritical,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Error');
@@ -281,11 +355,44 @@ export default function RolesTab({ dict }: { dict: any }) {
       setRoleName('');
       setRoleColorHex('#16a34a');
       setRolePerms({});
+      setRoleDescription('');
     } catch (e: any) {
       showToast(e?.message || (t?.error || 'Chyba'), 'error');
     } finally {
       setSaving(false);
     }
+  };
+
+  // Před uložením: přehled změn oprávnění (diff); změna SuperAdmina = 2. krok potvrzení.
+  const requestSaveRole = () => {
+    const before = cleanPerms(editing?.permissions || {});
+    const after = cleanPerms(rolePerms);
+    const d = diffPermissions(before, after);
+    const holders = editing ? holdersByRole[String(editing.id)] || 0 : 0;
+    const isEn = lang === 'en';
+    if (!d.changed && editing) {
+      void saveRole(false);
+      return;
+    }
+    setPendingConfirm({
+      title: editing
+        ? isEn
+          ? `Save changes to role "${roleName.trim()}"?`
+          : `Uložit změny role „${roleName.trim()}“?`
+        : isEn
+          ? `Create role "${roleName.trim()}"?`
+          : `Vytvořit roli „${roleName.trim()}“?`,
+      message: editing
+        ? isEn
+          ? `The change applies immediately to ${holders} user(s) holding this role.`
+          : `Změna se okamžitě projeví u ${holders} uživatel(ů) s touto rolí.`
+        : undefined,
+      diff: { added: d.added, removed: d.removed },
+      criticalKeys: d.critical,
+      requireText: d.critical.length ? SUPERADMIN_CONFIRM_TEXT : null,
+      confirmLabel: t.save || (isEn ? 'Save' : 'Uložit'),
+      run: () => saveRole(d.critical.length > 0),
+    });
   };
 
   const inUseMessage = (count: number) =>
@@ -297,12 +404,30 @@ export default function RolesTab({ dict }: { dict: any }) {
       showToast(inUseMessage(holders), 'error');
       return;
     }
-    if (!confirm(String(t.confirmDelete || 'Opravdu smazat roli?'))) return;
+    const role = rolesById.get(String(id));
+    const name = String(role?.name || '').trim();
+    const isSuper = role?.permissions?.can_manage_admins === true;
+    setPendingConfirm({
+      title: String(t.confirmDelete || 'Opravdu smazat roli?') + (name ? ` „${name}“` : ''),
+      message:
+        lang === 'en'
+          ? `Deleting a role cannot be undone. The role grants ${Object.values(cleanPerms(role?.permissions)).filter(Boolean).length} permission(s)${isSuper ? ', including SuperAdmin' : ''}.`
+          : `Smazání role nelze vrátit. Role uděluje ${Object.values(cleanPerms(role?.permissions)).filter(Boolean).length} oprávnění${isSuper ? ', včetně SuperAdmin' : ''}.`,
+      requireText: name || id,
+      confirmLabel: lang === 'en' ? 'Delete role' : 'Smazat roli',
+      run: () => doDeleteRole(id, name || id),
+    });
+  };
+
+  const doDeleteRole = async (id: string, confirmName: string) => {
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error('Unauthorized');
-      const res = await fetch(`/api/admin/roles/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`/api/admin/roles/${id}?confirm=${encodeURIComponent(confirmName)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const json = await res.json().catch(() => ({}));
       if (res.status === 409) {
         // Mezitím mohl roli někdo přiřadit – obnovíme data a ukážeme srozumitelnou hlášku.
@@ -325,11 +450,13 @@ export default function RolesTab({ dict }: { dict: any }) {
     email,
     roleId,
     action,
+    confirmCritical,
   }: {
     userId?: string | null;
     email?: string | null;
     roleId?: string | null;
     action?: string;
+    confirmCritical?: boolean;
   }) => {
     setAssigning(true);
     try {
@@ -339,7 +466,13 @@ export default function RolesTab({ dict }: { dict: any }) {
       const res = await fetch('/api/admin/roles/assign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ userId: userId || null, email: email || null, roleId: roleId || null, action: action || null }),
+        body: JSON.stringify({
+          userId: userId || null,
+          email: email || null,
+          roleId: roleId || null,
+          action: action || null,
+          confirmCritical: confirmCritical === true,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Error');
@@ -361,6 +494,46 @@ export default function RolesTab({ dict }: { dict: any }) {
     } finally {
       setAssigning(false);
     }
+  };
+
+  // Před změnou přiřazení: diff efektivních oprávnění z rolí (před → po).
+  const requestAssignmentChange = (opts: { userId: string; email?: string | null; roleId?: string | null; action: 'assign' | 'unassign' | 'clear'; userLabel: string }) => {
+    const current = assignments.filter((a) => String(a.user_id) === String(opts.userId)).map((a) => String(a.role_id));
+    let next: string[] = current;
+    if (opts.action === 'assign' && opts.roleId) next = Array.from(new Set([...current, String(opts.roleId)]));
+    if (opts.action === 'unassign' && opts.roleId) next = current.filter((r) => r !== String(opts.roleId));
+    if (opts.action === 'clear') next = [];
+    const toMap = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]));
+    const d = diffPermissions(toMap(computeEffectiveKeys(current)), toMap(computeEffectiveKeys(next)));
+    const roleNameTxt = opts.roleId ? String(rolesById.get(String(opts.roleId))?.name || '') : '';
+    const isEn = lang === 'en';
+    const verb =
+      opts.action === 'assign'
+        ? isEn ? `Assign role "${roleNameTxt}"` : `Přiřadit roli „${roleNameTxt}“`
+        : opts.action === 'unassign'
+          ? isEn ? `Remove role "${roleNameTxt}"` : `Odebrat roli „${roleNameTxt}“`
+          : isEn ? 'Remove all roles' : 'Odebrat všechny role';
+    setPendingConfirm({
+      title: `${verb} – ${opts.userLabel}?`,
+      message: d.changed
+        ? isEn
+          ? 'Change of permissions granted by roles (manually granted permissions in the profile stay unchanged):'
+          : 'Změna oprávnění udělených rolemi (ručně udělená oprávnění v profilu zůstávají):'
+        : isEn
+          ? 'Effective role permissions do not change (another role already grants them).'
+          : 'Efektivní oprávnění z rolí se nemění (uděluje je už jiná role).',
+      diff: { added: d.added, removed: d.removed },
+      criticalKeys: d.critical,
+      requireText: d.critical.length ? SUPERADMIN_CONFIRM_TEXT : null,
+      run: () =>
+        updateAssignment({
+          userId: opts.userId,
+          email: opts.email || null,
+          roleId: opts.roleId || null,
+          action: opts.action,
+          confirmCritical: d.critical.length > 0,
+        }),
+    });
   };
 
   const setTrustboxPii = async (userId: string, canViewPii: boolean) => {
@@ -465,6 +638,7 @@ export default function RolesTab({ dict }: { dict: any }) {
                       />
                       <span className="truncate">{r.name}</span>
                     </div>
+                    {r.description ? <div className="text-xs font-medium text-stone-500 mt-1 line-clamp-2">{r.description}</div> : null}
                     <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 mt-1">
                       {(() => {
                         const count = Object.keys(r.permissions || {}).filter((k) => (r.permissions || {})[k]).length;
@@ -499,6 +673,37 @@ export default function RolesTab({ dict }: { dict: any }) {
                 </div>
               )}
             </div>
+
+            {templates.length ? (
+              <div className="space-y-3 border-t border-stone-100 pt-6">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">
+                  <LayoutTemplate size={12} /> {t.templatesTitle || 'Šablony rolí'}
+                </div>
+                <div className="grid gap-2">
+                  {templates.map((tpl) => {
+                    const exists = roles.some((r) => String(r.name || '').trim().toLowerCase() === tpl.name.trim().toLowerCase());
+                    const count = Object.values(tpl.permissions || {}).filter(Boolean).length;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => startFromTemplate(tpl)}
+                        className="text-left rounded-2xl border border-dashed border-stone-200 px-5 py-4 hover:border-green-400 hover:bg-green-50/40 transition"
+                      >
+                        <div className="flex items-center gap-2 font-black text-stone-900">
+                          <span className="inline-flex h-3 w-3 rounded-full" style={{ backgroundColor: tpl.colorHex }} />
+                          {tpl.name}
+                          <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-stone-400">
+                            {exists ? t.templateExists || 'existuje – upravit' : String(t.permissionsCount || '{count} oprávnění').replace('{count}', String(count))}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs font-medium text-stone-500">{lang === 'en' ? tpl.descriptionEn : tpl.descriptionCs}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </AdminPanel>
 
           <AdminPanel className="p-8 space-y-6">
@@ -509,6 +714,17 @@ export default function RolesTab({ dict }: { dict: any }) {
                 value={roleName}
                 onChange={(e) => setRoleName(e.target.value)}
                 className="w-full bg-stone-50 border-none rounded-2xl px-5 py-4 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{t.descriptionLabel || 'Popis role'}</div>
+              <textarea
+                value={roleDescription}
+                onChange={(e) => setRoleDescription(e.target.value)}
+                rows={2}
+                maxLength={500}
+                className="w-full bg-stone-50 border-none rounded-2xl px-5 py-3 font-medium text-sm text-stone-700 focus:ring-2 focus:ring-green-500 transition"
               />
             </div>
 
@@ -658,7 +874,7 @@ export default function RolesTab({ dict }: { dict: any }) {
 
             <button
               type="button"
-              onClick={saveRole}
+              onClick={requestSaveRole}
               disabled={saving || !roleName.trim()}
               className="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-green-700 transition shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
             >
@@ -760,11 +976,14 @@ export default function RolesTab({ dict }: { dict: any }) {
                   type="button"
                   disabled={assigning || !assignSelectedUser?.id || !assignRoleId}
                   onClick={() =>
-                    updateAssignment({
+                    requestAssignmentChange({
                       userId: String(assignSelectedUser.id),
                       email: assignSelectedUser?.email ? String(assignSelectedUser.email) : null,
                       roleId: assignRoleId,
                       action: 'assign',
+                      userLabel:
+                        `${String(assignSelectedUser.first_name || '').trim()} ${String(assignSelectedUser.last_name || '').trim()}`.trim() ||
+                        String(assignSelectedUser.email || ''),
                     })
                   }
                   className="w-full bg-stone-900 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-green-600 transition disabled:opacity-50 flex items-center justify-center gap-2"
@@ -799,7 +1018,13 @@ export default function RolesTab({ dict }: { dict: any }) {
                                 type="button"
                                 disabled={assigning}
                                 onClick={() =>
-                                  updateAssignment({ userId: String(g.userId), email: String(g.profile.email), roleId: String(a.role_id), action: 'unassign' })
+                                  requestAssignmentChange({
+                                    userId: String(g.userId),
+                                    email: String(g.profile.email),
+                                    roleId: String(a.role_id),
+                                    action: 'unassign',
+                                    userLabel: `${g.profile?.first_name || ''} ${g.profile?.last_name || ''}`.trim() || String(g.profile.email),
+                                  })
                                 }
                                 className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full bg-white/20 hover:bg-white/30 transition disabled:opacity-50"
                                 aria-label={t.unassign || 'Odebrat'}
@@ -870,7 +1095,15 @@ export default function RolesTab({ dict }: { dict: any }) {
                     <button
                       type="button"
                       disabled={assigning}
-                      onClick={() => updateAssignment({ userId: String(g.userId), email: String(g.profile.email), roleId: null, action: 'clear' })}
+                      onClick={() =>
+                        requestAssignmentChange({
+                          userId: String(g.userId),
+                          email: String(g.profile.email),
+                          roleId: null,
+                          action: 'clear',
+                          userLabel: `${g.profile?.first_name || ''} ${g.profile?.last_name || ''}`.trim() || String(g.profile.email),
+                        })
+                      }
                       className="shrink-0 px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition bg-white text-stone-700 border-stone-200 hover:bg-stone-50 disabled:opacity-50"
                     >
                       {t.unassign || 'Odebrat'} vše
@@ -950,6 +1183,21 @@ export default function RolesTab({ dict }: { dict: any }) {
           </AdminPanel>
         </div>
       )}
+
+      <CriticalConfirmDialog
+        open={!!pendingConfirm}
+        onClose={() => setPendingConfirm(null)}
+        onConfirm={runConfirm}
+        title={pendingConfirm?.title || ''}
+        message={pendingConfirm?.message}
+        diff={pendingConfirm?.diff || null}
+        criticalKeys={pendingConfirm?.criticalKeys}
+        requireText={pendingConfirm?.requireText || null}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        prettyPerm={prettyPerm}
+        busy={confirmBusy}
+        lang={lang}
+      />
     </div>
   );
 }

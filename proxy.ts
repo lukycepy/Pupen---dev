@@ -235,6 +235,8 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/offline') ||
     pathname.startsWith('/unsubscribe') ||
+    pathname === '/link' ||
+    pathname.startsWith('/link/') ||
     pathname.startsWith('/autodiscover') ||
     pathname.startsWith('/Autodiscover') ||
     pathname.startsWith('/.well-known') ||

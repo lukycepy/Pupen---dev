@@ -67,6 +67,8 @@ const BadgesTab = dynamic<any>(() => import('./components/BadgesTab'), { loading
 const WebhooksTab = dynamic<any>(() => import('./components/WebhooksTab'), { loading: () => <SkeletonTabContent /> });
 const TrustBoxTab = dynamic<any>(() => import('./components/TrustBoxTab'), { loading: () => <SkeletonTabContent /> });
 const LinkaTab = dynamic<any>(() => import('./components/LinkaTab'), { loading: () => <SkeletonTabContent /> });
+const ApprovalsTab = dynamic<any>(() => import('./components/ApprovalsTab'), { loading: () => <SkeletonTabContent /> });
+const LinksTab = dynamic<any>(() => import('./components/LinksTab'), { loading: () => <SkeletonTabContent /> });
 
 
 import { useToast } from '@/app/context/ToastContext';
@@ -551,6 +553,14 @@ export default function AdminDashboard() {
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             {activeTab === 'analytics' && canView('analytics') && (
               <AnalyticsTab />
+            )}
+
+            {activeTab === 'approvals' && (canView('apps') || canView('refunds') || canView('blog_mod') || canView('moderation')) && (
+              <ApprovalsTab dict={dict} onGoToTab={(tab: string) => handleTabChange(tab)} />
+            )}
+
+            {activeTab === 'links' && canView('links') && (
+              <LinksTab dict={dict} readOnly={!canEdit('links')} />
             )}
 
             {activeTab === 'content' && canViewContent && (

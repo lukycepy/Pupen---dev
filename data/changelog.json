@@ -1,11 +1,101 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "69725cd11454b7845e033a56ecf5d048dc497f68",
+    "lastCommit": "349378fbc6de09c8fa3277487d743e347ff7515e",
     "updatedAt": "2026-12-10",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.3",
+      "date": "2026-12-10",
+      "title": {
+        "cs": "Aktualizace 10. 12. 2026",
+        "en": "Update 2026-12-10"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Mobilní odezva dotyků",
+            "en": "Mobilní odezva dotyků"
+          },
+          "commit": "349378f"
+        },
+        {
+          "type": "changed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Prázdné karty na úvodní stránce",
+            "en": "Prázdné karty na úvodní stránce"
+          },
+          "commit": "349378f"
+        },
+        {
+          "type": "changed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Skeletony",
+            "en": "Skeletony"
+          },
+          "commit": "349378f"
+        }
+      ]
+    },
+    {
+      "version": "v2.4.2",
+      "date": "2026-12-10",
+      "title": {
+        "cs": "Aktualizace 10. 12. 2026",
+        "en": "Update 2026-12-10"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "email",
+          "access": "public",
+          "text": {
+            "cs": "List-Unsubscribe + One-Click (RFC 8058) pro nebezpečnostní e-maily",
+            "en": "List-Unsubscribe + One-Click (RFC 8058) pro nebezpečnostní e-maily"
+          },
+          "commit": "ac66c7b"
+        },
+        {
+          "type": "changed",
+          "area": "newsletter",
+          "access": "public",
+          "text": {
+            "cs": "HMAC token v odhlašovacích odkazech (List-Unsubscribe i patička)",
+            "en": "HMAC token v odhlašovacích odkazech (List-Unsubscribe i patička)"
+          },
+          "commit": "3cb971a"
+        }
+      ]
+    },
+    {
+      "version": "v2.4.1",
+      "date": "2026-12-10",
+      "title": {
+        "cs": "Aktualizace 10. 12. 2026",
+        "en": "Update 2026-12-10"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Oprava kontrastu kalendáře akcí a české pořadí dnů (Po–Ne)",
+            "en": "Oprava kontrastu kalendáře akcí a české pořadí dnů (Po–Ne)"
+          },
+          "commit": "0bf6882"
+        }
+      ]
+    },
     {
       "version": "v2.4.0",
       "date": "2026-12-10",

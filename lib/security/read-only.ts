@@ -53,6 +53,8 @@ export const READ_ONLY_EXEMPT_API_PREFIXES = [
   '/api/admin/security/read-only',
   // Nouzové/automatické přepnutí (CRON_SECRET), např. z monitoringu
   '/api/security/read-only/emergency',
+  // Odemčení zkráceného odkazu heslem je čtení (jen započte proklik) – musí fungovat i v Read-Only
+  '/api/links/unlock',
 ] as const;
 
 export const INACTIVE_READ_ONLY_STATUS: ReadOnlyStatus = {

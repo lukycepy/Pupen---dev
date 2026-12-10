@@ -4,7 +4,8 @@ import { writeAdminAudit } from '@/lib/admin-audit';
 import { getRoleGrantedKeys, recomputeProfilePermissions } from '@/lib/rbac/recompute';
 import { recordSecurityEvent } from '@/lib/security/security-events';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { PROFILE_PERMISSION_KEYS_SET, RBAC_MODULE_CATEGORIES } from '@/lib/rbac/registry';
+import { PROFILE_PERMISSION_KEYS_SET, RBAC_MODULE_CATEGORIES, RBAC_ROLE_TEMPLATES, diffPermissions } from '@/lib/rbac/registry';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
 
 interface RoleRow {
@@ -12,6 +13,7 @@ interface RoleRow {
   name?: string | null;
   permissions?: Record<string, unknown> | null;
   color_hex?: string | null;
+  description?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
 }
@@ -61,7 +63,7 @@ export async function GET(req: Request) {
     await requireSuperadmin(req);
     const supabase = getServerSupabase();
     const roles = await withSchemaCacheRetry(supabase, () =>
-      supabase.from('app_roles').select('id,name,permissions,color_hex,updated_at,created_at').order('name', { ascending: true }),
+      supabase.from('app_roles').select('id,name,description,permissions,color_hex,updated_at,created_at').order('name', { ascending: true }),
     );
     if (roles.error) throw roles.error;
 
@@ -86,9 +88,9 @@ export async function GET(req: Request) {
       const auditRes = await supabase
         .from('admin_logs')
         .select('id, created_at, admin_email, admin_name, action, target_id, details')
-        .like('action', 'ROLE_%')
+        .or('action.like.ROLE_*,action.eq.USER_PERMISSIONS_UPDATE')
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(40);
       if (!auditRes.error) audit = auditRes.data || [];
     } catch {}
 
@@ -98,6 +100,7 @@ export async function GET(req: Request) {
       assignments: assignmentsWithProfiles,
       permissionKeys: Array.from(ALLOWED_PROFILE_FIELDS),
       categories: RBAC_MODULE_CATEGORIES,
+      templates: RBAC_ROLE_TEMPLATES,
       audit,
     });
   } catch (error: unknown) {
@@ -117,6 +120,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   try {
     const { user } = await requireSuperadmin(req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -124,6 +129,8 @@ export async function POST(req: Request) {
     const name = String(body.name || '').trim();
     const colorHex = String(body.color_hex || body.colorHex || '').trim() || '#16a34a';
     const permissions = pickPermissions(body.permissions);
+    const description = body.description == null ? null : String(body.description).trim().slice(0, 500) || null;
+    const confirmCritical = body.confirmCritical === true;
     if (!name || name.length < 2) return NextResponse.json({ error: 'Missing name' }, { status: 400 });
 
     if (!/^#[0-9a-f]{6}$/i.test(colorHex)) return NextResponse.json({ error: 'Invalid color' }, { status: 400 });
@@ -146,18 +153,27 @@ export async function POST(req: Request) {
       }
     }
 
+    // Změna oprávnění SuperAdmin je kritická: klient musí projít dvoustupňovým potvrzením.
+    const preDiff = diffPermissions(previousPermissions, permissions);
+    if (preDiff.critical.length && !confirmCritical) {
+      return NextResponse.json(
+        { error: 'Změna oprávnění SuperAdmin vyžaduje dvoustupňové potvrzení. / Critical change requires confirmation.', critical: preDiff.critical },
+        { status: 428 },
+      );
+    }
+
     const up = await withSchemaCacheRetry(supabase, () =>
       roleId
         ? supabase
             .from('app_roles')
-            .update({ name, permissions, color_hex: colorHex, updated_at: now })
+            .update({ name, description, permissions, color_hex: colorHex, updated_at: now })
             .eq('id', roleId)
-            .select('id,name,permissions,color_hex,updated_at,created_at')
+            .select('id,name,description,permissions,color_hex,updated_at,created_at')
             .single<RoleRow>()
         : supabase
             .from('app_roles')
-            .insert([{ name, permissions, color_hex: colorHex, updated_at: now }])
-            .select('id,name,permissions,color_hex,updated_at,created_at')
+            .insert([{ name, description, permissions, color_hex: colorHex, updated_at: now }])
+            .select('id,name,description,permissions,color_hex,updated_at,created_at')
             .single<RoleRow>(),
     );
     if (up.error) throw up.error;
@@ -183,8 +199,25 @@ export async function POST(req: Request) {
       adminName: String(user.user_metadata?.full_name || user.email || 'admin'),
       action: roleId ? 'ROLE_UPDATE' : 'ROLE_CREATE',
       targetId: String(up.data.id),
-      details: { name, color_hex: colorHex, permissionKeys: enabledNow, added, removed, affected_users: affectedUsers.length },
+      details: { name, color_hex: colorHex, permissionKeys: enabledNow, added, removed, affected_users: affectedUsers.length, critical: preDiff.critical.length > 0 },
     });
+
+    if (preDiff.critical.length) {
+      await writeAdminAudit({
+        adminEmail: user.email || 'admin',
+        adminName: String(user.user_metadata?.full_name || user.email || 'admin'),
+        action: 'ROLE_SUPERADMIN_CHANGE',
+        targetId: String(up.data.id),
+        details: {
+          role_id: String(up.data.id),
+          role_name: name,
+          added: preDiff.added.filter((k) => preDiff.critical.includes(k)),
+          removed: preDiff.removed.filter((k) => preDiff.critical.includes(k)),
+          affected_users: Array.from(priorByUser.keys()),
+          confirmed_two_step: true,
+        },
+      });
+    }
 
     // Bezpečnostní upozornění držitelům role, jejichž oprávnění se změnila (omezeno, ať nevznikne spam).
     for (const uid of affectedUsers.slice(0, 50)) {

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireAdmin } from '@/lib/server-auth';
 import { evaluatePassword } from '@/lib/auth/password-policy';
-import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
+import { PROFILE_PERMISSION_KEYS_SET, diffPermissions } from '@/lib/rbac/registry';
+import { writeAdminAudit } from '@/lib/admin-audit';
 import { recordSecurityEvent } from '@/lib/security/security-events';
 
 type JsonRecord = Record<string, unknown>;
@@ -156,6 +157,32 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const password = typeof body.password === 'string' ? body.password : '';
     const aliasesInput = body.login_aliases;
 
+    // Diff oprávnění (před → po) pro audit; změna SuperAdmina vyžaduje dvoustupňové potvrzení.
+    const permPatch: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(profilePatch)) if (PROFILE_PERMISSION_KEYS_SET.has(k)) permPatch[k] = v;
+    let permDiff: ReturnType<typeof diffPermissions> | null = null;
+    let targetEmail: string | null = null;
+    if (Object.keys(permPatch).length) {
+      const cur = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
+      if (cur.error) throw cur.error;
+      const current = (cur.data || {}) as Record<string, unknown>;
+      targetEmail = current.email ? String(current.email) : null;
+      const before: Record<string, unknown> = {};
+      for (const k of Object.keys(permPatch)) before[k] = current[k] === true;
+      permDiff = diffPermissions(before, permPatch);
+      if (permDiff.critical.length) {
+        if (id === adminUser.id && permDiff.removed.includes('can_manage_admins')) {
+          return NextResponse.json({ error: 'Nelze odebrat SuperAdmina sám sobě. / You cannot revoke your own SuperAdmin.' }, { status: 409 });
+        }
+        if (body.confirmCritical !== true) {
+          return NextResponse.json(
+            { error: 'Změna SuperAdmina vyžaduje dvoustupňové potvrzení. / SuperAdmin change requires confirmation.', critical: permDiff.critical },
+            { status: 428 },
+          );
+        }
+      }
+    }
+
     if (password) {
       const email = profilePatch.email ? String(profilePatch.email) : body.email ? String(body.email) : '';
       const pw = evaluatePassword(password, { email });
@@ -198,6 +225,32 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         },
       ]);
     } catch {}
+
+    if (permDiff?.changed) {
+      const actorName = String(adminUser.user_metadata?.full_name || adminUser.email || 'admin');
+      await writeAdminAudit({
+        adminEmail: adminUser.email || 'admin',
+        adminName: actorName,
+        action: 'USER_PERMISSIONS_UPDATE',
+        targetId: id,
+        details: { email: targetEmail, added: permDiff.added, removed: permDiff.removed, critical: permDiff.critical.length > 0 },
+      });
+      if (permDiff.critical.length) {
+        await writeAdminAudit({
+          adminEmail: adminUser.email || 'admin',
+          adminName: actorName,
+          action: 'ROLE_SUPERADMIN_CHANGE',
+          targetId: id,
+          details: {
+            email: targetEmail,
+            added: permDiff.added.filter((k) => k === 'can_manage_admins'),
+            removed: permDiff.removed.filter((k) => k === 'can_manage_admins'),
+            via: 'USER_PERMISSIONS_UPDATE',
+            confirmed_two_step: true,
+          },
+        });
+      }
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {

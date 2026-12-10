@@ -96,8 +96,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/en/kontakt',
     '/cs/mapa',
     '/en/mapa',
-    '/cs/roman',
-    '/en/roman',
     '/cs/slevy',
     '/en/slevy',
     '/cs/sos',

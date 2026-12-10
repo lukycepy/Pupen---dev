@@ -5,6 +5,7 @@ import { recomputeProfilePermissions, getRoleGrantedKeys } from '@/lib/rbac/reco
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { recordSecurityEvent } from '@/lib/security/security-events';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
+import { readOnlyGuardResponse } from '@/lib/security/read-only';
 
 interface ProfileIdRow {
   id?: string | null;
@@ -12,6 +13,14 @@ interface ProfileIdRow {
 
 interface AppRoleRow {
   name?: string | null;
+  permissions?: Record<string, unknown> | null;
+}
+
+function criticalRequired() {
+  return NextResponse.json(
+    { error: 'Změna SuperAdmina vyžaduje dvoustupňové potvrzení. / SuperAdmin change requires confirmation.', critical: ['can_manage_admins'] },
+    { status: 428 },
+  );
 }
 
 function isSchemaCacheMissingTable(error: unknown) {
@@ -51,6 +60,27 @@ async function afterRoleChange(opts: {
     },
   });
 
+  // Změna superadmina = kritická akce: samostatný záznam v audit logu.
+  const superAdded = result.added.includes('can_manage_admins');
+  const superRemoved = result.removed.includes('can_manage_admins');
+  if (superAdded || superRemoved) {
+    await writeAdminAudit({
+      adminEmail: actor.email || 'admin',
+      adminName: String(actor.user_metadata?.full_name || actor.email || 'admin'),
+      action: 'ROLE_SUPERADMIN_CHANGE',
+      targetId: userId,
+      details: {
+        email: opts.email,
+        role_id: opts.roleId,
+        role_name: opts.roleName,
+        added: superAdded ? ['can_manage_admins'] : [],
+        removed: superRemoved ? ['can_manage_admins'] : [],
+        via: opts.action,
+        confirmed_two_step: true,
+      },
+    });
+  }
+
   const actionCs = opts.action === 'ROLE_ASSIGN' ? 'přiřazena role' : opts.action === 'ROLE_UNASSIGN' ? 'odebrána role' : 'odebrány všechny role';
   const actionEn = opts.action === 'ROLE_ASSIGN' ? 'role assigned' : opts.action === 'ROLE_UNASSIGN' ? 'role removed' : 'all roles removed';
   await recordSecurityEvent({
@@ -65,6 +95,8 @@ async function afterRoleChange(opts: {
 }
 
 export async function POST(req: Request) {
+  const readOnlyBlocked = await readOnlyGuardResponse(req);
+  if (readOnlyBlocked) return readOnlyBlocked;
   try {
     const { user } = await requireSuperadmin(req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -72,6 +104,7 @@ export async function POST(req: Request) {
     let userId = String(body.userId || '').trim();
     const email = body.email ? String(body.email).trim().toLowerCase() : '';
     const roleId = body.roleId ? String(body.roleId) : '';
+    const confirmCritical = body.confirmCritical === true;
 
     const supabase = getServerSupabase();
     if (!userId && email) {
@@ -83,6 +116,16 @@ export async function POST(req: Request) {
 
     // Snapshot grantů z rolí PŘED změnou (pro rozlišení ručních grantů v profiles).
     const prior = await getRoleGrantedKeys(supabase, userId);
+
+    // Pokud změna může přidat/odebrat SuperAdmina (role s can_manage_admins), vyžadujeme potvrzení.
+    if (!confirmCritical) {
+      if (roleId) {
+        const r = await supabase.from('app_roles').select('permissions').eq('id', roleId).maybeSingle<AppRoleRow>();
+        if (r.data?.permissions?.can_manage_admins === true) return criticalRequired();
+      } else if (prior.keys.has('can_manage_admins')) {
+        return criticalRequired();
+      }
+    }
 
     if (action === 'unassign' && roleId) {
       const roleNameRes = await supabase.from('app_roles').select('name').eq('id', roleId).maybeSingle<AppRoleRow>();

@@ -18,7 +18,6 @@ export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'tos', group: 'Ostatní', defaults: { enabled: true } },
   { slug: 'cookies', group: 'Ostatní', defaults: { enabled: true } },
   { slug: 'ochrana-soukromi', group: 'Ostatní', defaults: { enabled: true } },
-  { slug: 'roman', group: 'Ostatní', defaults: { enabled: false } },
 
   { slug: 'sos', group: 'Nástroje', toolKey: 'sos', defaults: { enabled: true, tools: true } },
   { slug: 'schranka-duvery', group: 'Nástroje', toolKey: 'trustbox', defaults: { enabled: true, tools: true } },

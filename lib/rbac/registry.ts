@@ -42,6 +42,7 @@ export const RBAC_MODULE_IDS = [
   'site_home',
   'site_member_portal',
   'site_maintenance',
+  'links',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -110,7 +111,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'logs', 'newsletter', 'email_settings'],
+    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links'],
   },
 ];
 
@@ -163,4 +164,77 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   site_home: { cs: 'Úvodní stránka', en: 'Homepage' },
   site_member_portal: { cs: 'Konfigurace portálu', en: 'Portal config' },
   site_maintenance: { cs: 'Odstávka / režim webu', en: 'Maintenance / site mode' },
+  links: { cs: 'Zkracovač odkazů', en: 'Link shortener' },
 };
+
+/**
+ * Šablony dynamických rolí. Superadmin je v RolesTab načte do editoru, upraví a uloží
+ * jako běžnou roli v app_roles (šablona sama nic neuděluje).
+ */
+export type RbacRoleTemplate = {
+  id: string;
+  name: string;
+  colorHex: string;
+  descriptionCs: string;
+  descriptionEn: string;
+  permissions: Record<string, boolean>;
+};
+
+export const RBAC_ROLE_TEMPLATES: readonly RbacRoleTemplate[] = [
+  {
+    id: 'kvv_fappz',
+    name: 'KVV FAPPZ',
+    colorHex: '#0e7490',
+    descriptionCs: 'Komise pro vnější vztahy FAPPZ: statistiky webu a komunikace / schvalování článků vůči fakultě.',
+    descriptionEn: 'FAPPZ external relations committee: site statistics and communication / approval of articles towards the faculty.',
+    permissions: {
+      is_admin: true,
+      can_view_analytics: true,
+      can_view_news: true,
+      can_edit_news: true,
+      can_view_blog_mod: true,
+      can_edit_blog_mod: true,
+      can_view_messages: true,
+      can_edit_messages: true,
+      can_view_og_preview: true,
+    },
+  },
+  {
+    id: 'content_editor',
+    name: 'Redaktor obsahu',
+    colorHex: '#7c3aed',
+    descriptionCs: 'Novinky, akce, galerie, FAQ a bannery.',
+    descriptionEn: 'News, events, gallery, FAQ and banners.',
+    permissions: {
+      is_admin: true,
+      can_view_news: true,
+      can_edit_news: true,
+      can_view_events: true,
+      can_edit_events: true,
+      can_view_gallery: true,
+      can_edit_gallery: true,
+      can_view_faq: true,
+      can_edit_faq: true,
+      can_view_banners: true,
+      can_edit_banners: true,
+    },
+  },
+];
+
+/** Oprávnění, jejichž změna je kritická (vyžaduje dvoustupňové potvrzení a zvláštní audit). */
+export const RBAC_CRITICAL_KEYS = new Set<string>(['can_manage_admins']);
+
+/** Diff dvou map oprávnění: co se zapíná (added) a co vypíná (removed). */
+export function diffPermissions(
+  before: Record<string, unknown> | null | undefined,
+  after: Record<string, unknown> | null | undefined,
+) {
+  const on = (m: Record<string, unknown> | null | undefined) =>
+    new Set(Object.entries(m || {}).filter(([, v]) => v === true).map(([k]) => k));
+  const b = on(before);
+  const a = on(after);
+  const added = Array.from(a).filter((k) => !b.has(k)).sort();
+  const removed = Array.from(b).filter((k) => !a.has(k)).sort();
+  const critical = [...added, ...removed].filter((k) => RBAC_CRITICAL_KEYS.has(k));
+  return { added, removed, critical, changed: added.length + removed.length > 0 };
+}

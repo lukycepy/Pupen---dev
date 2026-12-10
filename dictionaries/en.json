@@ -1600,7 +1600,9 @@
         "lectures": "Lectures",
         "other": "Other"
       }
-    }
+    },
+    "tabApprovals": "Approvals",
+    "tabLinks": "Link shortener"
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -1939,7 +1941,10 @@
     "auditRemoved": "removed",
     "confirmDelete": "Really delete this role?",
     "filterPlaceholder": "Filter modules…",
-    "deleteInUse": "This role cannot be deleted: it is assigned to {count} users. Remove it from them first."
+    "deleteInUse": "This role cannot be deleted: it is assigned to {count} users. Remove it from them first.",
+    "descriptionLabel": "Role description",
+    "templatesTitle": "Role templates",
+    "templateExists": "exists – edit"
   },
   "memberSettings": {
     "preferencesTitle": "Preferences",
@@ -2077,5 +2082,58 @@
     "totpInvalidCode": "The code is not valid. Check the time on your phone and try again.",
     "totpUnsupported": "Two-factor authentication is not available in this installation.",
     "cancel": "Cancel"
+  },
+  "adminApprovals": {
+    "title": "Approvals",
+    "description": "Everything waiting for a decision in one place – based on your role permissions.",
+    "totalLabel": "Pending in total: {count}",
+    "refresh": "Refresh",
+    "resolve": "Resolve",
+    "empty": "Nothing pending.",
+    "allDone": "All done! Nothing is waiting for approval.",
+    "noAccess": "You do not have access to any module with approvals.",
+    "more": "+ {count} more",
+    "sections": {
+      "applications": "Membership applications",
+      "refunds": "Refund requests",
+      "blog": "Articles to moderate",
+      "comments": "Comments to moderate",
+      "reports": "Reported content"
+    }
+  },
+  "adminLinks": {
+    "title": "Link shortener",
+    "description": "Short links pupen.org/link/… with click statistics, optional expiry and password.",
+    "add": "New link",
+    "editTitle": "Edit link",
+    "filter": "Search by slug, target or title…",
+    "empty": "No links yet.",
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "copied": "Copied",
+    "copy": "Copy link",
+    "stats": "Statistics",
+    "edit": "Edit",
+    "delete": "Delete",
+    "passwordBadge": "password",
+    "inactive": "disabled",
+    "expired": "expired",
+    "expires": "valid until",
+    "clicks": "{count} clicks",
+    "lastClick": "last",
+    "slugLabel": "Slug (empty = automatic)",
+    "slugInvalid": "Only letters without diacritics, digits, \"-\" and \"_\" (max. 64 chars).",
+    "generate": "Generate",
+    "targetLabel": "Target URL",
+    "titleLabel": "Title (internal)",
+    "expiresLabel": "Expiry (optional)",
+    "passwordLabel": "Password (optional)",
+    "passwordChangeLabel": "New password (empty = unchanged)",
+    "clearPassword": "Remove password",
+    "noteLabel": "Note",
+    "activeLabel": "Active",
+    "save": "Save",
+    "deleteTitle": "Delete link?",
+    "deleteMessage": "the link and its statistics will be permanently deleted."
   }
 }

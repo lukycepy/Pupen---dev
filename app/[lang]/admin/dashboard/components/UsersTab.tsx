@@ -9,6 +9,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { UserPlus, Edit3, Trash2, ShieldCheck, X, FileText, ExternalLink, Search, Download } from 'lucide-react';
 import { useToast } from '../../../../context/ToastContext';
 import ConfirmModal from '@/app/components/ConfirmModal';
+import CriticalConfirmDialog from './ui/CriticalConfirmDialog';
+import { diffPermissions, RBAC_MODULE_LABELS, type RbacModuleId } from '@/lib/rbac/registry';
 import Drawer from '@/app/components/ui/Drawer';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AddressAutocomplete from '@/app/components/AddressAutocomplete';
@@ -79,6 +81,7 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'books', label: dict.admin?.navBooks || 'Knihy' },
     { id: 'newsletter', label: 'Newsletter' },
     { id: 'email_settings', label: 'E-mail Nastavení' },
+    { id: 'links', label: lang === 'en' ? 'Link shortener' : 'Zkracovač odkazů' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {
@@ -365,7 +368,12 @@ export default function UsersTab({ dict }: UsersTabProps) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ ...profilePayload, password: data.password || '', login_aliases: loginAliases }),
+          body: JSON.stringify({
+            ...profilePayload,
+            password: data.password || '',
+            login_aliases: loginAliases,
+            confirmCritical: data.__confirmCritical === true,
+          }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json?.error || 'Chyba');
@@ -508,7 +516,37 @@ export default function UsersTab({ dict }: UsersTabProps) {
     onError: (err: any) => showToast(err.message, 'error')
   });
 
+  const [permConfirm, setPermConfirm] = useState<{ data: any; added: string[]; removed: string[]; critical: string[] } | null>(null);
+
+  const permKeyLabel = (k: string) => {
+    if (k === 'can_manage_admins') return 'SuperAdmin';
+    if (k === 'is_admin') return 'Admin';
+    if (k === 'is_member') return lang === 'en' ? 'Member' : 'Člen';
+    const m = /^can_(view|edit)_(.+)$/.exec(k);
+    if (!m) return k;
+    const mod = m[2];
+    const reg = (RBAC_MODULE_LABELS as Record<string, { cs: string; en: string }>)[mod as RbacModuleId];
+    const name = reg ? reg[lang === 'en' ? 'en' : 'cs'] : modules.find((x) => x.id === mod)?.label || mod;
+    const kind = m[1] === 'edit' ? (lang === 'en' ? 'edit' : 'upravovat') : lang === 'en' ? 'view' : 'číst';
+    return `${name}: ${kind}`;
+  };
+
   const onSubmit = (data: any) => {
+    // U existujícího uživatele nejdřív ukázat přehled změn oprávnění (diff).
+    if (editingAdmin) {
+      const keys = ['is_admin', 'is_member', 'can_manage_admins', ...modules.flatMap((m) => [`can_view_${m.id}`, `can_edit_${m.id}`])];
+      const before: Record<string, boolean> = {};
+      const after: Record<string, boolean> = {};
+      for (const k of keys) {
+        before[k] = editingAdmin[k] === true;
+        after[k] = !!data[k];
+      }
+      const d = diffPermissions(before, after);
+      if (d.changed) {
+        setPermConfirm({ data, added: d.added, removed: d.removed, critical: d.critical });
+        return;
+      }
+    }
     saveMutation.mutate(data);
   };
 
@@ -1360,6 +1398,28 @@ export default function UsersTab({ dict }: UsersTabProps) {
 
         </div>
       </div>
+
+      <CriticalConfirmDialog
+        open={!!permConfirm}
+        onClose={() => setPermConfirm(null)}
+        onConfirm={() => {
+          if (!permConfirm) return;
+          saveMutation.mutate({ ...permConfirm.data, __confirmCritical: permConfirm.critical.length > 0 });
+          setPermConfirm(null);
+        }}
+        title={
+          lang === 'en'
+            ? `Change permissions of ${String(editingAdmin?.email || '')}?`
+            : `Změnit oprávnění uživatele ${String(editingAdmin?.email || '')}?`
+        }
+        message={lang === 'en' ? 'Review the permission changes before saving:' : 'Před uložením zkontrolujte změny oprávnění:'}
+        diff={permConfirm ? { added: permConfirm.added, removed: permConfirm.removed } : null}
+        criticalKeys={permConfirm?.critical}
+        requireText={permConfirm?.critical.length ? 'SUPERADMIN' : null}
+        prettyPerm={permKeyLabel}
+        busy={saveMutation.isPending}
+        lang={lang === 'en' ? 'en' : 'cs'}
+      />
 
       <ConfirmModal 
         isOpen={modalOpen}

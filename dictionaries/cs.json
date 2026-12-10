@@ -1664,7 +1664,9 @@
         "lectures": "Přednášky",
         "other": "Ostatní"
       }
-    }
+    },
+    "tabApprovals": "Ke schválení",
+    "tabLinks": "Zkracovač odkazů"
   },
   "privacyPage": {
     "backToHome": "Zpět na domovskou stránku",
@@ -1940,7 +1942,10 @@
     "auditRemoved": "odebráno",
     "confirmDelete": "Opravdu smazat roli?",
     "filterPlaceholder": "Filtrovat moduly…",
-    "deleteInUse": "Roli nelze smazat: je přiřazena {count} uživatelům. Nejdřív ji uživatelům odeberte."
+    "deleteInUse": "Roli nelze smazat: je přiřazena {count} uživatelům. Nejdřív ji uživatelům odeberte.",
+    "descriptionLabel": "Popis role",
+    "templatesTitle": "Šablony rolí",
+    "templateExists": "existuje – upravit"
   },
   "memberSettings": {
     "preferencesTitle": "Preference",
@@ -2078,5 +2083,58 @@
     "totpInvalidCode": "Kód není platný. Zkontrolujte čas v telefonu a zkuste to znovu.",
     "totpUnsupported": "Dvoufázové ověření není v této instalaci dostupné.",
     "cancel": "Zrušit"
+  },
+  "adminApprovals": {
+    "title": "Ke schválení",
+    "description": "Vše, co čeká na vyřízení, na jednom místě – podle oprávnění vaší role.",
+    "totalLabel": "Čeká celkem: {count}",
+    "refresh": "Obnovit",
+    "resolve": "Vyřídit",
+    "empty": "Nic nečeká.",
+    "allDone": "Hotovo! Nic nečeká na schválení.",
+    "noAccess": "Nemáte oprávnění k žádnému modulu se schvalováním.",
+    "more": "+ {count} dalších",
+    "sections": {
+      "applications": "Členské přihlášky",
+      "refunds": "Žádosti o refundaci",
+      "blog": "Články k moderaci",
+      "comments": "Komentáře k moderaci",
+      "reports": "Nahlášený obsah"
+    }
+  },
+  "adminLinks": {
+    "title": "Zkracovač odkazů",
+    "description": "Krátké odkazy pupen.org/link/… s přehledem prokliků, volitelnou expirací a heslem.",
+    "add": "Nový odkaz",
+    "editTitle": "Upravit odkaz",
+    "filter": "Hledat podle slugu, cíle nebo názvu…",
+    "empty": "Zatím žádné odkazy.",
+    "saved": "Uloženo",
+    "deleted": "Smazáno",
+    "copied": "Zkopírováno",
+    "copy": "Kopírovat odkaz",
+    "stats": "Statistiky",
+    "edit": "Upravit",
+    "delete": "Smazat",
+    "passwordBadge": "heslo",
+    "inactive": "vypnuto",
+    "expired": "expirováno",
+    "expires": "platí do",
+    "clicks": "{count} prokliků",
+    "lastClick": "poslední",
+    "slugLabel": "Slug (prázdné = automaticky)",
+    "slugInvalid": "Jen písmena bez diakritiky, číslice, „-“ a „_“ (max. 64 znaků).",
+    "generate": "Vygenerovat",
+    "targetLabel": "Cílová adresa",
+    "titleLabel": "Název (interní)",
+    "expiresLabel": "Expirace (volitelné)",
+    "passwordLabel": "Heslo (volitelné)",
+    "passwordChangeLabel": "Nové heslo (prázdné = beze změny)",
+    "clearPassword": "Odstranit heslo",
+    "noteLabel": "Poznámka",
+    "activeLabel": "Aktivní",
+    "save": "Uložit",
+    "deleteTitle": "Smazat odkaz?",
+    "deleteMessage": "odkaz i jeho statistiky budou trvale smazány."
   }
 }
