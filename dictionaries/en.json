@@ -1110,7 +1110,7 @@
       "purgeZeroConfirmWord": "DELETE ALL",
       "purgeZeroConfirmPrompt": "To confirm, type: {word}",
       "noiseBadge": "Browser noise",
-      "noiseHint": "Harmless View Transitions API report (transition skipped/aborted, e.g. fast navigation or hidden tab). Not an application error.",
+      "noiseHint": "Harmless browser report: View Transitions API (transition skipped/aborted, “Document hidden”) or ResizeObserver (deferred notifications). Not an application error.",
       "noiseShow": "Show noise ({count})",
       "noiseHide": "Hide noise ({count})",
       "errors": {

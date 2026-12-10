@@ -13,21 +13,11 @@ import AdminEmptyState from './ui/AdminEmptyState';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { buildCsv, downloadCsv, type CsvCell } from '@/lib/csv';
 import { formatDateTimePrague } from '@/lib/time/prague';
+import { isBrowserNoiseMessage } from '@/lib/logs/browser-noise';
 
-/**
- * Neškodný šum prohlížeče z View Transitions API (rychlé přepnutí stránky, skrytý dokument…).
- * Nejde o chybu aplikace – v záložce Chyby se ve výchozím stavu skrývá.
- */
-const BROWSER_NOISE_PATTERNS = [
-  /Transition was skipped/i,
-  /Transition was aborted because of invalid state/i,
-  /^(InvalidStateError|AbortError):.*ViewTransition/i,
-  /ViewTransition.*(skipped|aborted)/i,
-];
-
+/** Neškodný šum prohlížeče (View Transitions, ResizeObserver…) – v záložce Chyby se ve výchozím stavu skrývá. */
 function isBrowserNoise(log: any) {
-  const msg = String(log?.message || '');
-  return BROWSER_NOISE_PATTERNS.some((re) => re.test(msg));
+  return isBrowserNoiseMessage(log?.message);
 }
 
 const INTERNAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);

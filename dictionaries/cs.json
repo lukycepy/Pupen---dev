@@ -1174,7 +1174,7 @@
       "purgeZeroConfirmWord": "SMAZAT VŠE",
       "purgeZeroConfirmPrompt": "Pro potvrzení napište: {word}",
       "noiseBadge": "Šum prohlížeče",
-      "noiseHint": "Neškodné hlášení View Transitions API (přechod přeskočen/přerušen, např. při rychlé navigaci nebo skrytém panelu). Nejde o chybu aplikace.",
+      "noiseHint": "Neškodné hlášení prohlížeče: View Transitions API (přechod přeskočen/přerušen, „Document hidden“) nebo ResizeObserver (odložené notifikace). Nejde o chybu aplikace.",
       "noiseShow": "Zobrazit šum ({count})",
       "noiseHide": "Skrýt šum ({count})",
       "errors": {

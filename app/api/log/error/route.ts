@@ -3,6 +3,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { getBearerToken } from '@/lib/server-auth';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 import { sanitizeLogMessage, sanitizeLogUrl } from '@/lib/logs/sanitize';
+import { isBrowserNoiseMessage, isRecoverableHydrationError } from '@/lib/logs/browser-noise';
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
@@ -26,10 +27,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
-    // Šum prohlížeče z View Transitions API (starší klienti ho stále posílají) – neukládáme.
-    if (/Transition was skipped|Transition was aborted because of invalid state|ViewTransition.*(skipped|aborted)/i.test(String(message))) {
+    // Šum prohlížeče (View Transitions, ResizeObserver, „Script error.“) – neukládáme (starší klienti ho stále posílají).
+    if (isBrowserNoiseMessage(message)) {
       return NextResponse.json({ success: true, ignored: 'browser_noise' });
     }
+    // Obnovitelná hydratace Reactu → vždy jen varování (React stránku překreslí na klientu).
+    const effectiveLevel = isRecoverableHydrationError(message) ? 'warning' : level;
 
     const supabase = getServerSupabase();
     
@@ -43,7 +46,7 @@ export async function POST(req: Request) {
     const { error } = await supabase
       .from('error_logs')
       .insert([{
-        level: sanitizeLogMessage(level || 'error').slice(0, 20),
+        level: sanitizeLogMessage(effectiveLevel || 'error').slice(0, 20),
         message: sanitizeLogMessage(message).substring(0, 2000), // Limit length
         stack: stack ? sanitizeLogMessage(stack).substring(0, 5000) : null,
         url: url ? sanitizeLogUrl(url).substring(0, 1000) : null,

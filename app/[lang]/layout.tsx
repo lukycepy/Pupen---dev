@@ -15,7 +15,6 @@ import Banner from './components/Banner'
 import FAQWidget from './components/FAQWidget'
 import PublicChrome from './components/PublicChrome'
 import ReadOnlyBanner from './components/ReadOnlyBanner'
-import { ErrorReporter } from '@/components/ErrorReporter';
 import { AuthHashRedirect } from '@/components/AuthHashRedirect';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
@@ -110,7 +109,6 @@ export default async function RootLayout({
   return (
     <DictionaryProvider lang={locale as Locale} dict={dict}>
       <Providers>
-        <ErrorReporter />
         <AuthHashRedirect lang={locale} />
         <a
           href="#main-content"

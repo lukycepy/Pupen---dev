@@ -1,18 +1,19 @@
 /**
  * Export CSV čitelný v českém Excelu (i LibreOffice / Google Sheets).
  *
- * - UTF-8 BOM (`﻿`) → Excel pozná UTF-8 a diakritika se nerozbije
+ * - UTF-8 BOM (`\uFEFF`) → Excel pozná UTF-8 a diakritika se nerozbije
  *   (bez BOM čte Excel soubor jako Windows-1250/1252: „Lukáš Čepelák“ → „LukÃ¡Å¡ ÄŒepelÃ¡k“).
  * - Oddělovač `;` → český Excel má jako oddělovač seznamu středník, sloupce se rozdělí samy.
  * - ZÁMĚRNĚ bez řádku `sep=;`: Excel při něm ignoruje BOM a diakritika by se znovu rozbila.
- * - Řádky CRLF, každá hodnota s `;`, `"`, CR/LF nebo okrajovou mezerou v uvozovkách (`"` → `""`).
+ * - Řádky CRLF, KAŽDÁ hodnota v uvozovkách (`"` → `""`) – čárky, středníky a nové řádky v chybových
+ *   zprávách / stack trace tak nemohou posunout sloupce; řídicí znaky se odstraní, buňka se zkrátí na limit Excelu.
  * - Ochrana proti CSV/formula injection: text začínající `=`, `+`, `-`, `@`, TAB nebo CR dostane prefix `'`
  *   (čísla jako `-5` nebo `+420…` se nechávají beze změny, pokud jde o čisté číslo).
  *
  * Bez závislostí na serveru → lze použít v klientských komponentách i v route handlerech.
  */
 
-export const CSV_BOM = '﻿';
+export const CSV_BOM = '\uFEFF';
 export const CSV_DELIMITER = ';';
 export const CSV_MIME = 'text/csv;charset=utf-8';
 
@@ -32,11 +33,21 @@ function cellToString(value: CsvCell): string {
   return String(value);
 }
 
+/** Excel má limit 32 767 znaků na buňku – delší obsah (stack trace, JSON detaily) by „přetekl“ do dalších řádků. */
+export const CSV_MAX_CELL_LENGTH = 32_000;
+
 export function escapeCsvCell(value: CsvCell, delimiter: string = CSV_DELIMITER): string {
-  let s = cellToString(value).normalize('NFC');
+  void delimiter; // každé pole se uzavírá do uvozovek, oddělovač uvnitř hodnoty je tak vždy bezpečný
+  let s = cellToString(value)
+    .normalize('NFC')
+    // NUL a ostatní řídicí znaky (kromě TAB/CR/LF) Excel zobrazuje jako smetí nebo kvůli nim usekne řádek.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    // Jednotné konce řádků uvnitř buňky (Excel v uvozovkách zvládne LF; samotné CR rozbíjí řádky).
+    .replace(/\r\n?/g, '\n');
+  if (s.length > CSV_MAX_CELL_LENGTH) s = `${s.slice(0, CSV_MAX_CELL_LENGTH)}… [zkráceno, ${s.length} znaků]`;
   if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+([.,]\d+)?$/.test(s.trim())) s = `'${s}`;
-  const needsQuotes = s.includes(delimiter) || /["\r\n]/.test(s) || /^\s|\s$/.test(s);
-  return needsQuotes ? `"${s.replaceAll('"', '""')}"` : s;
+  // Vždy v uvozovkách: čárky, středníky, uvozovky a nové řádky ve zprávách/stack trace nikdy neposunou sloupce.
+  return `"${s.replaceAll('"', '""')}"`;
 }
 
 /** Sestaví CSV text (s BOM) z pole řádků. První řádek = záhlaví. */

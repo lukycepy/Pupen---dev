@@ -64,6 +64,23 @@ test('buildCsv produces Excel-friendly UTF-8 CSV', async () => {
   ]);
   expect(csv.startsWith(CSV_BOM)).toBe(true);
   expect(csv).not.toContain('sep=');
-  expect(csv).toContain('Lukáš Čepelák;"a;b ""c"""');
-  expect(csv).toContain("'=1+1;-5");
+  expect(csv).toContain('"Lukáš Čepelák";"a;b ""c"""');
+  expect(csv).toContain(`"'=1+1";"-5"`);
+});
+
+test('buildCsv keeps error_logs columns aligned (commas, newlines, stack traces)', async () => {
+  const csv = buildCsv([
+    ['Zpráva', 'Stack', 'URL'],
+    ['TypeError: a, b; c', 'Error: x\n    at f (app.js:1:2)\r\n    at g', 'https://x.cz/a?b=1,2'],
+  ]);
+  const lines = csv.replace(CSV_BOM, '').split('\r\n').filter(Boolean);
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toBe('"TypeError: a, b; c";"Error: x\n    at f (app.js:1:2)\n    at g";"https://x.cz/a?b=1,2"');
+});
+
+test('email layout is Outlook-safe: fixed tables, wrapping cells, 600px container', async () => {
+  const out = renderEmailTemplate('password_reset', { email: 'velmi.dlouhy.email@example.com', resetUrl: 'https://x.cz/' + 'a'.repeat(200), lang: 'cs' });
+  expect(out.html).toContain('max-width:600px');
+  expect(out.html).not.toMatch(/<table\b(?![^>]*table-layout)[^>]*>/i);
+  expect(out.html).not.toMatch(/<td\b(?![^>]*overflow-wrap)[^>]*>/i);
 });

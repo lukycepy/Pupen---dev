@@ -11,7 +11,7 @@ import { gzipSync } from 'zlib';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { getClientIp } from '@/lib/client-ip';
-import { emailEscapeHtml, emailInfoBox, emailKeyValueRows, renderSystemEmailLayout } from '@/lib/email/templates';
+import { emailEscapeHtml, emailInfoBox, emailKeyValueRows, emailSpacer, renderSystemEmailLayout } from '@/lib/email/templates';
 
 export const LOGS_BACKUP_EMAIL = 'tech@pupen.org';
 
@@ -254,20 +254,43 @@ export async function purgeLogsWithBackup(spec: LogsPurgeSpec, actor: LogsPurgeA
     'Pupen Control · automatická záloha logů',
   ].join('\n');
   const isSystem = am.actor_type === 'system';
+  // Outlook-safe: vše v tabulkách s pevným rozvržením, dlouhé hodnoty (název souboru, e-mail) se zalamují.
+  const WRAP = 'word-break:break-word;overflow-wrap:anywhere;word-wrap:break-word;';
   const actorCard = emailInfoBox(
-    `<div class="em-muted" style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;margin:0 0 6px 0;">Pročištění provedl</div>
-     <div class="em-text" style="font-size:18px;font-weight:900;color:#1c1917;">${isSystem ? '🤖 Automatický systém (cron)' : '👤 Administrátor (ručně)'}</div>
-     <div class="em-text" style="margin-top:4px;font-size:14px;font-weight:700;color:#292524;">${emailEscapeHtml(actorLabel)}</div>`,
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;table-layout:fixed;width:100%;"><tr>
+      <td width="48" valign="top" style="width:48px;font-size:30px;line-height:36px;">${isSystem ? '🤖' : '👤'}</td>
+      <td valign="top" style="${WRAP}">
+        <div class="em-muted" style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;">Pročištění provedl</div>
+        <div class="em-text" style="margin-top:2px;font-size:18px;line-height:1.3;font-weight:900;color:#1c1917;">${isSystem ? 'Automatický systém (cron)' : 'Administrátor – ručně'}</div>
+        <div class="em-text" style="margin-top:4px;font-size:14px;line-height:1.45;font-weight:700;color:#292524;${WRAP}">${emailEscapeHtml(
+          am.actor_type === 'system' ? `Úloha: ${am.cron_job}` : `${am.name}${am.email && am.email !== am.name ? ` · ${am.email}` : ''}`,
+        )}</div>
+      </td>
+    </tr></table>`,
     isSystem ? 'blue' : 'amber',
+  );
+  const summaryCard = emailInfoBox(
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;table-layout:fixed;width:100%;"><tr>
+      <td width="50%" valign="top" style="width:50%;padding-right:8px;${WRAP}">
+        <div class="em-muted" style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;">Záznamů</div>
+        <div class="em-text" style="font-size:24px;font-weight:900;color:#1c1917;">${records.length}</div>
+      </td>
+      <td width="50%" valign="top" style="width:50%;padding-left:8px;${WRAP}">
+        <div class="em-muted" style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;">Typ logu</div>
+        <div class="em-text" style="font-size:18px;line-height:1.35;font-weight:900;color:#1c1917;${WRAP}">${emailEscapeHtml(logType)}</div>
+      </td>
+    </tr></table>
+    <div class="em-muted" style="margin-top:12px;font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#78716c;">Příloha (JSON v UTF-8)</div>
+    <div class="em-text" style="margin-top:4px;font-family:Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;line-height:1.45;color:#1c1917;word-break:break-all;overflow-wrap:anywhere;">${emailEscapeHtml(filename)}</div>`,
   );
   const html = renderSystemEmailLayout({
     subject,
-    title: `Záloha logů před pročištěním`,
-    badge: `${environment === 'sandbox' ? 'Sandbox · ' : ''}Logy · ${logType}`,
+    title: 'Záloha logů před pročištěním',
+    badge: `${environment === 'sandbox' ? 'Sandbox · ' : ''}Logy`,
     tone: 'stone',
     preheader: `${records.length} záznamů (${logType}) – ${actorLabel}`,
-    introHtml: `<p style="margin:0;">Před smazáním logů <strong>${emailEscapeHtml(logType)}</strong> byla vytvořena kompletní záloha. Data jsou v příloze <strong>${emailEscapeHtml(filename)}</strong> (JSON v UTF-8: <code>meta</code> + <code>records</code>).</p>`,
-    contentHtml: `${actorCard}<div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>${emailInfoBox(emailKeyValueRows(infoRows))}
+    introHtml: `<p style="margin:0;">Před smazáním logů byla vytvořena kompletní záloha. Data jsou v příloze (<code>meta</code> + <code>records</code>).</p>`,
+    contentHtml: `${actorCard}${emailSpacer(12)}${summaryCard}${emailSpacer(12)}${emailInfoBox(emailKeyValueRows(infoRows))}
       <div class="em-muted" style="margin-top:12px;font-size:13px;line-height:1.55;color:#78716c;font-weight:700;">Záznamy se smažou až po úspěšném odeslání tohoto e-mailu. E-mail obsahuje provozní data – nepřeposílejte ho mimo tech tým.</div>`,
     footerText: 'Pupen Control · automatická záloha logů',
     toEmail: LOGS_BACKUP_EMAIL,
