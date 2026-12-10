@@ -1,7 +1,8 @@
 import nodemailer from 'nodemailer';
 import type Mail from 'nodemailer/lib/mailer';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getPublicBaseUrl, getPublicHost } from '@/lib/public-base-url';
+import { getPublicHost } from '@/lib/public-base-url';
+import { buildUnsubscribeUrl } from '@/lib/newsletter/unsubscribe-token';
 import { ensurePlainText } from '@/lib/email/plain-text';
 import {
   DEFAULT_SENDER_EMAIL,
@@ -121,12 +122,9 @@ function senderCategoryOf(from: unknown): EmailSenderCategory | null {
   );
 }
 
-/** Odhlašovací URL (stejná stránka jako odkaz v patičce šablon); GET = potvrzovací stránka, POST = one-click. */
+/** Odhlašovací URL s HMAC tokenem (stejná jako v patičce šablon); GET = potvrzovací stránka, POST = one-click. */
 export function buildListUnsubscribeUrl(email: string, extra?: { campaignId?: string | null; variant?: string | null }) {
-  const qs = new URLSearchParams({ email: email.trim().toLowerCase() });
-  if (extra?.campaignId) qs.set('n', extra.campaignId);
-  if (extra?.variant) qs.set('v', extra.variant);
-  return `${getPublicBaseUrl()}/unsubscribe?${qs.toString()}`;
+  return buildUnsubscribeUrl(email, extra);
 }
 
 /**

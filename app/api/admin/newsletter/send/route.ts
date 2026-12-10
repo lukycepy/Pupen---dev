@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
+import { buildUnsubscribeUrl } from '@/lib/newsletter/unsubscribe-token';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
 import { addUtmToEmailHtml } from '@/lib/email/utm';
@@ -206,8 +207,8 @@ export async function POST(req: Request) {
         const chosenSubject = abEnabled ? (variant === 'a' ? subjectA : subjectB) : subject;
 
         const preheader = stripHtmlToText(html).slice(0, 140);
-        const unsubPageUrl = `${baseUrl}/unsubscribe?email=${encodeURIComponent(to)}&n=${encodeURIComponent(campaignId)}${variant ? `&v=${encodeURIComponent(variant)}` : ''}`;
-        const preferencesLink = `${baseUrl}/unsubscribe?email=${encodeURIComponent(to)}`;
+        const unsubPageUrl = buildUnsubscribeUrl(to, { baseUrl, campaignId, variant });
+        const preferencesLink = buildUnsubscribeUrl(to, { baseUrl });
         const emailVars = { 
           subject: chosenSubject, 
           preheader,

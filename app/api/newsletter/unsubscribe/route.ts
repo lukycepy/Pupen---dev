@@ -1,6 +1,20 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicGet, guardPublicPostAny } from '@/lib/public-post-guard';
+import { isUnsubscribeTokenAccepted, verifyUnsubscribeToken } from '@/lib/newsletter/unsubscribe-token';
+
+/** Neplatný (nebo u přísného režimu chybějící) podpis odkazu → 403. */
+function rejectToken(email: string, token: unknown) {
+  const status = verifyUnsubscribeToken(email, token);
+  if (isUnsubscribeTokenAccepted(status)) return null;
+  return NextResponse.json(
+    {
+      error: status === 'invalid' ? 'Odhlašovací odkaz je neplatný.' : 'Odhlašovací odkaz není podepsaný.',
+      code: status === 'invalid' ? 'INVALID_TOKEN' : 'TOKEN_REQUIRED',
+    },
+    { status: 403 },
+  );
+}
 
 function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -62,6 +76,8 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const email = normalizeEmail(url.searchParams.get('email') || '');
     if (!email) return NextResponse.json({ error: 'Chybí e-mail.' }, { status: 400 });
+    const tokenRejected = rejectToken(email, url.searchParams.get('t'));
+    if (tokenRejected) return tokenRejected;
     const extras = {
       reason: normalizeReason(url.searchParams.get('reason') || ''),
       detail: normalizeDetail(url.searchParams.get('detail') || ''),
@@ -153,6 +169,8 @@ export async function POST(req: Request) {
     };
 
     if (!email) return NextResponse.json({ error: 'Chybí e-mail.' }, { status: 400 });
+    const tokenRejected = rejectToken(email, url.searchParams.get('t') || body.t || body.token);
+    if (tokenRejected) return tokenRejected;
 
     const supabase = getServerSupabase();
     const nowIso = new Date().toISOString();

@@ -94,6 +94,7 @@ const optional = [
   'SENTRY_AUTH_TOKEN',
   'CSP_ENFORCE',
   'NEXT_IMAGE_REMOTE_HOSTS',
+  'UNSUBSCRIBE_SIGNING_SECRET',
 ];
 
 const isSet = (key) => {

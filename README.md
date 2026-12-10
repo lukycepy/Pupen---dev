@@ -45,6 +45,7 @@ Zkopíruj `.env.example` → `.env` a doplň hodnoty. `.env` se nikdy necommitne
 - `NEXT_PUBLIC_ANALYTICS_PROVIDER`, `NEXT_PUBLIC_ANALYTICS_DOMAIN=pupen.org` (+ další analytics dle poskytovatele)
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` a `TURNSTILE_SECRET_KEY` (ochrana loginu)
 - `PUPEN_FIO_WEBHOOK_SECRET` (pokud používáš FIO webhooky)
+- `UNSUBSCRIBE_SIGNING_SECRET` (HMAC podpis odhlašovacích odkazů; bez něj se odvodí ze service role klíče). `UNSUBSCRIBE_REQUIRE_TOKEN=1` vypne starší odkazy bez tokenu.
 
 ### E‑maily (SMTP)
 E‑maily lze nastavit dvěma způsoby:

@@ -4,18 +4,19 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-export default function UnsubscribeClient() {
+export default function UnsubscribeClient({ linkValid = true }: { linkValid?: boolean }) {
   const sp = useSearchParams();
   const email = useMemo(() => String(sp.get('email') || '').trim().toLowerCase(), [sp]);
   const campaignId = useMemo(() => String(sp.get('n') || '').trim(), [sp]);
   const variant = useMemo(() => String(sp.get('v') || '').trim(), [sp]);
+  const token = useMemo(() => String(sp.get('t') || '').trim(), [sp]);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
   const [reason, setReason] = useState('too_many');
   const [detail, setDetail] = useState('');
 
   const run = async () => {
-    if (!email) return;
+    if (!email || !linkValid) return;
     setState('loading');
     setError('');
     try {
@@ -24,6 +25,7 @@ export default function UnsubscribeClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
+          t: token,
           reason,
           detail: reason === 'other' ? detail : '',
           campaignId,
@@ -55,7 +57,11 @@ export default function UnsubscribeClient() {
           )}
         </p>
 
-        {state === 'done' ? (
+        {email && !linkValid ? (
+          <div className="mt-8 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-400 rounded-[2rem] p-6 font-bold">
+            Odhlašovací odkaz je neplatný nebo byl upraven. Použijte prosím odkaz přímo z e-mailu, nebo nám napište na info@pupen.org.
+          </div>
+        ) : state === 'done' ? (
           <div className="mt-8 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 rounded-[2rem] p-6 font-bold">Hotovo. Odběr byl odhlášen.</div>
         ) : state === 'error' ? (
           <div className="mt-8 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-400 rounded-[2rem] p-6 font-bold">{error || 'Chyba'}</div>
