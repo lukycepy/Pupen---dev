@@ -220,6 +220,14 @@ export async function proxy(req: NextRequest) {
     if (blocked) return blocked;
   }
 
+  // RFC 8058 one-click: poštovní klienti posílají POST na URL z hlavičky List-Unsubscribe (/unsubscribe?email=…).
+  // /unsubscribe je stránka (GET = potvrzení v prohlížeči), POST proto přesměrujeme interně na API se stejnými parametry.
+  if (pathname === '/unsubscribe' && req.method === 'POST') {
+    const url = req.nextUrl.clone();
+    url.pathname = '/api/newsletter/unsubscribe';
+    return NextResponse.rewrite(url);
+  }
+
   const isPublicFile = /\.[^/]+$/.test(pathname);
   if (
     pathname.startsWith('/api') ||

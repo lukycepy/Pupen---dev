@@ -1,6 +1,6 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import type { Attachment } from 'nodemailer/lib/mailer';
-import { resolveCategorizedFrom } from '@/lib/email/mailer';
+import { MAIL_KIND_HEADER, resolveCategorizedFrom } from '@/lib/email/mailer';
 import { isUrgentEmailKind, scheduleEmailQueueKick } from '@/lib/email/queue-kick';
 import { ensurePlainText } from '@/lib/email/plain-text';
 
@@ -178,6 +178,13 @@ export async function enqueueEmailSend(input: EnqueueEmailInput, supabase?: Retu
   }
 }
 
+/** Přidá interní hlavičku s druhem e-mailu (pro rozhodnutí o List-Unsubscribe v mailer pluginu; před odesláním se odstraní). */
+export function withMailKindHeader(headers: Record<string, string> | null | undefined, kind: unknown) {
+  const k = String(kind || '').trim();
+  const base = headers && typeof headers === 'object' ? headers : {};
+  return k ? { ...base, [MAIL_KIND_HEADER]: k } : headers || undefined;
+}
+
 export async function sendMailWithQueueFallback(opts: {
   transporter: QueueTransporter;
   message: QueueTransportMessage;
@@ -193,7 +200,7 @@ export async function sendMailWithQueueFallback(opts: {
       html: opts.message.html,
       text: ensurePlainText(opts.message.text, opts.message.html) || undefined,
       replyTo: opts.message.replyTo || undefined,
-      headers: opts.message.headers,
+      headers: withMailKindHeader(opts.message.headers, opts.meta?.kind),
       attachments: opts.message.attachments,
     });
     return { ok: true as const };

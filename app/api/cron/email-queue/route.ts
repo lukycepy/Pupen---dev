@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, resolveCategorizedFrom } from '@/lib/email/mailer';
-import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
+import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError, withMailKindHeader } from '@/lib/email/queue';
 import { requireCronRequest } from '@/lib/cron-auth';
 import { syncReadOnlyScheduleAudit } from '@/lib/security/read-only';
 import { writeServerLog } from '@/lib/logs/server-logger';
@@ -229,7 +229,7 @@ export async function GET(req: Request) {
       const subject = String(j.subject || '');
       const html = String(j.html || '');
       const text = j.text ? String(j.text) : '';
-      const headers = getHeaders(j.headers);
+      const headers = withMailKindHeader(getHeaders(j.headers), getMeta(j.meta)?.kind);
       const attemptCount = Number(j.attempt_count || 0);
       const maxAttempts = Number(j.max_attempts || 5);
 

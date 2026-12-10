@@ -207,7 +207,6 @@ export async function POST(req: Request) {
 
         const preheader = stripHtmlToText(html).slice(0, 140);
         const unsubPageUrl = `${baseUrl}/unsubscribe?email=${encodeURIComponent(to)}&n=${encodeURIComponent(campaignId)}${variant ? `&v=${encodeURIComponent(variant)}` : ''}`;
-        const unsubApiUrl = `${baseUrl}/api/newsletter/unsubscribe?email=${encodeURIComponent(to)}&reason=one_click&source=list_unsubscribe&n=${encodeURIComponent(campaignId)}${variant ? `&v=${encodeURIComponent(variant)}` : ''}`;
         const preferencesLink = `${baseUrl}/unsubscribe?email=${encodeURIComponent(to)}`;
         const emailVars = { 
           subject: chosenSubject, 
@@ -246,7 +245,7 @@ export async function POST(req: Request) {
             headers: {
               'X-Pupen-Category': 'newsletter',
               'X-Pupen-Campaign': campaignId,
-              'List-Unsubscribe': `<${unsubApiUrl}>, <mailto:info@pupen.org?subject=unsubscribe>`,
+              'List-Unsubscribe': `<${unsubPageUrl}>, <mailto:info@pupen.org?subject=unsubscribe>`,
               'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
             }
           },

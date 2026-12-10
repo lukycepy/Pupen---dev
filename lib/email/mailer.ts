@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import type Mail from 'nodemailer/lib/mailer';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getPublicHost } from '@/lib/public-base-url';
+import { getPublicBaseUrl, getPublicHost } from '@/lib/public-base-url';
 import { ensurePlainText } from '@/lib/email/plain-text';
 import {
   DEFAULT_SENDER_EMAIL,
@@ -79,12 +79,82 @@ export function getSmtpEhloName() {
 type CompileMail = { data: Mail.Options };
 
 /**
+ * Interní hlavička s `meta.kind` e-mailu (nastavuje ji `sendMailWithQueueFallback` a zpracování fronty).
+ * Slouží jen pro rozhodnutí v compile pluginu, před odesláním se odstraní.
+ */
+export const MAIL_KIND_HEADER = 'X-Pupen-Mail-Kind';
+
+/** Druhy e-mailů, které jsou čistě bezpečnostní transakce (hesla, kódy, přístupy) → bez List-Unsubscribe. */
+const SECURITY_KIND_RE = /password|passwd|reset|verif|otp|totp|2fa|mfa|passkey|magic|login|credential|access|security|auth|gdpr|trust_?box/;
+/** Kategorie odesílatele, u kterých se odhlašovací hlavičky nepřidávají. */
+const NO_UNSUBSCRIBE_CATEGORIES = new Set<EmailSenderCategory>(['security', 'trustbox']);
+
+function addressOf(v: unknown): string | null {
+  if (!v) return null;
+  if (typeof v === 'string') {
+    const parts = v.split(',').map((x) => x.trim()).filter(Boolean);
+    if (parts.length !== 1) return null;
+    const m = parts[0].match(/<([^>]+)>/);
+    return (m ? m[1] : parts[0]).trim() || null;
+  }
+  if (Array.isArray(v)) return v.length === 1 ? addressOf(v[0]) : null;
+  if (typeof v === 'object' && 'address' in (v as Record<string, unknown>)) {
+    return String((v as { address?: unknown }).address || '').trim() || null;
+  }
+  return null;
+}
+
+function senderCategoryOf(from: unknown): EmailSenderCategory | null {
+  const raw =
+    typeof from === 'string'
+      ? from
+      : from && typeof from === 'object' && 'name' in (from as Record<string, unknown>)
+        ? `"${String((from as { name?: unknown }).name || '')}" <x@x>`
+        : '';
+  const name = parseFromHeader(raw).name;
+  if (!name) return null;
+  const names = cachedSettings?.senderNames || DEFAULT_SENDER_NAMES;
+  return (
+    (Object.keys(names) as EmailSenderCategory[]).find((k) => names[k] === name) ||
+    (Object.keys(DEFAULT_SENDER_NAMES) as EmailSenderCategory[]).find((k) => DEFAULT_SENDER_NAMES[k] === name) ||
+    null
+  );
+}
+
+/** Odhlašovací URL (stejná stránka jako odkaz v patičce šablon); GET = potvrzovací stránka, POST = one-click. */
+export function buildListUnsubscribeUrl(email: string, extra?: { campaignId?: string | null; variant?: string | null }) {
+  const qs = new URLSearchParams({ email: email.trim().toLowerCase() });
+  if (extra?.campaignId) qs.set('n', extra.campaignId);
+  if (extra?.variant) qs.set('v', extra.variant);
+  return `${getPublicBaseUrl()}/unsubscribe?${qs.toString()}`;
+}
+
+/**
+ * Doplní `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 2369 / RFC 8058) do hromadných, informačních,
+ * komunitních a připomínkových e-mailů. Vynechá bezpečnostní transakce (hesla, ověřovací kódy, přístupy),
+ * schránku důvěry a zprávy pro víc příjemců. Existující hlavičky volajícího nepřepisuje.
+ */
+function applyListUnsubscribe(d: Mail.Options, headers: Record<string, string>, keys: Set<string>, kind: string) {
+  if (keys.has('list-unsubscribe') || d.list) return;
+  if (kind && SECURITY_KIND_RE.test(kind)) return;
+  const category = senderCategoryOf(d.from);
+  if (category && NO_UNSUBSCRIBE_CATEGORIES.has(category)) return;
+  const xCategory = String(headers['X-Pupen-Category'] || '').toLowerCase();
+  if (xCategory && SECURITY_KIND_RE.test(xCategory)) return;
+  const to = addressOf(d.to);
+  if (!to || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return;
+  headers['List-Unsubscribe'] = `<${buildListUnsubscribeUrl(to)}>`;
+  headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+}
+
+/**
  * Nodemailer „compile“ plugin – pojistka doručitelnosti pro VŠECHNY cesty odesílání
  * (přímé odeslání, fronta, cron, záloha logů):
  * - doplní `text/plain` z HTML, pokud chybí → multipart/alternative místo HTML-only,
  * - systémovým (ne-newsletter) zprávám přidá `Auto-Submitted: auto-generated` (RFC 3834)
  *   a potlačí automatické odpovědi Exchange (`X-Auto-Response-Suppress`),
- * - vynutí UTF-8 pro textové části.
+ * - vynutí UTF-8 pro textové části,
+ * - doplní `List-Unsubscribe` / `List-Unsubscribe-Post` mimo bezpečnostní transakce (viz `applyListUnsubscribe`).
  */
 function deliverabilityPlugin(mail: CompileMail, callback: (err?: Error | null) => void) {
   try {
@@ -97,12 +167,20 @@ function deliverabilityPlugin(mail: CompileMail, callback: (err?: Error | null) 
     // Hlavičky jako pole ({ key, value }[]) necháváme beze změny.
     if (!Array.isArray(d.headers)) {
       const headers = { ...((d.headers && typeof d.headers === 'object' ? d.headers : {}) as Record<string, string>) };
+      let kind = '';
+      for (const k of Object.keys(headers)) {
+        if (k.toLowerCase() === MAIL_KIND_HEADER.toLowerCase()) {
+          kind = String(headers[k] || '').trim().toLowerCase();
+          delete headers[k];
+        }
+      }
       const keys = new Set(Object.keys(headers).map((k) => k.toLowerCase()));
       const isBulk = keys.has('list-unsubscribe') || keys.has('precedence') || !!d.list;
       if (!isBulk) {
         if (!keys.has('auto-submitted')) headers['Auto-Submitted'] = 'auto-generated';
         if (!keys.has('x-auto-response-suppress')) headers['X-Auto-Response-Suppress'] = 'OOF, AutoReply';
       }
+      applyListUnsubscribe(d, headers, keys, kind);
       d.headers = headers;
     }
     callback();

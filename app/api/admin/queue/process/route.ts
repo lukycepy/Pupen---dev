@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, resolveCategorizedFrom } from '@/lib/email/mailer';
-import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError } from '@/lib/email/queue';
+import { annotatePendingQueueWithError, describeEmailError, isEmailNotConfiguredError, withMailKindHeader } from '@/lib/email/queue';
 
 export const runtime = 'nodejs';
 
@@ -119,7 +119,10 @@ export async function POST(req: Request) {
       const subject = String(j.subject || '');
       const html = String(j.html || '');
       const text = j.text ? String(j.text) : '';
-      const headers = j?.headers && typeof j.headers === 'object' ? j.headers : undefined;
+      const headers = withMailKindHeader(
+        j?.headers && typeof j.headers === 'object' ? (j.headers as Record<string, string>) : undefined,
+        j?.meta && typeof j.meta === 'object' ? (j.meta as Record<string, unknown>).kind : null,
+      );
       const attemptCount = Number(j.attempt_count || 0);
       const maxAttempts = Number(j.max_attempts || 5);
 

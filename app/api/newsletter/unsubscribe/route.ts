@@ -96,15 +96,42 @@ export async function GET(req: Request) {
   }
 }
 
+/**
+ * RFC 8058 one-click: tělo `List-Unsubscribe=One-Click` (application/x-www-form-urlencoded nebo multipart/form-data).
+ * Takový POST posílá server poštovního klienta (Gmail, Outlook, Apple Mail…) bez Origin hlavičky,
+ * proto se u něj nevyžaduje same-site a limit je vyšší (sdílené IP poskytovatelů).
+ */
+async function isOneClickRequest(req: Request) {
+  const ct = String(req.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('application/json')) return false;
+  const raw = await req.clone().text().catch(() => '');
+  if (!raw) return false;
+  if (/(^|&)List-Unsubscribe=One-Click(&|$)/i.test(raw.trim())) return true;
+  return /name="?List-Unsubscribe"?\s*\r?\n\r?\n\s*One-Click/i.test(raw);
+}
+
 export async function POST(req: Request) {
   try {
-    const g = await guardPublicPostAny(req, {
-      keyPrefix: 'nl_unsub',
-      windowMs: 10 * 60_000,
-      max: 30,
-      honeypotResponse: { ok: true, status: 'unsubscribed' },
-      tooManyMessage: 'Příliš mnoho požadavků, zkuste to později.',
-    });
+    const oneClick = await isOneClickRequest(req);
+    const g = await guardPublicPostAny(
+      req,
+      oneClick
+        ? {
+            keyPrefix: 'nl_unsub_1click',
+            windowMs: 10 * 60_000,
+            max: 600,
+            sameSite: false,
+            honeypotResponse: { ok: true, status: 'unsubscribed' },
+            tooManyMessage: 'Příliš mnoho požadavků, zkuste to později.',
+          }
+        : {
+            keyPrefix: 'nl_unsub',
+            windowMs: 10 * 60_000,
+            max: 30,
+            honeypotResponse: { ok: true, status: 'unsubscribed' },
+            tooManyMessage: 'Příliš mnoho požadavků, zkuste to později.',
+          },
+    );
     if (!g.ok) return g.response;
     const body = toRecord(g.body);
 
@@ -118,9 +145,9 @@ export async function POST(req: Request) {
       variant: normalizeSmall(url.searchParams.get('v') || ''),
     };
     const extras = {
-      reason: normalizeReason(body.reason || fromQuery.reason),
+      reason: normalizeReason(body.reason || fromQuery.reason || (oneClick ? 'one_click' : '')),
       detail: normalizeDetail(body.detail || body.reason_detail || fromQuery.detail),
-      source: normalizeSmall(body.source || fromQuery.source),
+      source: normalizeSmall(body.source || fromQuery.source || (oneClick ? 'list_unsubscribe' : '')),
       campaignId: normalizeSmall(body.campaignId || body.campaign_id || fromQuery.campaignId),
       variant: normalizeSmall(body.variant || fromQuery.variant),
     };
