@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "cc64f4390842bc3f61239326a2361c6ed8333f1a",
+    "lastCommit": "6f1f6498e15a9eb76d0630c08206bf1bf7f20619",
     "updatedAt": "2026-12-10",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.7",
+      "date": "2026-12-10",
+      "title": {
+        "cs": "Aktualizace 10. 12. 2026",
+        "en": "Update 2026-12-10"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Automaticka synchronizace roadmapy a doplneni planu funkci",
+            "en": "Automaticka synchronizace roadmapy a doplneni planu funkci"
+          },
+          "commit": "6f1f649"
+        }
+      ]
+    },
     {
       "version": "v2.4.6",
       "date": "2026-12-10",

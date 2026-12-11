@@ -40,6 +40,8 @@ export async function POST(req: Request) {
       p_user_id: userId,
       p_lang: input.lang,
       p_items: input.items,
+      p_coupon_code: input.coupon || null,
+      p_payment_method: 'bank_transfer',
     });
     if (res.error) throw new Error(res.error.message);
     const order = res.data as { id: string; variable_symbol: string; pickup_code: string; total_czk: number };

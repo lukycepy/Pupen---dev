@@ -97,6 +97,31 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
   // Položky, které z katalogu zmizely, z košíku tiše odstraníme.
   const cartLines = cart.map((l) => ({ ...l, ref: variantIndex.get(l.variant_id) })).filter((l) => l.ref);
   const total = cartLines.reduce((s, l) => s + l.qty * Number(l.ref!.item.price_czk), 0);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const applyCoupon = async () => {
+    setCouponError('');
+    const code = couponInput.trim();
+    if (!code) return;
+    const res = await fetch('/api/merch/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal: total }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    if (!res?.ok || !j?.ok) {
+      setCoupon(null);
+      setCouponError(t[`err_${j?.error}`] || t.err_generic);
+      return;
+    }
+    setCoupon({ code: j.code, discount: Number(j.discount) });
+  };
+  // Změna košíku zneplatní spočítanou slevu – přepočítá se znovu.
+  useEffect(() => {
+    if (coupon) {
+      setCoupon(null);
+      if (couponInput.trim() && total > 0) void applyCoupon();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total]);
+  const payable = Math.max(0, total - (coupon?.discount || 0));
   const itemName = (i: Item) => (en ? i.name_en || i.name_cs : i.name_cs);
 
   const addToCart = (item: Item) => {
@@ -127,7 +152,7 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
       const res = await fetch('/api/merch/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ name, email, note, lang, items: cartLines.map((l) => ({ variant_id: l.variant_id, qty: l.qty })) }),
+        body: JSON.stringify({ name, email, note, lang, coupon: coupon?.code || '', items: cartLines.map((l) => ({ variant_id: l.variant_id, qty: l.qty })) }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -140,6 +165,8 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
       sessionStorage.setItem(ORDER_KEY, JSON.stringify(order));
       setCart([]);
       setNote('');
+      setCoupon(null);
+      setCouponInput('');
       load();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
@@ -289,8 +316,14 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
             </ul>
             <div className="mt-4 flex justify-between border-t border-stone-100 pt-4 text-base font-black">
               <span>{t.total}</span>
-              <span>{money(total)}</span>
+              <span>{money(payable)}</span>
             </div>
+            {coupon ? <p className="mt-1 text-right text-xs font-bold text-green-700">{t.couponApplied}: −{money(coupon.discount)}</p> : null}
+            <div className="mt-4 flex gap-2">
+              <input maxLength={40} placeholder={t.couponPlaceholder} value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCoupon(null); }} className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm uppercase" />
+              <button type="button" onClick={() => void applyCoupon()} className="rounded-xl border-2 border-stone-900 px-3 text-[10px] font-black uppercase tracking-widest">{t.couponApply}</button>
+            </div>
+            {couponError ? <p className="mt-1 text-xs font-bold text-red-600" role="alert">{couponError}</p> : null}
 
             <form onSubmit={submit} className="mt-6 space-y-3">
               <h3 className="text-[10px] font-black uppercase tracking-widest text-stone-500">{t.checkout}</h3>

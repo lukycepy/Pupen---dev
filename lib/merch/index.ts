@@ -46,6 +46,9 @@ export type MerchOrderRow = {
   picked_up_at: string | null;
   cancelled_at: string | null;
   bank_transaction_id: string | null;
+  discount_czk?: number;
+  coupon_code?: string | null;
+  payment_method?: 'bank_transfer' | 'cash' | 'qr_pos';
 };
 
 export type MerchOrderItemRow = {
@@ -95,11 +98,50 @@ export const merchOrderInput = z.object({
   email: z.string().trim().email().max(320),
   note: z.string().trim().max(2000).optional().default(''),
   lang: z.enum(['cs', 'en']).default('cs'),
+  coupon: z.string().trim().max(40).optional().default(''),
   items: z
     .array(z.object({ variant_id: z.string().uuid(), qty: z.coerce.number().int().min(1).max(50) }))
     .min(1)
     .max(30),
 });
+
+export const merchPosInput = z.object({
+  method: z.enum(['cash', 'qr_pos']),
+  coupon: z.string().trim().max(40).optional().default(''),
+  items: merchOrderInput.shape.items,
+});
+
+export const merchCouponInput = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/),
+  description: optText(300),
+  discount_type: z.enum(['percent', 'fixed']),
+  discount_value: z.coerce.number().positive().max(1_000_000),
+  min_order_czk: z.coerce.number().min(0).max(1_000_000).default(0),
+  valid_from: optText(40),
+  valid_until: optText(40),
+  max_uses: z.preprocess((v) => (v === '' || v == null ? null : v), z.coerce.number().int().min(1).max(1_000_000).nullable()),
+  active: z.boolean().default(true),
+}).refine((c) => c.discount_type !== 'percent' || c.discount_value <= 100);
+
+export type MerchCouponRow = {
+  id: string;
+  code: string;
+  description: string | null;
+  discount_type: 'percent' | 'fixed';
+  discount_value: number;
+  min_order_czk: number;
+  valid_from: string | null;
+  valid_until: string | null;
+  max_uses: number | null;
+  used_count: number;
+  active: boolean;
+};
+
+/** Výpočet slevy – shodný s SQL funkcí merch_create_order. */
+export function couponDiscount(c: Pick<MerchCouponRow, 'discount_type' | 'discount_value'>, subtotal: number) {
+  const d = c.discount_type === 'percent' ? Math.round(subtotal * Number(c.discount_value)) / 100 : Math.min(Number(c.discount_value), subtotal);
+  return Math.max(0, Math.round(d * 100) / 100);
+}
 
 /** Zpráva pro příjemce v QR platbě. */
 export function merchPaymentMessage(vs: string) {

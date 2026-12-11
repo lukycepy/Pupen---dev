@@ -4,7 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
-import { MERCH_ORDER_STATUSES, merchItemInput, merchVariantInput, type MerchOrderStatus } from '@/lib/merch';
+import { MERCH_ORDER_STATUSES, merchCouponInput, merchItemInput, merchPosInput, merchVariantInput, merchPaymentMessage, type MerchOrderStatus } from '@/lib/merch';
 import { sendMerchStatusEmail } from '@/lib/merch/server';
 
 export const runtime = 'nodejs';
@@ -15,16 +15,17 @@ export async function GET(req: Request) {
   try {
     await requireModulePermission(req, 'merch', 'view');
     const supabase = getServerSupabase();
-    const [items, variants, orders] = await Promise.all([
+    const [items, variants, orders, coupons] = await Promise.all([
       supabase.from('merch_items').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('merch_variants').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('merch_orders').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('discount_coupons').select('*').order('created_at', { ascending: false }),
     ]);
-    for (const r of [items, variants, orders]) if (r.error) throw r.error;
+    for (const r of [items, variants, orders, coupons]) if (r.error) throw r.error;
     const orderIds = (orders.data || []).map((o) => o.id);
     const orderItems = orderIds.length ? await supabase.from('merch_order_items').select('*').in('order_id', orderIds) : { data: [], error: null };
     if (orderItems.error) throw orderItems.error;
-    return NextResponse.json({ ok: true, items: items.data, variants: variants.data, orders: orders.data, orderItems: orderItems.data });
+    return NextResponse.json({ ok: true, items: items.data, variants: variants.data, orders: orders.data, coupons: coupons.data, orderItems: orderItems.data });
   } catch (e) {
     return routeError(e);
   }
@@ -81,6 +82,47 @@ export async function POST(req: Request) {
         if (!del.data?.length) throw new Error('NOT_FOUND');
         await audit('MERCH_VARIANT_DELETE', String(body.id), { itemId: del.data[0].item_id });
         return NextResponse.json({ ok: true });
+      }
+      case 'coupon_save': {
+        const parsed = merchCouponInput.safeParse(body.coupon);
+        if (!parsed.success) return badRequest('INVALID_INPUT');
+        const row = { ...parsed.data, valid_from: parsed.data.valid_from || null, valid_until: parsed.data.valid_until || null };
+        const id = isUuid(body.id) ? body.id : null;
+        const res = id
+          ? await supabase.from('discount_coupons').update({ ...row, updated_at: now }).eq('id', id).select('*').maybeSingle()
+          : await supabase.from('discount_coupons').insert([row]).select('*').single();
+        if (res.error) throw res.error;
+        if (!res.data) throw new Error('NOT_FOUND');
+        await audit(id ? 'MERCH_COUPON_UPDATE' : 'MERCH_COUPON_CREATE', res.data.id, { code: res.data.code });
+        return NextResponse.json({ ok: true, coupon: res.data });
+      }
+      case 'coupon_delete': {
+        if (!isUuid(body.id)) return badRequest('MISSING_ID');
+        const del = await supabase.from('discount_coupons').delete().eq('id', body.id).select('id, code');
+        if (del.error) throw del.error;
+        if (!del.data?.length) throw new Error('NOT_FOUND');
+        await audit('MERCH_COUPON_DELETE', String(body.id), { code: del.data[0].code });
+        return NextResponse.json({ ok: true });
+      }
+      case 'pos_order': {
+        const parsed = merchPosInput.safeParse(body);
+        if (!parsed.success) return badRequest('INVALID_INPUT');
+        const lang = body.lang === 'en' ? 'en' : 'cs';
+        const res = await supabase.rpc('merch_create_order', {
+          p_customer_name: 'Pokladna (POS)',
+          p_customer_email: 'pos@pupen.org',
+          p_note: parsed.data.method === 'cash' ? 'POS – hotově' : 'POS – QR platba',
+          p_user_id: null,
+          p_lang: lang,
+          p_items: parsed.data.items,
+          p_coupon_code: parsed.data.coupon || null,
+          p_payment_method: parsed.data.method,
+          p_actor: actor,
+        });
+        if (res.error) throw new Error(res.error.message);
+        const o = res.data as { id: string; variable_symbol: string; pickup_code: string; total_czk: number; discount_czk: number };
+        await audit('MERCH_POS_ORDER', o.id, { method: parsed.data.method, total: o.total_czk });
+        return NextResponse.json({ ok: true, order: { id: o.id, vs: o.variable_symbol, pickupCode: o.pickup_code, total: Number(o.total_czk), discount: Number(o.discount_czk), message: merchPaymentMessage(o.variable_symbol) } });
       }
       case 'order_status': {
         if (!isUuid(body.id)) return badRequest('MISSING_ID');
