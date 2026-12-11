@@ -2590,6 +2590,12 @@
     "err_MISSING_ID": "Chybí identifikátor."
   },
   "adminRoadmap": {
+    "visibility": "Viditelnost",
+    "filterAll": "Vše",
+    "filterPublic": "Veřejné",
+    "filterQueue": "Zásobník",
+    "badgePublic": "Veřejné",
+    "badgeQueue": "V zásobníku (čeká na odkrytí)",
     "title": "Roadmapa a changelog",
     "description": "Plánované funkce pro veřejnou stránku /roadmap. Dokončením se položka z roadmapy skryje a vznikne publikovaný záznam v /changelog.",
     "openPublic": "Roadmapa na webu",

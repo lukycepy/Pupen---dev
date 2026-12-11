@@ -2589,6 +2589,12 @@
     "err_MISSING_ID": "Missing identifier."
   },
   "adminRoadmap": {
+    "visibility": "Visibility",
+    "filterAll": "All",
+    "filterPublic": "Public",
+    "filterQueue": "Backlog",
+    "badgePublic": "Public",
+    "badgeQueue": "In backlog (awaiting reveal)",
     "title": "Roadmap & changelog",
     "description": "Planned features for the public /roadmap page. Completing an item hides it from the roadmap and publishes an entry in /changelog.",
     "openPublic": "Roadmap on the site",

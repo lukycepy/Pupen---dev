@@ -41,6 +41,7 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
   const { showToast } = useToast();
   const qc = useQueryClient();
   const [showDone, setShowDone] = useState(false);
+  const [visFilter, setVisFilter] = useState<'all' | 'public' | 'queue'>('all');
   const [catDraft, setCatDraft] = useState<Partial<Category> | null>(null);
   const [itemDraft, setItemDraft] = useState<Partial<Item> | null>(null);
   const [entryDraft, setEntryDraft] = useState<Partial<Entry> | null>(null);
@@ -74,10 +75,12 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
     const map = new Map<string, Item[]>();
     for (const i of data?.items || []) {
       if (!showDone && i.status === 'done') continue;
+      if (visFilter === 'public' && !i.is_public) continue;
+      if (visFilter === 'queue' && i.is_public) continue;
       map.set(i.category_id, [...(map.get(i.category_id) || []), i]);
     }
     return map;
-  }, [data?.items, showDone]);
+  }, [data?.items, showDone, visFilter]);
 
   const stats = useMemo(() => {
     const items = data?.items || [];
@@ -217,6 +220,14 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
               <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
               {t.showDone}
             </label>
+            <div className="mt-3 flex flex-wrap items-center gap-1" role="group" aria-label={t.visibility}>
+              {([['all', t.filterAll], ['public', t.filterPublic], ['queue', t.filterQueue]] as const).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={visFilter === k} onClick={() => setVisFilter(k)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-black ${visFilter === k ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                  {label} ({k === 'all' ? data.items.filter((i) => i.status !== 'done').length : data.items.filter((i) => i.status !== 'done' && i.is_public === (k === 'public')).length})
+                </button>
+              ))}
+            </div>
           </AdminPanel>
 
           {data.categories.map((c) => {
@@ -250,7 +261,9 @@ export default function RoadmapTab({ lang, readOnly }: { lang: string; readOnly?
                             <div className="flex flex-wrap items-center gap-2">
                               <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black uppercase ${STATUS_CLS[i.status]}`}>{statusLabel(i.status)}</span>
                               <span className="font-black text-stone-900 dark:text-white">{i.title_cs}</span>
-                              {!i.is_public ? <EyeOff size={14} className="text-stone-400" aria-label={t.hidden} /> : null}
+                              {i.is_public
+                                ? <span className="inline-flex items-center gap-1 rounded-lg bg-green-100 px-2 py-0.5 text-[10px] font-black uppercase text-green-800"><Eye size={10} />{t.badgePublic}</span>
+                                : <span className="inline-flex items-center gap-1 rounded-lg bg-violet-100 px-2 py-0.5 text-[10px] font-black uppercase text-violet-800"><EyeOff size={10} />{t.badgeQueue}</span>}
                             </div>
                             {i.description_cs ? <div className="mt-1 text-xs font-medium text-stone-500">{i.description_cs}</div> : null}
                             {i.status === 'done' && i.completed_at ? <div className="mt-1 text-[10px] font-bold text-green-700">{t.completedAt}: {new Date(i.completed_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</div> : null}

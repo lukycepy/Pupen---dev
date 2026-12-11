@@ -3,6 +3,8 @@
  * Automatická kontrola roadmapy: porovná roadmap_items.auto_checks se skutečností
  * (soubory v repu + tabulky v public schématu) a podle toho upraví progress/status.
  *   0 % -> planned, 1–99 % -> in_progress, 100 % -> done (trigger založí záznam changelogu).
+ * Poté doplní veřejnou roadmapu ze skrytého zásobníku (is_public = false) na ROADMAP_PUBLIC_LIMIT (výchozí 25)
+ * aktivních položek, podle sort_order a created_at.
  * Použití: node scripts/sync-roadmap.mjs [--dry-run]
  * Env (.env.local / .env): NEXT_PUBLIC_SUPABASE_URL (nebo SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY.
  */
@@ -89,4 +91,30 @@ for (const it of items) {
   if (nextStatus === 'done') done += 1;
 }
 
-console.log(`Roadmapa${DRY ? ' (dry-run)' : ''}: zkontrolováno ${items.length}, aktualizováno ${updated}, přesunuto do changelogu ${done}.`);
+// Automatické odkrývání zásobníku: doplní veřejné aktivní položky na cílový limit
+const limit = Number(process.env.ROADMAP_PUBLIC_LIMIT || 25);
+let revealed = 0;
+const cntRes = await rest('roadmap_items?select=id&status=neq.done&is_public=eq.true&limit=1', { headers: { Prefer: 'count=exact' } });
+const cntHeader = cntRes.headers.get('content-range') || '';
+const publicActive = Number(cntHeader.split('/')[1]);
+if (!cntRes.ok || !Number.isFinite(publicActive)) {
+  console.error(`Počet veřejných položek se nepodařilo zjistit: HTTP ${cntRes.status}`);
+} else if (Number.isFinite(limit) && limit > publicActive) {
+  const need = limit - publicActive;
+  const qRes = await rest(`roadmap_items?select=id,title_cs&status=neq.done&is_public=eq.false&auto_sync=eq.true&order=sort_order.asc,created_at.asc&limit=${need}`);
+  if (!qRes.ok) {
+    console.error(`Načtení zásobníku selhalo: HTTP ${qRes.status} ${(await qRes.text()).slice(0, 160)}`);
+  } else {
+    const queue = await qRes.json();
+    if (queue.length && !DRY) {
+      const ids = queue.map((x) => x.id).join(',');
+      const res = await rest(`roadmap_items?id=in.(${ids})`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ is_public: true }) });
+      if (res.ok) revealed = queue.length;
+      else console.error(`Odkrytí zásobníku selhalo: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
+    } else {
+      revealed = queue.length;
+    }
+  }
+}
+
+console.log(`Roadmapa${DRY ? ' (dry-run)' : ''}: zkontrolováno ${items.length}, aktualizováno ${updated}, přesunuto do changelogu ${done}, nově odkryto ze zásobníku ${revealed}.`);

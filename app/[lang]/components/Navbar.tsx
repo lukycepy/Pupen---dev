@@ -62,6 +62,13 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
   });
   const [isSearching, setIsSearching] = useState(false);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
+  const [canteenPublic, setCanteenPublic] = useState(false);
+  useEffect(() => {
+    fetch('/api/menu?probe=1')
+      .then((r) => r.json())
+      .then((j) => setCanteenPublic(!!j?.enabled))
+      .catch(() => setCanteenPublic(false));
+  }, []);
   // Viditelnost stránek přichází z SSR (layout), takže položky menu jsou stabilní
   // od prvního vykreslení. Klientský fetch je jen záloha, když SSR data chybí.
   const [sitePages, setSitePages] = useState<Record<string, SitePageVisibilityConfig>>(
@@ -231,7 +238,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
     if (!cfg) return true;
     return cfg.tools !== false;
   };
-  const visibleTools = TOOLS.filter((tool) => isPageEnabled(tool.slug) && showInTools(tool.slug));
+  const visibleTools = TOOLS.filter((tool) => isPageEnabled(tool.slug) && showInTools(tool.slug) && (tool.slug !== 'menza' || canteenPublic));
   // Šířka a počet sloupců podle počtu položek: 1–3 → úzký jeden sloupec, 4+ → dva sloupce.
   const toolsCompact = visibleTools.length <= 3;
 
