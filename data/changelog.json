@@ -1,11 +1,71 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "da3043804128e2aad597cd20a138769faaa76858",
+    "lastCommit": "0b51dea2f5f779648a3960c92aa43ed7c7111ae5",
     "updatedAt": "2026-12-11",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.10",
+      "date": "2026-12-11",
+      "title": {
+        "cs": "Aktualizace 11. 12. 2026",
+        "en": "Update 2026-12-11"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Studentsky servis FAPPZ: zive MHD",
+            "en": "Studentsky servis FAPPZ: zive MHD"
+          },
+          "commit": "0b51dea"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Menza",
+            "en": "Menza"
+          },
+          "commit": "0b51dea"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Vrstvy mapy",
+            "en": "Vrstvy mapy"
+          },
+          "commit": "0b51dea"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Apps Hub",
+            "en": "Apps Hub"
+          },
+          "commit": "0b51dea"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Doucovani a uchazeci",
+            "en": "Doucovani a uchazeci"
+          },
+          "commit": "0b51dea"
+        }
+      ]
+    },
     {
       "version": "v2.4.9",
       "date": "2026-12-11",
