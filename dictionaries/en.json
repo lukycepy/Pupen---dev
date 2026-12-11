@@ -15,6 +15,11 @@
     "tools": {
       "dropdownTitle": "Tools",
       "dropdownSub": "Everything a FAPPZ student needs.",
+      "transit": { "title": "Live departures", "sub": "Lines 107 and 147" },
+      "canteen": { "title": "Canteen menu", "sub": "Today's menu" },
+      "appsHub": { "title": "Apps Hub", "sub": "Student tools" },
+      "tutoring": { "title": "Tutoring", "sub": "Students for students" },
+      "applicants": { "title": "For applicants", "sub": "Why FAPPZ" },
       "lostFound": {
         "title": "Lost & Found",
         "sub": "ISIC, keys, items"
@@ -1610,6 +1615,8 @@
     "tabGamification": "Points & rewards",
     "tabSkills": "Skill Matrix",
     "tabWiki": "Pupen Wiki",
+    "tabCanteen": "Canteen menu",
+    "tabTutoring": "Tutoring",
     "tabGdpr": "GDPR"
   },
   "privacyPage": {

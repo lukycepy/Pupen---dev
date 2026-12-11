@@ -1,4 +1,6 @@
 import {
+  Utensils,
+  GraduationCap,
   ShoppingBag,
   Archive,
   BarChart3,
@@ -100,6 +102,8 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'gamification', label: dict.admin.tabGamification, icon: Star, visible: canView('gamification') },
         { id: 'skills', label: dict.admin.tabSkills, icon: Tag, visible: canView('skills') },
         { id: 'wiki', label: dict.admin.tabWiki, icon: BookOpen, visible: canView('wiki') },
+        { id: 'canteen', label: dict.admin.tabCanteen, icon: Utensils, visible: canView('canteen') },
+        { id: 'tutoring', label: dict.admin.tabTutoring, icon: GraduationCap, visible: canView('tutoring') },
         { id: 'moderation', label: dict.admin.tabModeration, icon: Shield, visible: canView('moderation') },
         { id: 'meetings', label: dict.admin.tabMeetings, icon: Users, visible: canView('meetings') },
         { id: 'governance', label: dict.admin.tabGovernance, icon: ShieldCheck, visible: canView('governance') },

@@ -37,7 +37,13 @@ export default function MapaPage({ params }: { params: Promise<{ lang: string }>
   const [lang, setLang] = useState<string>('cs');
   const [dict, setDict] = useState<any>(null);
   const [selectedPoint, setSelectedPoint] = useState<any>(null);
-  const [filter, setFilter] = useState('all');
+  const [layers, setLayers] = useState<string[]>([]); // prázdné = všechny vrstvy
+  const toggleLayer = (name: string) => {
+    setLayers((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name]));
+    setSelectedPoint(null);
+    setMapZoom(16);
+    setMapCenter([50.129, 14.373]);
+  };
   const [mapCenter, setMapCenter] = useState<[number, number]>([50.129, 14.373]);
   const [mapZoom, setMapZoom] = useState(16);
   const [L, setL] = useState<any>(null);
@@ -78,7 +84,7 @@ export default function MapaPage({ params }: { params: Promise<{ lang: string }>
     }
   });
 
-  const filteredPoints = filter === 'all' ? points : points.filter((p: any) => p.category === filter);
+  const filteredPoints = layers.length === 0 ? points : points.filter((p: any) => layers.includes(p.category));
 
   const getIcon = (categoryName: string) => {
     const category = categories.find((c: any) => c.name === categoryName);
@@ -165,8 +171,8 @@ export default function MapaPage({ params }: { params: Promise<{ lang: string }>
               <h3 className="text-[10px] font-black uppercase tracking-widest text-stone-400 mb-4 px-2">{dict.map.categories}</h3>
               <div className="space-y-2">
                 <button
-                  onClick={() => { setFilter('all'); setSelectedPoint(null); setMapZoom(16); setMapCenter([50.129, 14.373]); }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition ${filter === 'all' ? 'bg-green-600 text-white shadow-lg' : 'text-stone-600 hover:bg-stone-50'}`}
+                  onClick={() => { setLayers([]); setSelectedPoint(null); setMapZoom(16); setMapCenter([50.129, 14.373]); }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition ${layers.length === 0 ? 'bg-green-600 text-white shadow-lg' : 'text-stone-600 hover:bg-stone-50'}`}
                 >
                   <Navigation size={14} />
                   <span className="text-sm">{dict.map.allPoints}</span>
@@ -174,8 +180,9 @@ export default function MapaPage({ params }: { params: Promise<{ lang: string }>
                 {categories.map((cat: any) => (
                   <button
                     key={cat.id}
-                    onClick={() => { setFilter(cat.name); setSelectedPoint(null); setMapZoom(16); setMapCenter([50.129, 14.373]); }}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition ${filter === cat.name ? 'bg-green-600 text-white shadow-lg' : 'text-stone-600 hover:bg-stone-50'}`}
+                    onClick={() => toggleLayer(cat.name)}
+                    aria-pressed={layers.includes(cat.name)}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition ${layers.includes(cat.name) ? 'bg-green-600 text-white shadow-lg' : 'text-stone-600 hover:bg-stone-50'}`}
                   >
                     <DynamicIcon name={cat.icon_name} size={14} />
                     <span className="text-sm">{cat.name}</span>

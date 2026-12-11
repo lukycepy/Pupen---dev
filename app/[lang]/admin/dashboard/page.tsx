@@ -32,6 +32,8 @@ const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loa
 const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
 const GamificationTab = dynamic<any>(() => import('./components/GamificationTab'), { loading: () => <SkeletonTabContent /> });
 const SkillMatrixTab = dynamic<any>(() => import('./components/SkillMatrixTab'), { loading: () => <SkeletonTabContent /> });
+const CanteenTab = dynamic<any>(() => import('./components/CanteenTab'), { loading: () => <SkeletonTabContent /> });
+const TutoringTab = dynamic<any>(() => import('./components/TutoringTab'), { loading: () => <SkeletonTabContent /> });
 const WikiTab = dynamic<any>(() => import('./components/WikiTab'), { loading: () => <SkeletonTabContent /> });
 const GdprTab = dynamic<any>(() => import('./components/GdprTab'), { loading: () => <SkeletonTabContent /> });
 const ShiftsTab = dynamic<any>(() => import('./components/ShiftsTab'), { loading: () => <SkeletonTabContent /> });
@@ -705,6 +707,8 @@ export default function AdminDashboard() {
             {activeTab === 'gamification' && canView('gamification') && <GamificationTab lang={lang} readOnly={!canEdit('gamification')} />}
             {activeTab === 'skills' && canView('skills') && <SkillMatrixTab lang={lang} />}
             {activeTab === 'wiki' && canView('wiki') && <WikiTab lang={lang} readOnly={!canEdit('wiki')} />}
+            {activeTab === 'canteen' && canView('canteen') && <CanteenTab lang={lang} readOnly={!canEdit('canteen')} />}
+            {activeTab === 'tutoring' && canView('tutoring') && <TutoringTab lang={lang} readOnly={!canEdit('tutoring')} />}
             {activeTab === 'gdpr' && canView('gdpr') && <GdprTab lang={lang} readOnly={!canEdit('gdpr')} />}
             {activeTab === 'merch' && canView('merch') && (
               <MerchTab lang={lang} uploadImage={uploadImage} readOnly={!canEdit('merch')} />

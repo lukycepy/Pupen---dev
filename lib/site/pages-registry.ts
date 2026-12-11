@@ -42,6 +42,11 @@ export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'roadmap', group: 'Nástroje', defaults: { enabled: true, tools: true } },
   { slug: 'prvni-pomoc', group: 'Nástroje', defaults: { enabled: true, tools: true } },
   { slug: 'bezpecnost', group: 'Nástroje', defaults: { enabled: true, tools: true } },
+  { slug: 'doprava', group: 'Nástroje', toolKey: 'transit', defaults: { enabled: true, tools: true } },
+  { slug: 'menza', group: 'Nástroje', toolKey: 'canteen', defaults: { enabled: true, tools: true } },
+  { slug: 'apps', group: 'Nástroje', toolKey: 'appsHub', defaults: { enabled: true, tools: true } },
+  { slug: 'doucovani', group: 'Nástroje', toolKey: 'tutoring', defaults: { enabled: true, tools: true } },
+  { slug: 'uchazeci', group: 'Nástroje', toolKey: 'applicants', defaults: { enabled: true, tools: true } },
   { slug: 'vybor', group: 'Ostatní', labelKey: 'board', defaults: { enabled: true } },
   { slug: 'vyrocni-zpravy', group: 'Nástroje', defaults: { enabled: true, tools: true } },
 ];

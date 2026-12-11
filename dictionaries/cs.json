@@ -15,6 +15,11 @@
     "tools": {
       "dropdownTitle": "Nástroje",
       "dropdownSub": "Vše, co student FAPPZ potřebuje.",
+      "transit": { "title": "Odjezdy MHD", "sub": "Linky 107 a 147" },
+      "canteen": { "title": "Menu menzy", "sub": "Co se dnes vaří" },
+      "appsHub": { "title": "Apps Hub", "sub": "Studentské nástroje" },
+      "tutoring": { "title": "Doučování", "sub": "Studenti studentům" },
+      "applicants": { "title": "Pro uchazeče", "sub": "Proč na FAPPZ" },
       "lostFound": {
         "title": "Ztráty a nálezy",
         "sub": "ISIC, klíče, věci"
@@ -1674,6 +1679,8 @@
     "tabGamification": "Body a odměny",
     "tabSkills": "Skill Matrix",
     "tabWiki": "Pupen Wiki",
+    "tabCanteen": "Menu menzy",
+    "tabTutoring": "Doučování",
     "tabGdpr": "GDPR"
   },
   "privacyPage": {

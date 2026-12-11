@@ -12,7 +12,7 @@ import { DEFAULT_LINKA_DATA, LinkaPayload, LinkaPayloadSchema } from './types';
 export function getAppsDataDir(): string {
   const explicit = process.env.APPS_DATA_DIR || process.env.APP_DATA_DIR;
   if (explicit) return path.resolve(explicit);
-  return path.join(process.cwd(), '.data', 'apps');
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), '.data', 'apps');
 }
 
 /** Pořadí čtení: zapisovatelný datový adresář → starý neverzovaný `apps/` → verzovaný seed v `public/apps`. */
@@ -20,14 +20,14 @@ function getReadCandidates(): string[] {
   const repoRoot = process.cwd();
   const candidates = [
     getAppsDataDir(),
-    path.join(repoRoot, 'apps'),
-    path.join(repoRoot, 'public', 'apps'),
+    path.join(/*turbopackIgnore: true*/ repoRoot, 'apps'),
+    path.join(/*turbopackIgnore: true*/ repoRoot, 'public', 'apps'),
   ];
   return Array.from(new Set(candidates.map((dir) => path.resolve(dir))));
 }
 
 export function getKontaktyJsonPath(): string {
-  return path.join(getAppsDataDir(), 'kontakty.json');
+  return path.join(/*turbopackIgnore: true*/ getAppsDataDir(), 'kontakty.json');
 }
 
 function ensureDir(dir: string): void {
@@ -63,7 +63,7 @@ export function sanitizeJsonOutput(payload: LinkaPayload): LinkaPayload {
 }
 
 export function readKontaktyJson(): { payload: LinkaPayload; source: 'file' | 'default'; pathUsed: string } {
-  const filePaths = getReadCandidates().map((dir) => path.join(dir, 'kontakty.json'));
+  const filePaths = getReadCandidates().map((dir) => path.join(/*turbopackIgnore: true*/ dir, 'kontakty.json'));
   for (const filePath of filePaths) {
     try {
       if (fs.existsSync(filePath)) {
@@ -94,7 +94,7 @@ export function writeKontaktyJsonAtomically(payload: LinkaPayload): { path: stri
   JSON.parse(json);
 
   const tmpName = `.kontakty-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.tmp`;
-  const tmpPath = path.join(path.dirname(filePath), tmpName);
+  const tmpPath = path.join(/*turbopackIgnore: true*/ path.dirname(filePath), tmpName);
   try {
     fs.writeFileSync(tmpPath, json, { encoding: 'utf8', flag: 'w' });
     fs.renameSync(tmpPath, filePath);

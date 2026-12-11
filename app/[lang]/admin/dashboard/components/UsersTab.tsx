@@ -90,6 +90,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'gamification', label: dict.admin?.tabGamification || 'Body a odměny' },
     { id: 'skills', label: dict.admin?.tabSkills || 'Skill Matrix' },
     { id: 'wiki', label: dict.admin?.tabWiki || 'Wiki' },
+    { id: 'canteen', label: dict.admin?.tabCanteen || 'Menu menzy' },
+    { id: 'tutoring', label: dict.admin?.tabTutoring || 'Doučování' },
     { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
   ];
   const permsSchema: any = {};

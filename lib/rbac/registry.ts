@@ -52,6 +52,8 @@ export const RBAC_MODULE_IDS = [
   'skills',
   'wiki',
   'gdpr',
+  'canteen',
+  'tutoring',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -108,7 +110,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'operations',
     labelCs: 'Provoz',
     labelEn: 'Operations',
-    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets'],
+    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets', 'canteen', 'tutoring'],
   },
   {
     id: 'finance',
@@ -182,6 +184,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   gamification: { cs: 'Pupen body, odměny a kudos', en: 'Pupen points, rewards & kudos' },
   skills: { cs: 'Skill Matrix (dovednosti členů)', en: 'Skill matrix (member skills)' },
   wiki: { cs: 'Pupen Wiki (znalostní báze)', en: 'Pupen Wiki (knowledge base)' },
+  canteen: { cs: 'Menu menzy a bufetů', en: 'Canteen & buffet menu' },
+  tutoring: { cs: 'Doučování (moderace)', en: 'Tutoring (moderation)' },
   gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
 };
 
