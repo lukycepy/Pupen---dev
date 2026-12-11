@@ -1682,6 +1682,8 @@
     "tabCanteen": "Menu menzy",
     "tabTutoring": "Doučování",
     "tabPr": "PR & média",
+    "tabInventory": "Majetek a půjčovna",
+    "tabArchiveDocs": "Archiv dokumentů",
     "tabEventLive": "Živé akce",
     "tabGdpr": "GDPR"
   },
@@ -1769,6 +1771,8 @@
     "tabProjects": "Projekty",
     "tabShifts": "Směny",
     "tabRewards": "Odměny a komunita",
+    "tabInventory": "Vybavení spolku",
+    "tabArchiveDocs": "Archiv dokumentů",
     "tabWiki": "Pupen Wiki",
     "tabPolls": "Ankety",
     "tabBadges": "Odznaky",

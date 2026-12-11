@@ -1618,6 +1618,8 @@
     "tabCanteen": "Canteen menu",
     "tabTutoring": "Tutoring",
     "tabPr": "PR & media",
+    "tabInventory": "Inventory",
+    "tabArchiveDocs": "Document archive",
     "tabEventLive": "Live events",
     "tabGdpr": "GDPR"
   },
@@ -1768,6 +1770,8 @@
     "tabProjects": "Projects",
     "tabShifts": "Shifts",
     "tabRewards": "Rewards & community",
+    "tabInventory": "Association gear",
+    "tabArchiveDocs": "Document archive",
     "tabWiki": "Pupen Wiki",
     "tabPolls": "Polls",
     "tabBadges": "Badges",

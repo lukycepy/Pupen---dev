@@ -17,6 +17,7 @@ import Drawer from '@/app/components/ui/Drawer';
 import { draftEventDescriptionHtmlCz, draftEventDescriptionHtmlEn, seoSuggestions, suggestEnglishText } from '@/lib/ai/pilot';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import EventEconomicsPanel from './EventEconomicsPanel';
+import EventChecklistPanel from './EventChecklistPanel';
 import { DEFAULT_WAITLIST_CONFIG, normalizeWaitlistConfig } from '@/lib/rsvp/waitlistConfig';
 import { normalizePriceRules, normalizeRegistrationFields, normalizeTicketType, slugifyFieldKey, type EventPriceRule, type EventRegistrationField, type TicketType } from '@/lib/rsvp/eventRegistration';
 
@@ -1405,6 +1406,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
               </div>
             </form>
             {editingEvent?.id ? <EventEconomicsPanel eventId={String(editingEvent.id)} readOnly={readOnly} /> : null}
+            {editingEvent?.id ? <EventChecklistPanel eventId={String(editingEvent.id)} readOnly={readOnly} /> : null}
       </Drawer>
 
         {/* LIST SECTION */}

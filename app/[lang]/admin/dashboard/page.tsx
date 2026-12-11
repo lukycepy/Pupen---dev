@@ -32,6 +32,8 @@ const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loa
 const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
 const GamificationTab = dynamic<any>(() => import('./components/GamificationTab'), { loading: () => <SkeletonTabContent /> });
 const SkillMatrixTab = dynamic<any>(() => import('./components/SkillMatrixTab'), { loading: () => <SkeletonTabContent /> });
+const InventoryTab = dynamic<any>(() => import('./components/InventoryTab'), { loading: () => <SkeletonTabContent /> });
+const ArchiveDocsTab = dynamic<any>(() => import('./components/ArchiveDocsTab'), { loading: () => <SkeletonTabContent /> });
 const EventLiveTab = dynamic<any>(() => import('./components/EventLiveTab'), { loading: () => <SkeletonTabContent /> });
 const PrTab = dynamic<any>(() => import('./components/PrTab'), { loading: () => <SkeletonTabContent /> });
 const CanteenTab = dynamic<any>(() => import('./components/CanteenTab'), { loading: () => <SkeletonTabContent /> });
@@ -710,6 +712,8 @@ export default function AdminDashboard() {
             {activeTab === 'skills' && canView('skills') && <SkillMatrixTab lang={lang} />}
             {activeTab === 'wiki' && canView('wiki') && <WikiTab lang={lang} readOnly={!canEdit('wiki')} />}
             {activeTab === 'canteen' && canView('canteen') && <CanteenTab lang={lang} readOnly={!canEdit('canteen')} />}
+            {activeTab === 'inventory' && canView('inventory') && <InventoryTab lang={lang} readOnly={!canEdit('inventory')} />}
+            {activeTab === 'archive_docs' && canView('archive_docs') && <ArchiveDocsTab lang={lang} readOnly={!canEdit('archive_docs')} scope="admin" />}
             {activeTab === 'event_live' && canView('event_live') && <EventLiveTab lang={lang} readOnly={!canEdit('event_live')} />}
             {activeTab === 'pr' && canView('pr') && <PrTab lang={lang} readOnly={!canEdit('pr')} />}
             {activeTab === 'tutoring' && canView('tutoring') && <TutoringTab lang={lang} readOnly={!canEdit('tutoring')} />}

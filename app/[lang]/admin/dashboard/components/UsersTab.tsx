@@ -93,6 +93,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'canteen', label: dict.admin?.tabCanteen || 'Menu menzy' },
     { id: 'tutoring', label: dict.admin?.tabTutoring || 'Doučování' },
     { id: 'event_live', label: dict.admin?.tabEventLive || 'Živé akce' },
+    { id: 'inventory', label: dict.admin?.tabInventory || 'Majetek' },
+    { id: 'archive_docs', label: dict.admin?.tabArchiveDocs || 'Archiv dokumentů' },
     { id: 'pr', label: dict.admin?.tabPr || 'PR & média' },
     { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
   ];

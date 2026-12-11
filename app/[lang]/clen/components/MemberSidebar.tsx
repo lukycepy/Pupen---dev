@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { 
   LayoutDashboard, FileText, Calendar, Users, BookOpen, Star, 
   Settings, LogOut, ShieldCheck, ChevronRight, X, 
-  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard, CalendarClock
+  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard, CalendarClock, Package, Archive
 } from 'lucide-react';
 import Drawer from '@/app/components/ui/Drawer';
 import { useQuery } from '@tanstack/react-query';
@@ -85,6 +85,8 @@ const SidebarContent = ({
         { id: 'shifts', label: dict.member.tabShifts, icon: CalendarClock },
         { id: 'rewards', label: dict.member.tabRewards, icon: Star },
         { id: 'wiki', label: dict.member.tabWiki, icon: BookOpen },
+        { id: 'inventory', label: dict.member.tabInventory, icon: Package },
+        { id: 'archive_docs', label: dict.member.tabArchiveDocs, icon: Archive },
         { id: 'polls', label: dict.member.tabPolls, icon: BarChart3 },
         { id: 'voting', label: dict.member.tabVoting, icon: Gavel },
         { id: 'badges', label: dict.member.tabBadges, icon: Award },

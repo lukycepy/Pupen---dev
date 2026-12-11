@@ -1,11 +1,51 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "aa68bd453020b28ac6c992bd43865e026cb6331f",
+    "lastCommit": "b87bc25226be66b2a0e00473d4d3cbbded509f44",
     "updatedAt": "2026-12-11",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.13",
+      "date": "2026-12-11",
+      "title": {
+        "cs": "Aktualizace 11. 12. 2026",
+        "en": "Update 2026-12-11"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Velke akce a ples: zivy harmonogram",
+            "en": "Velke akce a ples: zivy harmonogram"
+          },
+          "commit": "b87bc25"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Digitalni tombola",
+            "en": "Digitalni tombola"
+          },
+          "commit": "b87bc25"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Sponzori a moderovana fotostena",
+            "en": "Sponzori a moderovana fotostena"
+          },
+          "commit": "b87bc25"
+        }
+      ]
+    },
     {
       "version": "v2.4.12",
       "date": "2026-12-11",

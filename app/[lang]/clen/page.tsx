@@ -41,6 +41,8 @@ const MemberPollsTab = dynamic<any>(() => import('./components/MemberPollsTab'),
 const MembershipFeeTab = dynamic<any>(() => import('./components/MembershipFeeTab'), { loading: () => <SkeletonTabContent /> });
 const MemberVotingTab = dynamic<any>(() => import('./components/MemberVotingTab'), { loading: () => <SkeletonTabContent /> });
 const MemberRewardsTab = dynamic<any>(() => import('./components/MemberRewardsTab'), { loading: () => <SkeletonTabContent /> });
+const MemberInventoryTab = dynamic<any>(() => import('./components/MemberInventoryTab'), { loading: () => <SkeletonTabContent /> });
+const ArchiveDocsTab = dynamic<any>(() => import('../admin/dashboard/components/ArchiveDocsTab'), { loading: () => <SkeletonTabContent /> });
 const MemberWikiTab = dynamic<any>(() => import('./components/MemberWikiTab'), { loading: () => <SkeletonTabContent /> });
 const MemberShiftsTab = dynamic<any>(() => import('./components/MemberShiftsTab'), { loading: () => <SkeletonTabContent /> });
 const MemberBoardTab = dynamic<any>(() => import('./components/MemberBoardTab'), { loading: () => <SkeletonTabContent /> });
@@ -808,6 +810,8 @@ export default function ClenskaSekcePage() {
       { id: 'shifts', group: navCommunity, label: t.tabShifts },
       { id: 'rewards', group: navCommunity, label: t.tabRewards },
       { id: 'wiki', group: navCommunity, label: t.tabWiki },
+      { id: 'inventory', group: navCommunity, label: t.tabInventory },
+      { id: 'archive_docs', group: navCommunity, label: t.tabArchiveDocs },
       { id: 'polls', group: navCommunity, label: t.tabPolls },
       { id: 'voting', group: navCommunity, label: t.tabVoting },
       { id: 'badges', group: navCommunity, label: t.tabBadges },
@@ -1135,6 +1139,8 @@ export default function ClenskaSekcePage() {
 
           {/* SHIFTS TAB */}
           {activeTab === 'rewards' && <MemberRewardsTab lang={lang} />}
+          {activeTab === 'inventory' && <MemberInventoryTab lang={lang} />}
+          {activeTab === 'archive_docs' && <ArchiveDocsTab lang={lang} scope="member" readOnly />}
           {activeTab === 'wiki' && <MemberWikiTab lang={lang} />}
           {activeTab === 'shifts' && (
             <MemberShiftsTab lang={lang} />

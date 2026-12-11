@@ -56,6 +56,8 @@ export const RBAC_MODULE_IDS = [
   'tutoring',
   'pr',
   'event_live',
+  'inventory',
+  'archive_docs',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -112,7 +114,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'operations',
     labelCs: 'Provoz',
     labelEn: 'Operations',
-    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets', 'canteen', 'tutoring', 'pr', 'event_live'],
+    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets', 'canteen', 'tutoring', 'pr', 'event_live', 'inventory', 'archive_docs'],
   },
   {
     id: 'finance',
@@ -189,6 +191,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   canteen: { cs: 'Menu menzy a bufetů', en: 'Canteen & buffet menu' },
   tutoring: { cs: 'Doučování (moderace)', en: 'Tutoring (moderation)' },
   event_live: { cs: 'Živé akce (program, tombola, fotostěna)', en: 'Live events (schedule, raffle, photo wall)' },
+  inventory: { cs: 'Evidence majetku a půjčovna', en: 'Inventory & equipment loans' },
+  archive_docs: { cs: 'Archiv zápisů, směrnic a výročních zpráv', en: 'Archive of minutes, bylaws & reports' },
   pr: { cs: 'PR: /ig a press kit', en: 'PR: /ig & press kit' },
   gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
 };
