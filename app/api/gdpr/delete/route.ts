@@ -3,6 +3,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { requireMember } from '@/lib/server-auth';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
+import { logGdprRequest, logConsent } from '@/lib/security/consent-log';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 
 export async function POST(req: Request) {
@@ -49,6 +50,9 @@ export async function POST(req: Request) {
       .select('id')
       .single();
     if (ins.error) throw ins.error;
+
+    await logGdprRequest({ userId: user.id, email: user.email, type: 'delete' });
+    await logConsent({ userId: user.id, email: user.email, type: 'data_processing', granted: false, source: 'gdpr_delete' });
 
     const transporter = await getMailerWithSettings();
     const from = await getSenderFromSettings('security');

@@ -40,6 +40,8 @@ const ProjectsTab = dynamic<any>(() => import('./components/ProjectsTab'), { loa
 const MemberPollsTab = dynamic<any>(() => import('./components/MemberPollsTab'), { loading: () => <SkeletonTabContent /> });
 const MembershipFeeTab = dynamic<any>(() => import('./components/MembershipFeeTab'), { loading: () => <SkeletonTabContent /> });
 const MemberVotingTab = dynamic<any>(() => import('./components/MemberVotingTab'), { loading: () => <SkeletonTabContent /> });
+const MemberRewardsTab = dynamic<any>(() => import('./components/MemberRewardsTab'), { loading: () => <SkeletonTabContent /> });
+const MemberWikiTab = dynamic<any>(() => import('./components/MemberWikiTab'), { loading: () => <SkeletonTabContent /> });
 const MemberShiftsTab = dynamic<any>(() => import('./components/MemberShiftsTab'), { loading: () => <SkeletonTabContent /> });
 const MemberBoardTab = dynamic<any>(() => import('./components/MemberBoardTab'), { loading: () => <SkeletonTabContent /> });
 const MemberGovernanceTab = dynamic<any>(() => import('./components/MemberGovernanceTab'), { loading: () => <SkeletonTabContent /> });
@@ -514,6 +516,7 @@ export default function ClenskaSekcePage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (json?.error === 'PASSWORD_COMPROMISED') throw new Error(normalizedLang === 'en' ? 'This password appeared in a known data breach. Choose a different one.' : 'Toto heslo se objevilo v uniklých databázích. Zvolte jiné.');
         if (res.status === 400) throw new Error(dict.common.passwordPolicyFailed);
         throw new Error(String(json?.error || dict.common.errorGeneric));
       }
@@ -803,6 +806,8 @@ export default function ClenskaSekcePage() {
       { id: 'directory', group: navCommunity, label: t.tabDirectory },
       { id: 'projects', group: navCommunity, label: t.tabProjects },
       { id: 'shifts', group: navCommunity, label: t.tabShifts },
+      { id: 'rewards', group: navCommunity, label: t.tabRewards },
+      { id: 'wiki', group: navCommunity, label: t.tabWiki },
       { id: 'polls', group: navCommunity, label: t.tabPolls },
       { id: 'voting', group: navCommunity, label: t.tabVoting },
       { id: 'badges', group: navCommunity, label: t.tabBadges },
@@ -1129,6 +1134,8 @@ export default function ClenskaSekcePage() {
           )}
 
           {/* SHIFTS TAB */}
+          {activeTab === 'rewards' && <MemberRewardsTab lang={lang} />}
+          {activeTab === 'wiki' && <MemberWikiTab lang={lang} />}
           {activeTab === 'shifts' && (
             <MemberShiftsTab lang={lang} />
           )}

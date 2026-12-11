@@ -87,6 +87,10 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'shifts', label: dict.admin?.tabShifts || 'Směny' },
     { id: 'roadmap', label: dict.admin?.tabRoadmap || 'Roadmapa' },
     { id: 'merch', label: dict.admin?.tabMerch || 'Merch' },
+    { id: 'gamification', label: dict.admin?.tabGamification || 'Body a odměny' },
+    { id: 'skills', label: dict.admin?.tabSkills || 'Skill Matrix' },
+    { id: 'wiki', label: dict.admin?.tabWiki || 'Wiki' },
+    { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {

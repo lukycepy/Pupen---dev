@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { isPasswordCompromised } from '@/lib/security/pwned-passwords';
 import { evaluatePassword } from '@/lib/auth/password-policy';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
     if (!password) return NextResponse.json({ error: 'Invalid password' }, { status: 400 });
     const pw = evaluatePassword(password, { email });
     if (!pw.ok) return NextResponse.json({ error: 'Password does not meet policy' }, { status: 400 });
+
+    if (await isPasswordCompromised(password)) return NextResponse.json({ error: 'PASSWORD_COMPROMISED' }, { status: 400 });
 
     const supabase = getServerSupabase();
     const tokenHash = sha256Hex(token);

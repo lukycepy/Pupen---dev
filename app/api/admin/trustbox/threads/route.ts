@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireTrustBoxAdmin } from '@/lib/server-auth';
+import { isPastSla } from '@/lib/trustbox/sla';
 
 interface TrustBoxThreadRow {
   id?: string | number | null;
@@ -83,12 +84,19 @@ export async function GET(req: Request) {
       for (const r of (identRes.data || []) as TrustBoxIdentityListRow[]) idMap.set(String(r.thread_id), r);
     }
 
+    const answered = new Set<string>();
+    if (ids.length) {
+      const mRes = await supabase.from('trust_box_messages').select('thread_id').neq('author_type', 'reporter').in('thread_id', ids);
+      if (!mRes.error) for (const m of (mRes.data || []) as Array<{ thread_id: string }>) answered.add(String(m.thread_id));
+    }
+
     const out = threads.map((t) => {
       const ident = idMap.get(String(t.id)) || null;
+      const past_sla = isPastSla(t, answered.has(String(t.id)));
       const reporter = ident
         ? { name: redactName(ident.first_name, ident.last_name), email: redactEmail(ident.email) }
         : { name: '—', email: '—' };
-      return { ...t, reporter };
+      return { ...t, reporter, past_sla };
     });
 
     const ownerIds = Array.from(new Set(out.map((t) => String(t.owner_user_id || '').trim()).filter(Boolean)));

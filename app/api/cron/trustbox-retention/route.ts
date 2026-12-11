@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { runTrustBoxSlaCheck } from '@/lib/trustbox/sla';
 
 interface TrustBoxSettingsRow {
   retention_days?: number | string | null;
@@ -35,6 +36,9 @@ export async function GET(req: Request) {
   const supabase = getServerSupabase();
 
   try {
+    // Hlídač 48h SLA: upozornění správců na nevyřízená vlákna (chyba nesmí zastavit retenci).
+    await runTrustBoxSlaCheck().catch(() => null);
+
     const settingsRes = await supabase.from('trust_box_settings').select('retention_days, auto_anonymize').eq('id', 1).maybeSingle();
     if (settingsRes.error) throw settingsRes.error;
     const settings = (settingsRes.data || null) as TrustBoxSettingsRow | null;

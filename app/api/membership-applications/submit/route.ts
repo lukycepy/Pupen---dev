@@ -1,3 +1,4 @@
+import { logConsent } from '@/lib/security/consent-log';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
@@ -111,6 +112,8 @@ export async function POST(req: Request) {
         .single();
     });
     if (ins.error) throw ins.error;
+    await logConsent({ email: data.email, type: 'membership_application_gdpr', granted: true, source: 'membership_application' });
+    if (data.newsletter_opt_in === true) await logConsent({ email: data.email, type: 'newsletter', granted: true, source: 'membership_application' });
 
     const insFile = await withSchemaCacheRetry(supabase, async () => {
       return await supabase.from('membership_application_files').insert([

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
-  LayoutDashboard, FileText, Calendar, Users, BookOpen, 
+  LayoutDashboard, FileText, Calendar, Users, BookOpen, Star, 
   Settings, LogOut, ShieldCheck, ChevronRight, X, 
   Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard, CalendarClock
 } from 'lucide-react';
@@ -83,6 +83,8 @@ const SidebarContent = ({
         { id: 'directory', label: dict.member.tabDirectory, icon: Users },
         { id: 'projects', label: dict.member.tabProjects, icon: FolderKanban },
         { id: 'shifts', label: dict.member.tabShifts, icon: CalendarClock },
+        { id: 'rewards', label: dict.member.tabRewards, icon: Star },
+        { id: 'wiki', label: dict.member.tabWiki, icon: BookOpen },
         { id: 'polls', label: dict.member.tabPolls, icon: BarChart3 },
         { id: 'voting', label: dict.member.tabVoting, icon: Gavel },
         { id: 'badges', label: dict.member.tabBadges, icon: Award },

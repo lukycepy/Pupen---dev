@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { logGdprRequest } from '@/lib/security/consent-log';
 import { requireMember } from '@/lib/server-auth';
 import { guardPublicGet } from '@/lib/public-post-guard';
 
@@ -127,6 +128,7 @@ export async function GET(req: Request) {
       dm,
     };
 
+    await logGdprRequest({ userId: user.id, email, type: 'export', done: true });
     const date = exportedAt.slice(0, 10);
     const body = JSON.stringify(payload, null, 2);
     return new Response(body, {

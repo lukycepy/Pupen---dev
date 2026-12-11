@@ -58,6 +58,8 @@ const MEMBER_TABS: string[] = [
   'directory',
   'projects',
   'shifts',
+  'rewards',
+  'wiki',
   'polls',
   'voting',
   'governance',
@@ -1710,6 +1712,10 @@ export default function SiteConfigTab({ dict, permissions }: Props) {
                                   ? dict?.member?.tabDirectory
                                   : id === 'projects'
                                     ? dict?.member?.tabProjects
+                                    : id === 'rewards'
+                                      ? dict?.member?.tabRewards
+                                    : id === 'wiki'
+                                      ? dict?.member?.tabWiki
                                     : id === 'shifts'
                                       ? dict?.member?.tabShifts
                                     : id === 'polls'

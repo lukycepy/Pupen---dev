@@ -1,3 +1,4 @@
+import { logConsent } from '@/lib/security/consent-log';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { applicationSubmitSchema } from '@/lib/validations/application';
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
     const supabase = getServerSupabase();
     const ins = await supabase.from('applications').insert([payload]).select('id').single();
     if (ins.error) throw ins.error;
+    await logConsent({ email: data.email, type: 'membership_application_gdpr', granted: true, source: 'application' });
 
     if (data.newsletter_opt_in === true) {
       try {

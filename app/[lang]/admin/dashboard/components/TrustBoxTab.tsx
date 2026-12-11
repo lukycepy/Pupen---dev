@@ -503,6 +503,15 @@ export default function TrustBoxTab({ dict }: { dict: Dictionary }) {
         </div>
       )}
 
+      {(() => {
+        const overdue = (filtered as Array<{ past_sla?: boolean }>).filter((t) => t.past_sla).length;
+        return overdue > 0 ? (
+          <div className="mb-3 flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-black uppercase tracking-widest text-red-700">
+            <Clock size={14} /> Po SLA 48h: {overdue}
+          </div>
+        ) : null;
+      })()}
+
       {filtered.length === 0 ? (
         <AdminEmptyState icon={Inbox} title="Žádné podněty" description="Nejsou tu žádná vlákna." />
       ) : (
@@ -521,6 +530,9 @@ export default function TrustBoxTab({ dict }: { dict: Dictionary }) {
                   <div className="min-w-0">
                     <div className="font-black text-stone-900 truncate">{t.subject}</div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-stone-400">
+                      {(t as { past_sla?: boolean }).past_sla ? (
+                        <span className="px-2 py-1 rounded-lg border border-red-300 bg-red-100 text-red-700">Po SLA 48h</span>
+                      ) : null}
                       <span className={`px-2 py-1 rounded-lg border ${chipClass(String(t.status))}`}>
                         {String((tb.status as any)?.[String(t.status)] || String(t.status))}
                       </span>

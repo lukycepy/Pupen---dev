@@ -30,6 +30,10 @@ const QuizzesTab = dynamic<any>(() => import('./components/QuizzesTab'), { loadi
 const PollsTab = dynamic<any>(() => import('./components/PollsTab'), { loading: () => <SkeletonTabContent /> });
 const BankSyncTab = dynamic<any>(() => import('./components/BankSyncTab'), { loading: () => <SkeletonTabContent /> });
 const VotingTab = dynamic<any>(() => import('./components/VotingTab'), { loading: () => <SkeletonTabContent /> });
+const GamificationTab = dynamic<any>(() => import('./components/GamificationTab'), { loading: () => <SkeletonTabContent /> });
+const SkillMatrixTab = dynamic<any>(() => import('./components/SkillMatrixTab'), { loading: () => <SkeletonTabContent /> });
+const WikiTab = dynamic<any>(() => import('./components/WikiTab'), { loading: () => <SkeletonTabContent /> });
+const GdprTab = dynamic<any>(() => import('./components/GdprTab'), { loading: () => <SkeletonTabContent /> });
 const ShiftsTab = dynamic<any>(() => import('./components/ShiftsTab'), { loading: () => <SkeletonTabContent /> });
 const MerchTab = dynamic<any>(() => import('./components/MerchTab'), { loading: () => <SkeletonTabContent /> });
 const RoadmapTab = dynamic<any>(() => import('./components/RoadmapTab'), { loading: () => <SkeletonTabContent /> });
@@ -698,6 +702,10 @@ export default function AdminDashboard() {
               <ShiftsTab lang={lang} readOnly={!canEdit('shifts')} />
             )}
 
+            {activeTab === 'gamification' && canView('gamification') && <GamificationTab lang={lang} readOnly={!canEdit('gamification')} />}
+            {activeTab === 'skills' && canView('skills') && <SkillMatrixTab lang={lang} />}
+            {activeTab === 'wiki' && canView('wiki') && <WikiTab lang={lang} readOnly={!canEdit('wiki')} />}
+            {activeTab === 'gdpr' && canView('gdpr') && <GdprTab lang={lang} readOnly={!canEdit('gdpr')} />}
             {activeTab === 'merch' && canView('merch') && (
               <MerchTab lang={lang} uploadImage={uploadImage} readOnly={!canEdit('merch')} />
             )}

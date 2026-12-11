@@ -1,11 +1,41 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "6f1f6498e15a9eb76d0630c08206bf1bf7f20619",
-    "updatedAt": "2026-12-10",
+    "lastCommit": "27dc03acda33d2b4f17d42bc82bdf7b344db8e74",
+    "updatedAt": "2026-12-11",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.8",
+      "date": "2026-12-11",
+      "title": {
+        "cs": "Aktualizace 11. 12. 2026",
+        "en": "Update 2026-12-11"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "E-shop merche",
+            "en": "E-shop merche"
+          },
+          "commit": "27dc03a"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Mobilni pokladna POS a ekonomika akci",
+            "en": "Mobilni pokladna POS a ekonomika akci"
+          },
+          "commit": "27dc03a"
+        }
+      ]
+    },
     {
       "version": "v2.4.7",
       "date": "2026-12-10",

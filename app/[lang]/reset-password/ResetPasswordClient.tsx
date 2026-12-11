@@ -171,7 +171,7 @@ export default function ResetPasswordClient({ lang }: { lang: string }) {
       setDone(true);
       setTimeout(() => router.replace(`/${lang}/login`), 800);
     } catch (e: any) {
-      setError(e?.message || 'Error');
+      setError(e?.message === 'PASSWORD_COMPROMISED' ? (lang === 'en' ? 'This password appeared in a known data breach. Choose a different one.' : 'Toto heslo se objevilo v uniklých databázích. Zvolte jiné.') : e?.message || 'Error');
     } finally {
       setLoading(false);
     }

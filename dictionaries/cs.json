@@ -1670,7 +1670,11 @@
     "tabLinks": "Zkracovač odkazů",
     "tabVoting": "Hlasování",
     "tabBankSync": "Banka (IMAP)",
-    "tabMerch": "Merch"
+    "tabMerch": "Merch",
+    "tabGamification": "Body a odměny",
+    "tabSkills": "Skill Matrix",
+    "tabWiki": "Pupen Wiki",
+    "tabGdpr": "GDPR"
   },
   "privacyPage": {
     "backToHome": "Zpět na domovskou stránku",
@@ -1755,6 +1759,8 @@
     "tabMessages": "Zprávy",
     "tabProjects": "Projekty",
     "tabShifts": "Směny",
+    "tabRewards": "Odměny a komunita",
+    "tabWiki": "Pupen Wiki",
     "tabPolls": "Ankety",
     "tabBadges": "Odznaky",
     "tabBoard": "Tváře spolku",

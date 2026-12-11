@@ -5,6 +5,7 @@ import { getMailerDebugInfoWithSettings, getMailerWithSettingsOrQueueTransporter
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
 import { sendMailWithQueueFallback } from '@/lib/email/queue';
 import { evaluatePassword } from '@/lib/auth/password-policy';
+import { isPasswordCompromised } from '@/lib/security/pwned-passwords';
 import { PROFILE_PERMISSION_KEYS_SET } from '@/lib/rbac/registry';
 
 type JsonRecord = Record<string, unknown>;
@@ -258,6 +259,7 @@ export async function POST(req: Request) {
       }
       const pw = evaluatePassword(password, { email });
       if (!pw.ok) return { ok: false, email, error: 'Password does not meet policy' };
+      if (providedPassword && (await isPasswordCompromised(providedPassword))) return { ok: false, email, error: 'PASSWORD_COMPROMISED' };
 
       let userId = await findUserIdByEmail(supabase, email);
       let created = false;

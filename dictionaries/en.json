@@ -1606,7 +1606,11 @@
     "tabLinks": "Link shortener",
     "tabVoting": "Voting",
     "tabBankSync": "Bank (IMAP)",
-    "tabMerch": "Merch"
+    "tabMerch": "Merch",
+    "tabGamification": "Points & rewards",
+    "tabSkills": "Skill Matrix",
+    "tabWiki": "Pupen Wiki",
+    "tabGdpr": "GDPR"
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -1754,6 +1758,8 @@
     "tabMessages": "Messages",
     "tabProjects": "Projects",
     "tabShifts": "Shifts",
+    "tabRewards": "Rewards & community",
+    "tabWiki": "Pupen Wiki",
     "tabPolls": "Polls",
     "tabBadges": "Badges",
     "tabBoard": "Faces",

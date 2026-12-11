@@ -48,6 +48,10 @@ export const RBAC_MODULE_IDS = [
   'shifts',
   'roadmap',
   'merch',
+  'gamification',
+  'skills',
+  'wiki',
+  'gdpr',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -98,7 +102,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'community',
     labelCs: 'Členové & spolek',
     labelEn: 'Members & association',
-    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'shifts', 'moderation', 'meetings', 'governance'],
+    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'shifts', 'moderation', 'meetings', 'governance', 'gamification', 'skills', 'wiki'],
   },
   {
     id: 'operations',
@@ -116,7 +120,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap'],
+    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr'],
   },
 ];
 
@@ -175,6 +179,10 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   shifts: { cs: 'Směny a tým akcí (odbavení)', en: 'Shifts & event staff (check-in)' },
   roadmap: { cs: 'Roadmapa a changelog', en: 'Roadmap & changelog' },
   merch: { cs: 'Merch a e-shop (produkty, sklad, objednávky)', en: 'Merch & shop (products, stock, orders)' },
+  gamification: { cs: 'Pupen body, odměny a kudos', en: 'Pupen points, rewards & kudos' },
+  skills: { cs: 'Skill Matrix (dovednosti členů)', en: 'Skill matrix (member skills)' },
+  wiki: { cs: 'Pupen Wiki (znalostní báze)', en: 'Pupen Wiki (knowledge base)' },
+  gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
 };
 
 /**

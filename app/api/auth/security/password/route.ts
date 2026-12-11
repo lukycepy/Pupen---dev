@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
 import { rateLimit } from '@/lib/rate-limit';
 import { evaluatePassword } from '@/lib/auth/password-policy';
+import { isPasswordCompromised } from '@/lib/security/pwned-passwords';
 import { recordSecurityEvent } from '@/lib/security/security-events';
 
 export const runtime = 'nodejs';
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
     if (!password) return NextResponse.json({ error: 'Invalid password' }, { status: 400 });
     const pw = evaluatePassword(password, { email: user.email || '' });
     if (!pw.ok) return NextResponse.json({ error: 'Password does not meet policy' }, { status: 400 });
+
+    if (await isPasswordCompromised(password)) return NextResponse.json({ error: 'PASSWORD_COMPROMISED' }, { status: 400 });
 
     const upd = await getServerSupabase().auth.admin.updateUserById(user.id, { password });
     if (upd.error) throw upd.error;
