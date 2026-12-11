@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "728762e439dfa3561e5aec1caec99b3692e04bd2",
+    "lastCommit": "aa68bd453020b28ac6c992bd43865e026cb6331f",
     "updatedAt": "2026-12-11",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.12",
+      "date": "2026-12-11",
+      "title": {
+        "cs": "Aktualizace 11. 12. 2026",
+        "en": "Update 2026-12-11"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Priprava modulu jidelnicku se spravou souhlasu a vypnutym vychozim stavem",
+            "en": "Priprava modulu jidelnicku se spravou souhlasu a vypnutym vychozim stavem"
+          },
+          "commit": "aa68bd4"
+        }
+      ]
+    },
     {
       "version": "v2.4.11",
       "date": "2026-12-11",

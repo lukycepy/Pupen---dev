@@ -1,4 +1,5 @@
 // app/[lang]/layout.tsx
+import SkipLink from './components/SkipLink';
 import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
@@ -114,12 +115,7 @@ export default async function RootLayout({
     // Druhá vrstva tady zdvojovala indikátor načítání i scroll na začátek stránky.
     <DictionaryProvider lang={locale as Locale} dict={dict}>
         <AuthHashRedirect lang={locale} />
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-green-600 text-white p-4 z-[100] rounded-xl font-bold shadow-xl"
-        >
-          {dict.common.skipToContent}
-        </a>
+        <SkipLink label={dict.common.skipToContent} />
         <div data-pupen-read-only>
           <ReadOnlyBanner lang={lang} dict={dict.readOnlyMode} />
         </div>

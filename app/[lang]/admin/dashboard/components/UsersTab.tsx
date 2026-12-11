@@ -92,6 +92,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'wiki', label: dict.admin?.tabWiki || 'Wiki' },
     { id: 'canteen', label: dict.admin?.tabCanteen || 'Menu menzy' },
     { id: 'tutoring', label: dict.admin?.tabTutoring || 'Doučování' },
+    { id: 'event_live', label: dict.admin?.tabEventLive || 'Živé akce' },
+    { id: 'pr', label: dict.admin?.tabPr || 'PR & média' },
     { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
   ];
   const permsSchema: any = {};

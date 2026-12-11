@@ -234,6 +234,12 @@ export default function Footer({ lang, dict }: FooterProps) {
             {isPageEnabled('vybor') && (
               <Link href={`/${lang}/vybor`} className="text-white hover:text-green-500 transition">{t.board || (lang === 'en' ? 'Faces' : 'Tváře spolku')}</Link>
             )}
+            {isPageEnabled('pro-media') && (
+              <Link href={`/${lang}/pro-media`} className="text-white hover:text-green-500 transition">{lang === 'en' ? 'Press kit' : 'Pro média'}</Link>
+            )}
+            {isPageEnabled('pristupnost') && (
+              <Link href={`/${lang}/pristupnost`} className="text-white hover:text-green-500 transition">{lang === 'en' ? 'Accessibility' : 'Přístupnost'}</Link>
+            )}
             {isPageEnabled('vyrocni-zpravy') && (
               <Link href={`/${lang}/vyrocni-zpravy`} className="text-white hover:text-green-500 transition">{t.annualReports || (lang === 'en' ? 'Annual reports' : 'Výroční zprávy')}</Link>
             )}

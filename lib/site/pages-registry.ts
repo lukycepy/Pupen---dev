@@ -46,6 +46,8 @@ export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'menza', group: 'Nástroje', toolKey: 'canteen', defaults: { enabled: true, tools: true } },
   { slug: 'apps', group: 'Nástroje', toolKey: 'appsHub', defaults: { enabled: true, tools: true } },
   { slug: 'doucovani', group: 'Nástroje', toolKey: 'tutoring', defaults: { enabled: true, tools: true } },
+  { slug: 'pro-media', group: 'Nástroje', defaults: { enabled: true, tools: true } },
+  { slug: 'pristupnost', group: 'Ostatní', defaults: { enabled: true } },
   { slug: 'uchazeci', group: 'Nástroje', toolKey: 'applicants', defaults: { enabled: true, tools: true } },
   { slug: 'vybor', group: 'Ostatní', labelKey: 'board', defaults: { enabled: true } },
   { slug: 'vyrocni-zpravy', group: 'Nástroje', defaults: { enabled: true, tools: true } },

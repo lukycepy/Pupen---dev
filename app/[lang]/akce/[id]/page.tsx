@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getEventSections } from '@/lib/events/live';
+import { SponsorsBlock } from './live-clients';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -131,6 +133,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ la
   const event = await getPublicEvent(id, now);
   if (!event) return notFound();
 
+  const sections = await getEventSections(id, !!(event as { wall_enabled?: boolean }).wall_enabled);
   const title = lang === 'en' && event.title_en ? event.title_en : event.title;
   const descriptionText = (lang === 'en' ? (event.description_en || event.description) : event.description) || '';
   const descriptionHtmlRaw =
@@ -352,6 +355,21 @@ export default async function EventDetailPage({ params }: { params: Promise<{ la
                   </a>
                 </div>
               </section>
+
+              {sections.schedule || sections.raffle || sections.wall || sections.sponsors ? (
+                <section className="bg-white border border-stone-100 rounded-[2.5rem] p-8 shadow-sm space-y-5">
+                  <div className="flex flex-wrap gap-2">
+                    {([
+                      [sections.schedule, 'program', lang === 'en' ? 'Programme' : 'Program'],
+                      [sections.raffle, 'tombola', lang === 'en' ? 'Raffle' : 'Tombola'],
+                      [sections.wall, 'fotostena', lang === 'en' ? 'Photo wall' : 'Fotostěna'],
+                    ] as const).filter(([on]) => on).map(([, slug, label]) => (
+                      <Link key={slug} href={`/${lang}/akce/${id}/${slug}`} className="rounded-xl border-2 border-black px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-black hover:text-white transition">{label}</Link>
+                    ))}
+                  </div>
+                  {sections.sponsors ? <SponsorsBlock eventId={id} lang={lang === 'en' ? 'en' : 'cs'} /> : null}
+                </section>
+              ) : null}
 
               <section className="bg-white border border-stone-100 rounded-[2.5rem] p-8 shadow-sm">
                 <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 mb-4">
