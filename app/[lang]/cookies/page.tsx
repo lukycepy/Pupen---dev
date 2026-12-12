@@ -85,7 +85,7 @@ export default async function CookiesPage({ params }: { params: Promise<{ lang: 
         </div>
 
         <div className="max-w-4xl mx-auto relative z-10 text-center">
-          <Link href={`/${lang}`} className="inline-flex items-center gap-2 text-stone-400 hover:text-white mb-10 transition font-bold uppercase tracking-widest text-[10px]">
+          <Link href={`/${lang}`} className="inline-flex items-center gap-2 text-white hover:text-amber-400 mb-10 transition font-bold uppercase tracking-widest text-[10px]">
             <ArrowLeft size={16} />
             {dict.backToHome}
           </Link>
@@ -100,7 +100,7 @@ export default async function CookiesPage({ params }: { params: Promise<{ lang: 
             <h1 className="text-4xl md:text-7xl font-black tracking-tighter mb-6 drop-shadow-2xl">
               {dict.title}
             </h1>
-            <p className="text-xl md:text-2xl text-stone-400 font-medium max-w-2xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl text-stone-300 font-medium max-w-2xl mx-auto leading-relaxed">
               {dict.intro}
             </p>
           </div>
@@ -163,7 +163,7 @@ export default async function CookiesPage({ params }: { params: Promise<{ lang: 
               </div>
               <div>
                 <h2 className="text-3xl font-black mb-2">{dict.manageTitle}</h2>
-                <p className="text-stone-400 font-medium text-sm">{lang === 'en' ? 'Take control of your data' : 'Mějte kontrolu nad svými daty'}</p>
+                <p className="text-stone-300 font-medium text-sm">{lang === 'en' ? 'Take control of your data' : 'Mějte kontrolu nad svými daty'}</p>
               </div>
             </div>
             <div className="p-8 bg-white/5 backdrop-blur-sm rounded-[2rem] border border-white/10">

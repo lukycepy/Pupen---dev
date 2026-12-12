@@ -115,7 +115,7 @@ export default function LegalDocumentView({ doc, lang, print = false, embedded =
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-green-900/60 via-stone-900 to-stone-950" />
         <div className="max-w-4xl mx-auto relative z-10">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
-            <Link href={`/${lang}`} className="inline-flex items-center gap-2 text-stone-400 hover:text-white transition font-bold text-sm">
+            <Link href={`/${lang}`} className="inline-flex items-center gap-2 text-white hover:text-green-400 transition font-bold text-sm">
               <ArrowLeft size={18} /> {en ? 'Back to home' : 'Zpět na úvod'}
             </Link>
             <Link href={`/${lang}/${doc.path}/print`} className="inline-flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-xl font-bold text-xs hover:bg-white/20 transition border border-white/10">

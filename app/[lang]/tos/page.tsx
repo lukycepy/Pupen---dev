@@ -24,7 +24,8 @@ export default async function LegalPage({ params }: { params: Promise<{ lang: st
   const { lang: rawLang } = await params;
   const lang = rawLang === 'en' ? 'en' : 'cs';
   // Kanonický text je v lib/legal/documents.ts. CMS jej přepíše jen záměrně postavenou stránkou z bloků.
-  const page = await getSitePageContent('tos', lang);
+  // Výpadek CMS/DB nesmí shodit právní stránku – v tom případě se ukáže kanonický text.
+  const page = await getSitePageContent('tos', lang).catch(() => null);
   if (parsePageBlocks(page?.content_blocks)?.length) {
     return <DbContentPage title={page?.title || getLegalDocument('terms', lang).title} html={page?.content_html} blocks={page?.content_blocks} />;
   }

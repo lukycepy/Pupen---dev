@@ -11,6 +11,11 @@ const configuredImageHosts = (process.env.NEXT_IMAGE_REMOTE_HOSTS || '')
   }));
 
 const nextConfig = {
+  // postcss (tahá ho sanitize-html) je ve výchozím seznamu externích balíčků Next.js a Turbopack ho
+  // pak v SSR načítá přes hashovaný alias `postcss-<hash>`, který za běhu nemusí existovat
+  // („Cannot find module“). transpilePackages ho z externích vyřadí a zabalí do server bundlu.
+  // Pozor: nepřidávat zároveň do serverExternalPackages (build by spadl na konfliktu).
+  transpilePackages: ['postcss'],
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 86400,

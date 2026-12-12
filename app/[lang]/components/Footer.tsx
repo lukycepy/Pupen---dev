@@ -216,8 +216,8 @@ export default function Footer({ lang, dict }: FooterProps) {
           <p>© {new Date().getFullYear()} Studentský spolek Pupen, z.s. {t.rights || ''}</p>
           <div className="flex flex-wrap justify-center gap-x-4 sm:gap-x-6 gap-y-0 sm:gap-y-2 [&>a]:inline-block [&>a]:py-2 sm:[&>a]:py-0">
             <Link href={`/${lang}/ochrana-soukromi`} className="text-white hover:text-green-500 transition">{t.privacy || (lang === 'en' ? 'Privacy' : 'Soukromí')}</Link>
-            <Link href={`/${lang}/tos`} className="text-white hover:text-green-500 transition">{t.tos || (lang === 'en' ? 'Terms' : 'Podmínky')}</Link>
-            <Link href={`/${lang}/obchodni-podminky`} className="text-white hover:text-green-500 transition">{lang === 'en' ? 'Shop terms' : 'Obchodní podmínky'}</Link>
+            <Link href={`/${lang}/tos`} className="text-white hover:text-green-500 transition">{t.tos || (lang === 'en' ? 'Terms of Use' : 'Podmínky užití')}</Link>
+            <Link href={`/${lang}/obchodni-podminky`} className="text-white hover:text-green-500 transition">{lang === 'en' ? 'Shop terms' : 'Obchodní podmínky e-shopu'}</Link>
             <Link href={`/${lang}/cookies`} className="text-white hover:text-green-500 transition">{t.cookies || (lang === 'en' ? 'Cookies' : 'Cookies')}</Link>
             <button type="button" onClick={openCookieSettings} className="inline-block py-2 sm:py-0 text-white hover:text-green-500 transition">{t.cookieSettings || (lang === 'en' ? 'Cookie settings' : 'Nastavení cookies')}</button>
             {isPageEnabled('support') && (

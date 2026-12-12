@@ -378,7 +378,6 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
               </Link>
             </div>
 
-            <SearchTriggerButton className={`${utilityButtonClass} gap-2`} />
             <ThemeToggleButton className={utilityButtonClass} />
 
             {isPageEnabled('prihlaska') && (

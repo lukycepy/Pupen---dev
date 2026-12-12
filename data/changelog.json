@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "6a9959efa5c34f0b8f35ba3e63a57701930e8a65",
+    "lastCommit": "8e0daf72d178d1030a4e49c266945c01b4128ae7",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.34",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Oprava analytiky",
+            "en": "Oprava analytiky"
+          },
+          "commit": "8e0daf7"
+        },
+        {
+          "type": "fixed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Pravni a GDPR revize",
+            "en": "Pravni a GDPR revize"
+          },
+          "commit": "8e0daf7"
+        },
+        {
+          "type": "fixed",
+          "area": "membership",
+          "access": "public",
+          "text": {
+            "cs": "Reorganizace admin/clen",
+            "en": "Reorganizace admin/clen"
+          },
+          "commit": "8e0daf7"
+        },
+        {
+          "type": "fixed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Cisteni placeholderu a sandbox seed skript",
+            "en": "Cisteni placeholderu a sandbox seed skript"
+          },
+          "commit": "8e0daf7"
+        }
+      ]
+    },
     {
       "version": "v2.4.33",
       "date": "2026-12-12",
