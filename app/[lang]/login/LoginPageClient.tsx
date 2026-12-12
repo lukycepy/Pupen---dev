@@ -86,7 +86,7 @@ function LoginFormSkeleton() {
 
 export default function LoginPageClient({ lang }: LoginPageClientProps) {
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
-  const googleAuthEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === 'true';
+  const googleAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' || process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === 'true';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfa, setMfa] = useState<{ factorId: string; challengeId: string } | null>(null);
@@ -298,9 +298,15 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
   };
 
   const ensureAdminAal2 = useCallback(async (profile: any, email?: string, method?: string) => {
-    const isSuperAdmin = !!profile?.can_manage_admins;
     const hasAdmin = !!(profile?.has_admin_access || profile?.is_admin || profile?.can_manage_admins);
-    if (!hasAdmin || isSuperAdmin) return true;
+    if (!hasAdmin) return true;
+    // 2FA se vynucuje jen při zapnuté politice „Vyžadovat 2FA pro všechny admin role“ (výchozí vypnuto).
+    try {
+      const pol = await fetch('/api/auth/security-policy', { cache: 'no-store' }).then((r) => r.json());
+      if (!pol?.requireAdmin2fa) return true;
+    } catch {
+      return true;
+    }
 
     const authAny: any = supabase.auth as any;
     const mfaAny: any = authAny?.mfa;
@@ -552,6 +558,28 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
     }
   };
 
+  const lm = (dict as any)?.loginMethods as Record<string, string> | undefined;
+
+  /** Magic link: jen pro existující účty (shouldCreateUser: false); e-mail lze zadat i jako uživatelské jméno. */
+  const handleMagicLink = async () => {
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const resolved = await resolveLoginEmail(email);
+      if (!resolved.includes('@')) throw new Error(lm?.magicLinkInvalid || (lang === 'cs' ? 'Zadejte e-mail nebo existující uživatelské jméno.' : 'Enter an email or an existing username.'));
+      const origin = window.location.origin;
+      await supabase.auth.signInWithOtp({ email: resolved, options: { shouldCreateUser: false, emailRedirectTo: `${origin}/${lang}/login` } });
+      // Stejná odpověď pro existující i neexistující účet (bez enumerace).
+      setInfo(lm?.magicLinkSent || (lang === 'cs' ? 'Pokud účet existuje, poslali jsme na e-mail přihlašovací odkaz.' : 'If the account exists, we have emailed you a sign-in link.'));
+      await logSecurity('LOGIN_MAGIC_LINK_REQUESTED', { method: 'magic_link' });
+    } catch (e: any) {
+      setError(String(e?.message || 'Error'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGoogle = async () => {
     if (!googleAuthEnabled) return;
     setError('');
@@ -756,12 +784,15 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
             <>
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase tracking-widest text-black dark:text-white px-1">
-                  {t.emailLabel || (lang === 'cs' ? 'E-mail' : 'Email')}
+                  {lm?.identifierLabel || t.emailLabel || (lang === 'cs' ? 'E-mail nebo uživatelské jméno' : 'Email or username')}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500" size={18} />
                   <input
-                    type="email"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -788,6 +819,15 @@ export default function LoginPageClient({ lang }: LoginPageClientProps) {
                 </div>
               </div>
               <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={handleMagicLink}
+                  disabled={loading || !email.trim()}
+                  data-testid="login-magic-link"
+                  className="mr-auto text-black dark:text-white/80 text-xs font-bold hover:text-green-600 dark:hover:text-green-400 transition disabled:opacity-40"
+                >
+                  {lm?.magicLink || (lang === 'en' ? 'Email me a sign-in link' : 'Poslat přihlašovací odkaz e-mailem')}
+                </button>
                 <Link href={`/${lang}/forgot`} className="text-black dark:text-white/80 text-xs font-bold hover:text-green-600 dark:hover:text-green-400 transition">
                   {t.forgotPassword || (lang === 'en' ? 'Forgot password?' : 'Zapomenuté heslo?')}
                 </Link>

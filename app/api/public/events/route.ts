@@ -53,6 +53,7 @@ export async function GET(req: Request) {
     let q = getServerSupabase()
       .from('events')
       .select('id, title, title_en, category, date, end_date, time, location, location_en, image_url, description, description_en, capacity', { count: 'exact' })
+      .is('deleted_at', null)
       .not('published_at', 'is', null)
       .lte('published_at', nowIso)
       .is('archived_at', null)

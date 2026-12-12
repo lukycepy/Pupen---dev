@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [posts, events] = await Promise.all([
     supabase
-      ? supabase.from('posts').select('id, published_at').not('published_at', 'is', null).lte('published_at', now)
+      ? supabase.from('posts').select('id, published_at').is('deleted_at', null).not('published_at', 'is', null).lte('published_at', now)
       : Promise.resolve({ data: [] as any[] } as any),
     supabase
       ? (async () => {
@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             let q = supabase
               .from('events')
               .select('id, published_at')
+              .is('deleted_at', null)
               .not('published_at', 'is', null)
               .lte('published_at', now);
             if (withMemberFilter) q = q.eq('is_member_only', false);

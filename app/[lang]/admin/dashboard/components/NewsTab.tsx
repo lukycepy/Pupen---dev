@@ -175,8 +175,14 @@ export default function NewsTab({ dict, uploadImage, currentUser, userProfile, r
   // Mutation for Delete
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('posts').delete().eq('id', id);
-      if (error) throw error;
+      // Soft delete: článek jde do koše (obnovitelný 30 dní).
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/trash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+        body: JSON.stringify({ action: 'trash', entity: 'posts', ids: [id] }),
+      });
+      if (!res.ok) throw new Error(String((await res.json().catch(() => ({})))?.error || res.status));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['posts_paged'] });
@@ -214,8 +220,8 @@ export default function NewsTab({ dict, uploadImage, currentUser, userProfile, r
 
   const deleteItem = (id: string) => {
     setModalConfig({
-      title: dict.admin.confirmDeletePostTitle || 'Smazat článek?',
-      message: dict.admin.confirmDeletePost || 'Opravdu chcete tento článek trvale smazat?',
+      title: dict.trash?.confirmTitle || 'Přesunout do koše?',
+      message: dict.trash?.confirmMessage || 'Položka se přesune do koše a po 30 dnech se trvale smaže.',
       onConfirm: () => deleteMutation.mutate(id)
     });
     setModalOpen(true);

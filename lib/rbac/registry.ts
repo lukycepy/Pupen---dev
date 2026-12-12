@@ -63,7 +63,13 @@ export const RBAC_MODULE_IDS = [
   'mentoring',
   'editorial',
   'integrations',
+  'trash',
+  'pdf_branding',
 ] as const;
+
+/** Speciální oprávnění Anonymní schránky důvěry (mimo matici rolí; tabulka trust_box_handlers, max. 2 osoby). */
+export const TRUST_BOX_HANDLER_PERMISSION = 'trust_box_handler' as const;
+export const TRUST_BOX_HANDLER_MAX = 2;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
 
@@ -131,7 +137,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr', 'integrations'],
+    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr', 'integrations', 'trash', 'pdf_branding'],
   },
 ];
 
@@ -205,6 +211,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   reports: { cs: 'Přehledy & reporty (výroční zpráva)', en: 'Insights & reports (annual report)' },
   pr: { cs: 'PR: /ig a press kit', en: 'PR: /ig & press kit' },
   gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
+  trash: { cs: 'Koš (obnovení smazaných položek)', en: 'Trash (restore deleted items)' },
+  pdf_branding: { cs: 'Razítko a podpis do PDF', en: 'PDF stamp & signature' },
 };
 
 /**

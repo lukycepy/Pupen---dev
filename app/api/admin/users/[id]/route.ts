@@ -265,26 +265,10 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     const { user: adminUser, profile: adminProfile } = await requireAdmin(req);
     if (!adminProfile?.can_manage_admins) throw new Error('Forbidden');
     const { id } = await ctx.params;
-    const supabase = getServerSupabase();
-
-    const delAuth = await supabase.auth.admin.deleteUser(id);
-    if (delAuth.error) throw delAuth.error;
-
-    try {
-      await supabase.from('profiles').delete().eq('id', id);
-    } catch {}
-
-    try {
-      await supabase.from('admin_logs').insert([
-        {
-          admin_email: adminUser.email || 'admin',
-          admin_name: 'Uživatelé',
-          action: 'USER_DELETE',
-          target_id: id,
-          details: {},
-        },
-      ]);
-    } catch {}
+    if (id === adminUser.id) return NextResponse.json({ error: 'CANNOT_DELETE_SELF' }, { status: 400 });
+    // Soft delete: člen jde do koše (přihlášení zablokováno), trvale se smaže po 30 dnech.
+    const { moveToTrash } = await import('@/lib/trash');
+    await moveToTrash('profiles', [id], adminUser.email || null);
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {

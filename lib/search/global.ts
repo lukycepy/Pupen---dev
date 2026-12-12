@@ -141,10 +141,10 @@ async function loadPublicCorpus(lang: SearchLang): Promise<Doc[]> {
   const nowIso = new Date().toISOString();
   const [events, posts, schedule, docs, faqs] = await Promise.all([
     rows<{ id: string; title: string; title_en: string | null; date: string | null; location: string | null; category: string | null; is_member_only: boolean | null }>(
-      sb.from('events').select('id, title, title_en, date, location, category, is_member_only').not('published_at', 'is', null).lte('published_at', nowIso).order('date', { ascending: false }).limit(400),
+      sb.from('events').select('id, title, title_en, date, location, category, is_member_only').is('deleted_at', null).not('published_at', 'is', null).lte('published_at', nowIso).order('date', { ascending: false }).limit(400),
     ),
     rows<{ id: string; title: string; title_en: string | null; excerpt: string | null; category: string | null; tags: string[] | null; published_at: string | null }>(
-      sb.from('posts').select('id, title, title_en, excerpt, category, tags, published_at').not('published_at', 'is', null).lte('published_at', nowIso).order('published_at', { ascending: false }).limit(400),
+      sb.from('posts').select('id, title, title_en, excerpt, category, tags, published_at').is('deleted_at', null).not('published_at', 'is', null).lte('published_at', nowIso).order('published_at', { ascending: false }).limit(400),
     ),
     rows<{ id: string; title: string; title_en: string | null; category: string | null; start_date: string; end_date: string | null; scope: string | null; location: string | null }>(
       sb.from('academic_schedule').select('id, title, title_en, category, start_date, end_date, scope, location').eq('is_active', true).order('start_date').limit(800),
@@ -256,7 +256,7 @@ async function loadAdminCorpus(lang: SearchLang, perms: { events: boolean; inven
   const base = `/${lang}/admin/dashboard`;
   const [tasks, events, loans, items, people] = await Promise.all([
     perms.events ? rows<{ id: string; event_id: string; title: string; assignee: string | null; due_date: string | null; done: boolean }>(sb.from('event_checklists').select('id, event_id, title, assignee, due_date, done').order('created_at', { ascending: false }).limit(1000)) : Promise.resolve([]),
-    perms.events ? rows<{ id: string; title: string }>(sb.from('events').select('id, title').order('date', { ascending: false }).limit(300)) : Promise.resolve([]),
+    perms.events ? rows<{ id: string; title: string }>(sb.from('events').select('id, title').is('deleted_at', null).order('date', { ascending: false }).limit(300)) : Promise.resolve([]),
     perms.inventory ? rows<{ id: string; item_id: string; borrower_name: string | null; status: string; date_from: string; date_to: string; qty: number }>(sb.from('inventory_loans').select('id, item_id, borrower_name, status, date_from, date_to, qty').order('date_from', { ascending: false }).limit(800)) : Promise.resolve([]),
     perms.inventory ? rows<{ id: string; name: string }>(sb.from('inventory_items').select('id, name').limit(1000)) : Promise.resolve([]),
     perms.members ? rows<{ id: string; first_name: string | null; last_name: string | null; email: string | null; member_no: number | null; is_member: boolean | null }>(sb.from('profiles').select('id, first_name, last_name, email, member_no, is_member').limit(5000)) : Promise.resolve([]),

@@ -262,6 +262,8 @@ Endpointy jsou chráněné `CRON_SECRET`. Nastav cron (např. `/etc/cron.d/pupen
 * * * * * root curl -fsS \"https://pupen.org/api/cron/email-queue?secret=$CRON_SECRET\" >/dev/null
 */10 * * * * root curl -fsS \"https://pupen.org/api/cron/digest?secret=$CRON_SECRET\" >/dev/null
 0 3 * * * root curl -fsS \"https://pupen.org/api/cron/membership-expiry?secret=$CRON_SECRET\" >/dev/null
+*/5 * * * * root curl -fsS \"https://pupen.org/api/cron/trustbox-cleanup?secret=$CRON_SECRET\" >/dev/null
+30 3 * * * root curl -fsS \"https://pupen.org/api/cron/audit-retention?secret=$CRON_SECRET\" >/dev/null
 ```
 
 Poznámka: pokud používáš Cloudflare proxy, ověř, že cron běží z VPS (ne z browseru) a že odpovědi nejsou cachované.

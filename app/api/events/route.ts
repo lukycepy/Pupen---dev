@@ -24,6 +24,7 @@ export async function GET(req: Request) {
       let query = supabase
         .from('events')
         .select('id, title, title_en, category, date, end_date, location, location_en, image_url, capacity, is_member_only, ticket_sale_end')
+        .is('deleted_at', null)
         .not('published_at', 'is', null)
         .lte('published_at', nowIso)
         .is('archived_at', null);

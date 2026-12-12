@@ -311,7 +311,7 @@ export async function POST(req: Request) {
       const select = withTicketSaleEnd
         ? 'id, title, title_en, date, capacity, ticket_sale_end, is_member_only, min_age, max_age'
         : 'id, title, title_en, date, capacity, is_member_only';
-      return supabase.from('events').select(select).eq('id', eventId).single();
+      return supabase.from('events').select(select).eq('id', eventId).is('deleted_at', null).single();
     };
     const first = await loadEvent(true);
     let event = first.data as EventRow | null;

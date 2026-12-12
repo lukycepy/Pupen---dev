@@ -86,6 +86,11 @@ const BadgesTab = dynamic<any>(() => import('./components/BadgesTab'), { loading
 const WebhooksTab = dynamic<any>(() => import('./components/WebhooksTab'), { loading: () => <SkeletonTabContent /> });
 const PlatformTab = dynamic<any>(() => import('./components/PlatformTab'), { loading: () => <SkeletonTabContent /> });
 const TrustBoxTab = dynamic<any>(() => import('./components/TrustBoxTab'), { loading: () => <SkeletonTabContent /> });
+const AnonTrustBoxTab = dynamic<any>(() => import('./components/AnonTrustBoxTab'), { loading: () => <SkeletonTabContent /> });
+const SecurityPolicyTab = dynamic<any>(() => import('./components/SecurityPolicyTab'), { loading: () => <SkeletonTabContent /> });
+const TrashTab = dynamic<any>(() => import('./components/TrashTab'), { loading: () => <SkeletonTabContent /> });
+const PdfBrandingTab = dynamic<any>(() => import('./components/PdfBrandingTab'), { loading: () => <SkeletonTabContent /> });
+const AccountSecurityTab = dynamic<any>(() => import('./components/AccountSecurityTab'), { loading: () => <SkeletonTabContent /> });
 const LinkaTab = dynamic<any>(() => import('./components/LinkaTab'), { loading: () => <SkeletonTabContent /> });
 const ApprovalsTab = dynamic<any>(() => import('./components/ApprovalsTab'), { loading: () => <SkeletonTabContent /> });
 const LinksTab = dynamic<any>(() => import('./components/LinksTab'), { loading: () => <SkeletonTabContent /> });
@@ -299,8 +304,10 @@ export default function AdminDashboard() {
           return;
         }
 
-        if ((profile.has_admin_access || profile.is_admin || profile.can_manage_admins) && !profile.can_manage_admins) {
+        if (profile.has_admin_access || profile.is_admin || profile.can_manage_admins) {
           try {
+            const pol = await fetch('/api/auth/security-policy', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+            if (!pol?.requireAdmin2fa) throw new Error('skip');
             const authAny: any = supabase.auth as any;
             const aal = await authAny?.mfa?.getAuthenticatorAssuranceLevel?.();
             const current = String(aal?.data?.currentLevel || aal?.data?.current_level || '');
@@ -315,6 +322,15 @@ export default function AdminDashboard() {
         
         const finalPerms: any = { ...profile, trustbox_admin: false, trustbox_can_view_pii: false, site_pages_any: false };
         setPermissions(finalPerms);
+
+        try {
+          const token = session.access_token;
+          if (token) {
+            const res = await fetch('/api/admin/trustbox-anon?me=1', { headers: { Authorization: `Bearer ${token}` } });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && isMounted && json?.handler) setPermissions((prev: any) => ({ ...prev, trust_box_handler: true }));
+          }
+        } catch {}
 
         try {
           const token = session.access_token;
@@ -644,6 +660,11 @@ export default function AdminDashboard() {
             )}
 
             {activeTab === 'platform' && permissions.can_manage_admins && <PlatformTab lang={lang} />}
+            {activeTab === 'security_policy' && permissions.can_manage_admins && <SecurityPolicyTab lang={lang} />}
+            {activeTab === 'trash' && canView('trash') && <TrashTab lang={lang} canEdit={canEdit('trash')} isSuperadmin={!!permissions.can_manage_admins} />}
+            {activeTab === 'pdf_branding' && canView('pdf_branding') && <PdfBrandingTab readOnly={!canEdit('pdf_branding')} />}
+            {activeTab === 'trustbox_anon' && permissions.trust_box_handler && <AnonTrustBoxTab lang={lang} />}
+            {activeTab === 'account_security' && <AccountSecurityTab lang={lang} />}
 
             {activeTab === 'god_mode' && permissions.can_manage_admins && (
               <GodModeTab />

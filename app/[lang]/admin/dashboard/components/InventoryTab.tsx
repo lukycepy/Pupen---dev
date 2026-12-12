@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
-import { authJson } from '@/lib/http/auth-fetch';
+import { authDownload, authJson } from '@/lib/http/auth-fetch';
+import LoanProtocolDialog from './LoanProtocolDialog';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { INVENTORY_CATEGORIES, INVENTORY_CATEGORY_LABELS, INVENTORY_STATUSES, INVENTORY_STATUS_LABELS, LOAN_STATUS_LABELS, outQty, todayIso } from '@/lib/ops/inventory';
 import AdminModuleHeader from './ui/AdminModuleHeader';
@@ -28,6 +29,7 @@ export default function InventoryTab({ lang, readOnly }: { lang: string; readOnl
   const [loan, setLoan] = useState<Record<string, any>>(EMPTY_LOAN);
   const [stock, setStock] = useState<Record<string, { total_qty: number; status: string }> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [protocol, setProtocol] = useState<{ loanId: string; kind: 'handover' | 'return'; borrower: string } | null>(null);
   const q = useQuery({ queryKey: ['admin_inventory'], queryFn: () => authJson<{ items: Item[]; loans: Loan[] }>('/api/admin/inventory') });
   const items = q.data?.items || [];
   const loans = q.data?.loans || [];
@@ -135,8 +137,13 @@ export default function InventoryTab({ lang, readOnly }: { lang: string; readOnl
                     <button className={btn} disabled={busy} onClick={() => void call({ action: 'loan_status', id: l.id, status: 'rejected' })}>{tx('Zamítnout', 'Reject')}</button>
                   </>) : null}
                   {l.status === 'borrowed' || l.status === 'overdue' ? <button className={btn} disabled={busy} onClick={() => { const note = prompt(tx('Poznámka při vrácení (stav věci)', 'Return note')) ; if (note !== null) void call({ action: 'loan_status', id: l.id, status: 'returned', return_note: note }); }}>{tx('Vráceno', 'Returned')}</button> : null}
+                  {l.status !== 'rejected' ? <button className={btn} disabled={busy} onClick={() => setProtocol({ loanId: l.id, kind: l.status === 'requested' ? 'handover' : l.status === 'returned' ? 'return' : 'handover', borrower: l.borrower?.full_name || l.borrower_name || '' })}>{tx('Protokol s podpisem', 'Signed protocol')}</button> : null}
+                  {l.status === 'borrowed' || l.status === 'overdue' ? <button className={btn} disabled={busy} onClick={() => setProtocol({ loanId: l.id, kind: 'return', borrower: l.borrower?.full_name || l.borrower_name || '' })}>{tx('Vratný protokol', 'Return protocol')}</button> : null}
                   <button className={btn} disabled={busy} onClick={() => { if (confirm(tx('Smazat výpůjčku?', 'Delete loan?'))) void call({ action: 'loan_delete', id: l.id }); }}>×</button>
                 </>) : null}
+                {l.status !== 'requested' && l.status !== 'rejected' ? (
+                  <button className={btn} onClick={() => void authDownload(`/api/admin/inventory/protocol?loan_id=${l.id}&kind=${l.status === 'returned' ? 'return' : 'handover'}`, `protokol-${l.id.slice(0, 8)}.pdf`).catch(() => showToast(tx('Protokol zatím neexistuje.', 'No protocol yet.'), 'error'))}><Download size={12} /></button>
+                ) : null}
               </div>
             );
           })}
@@ -155,6 +162,7 @@ export default function InventoryTab({ lang, readOnly }: { lang: string; readOnl
           </div>
         ) : null}
       </section>
+      {protocol ? <LoanProtocolDialog loanId={protocol.loanId} kind={protocol.kind} defaultBorrower={protocol.borrower} onClose={() => setProtocol(null)} /> : null}
     </div>
   );
 }

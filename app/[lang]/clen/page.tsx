@@ -185,7 +185,7 @@ export default function ClenskaSekcePage() {
     };
   }, [activeTab]);
   const [googleBusy, setGoogleBusy] = useState(false);
-  const googleAuthEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === 'true';
+  const googleAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' || process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === 'true';
   const logSecurityEvent = async (event: string, details?: any) => {
     try {
       const { data } = await supabase.auth.getSession();

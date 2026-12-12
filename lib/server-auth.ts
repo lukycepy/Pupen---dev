@@ -248,12 +248,20 @@ export async function getEffectiveProfileByToken(token: string) {
   return { user, profile: effectiveProfile, supabase };
 }
 
+/** Je-li v nastavení zapnuto „Vyžadovat 2FA pro všechny admin role“, admin API přijme jen session s AAL2. */
+async function enforceAdminMfaPolicy(token: string) {
+  const [{ getSecuritySettings }, { tokenAal }] = await Promise.all([import('@/lib/security/site-settings'), import('@/lib/security/admin-mfa')]);
+  const settings = await getSecuritySettings();
+  if (settings.require_admin_2fa && tokenAal(token) !== 'aal2') throw new Error('Forbidden');
+}
+
 export async function requireAdmin(req: Request) {
   const token = getBearerToken(req);
   if (!token) throw new Error('Unauthorized');
   const user = await requireUser(req);
   const { profile } = await getEffectiveProfileByToken(token);
   if (!profile?.has_admin_access) throw new Error('Forbidden');
+  await enforceAdminMfaPolicy(token);
   return { user, profile: profile as AdminProfileRow & EffectiveProfile };
 }
 

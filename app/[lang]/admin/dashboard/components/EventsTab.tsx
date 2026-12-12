@@ -756,6 +756,32 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
     reset();
   };
 
+  const trashMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/trash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+        body: JSON.stringify({ action: 'trash', entity: 'events', ids: [id] }),
+      });
+      if (!res.ok) throw new Error(String((await res.json().catch(() => ({})))?.error || res.status));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      showToast('Akce přesunuta do koše (obnovitelná 30 dní).', 'success');
+    },
+    onError: (err: any) => showToast(err?.message || 'Chyba', 'error'),
+  });
+
+  const askTrash = (id: string) => {
+    setModalConfig({
+      title: 'Přesunout do koše?',
+      message: 'Akce zmizí z webu i z adminu. V Koši ji lze 30 dní obnovit, poté se trvale smaže.',
+      onConfirm: () => trashMutation.mutate(id),
+    });
+    setModalOpen(true);
+  };
+
   const askArchive = (ids: string[]) => {
     setModalConfig({
       title: 'Přesunout do archivu aktivit?',
@@ -1603,6 +1629,16 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
                             <Archive size={18} />
                           </button>
                         )}
+                        {!readOnly ? (
+                          <button
+                            onClick={() => askTrash(event.id)}
+                            className="p-2.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                            title="Přesunout do koše"
+                            disabled={trashMutation.isPending}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

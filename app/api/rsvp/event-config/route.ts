@@ -25,6 +25,7 @@ export async function GET(req: Request) {
       .from('events')
       .select('id, published_at, archived_at, is_member_only, min_age, max_age')
       .eq('id', eventId)
+      .is('deleted_at', null)
       .maybeSingle();
 
     if (eventRes.error) {

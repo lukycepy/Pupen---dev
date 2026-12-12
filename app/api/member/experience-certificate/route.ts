@@ -3,6 +3,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { rateLimit } from '@/lib/rate-limit';
 import { routeError } from '@/lib/http/route-error';
 import { buildExperienceCertificate } from '@/lib/pdf/experience-certificate';
+import { loadPdfStampImages } from '@/lib/pdf/stamp';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
       shifts,
       totalHours: shifts.reduce((s, x) => s + x.hours, 0),
       issuedAt: new Date(),
+      ...(await loadPdfStampImages().then((r) => ({ stampPng: r.stamp, signaturePng: r.signature })).catch(() => ({}))),
     });
     return new Response(Buffer.from(bytes), {
       headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="potvrzeni-o-cinnosti.pdf"', 'Cache-Control': 'no-store' },

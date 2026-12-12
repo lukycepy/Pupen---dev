@@ -33,24 +33,9 @@ export async function POST(req: Request) {
 
     const filteredIds = ids.filter((id) => id !== user.id);
 
-    for (const targetId of filteredIds) {
-      const delAuth = await supabase.auth.admin.deleteUser(targetId);
-      if (delAuth.error) {
-        try {
-          await supabase.from('admin_logs').insert([{
-            admin_email: user.email || 'admin',
-            admin_name: user.user_metadata?.full_name || user.email || 'admin',
-            action: 'USER_DELETE_FAILED',
-            target_id: targetId,
-            details: { error: getErrorMessage(delAuth.error) }
-          }]);
-        } catch {}
-      } else {
-        try {
-          await supabase.from('profiles').delete().eq('id', targetId);
-        } catch {}
-      }
-    }
+    // Soft delete: členové jdou do koše (přihlášení zablokováno), trvale se smažou po 30 dnech.
+    const { moveToTrash } = await import('@/lib/trash');
+    await moveToTrash('profiles', filteredIds, user.email || null);
 
     await supabase.from('admin_logs').insert([{
       admin_email: user.email || 'admin',

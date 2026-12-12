@@ -503,7 +503,17 @@ export class BrandDocument {
   }
 
   /** Podpisová / ověřovací zóna: místo pro razítko a podpis + ověřovací kód a datum. */
-  signatureBlock(o: { code?: string; issuedAt?: Date | string; signer?: string; note?: string; leftLabel?: string; rightLabel?: string }) {
+  /** Vloží PNG (razítko, podpis) do dokumentu; nevalidní data vrací null. */
+  async embedPng(bytes: Uint8Array | null | undefined): Promise<PDFImage | null> {
+    if (!bytes || !bytes.length) return null;
+    try {
+      return await this.doc.embedPng(bytes);
+    } catch {
+      return null;
+    }
+  }
+
+  signatureBlock(o: { code?: string; issuedAt?: Date | string; signer?: string; note?: string; leftLabel?: string; rightLabel?: string; stamp?: PDFImage | null; signature?: PDFImage | null; leftSignature?: PDFImage | null }) {
     const h = 104;
     this.ensure(h + 10);
     const top = this.y;
@@ -513,13 +523,31 @@ export class BrandDocument {
     drawSafeText(this.page, this.fontBold, (o.leftLabel ?? (en ? 'Document verification' : 'Ověření dokumentu')).toUpperCase(), { x: MARGIN + 14, y: top - 20, size: 7, color: BRAND.muted });
     if (o.code) drawSafeText(this.page, this.fontBold, o.code, { x: MARGIN + 14, y: top - 40, size: 13, color: BRAND.greenDark });
     if (o.issuedAt) drawSafeText(this.page, this.font, `${en ? 'Issued on' : 'Datum vystavení'}: ${fmtDate(o.issuedAt, this.lang)}`, { x: MARGIN + 14, y: top - 58, size: 9, color: BRAND.text });
-    wrapText(this.font, o.note ?? (en ? `Authenticity can be verified at ${ORG.email}.` : `Pravost lze ověřit na ${ORG.email}.`), 7.5, half - 28)
-      .slice(0, 3)
-      .forEach((l, i) => drawSafeText(this.page, this.font, l, { x: MARGIN + 14, y: top - 74 - i * 10, size: 7.5, color: BRAND.muted }));
+    if (o.leftSignature) {
+      const k = Math.min((half - 28) / o.leftSignature.width, 40 / o.leftSignature.height, 1);
+      this.page.drawImage(o.leftSignature, { x: MARGIN + 14, y: top - h + 10, width: o.leftSignature.width * k, height: o.leftSignature.height * k });
+    } else {
+      wrapText(this.font, o.note ?? (en ? `Authenticity can be verified at ${ORG.email}.` : `Pravost lze ověřit na ${ORG.email}.`), 7.5, half - 28)
+        .slice(0, 3)
+        .forEach((l, i) => drawSafeText(this.page, this.font, l, { x: MARGIN + 14, y: top - 74 - i * 10, size: 7.5, color: BRAND.muted }));
+    }
 
     const rx = MARGIN + half + 14;
     drawRoundedRect(this.page, { x: rx, y: top - h, width: half, height: h, radius: 10, color: BRAND.white, borderColor: BRAND.line });
     drawSafeText(this.page, this.fontBold, (o.rightLabel ?? (en ? 'Stamp and signature' : 'Razítko a podpis')).toUpperCase(), { x: rx + 14, y: top - 20, size: 7, color: BRAND.muted });
+    // Razítko vpravo, podpis přes podpisovou linku (obojí s průhledností, poměr stran zachován).
+    const fit = (img: PDFImage, maxW: number, maxH: number) => {
+      const k = Math.min(maxW / img.width, maxH / img.height, 1);
+      return { width: img.width * k, height: img.height * k };
+    };
+    if (o.stamp) {
+      const d = fit(o.stamp, 74, 74);
+      this.page.drawImage(o.stamp, { x: rx + half - 14 - d.width, y: top - 16 - d.height, ...d, opacity: 0.92 });
+    }
+    if (o.signature) {
+      const d = fit(o.signature, half * 0.55, 42);
+      this.page.drawImage(o.signature, { x: rx + 18, y: top - h + 31, ...d });
+    }
     this.page.drawLine({ start: { x: rx + 14, y: top - h + 30 }, end: { x: rx + half - 14, y: top - h + 30 }, thickness: 0.8, color: BRAND.muted, dashArray: [2, 2] });
     drawSafeText(this.page, this.font, o.signer ?? (en ? 'On behalf of the association board' : 'Za výbor spolku'), { x: rx + 14, y: top - h + 16, size: 8, color: BRAND.muted });
     this.y = top - h - 16;

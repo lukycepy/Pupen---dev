@@ -8,6 +8,9 @@ export type CertificateData = {
   shifts: Array<{ title: string; event: string; date: string; hours: number }>;
   totalHours: number;
   issuedAt: Date;
+  /** PNG razítka a podpisu (jen při zapnutém „Přiložit razítko a podpis“). */
+  stampPng?: Uint8Array | null;
+  signaturePng?: Uint8Array | null;
 };
 
 const fmtDate = (v: string | Date | null) => (v ? new Date(v).toLocaleDateString('cs-CZ', { timeZone: 'Europe/Prague' }) : '–');
@@ -80,15 +83,23 @@ export async function buildExperienceCertificate(d: CertificateData) {
   if (d.shifts.length > MAX_SHIFTS) b.paragraph(`Výpis je zkrácen; dalších ${d.shifts.length - MAX_SHIFTS} směn je vedeno v evidenci spolku.`, { size: 8.5 });
 
   b.gap(4);
+  const [stamp, signature] = await Promise.all([b.embedPng(d.stampPng), b.embedPng(d.signaturePng)]);
+  const signed = !!(stamp || signature);
   b.signatureBlock({
     code,
     issuedAt: d.issuedAt,
-    note: 'Potvrzení bylo vygenerováno automaticky z evidence spolku a je platné i bez podpisu. Pravost lze ověřit na info@pupen.org.',
+    stamp,
+    signature,
+    note: signed
+      ? 'Potvrzení bylo vygenerováno z evidence spolku a opatřeno razítkem a podpisem statutárního orgánu. Pravost lze ověřit na info@pupen.org.'
+      : 'Potvrzení bylo vygenerováno automaticky z evidence spolku a je platné i bez podpisu. Pravost lze ověřit na info@pupen.org.',
   });
 
   return b.save({
     code,
     issuedAt: d.issuedAt,
-    statement: 'Potvrzení vydává Studentský spolek Pupen, z.s. na základě vlastní evidence; je platné bez podpisu a razítka.',
+    statement: signed
+      ? 'Potvrzení vydává Studentský spolek Pupen, z.s. na základě vlastní evidence.'
+      : 'Potvrzení vydává Studentský spolek Pupen, z.s. na základě vlastní evidence; je platné bez podpisu a razítka.',
   });
 }

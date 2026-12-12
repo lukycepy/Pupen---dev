@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "f350f836657d3a84b4c4f9ac3d8a357e1289f3d5",
+    "lastCommit": "6dfd8ca258a00d15554b0fab84337f26e6da815b",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.28",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "removed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Odstraneni zeleneho prvku Pupen z 403 blokovaci stranky",
+            "en": "Odstraneni zeleneho prvku Pupen z 403 blokovaci stranky"
+          },
+          "commit": "6dfd8ca"
+        }
+      ]
+    },
     {
       "version": "v2.4.27",
       "date": "2026-12-12",

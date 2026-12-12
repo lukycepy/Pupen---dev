@@ -102,6 +102,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'reports', label: dict.admin?.tabReports || 'Přehledy & reporty' },
     { id: 'pr', label: dict.admin?.tabPr || 'PR & média' },
     { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
+    { id: 'trash', label: dict.admin?.tabTrash || 'Koš' },
+    { id: 'pdf_branding', label: dict.admin?.tabPdfBranding || 'Razítko a podpis' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {
@@ -128,6 +130,7 @@ export default function UsersTab({ dict }: UsersTabProps) {
     // Zpětná kompatibilita
     can_manage_admins: z.boolean().optional(),
     trustbox_admin: z.boolean().optional(),
+    trust_box_handler: z.boolean().optional(),
   });
 
   const queryClient = useQueryClient();
@@ -414,6 +417,19 @@ export default function UsersTab({ dict }: UsersTabProps) {
           }
         } catch {}
 
+        // Pověřená osoba anonymní schránky (trust_box_handler, max. 2) – limit hlídá server i DB.
+        if ((data.trust_box_handler === true) !== (editingAdmin.__trust_box_handler === true)) {
+          const hr = await fetch('/api/admin/trustbox-anon/handlers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ userId: editingAdmin.id, enabled: data.trust_box_handler === true }),
+          });
+          if (!hr.ok) {
+            const hj = await hr.json().catch(() => ({}));
+            throw new Error(hj?.error === 'TRUST_BOX_HANDLER_LIMIT' ? (dict.anonTrustBoxAdmin?.handlerLimit || 'Limit 2 pověřených osob je vyčerpán.') : String(hj?.error || 'Chyba'));
+          }
+        }
+
         const adminProfilePayload: any = {
           member_id: editingAdmin.id,
           updated_at: new Date().toISOString(),
@@ -677,6 +693,14 @@ export default function UsersTab({ dict }: UsersTabProps) {
       const tb = await supabase.from('trust_box_admins').select('user_id').eq('user_id', full.id).maybeSingle();
       trustboxAdmin = !!tb.data?.user_id;
     } catch {}
+    let trustBoxHandler = false;
+    try {
+      const { data: sd } = await supabase.auth.getSession();
+      const hr = await fetch('/api/admin/trustbox-anon/handlers', { headers: { Authorization: `Bearer ${sd.session?.access_token || ''}` } });
+      const hj = await hr.json().catch(() => ({}));
+      trustBoxHandler = Array.isArray(hj?.handlers) && hj.handlers.some((h: any) => h.user_id === full.id);
+    } catch {}
+    full.__trust_box_handler = trustBoxHandler;
     const resetData: any = {
       email: full.email,
       first_name: full.first_name || '',
@@ -693,6 +717,7 @@ export default function UsersTab({ dict }: UsersTabProps) {
       notes_internal: '',
       can_manage_admins: full.can_manage_admins || false,
       trustbox_admin: trustboxAdmin,
+      trust_box_handler: trustBoxHandler,
     };
     
     modules.forEach(m => {
@@ -1115,6 +1140,13 @@ export default function UsersTab({ dict }: UsersTabProps) {
                     <div className="text-xs text-stone-500 font-medium">Přístup do TrustBox sekce v adminu</div>
                   </div>
                   <input type="checkbox" {...register('trustbox_admin')} className="w-5 h-5 accent-green-600 rounded-lg" />
+                </label>
+                <label className="mt-4 flex items-center justify-between gap-4">
+                  <div className="flex flex-col">
+                    <div className="text-sm font-black text-stone-900">{dict.anonTrustBoxAdmin?.handlerLabel || 'Pověřená osoba anonymní schránky'}</div>
+                    <div className="text-xs text-stone-500 font-medium">{dict.anonTrustBoxAdmin?.handlerHint || 'trust_box_handler – max. 2 osoby; jen ty vidí dešifrované podněty.'}</div>
+                  </div>
+                  <input type="checkbox" {...register('trust_box_handler')} className="w-5 h-5 accent-green-600 rounded-lg" />
                 </label>
               </div>
               

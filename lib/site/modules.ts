@@ -28,6 +28,7 @@ export const SITE_MODULES: SiteModuleDef[] = [
   { id: 'ai', label: { cs: 'AI asistent (budoucí)', en: 'AI assistant (future)' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'webhooks', label: { cs: 'Odchozí HTTPS webhooky', en: 'Outgoing HTTPS webhooks' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'public_api', label: { cs: 'Veřejné API', en: 'Public API' }, pages: [], memberTabs: [], fallback: 'hidden' },
+  { id: 'schranka_anon', label: { cs: 'Anonymní schránka důvěry (*.czu.cz)', en: 'Anonymous trust box (*.czu.cz)' }, pages: ['anonymni-schranka'], memberTabs: [], fallback: 'hidden' },
 ];
 
 export const SITE_MODULE_IDS = SITE_MODULES.map((m) => m.id);

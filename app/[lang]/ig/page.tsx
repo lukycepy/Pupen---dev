@@ -15,7 +15,7 @@ export default async function IgPage({ params }: { params: Promise<{ lang: strin
 
   const [linksRes, eventRes] = await Promise.all([
     sb.from('ig_links').select('id, title_cs, title_en, url, highlight').eq('is_active', true).order('sort_order').order('created_at'),
-    sb.from('events').select('id, title, title_en, date, location, location_en')
+    sb.from('events').select('id, title, title_en, date, location, location_en').is('deleted_at', null)
       .gte('date', new Date(Date.now() - 12 * 3600_000).toISOString()).order('date').limit(1),
   ]);
   const links = linksRes.data || [];

@@ -22,11 +22,17 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const email = normalizeEmail((body as Record<string, unknown>)?.email);
-    if (!email || !email.includes('@')) {
-      return NextResponse.json({ email: '' }, { status: 200 });
-    }
+    if (!email) return NextResponse.json({ email: '' }, { status: 200 });
 
     const supabase = getServerSupabase();
+
+    // Přihlášení uživatelským jménem (profiles.username). Neexistující jméno vrací vstup beze změny (bez enumerace).
+    if (!email.includes('@')) {
+      if (!/^[a-z0-9._-]{3,32}$/.test(email)) return NextResponse.json({ email: '' }, { status: 200 });
+      const byUsername = await supabase.from('profiles').select('email').eq('username', email).is('deleted_at', null).maybeSingle<{ email?: string | null }>();
+      const resolved = normalizeEmail(byUsername.data?.email);
+      return NextResponse.json({ email: resolved || email });
+    }
 
     try {
       const aliasRes = await supabase

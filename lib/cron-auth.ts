@@ -45,7 +45,7 @@ export function safeSecretEqual(received: string, expected: string) {
   return timingSafeEqual(a, b);
 }
 
-export async function requireCronRequest(req: Request) {
+async function checkCronSecret(req: Request) {
   const received = getCronSecretFromRequest(req);
   if (!received) return false;
 
@@ -56,4 +56,21 @@ export async function requireCronRequest(req: Request) {
   if (dbSecret && safeSecretEqual(received, dbSecret)) return true;
 
   return false;
+}
+
+/** Ověří cron secret a každé spuštění (i odmítnuté) zapíše do jednotného audit logu. */
+export async function requireCronRequest(req: Request) {
+  const ok = await checkCronSecret(req);
+  let path = '';
+  try {
+    path = new URL(req.url).pathname;
+  } catch {}
+  const { logSystemAudit } = await import('@/lib/audit/audit-log');
+  await logSystemAudit({
+    actorType: ok ? 'cron' : 'system',
+    action: ok ? 'CRON_RUN' : 'CRON_REJECTED',
+    entityType: 'cron',
+    entityId: path.replace(/^\/api\/cron\//, '') || path,
+  });
+  return ok;
 }

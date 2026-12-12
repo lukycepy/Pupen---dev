@@ -11,6 +11,7 @@ import InlinePulse from '@/app/components/InlinePulse';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import Dialog from '@/app/components/ui/Dialog';
 import MemberPanel from './ui/MemberPanel';
+import SessionsAndLoginPanel from '@/app/components/security/SessionsAndLoginPanel';
 
 type PasskeyItem = {
   id: string;
@@ -544,6 +545,7 @@ export default function SecuritySettingsPanel({ lang }: { lang: string }) {
           </div>
         </Dialog>
       )}
+      <SessionsAndLoginPanel lang={lang} />
     </>
   );
 }
