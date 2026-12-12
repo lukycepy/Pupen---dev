@@ -107,8 +107,12 @@ export function detectFaculty(text: string): ScheduleScope | null {
   return null;
 }
 
+/** Akce, které nepřebírají kategorii ani prefix sekce (DOD bývá pod „Přijímací řízení“). */
+const EVENT_NAME_RE = /(?:(?<![\p{L}])dn[yůíeě]*|(?<![\p{L}])den)\s+otevřených\s+dveří(?:\s*\([^)]*\))?|rektorsk\S*\s+den|sportovní\s+hry(?:\s+zaměstnanců(?:\s+ČZU)?)?/iu;
+
 export function detectCategory(text: string): ScheduleCategory {
   const t = text.toLowerCase();
+  if (EVENT_NAME_RE.test(t)) return 'event';
   if (/státní\S* závěreč|\bszz\b|státní\S* zkouš|státnic|obhajob/.test(t)) return 'state_exam';
   if (/promoc/.test(t)) return 'graduation';
   if (/stipendi/.test(t)) return 'scholarship';
@@ -420,6 +424,22 @@ function processColumn(lines: Line[], c: Collector, page: number, opts: { scope:
     if (section.kind === 'table') {
       if (rowFaculty) lastFaculty = rowFaculty;
       lastIdx = [];
+      // Akce uvnitř tabulkové sekce: čistý název bez prefixu sekce
+      const eventName = EVENT_NAME_RE.test(labelText) ? labelText : line.text.match(EVENT_NAME_RE)?.[0];
+      if (eventName) {
+        const scope = rowFaculty || opts.scope;
+        const fac = SCOPE_LABELS[scope];
+        const en = /otevřených\s+dveří/i.test(eventName)
+          ? `Open Day${/většina\s+fakult/i.test(eventName) ? ' (most faculties)' : ''} (${fac.en})`
+          : null;
+        lastIdx.push(
+          ...c.push(
+            { base: `${eventName} (${fac.cs})`, suffix: '', title_en: en, category: 'event', scope, study_form: opts.form, page, raw, location: extractLocation(line.text) },
+            dateSegs.flatMap((d) => d.hits),
+          ),
+        );
+        continue;
+      }
       for (const { s, hits } of dateSegs) {
         const head = header.length
           ? header.reduce((best, h) => (Math.abs(h.cx - s.cx) < Math.abs(best.cx - s.cx) ? h : best), header[0])

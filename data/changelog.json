@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "68f1fe55ce80d080860837a69b1f7877055ab012",
+    "lastCommit": "b0c894f5d3dc4123d1bbebc5ac715070114d23f3",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.18",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Ochrana pred duplicitou pri importu harmonogramu z PDF",
+            "en": "Ochrana pred duplicitou pri importu harmonogramu z PDF"
+          },
+          "commit": "b0c894f"
+        }
+      ]
+    },
     {
       "version": "v2.4.17",
       "date": "2026-12-12",
