@@ -6,6 +6,8 @@ import { badRequest, routeError } from '@/lib/http/route-error';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { merchOrderInput, merchPaymentMessage } from '@/lib/merch';
 import { sendMerchOrderConfirmation } from '@/lib/merch/server';
+import { applyVoucherToOrder, checkVoucherUsable } from '@/lib/promo/vouchers-server';
+import { dispatchWebhookEvent } from '@/lib/integrations/webhooks';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,6 +34,12 @@ export async function POST(req: Request) {
       }
     }
 
+    // Poukaz ověříme předem, ať objednávku nezaložíme s neplatným kódem.
+    if (input.voucher) {
+      const check = await checkVoucherUsable(input.voucher);
+      if (check.error) return NextResponse.json({ error: check.error }, { status: 409 });
+    }
+
     const supabase = getServerSupabase();
     const res = await supabase.rpc('merch_create_order', {
       p_customer_name: input.name,
@@ -45,8 +53,20 @@ export async function POST(req: Request) {
     });
     if (res.error) throw new Error(res.error.message);
     const order = res.data as { id: string; variable_symbol: string; pickup_code: string; total_czk: number };
+    let voucherAmount = 0;
+    let voucherError: string | null = null;
+    if (input.voucher) {
+      try {
+        const applied = await applyVoucherToOrder(input.voucher, order.id, 'eshop', input.email);
+        voucherAmount = applied.amount;
+        order.total_czk = applied.total;
+      } catch (err) {
+        voucherError = err instanceof Error ? err.message : 'VOUCHER_INVALID';
+      }
+    }
 
     await sendMerchOrderConfirmation(order.id).catch((err) => console.error('[merch] confirmation email', err instanceof Error ? err.message : err));
+    void dispatchWebhookEvent('ticket.order', order.id, { kind: 'merch', orderId: order.id, total: Number(order.total_czk) }).catch(() => {});
 
     return NextResponse.json({
       ok: true,
@@ -55,6 +75,8 @@ export async function POST(req: Request) {
         vs: order.variable_symbol,
         pickupCode: order.pickup_code,
         total: Number(order.total_czk),
+        voucher: voucherAmount,
+        voucherError,
         message: merchPaymentMessage(order.variable_symbol),
       },
     });

@@ -13,18 +13,21 @@ const clip = (v: unknown, n: number) => {
   return s || null;
 };
 const KINDS = ['stat', 'file', 'link', 'contact', 'color'];
+const MENTION_KINDS = ['press', 'tv', 'radio', 'online', 'czu'];
 
 export async function GET(req: Request) {
   try {
     await requireModulePermission(req, 'pr', 'view');
     const sb = getServerSupabase();
-    const [links, items] = await Promise.all([
+    const [links, items, mentions] = await Promise.all([
       sb.from('ig_links').select('*').order('sort_order').order('created_at'),
       sb.from('press_kit_items').select('*').order('kind').order('sort_order'),
+      sb.from('media_mentions').select('*').order('published_on', { ascending: false }).limit(500),
     ]);
     if (links.error) throw links.error;
     if (items.error) throw items.error;
-    return NextResponse.json({ ok: true, links: links.data || [], items: items.data || [] });
+    if (mentions.error) throw mentions.error;
+    return NextResponse.json({ ok: true, links: links.data || [], items: items.data || [], mentions: mentions.data || [] });
   } catch (e) {
     return routeError(e);
   }
@@ -41,6 +44,27 @@ export async function POST(req: Request) {
     const action = String(b.action || '');
     const id = typeof b.id === 'string' && isUuid(b.id) ? b.id : null;
 
+    if (action === 'mention_delete') {
+      if (!id) return badRequest('INVALID_ID');
+      const r = await sb.from('media_mentions').delete().eq('id', id);
+      if (r.error) throw r.error;
+      await writeAdminAudit({ adminEmail: user.email, action: 'PR:mention_delete', targetId: id });
+      return NextResponse.json({ ok: true });
+    }
+    if (action === 'mention_save') {
+      const title = clip(b.title, 300);
+      const outlet = clip(b.outlet, 160);
+      const kind = String(b.kind || 'online');
+      const date = String(b.published_on || '').slice(0, 10);
+      const url = clip(b.url, 1000);
+      if (!title || title.length < 2 || !outlet || !MENTION_KINDS.includes(kind) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return badRequest('INVALID_INPUT');
+      if (url && !/^https?:\/\//i.test(url)) return badRequest('INVALID_URL');
+      const row = { title, outlet, kind, published_on: date, url, excerpt: clip(b.excerpt, 1000), is_visible: b.is_visible !== false, updated_at: new Date().toISOString() };
+      const r = id ? await sb.from('media_mentions').update(row).eq('id', id) : await sb.from('media_mentions').insert({ ...row, created_by_email: user.email });
+      if (r.error) throw r.error;
+      await writeAdminAudit({ adminEmail: user.email, action: 'PR:mention_save', targetId: id || title });
+      return NextResponse.json({ ok: true });
+    }
     if (action === 'link_delete' || action === 'item_delete') {
       if (!id) return badRequest('INVALID_ID');
       const r = await sb.from(action === 'link_delete' ? 'ig_links' : 'press_kit_items').delete().eq('id', id);

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
+import { useDictionary } from '@/app/context/DictionaryContext';
 import { authJson } from '@/lib/http/auth-fetch';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
@@ -15,12 +16,17 @@ const btn = 'inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[10px] fon
 const input = 'bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm font-bold text-stone-800 outline-none focus:ring-2 focus:ring-green-500';
 const EMPTY_LINK = { title_cs: '', title_en: '', url: '', highlight: false, sort_order: 0 };
 const EMPTY_ITEM = { kind: 'stat', label_cs: '', label_en: '', value: '', sort_order: 0 };
+type Mention = { id: string; title: string; outlet: string; published_on: string; url: string | null; excerpt: string | null; kind: string; is_visible: boolean };
+const MENTION_KINDS = ['press', 'tv', 'radio', 'online', 'czu'];
+const EMPTY_MENTION = { title: '', outlet: '', published_on: new Date().toISOString().slice(0, 10), url: '', excerpt: '', kind: 'online', is_visible: true };
 
 export default function PrTab({ lang, readOnly }: { lang: string; readOnly?: boolean }) {
   const tx = (cs: string, e: string) => (lang === 'en' ? e : cs);
   const { showToast } = useToast();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['admin_pr'], queryFn: () => authJson<{ links: Link[]; items: Item[] }>('/api/admin/pr') });
+  const q = useQuery({ queryKey: ['admin_pr'], queryFn: () => authJson<{ links: Link[]; items: Item[]; mentions: Mention[] }>('/api/admin/pr') });
+  const tm = useDictionary().mediaMentions as Record<string, string>;
+  const [mention, setMention] = useState<Record<string, any>>(EMPTY_MENTION);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<Record<string, any>>(EMPTY_LINK);
   const [item, setItem] = useState<Record<string, any>>(EMPTY_ITEM);
@@ -39,6 +45,7 @@ export default function PrTab({ lang, readOnly }: { lang: string; readOnly?: boo
   };
   const links = q.data?.links || [];
   const items = q.data?.items || [];
+  const mentions = q.data?.mentions || [];
 
   return (
     <div className="space-y-6">
@@ -74,6 +81,43 @@ export default function PrTab({ lang, readOnly }: { lang: string; readOnly?: boo
             <input className={input} type="number" placeholder={tx('Pořadí', 'Order')} value={link.sort_order} onChange={(e) => setLink({ ...link, sort_order: e.target.value })} />
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!link.highlight} onChange={(e) => setLink({ ...link, highlight: e.target.checked })} />{tx('Zvýraznit', 'Highlight')}</label>
             <button className={btn} disabled={busy} onClick={() => call({ action: 'link_save', ...link }, () => setLink(EMPTY_LINK))}>{link.id ? tx('Uložit změny', 'Save changes') : tx('Přidat odkaz', 'Add link')}</button>
+          </div>
+        ) : null}
+      </AdminPanel>
+
+      <AdminPanel className="p-6 space-y-4">
+        <h3 className="text-xs font-black uppercase tracking-widest">{tm.adminTitle}</h3>
+        <ul className="divide-y divide-stone-100 text-sm">
+          {mentions.map((m) => (
+            <li key={m.id} className="py-3 flex items-center justify-between gap-3">
+              <div>
+                <b>{m.title}</b> · {m.outlet} · {new Date(m.published_on).toLocaleDateString()} · {tm[`kind_${m.kind}`] || m.kind}{!m.is_visible ? ` · ${tx('skryto', 'hidden')}` : ''}
+                {m.excerpt ? <div className="text-stone-500 italic">„{m.excerpt}“</div> : null}
+                {m.url ? <div className="text-stone-500 break-all">{m.url}</div> : null}
+              </div>
+              {!readOnly ? (
+                <span className="flex gap-2 shrink-0">
+                  <button className={btn} disabled={busy} onClick={() => setMention({ ...m, url: m.url || '', excerpt: m.excerpt || '' })}>{tx('Upravit', 'Edit')}</button>
+                  <button className={btn} disabled={busy} onClick={() => call({ action: 'mention_save', ...m, is_visible: !m.is_visible })}>{m.is_visible ? tx('Skrýt', 'Hide') : tx('Zobrazit', 'Show')}</button>
+                  <button className={btn} disabled={busy} onClick={() => call({ action: 'mention_delete', id: m.id })}>{tx('Smazat', 'Delete')}</button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+          {!mentions.length ? <li className="py-2 text-stone-500">{tm.empty}</li> : null}
+        </ul>
+        {!readOnly ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <input className={`${input} md:col-span-2`} placeholder={tm.fieldTitle} value={mention.title} onChange={(e) => setMention({ ...mention, title: e.target.value })} />
+            <input className={input} placeholder={tm.fieldOutlet} value={mention.outlet} onChange={(e) => setMention({ ...mention, outlet: e.target.value })} />
+            <input className={input} type="date" aria-label={tm.fieldDate} value={mention.published_on} onChange={(e) => setMention({ ...mention, published_on: e.target.value })} />
+            <select className={input} aria-label={tm.fieldKind} value={mention.kind} onChange={(e) => setMention({ ...mention, kind: e.target.value })}>
+              {MENTION_KINDS.map((k) => <option key={k} value={k}>{tm[`kind_${k}`] || k}</option>)}
+            </select>
+            <input className={input} placeholder="https://…" value={mention.url} onChange={(e) => setMention({ ...mention, url: e.target.value })} />
+            <textarea className={`${input} md:col-span-2`} rows={2} maxLength={1000} placeholder={tm.fieldExcerpt} value={mention.excerpt} onChange={(e) => setMention({ ...mention, excerpt: e.target.value })} />
+            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!mention.is_visible} onChange={(e) => setMention({ ...mention, is_visible: e.target.checked })} />{tm.fieldVisible}</label>
+            <button className={btn} disabled={busy} onClick={() => call({ action: 'mention_save', ...mention }, () => setMention(EMPTY_MENTION))}>{mention.id ? tx('Uložit změny', 'Save changes') : tm.add}</button>
           </div>
         ) : null}
       </AdminPanel>

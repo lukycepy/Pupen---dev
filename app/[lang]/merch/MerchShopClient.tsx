@@ -121,7 +121,29 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total]);
-  const payable = Math.max(0, total - (coupon?.discount || 0));
+  const afterCoupon = Math.max(0, total - (coupon?.discount || 0));
+  const [voucherInput, setVoucherInput] = useState('');
+  const [voucher, setVoucher] = useState<{ code: string; balance: number } | null>(null);
+  const [voucherError, setVoucherError] = useState('');
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('voucher');
+    if (fromUrl) setVoucherInput(fromUrl.toUpperCase().slice(0, 40));
+  }, []);
+  const applyVoucher = async () => {
+    setVoucherError('');
+    const code = voucherInput.trim();
+    if (!code) return;
+    const res = await fetch('/api/merch/voucher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, payable: afterCoupon }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    if (!res?.ok || !j?.ok) {
+      setVoucher(null);
+      setVoucherError(t[`err_${j?.error}`] || t.err_generic);
+      return;
+    }
+    setVoucher({ code: j.code, balance: Number(j.balance) });
+  };
+  const voucherUsed = voucher ? Math.min(voucher.balance, afterCoupon) : 0;
+  const payable = Math.max(0, afterCoupon - voucherUsed);
   const itemName = (i: Item) => (en ? i.name_en || i.name_cs : i.name_cs);
 
   const addToCart = (item: Item) => {
@@ -152,7 +174,7 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
       const res = await fetch('/api/merch/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ name, email, note, lang, coupon: coupon?.code || '', items: cartLines.map((l) => ({ variant_id: l.variant_id, qty: l.qty })) }),
+        body: JSON.stringify({ name, email, note, lang, coupon: coupon?.code || '', voucher: voucher?.code || '', items: cartLines.map((l) => ({ variant_id: l.variant_id, qty: l.qty })) }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -167,6 +189,8 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
       setNote('');
       setCoupon(null);
       setCouponInput('');
+      setVoucher(null);
+      setVoucherInput('');
       load();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
@@ -324,6 +348,12 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
               <button type="button" onClick={() => void applyCoupon()} className="rounded-xl border-2 border-stone-900 px-3 text-[10px] font-black uppercase tracking-widest">{t.couponApply}</button>
             </div>
             {couponError ? <p className="mt-1 text-xs font-bold text-red-600" role="alert">{couponError}</p> : null}
+            {voucher ? <p className="mt-2 text-right text-xs font-bold text-green-700">{t.voucherApplied}: −{money(voucherUsed)} ({t.voucherBalance}: {money(voucher.balance)})</p> : null}
+            <div className="mt-2 flex gap-2">
+              <input maxLength={40} aria-label={t.voucherPlaceholder} placeholder={t.voucherPlaceholder} value={voucherInput} onChange={(e) => { setVoucherInput(e.target.value.toUpperCase()); setVoucher(null); }} className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-sm uppercase" />
+              <button type="button" onClick={() => void applyVoucher()} className="rounded-xl border-2 border-stone-900 px-3 text-[10px] font-black uppercase tracking-widest">{t.voucherApply}</button>
+            </div>
+            {voucherError ? <p className="mt-1 text-xs font-bold text-red-600" role="alert">{voucherError}</p> : null}
 
             <form onSubmit={submit} className="mt-6 space-y-3">
               <h3 className="text-[10px] font-black uppercase tracking-widest text-stone-500">{t.checkout}</h3>

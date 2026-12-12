@@ -12,6 +12,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { useToast } from '../../../../context/ToastContext';
 import { logAdminAction } from '@/lib/admin-logger';
+import { notifyPublished } from '@/lib/integrations/notify-client';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import Drawer from '@/app/components/ui/Drawer';
 import { draftEventDescriptionHtmlCz, draftEventDescriptionHtmlEn, seoSuggestions, suggestEnglishText } from '@/lib/ai/pilot';
@@ -366,6 +367,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
     mutationFn: async ({ id, published_at }: { id: string; published_at: string | null }) => {
       const { error } = await supabase.from('events').update({ published_at }).eq('id', id);
       if (error) throw error;
+      if (published_at) notifyPublished('event', id);
       try {
         const action = published_at ? 'Publikoval akci' : 'Zrušil publikaci akce';
         await logAdminAction(
@@ -626,6 +628,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
         if (error) throw error;
         await syncEventPriceRules(editingEvent.id);
         await syncRegistrationFields(editingEvent.id);
+        if (payload.published_at) notifyPublished('event', editingEvent.id);
 
         try {
           const cfg = normalizeWaitlistConfig(waitlistConfigDraft);
@@ -653,6 +656,7 @@ export default function EventsTab({ dict, events, uploadImage, currentUser, user
         if (error) throw error;
         await syncEventPriceRules(newEvent.id);
         await syncRegistrationFields(newEvent.id);
+        if (payload.published_at) notifyPublished('event', newEvent.id);
         
         try {
           await logAdminAction(currentUser?.email, `Vytvořil akci: ${data.title}`, newEvent.id, payload, userProfile ? `${userProfile.first_name} ${userProfile.last_name}` : undefined);

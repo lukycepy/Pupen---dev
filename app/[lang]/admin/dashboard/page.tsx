@@ -39,6 +39,7 @@ const EventLiveTab = dynamic<any>(() => import('./components/EventLiveTab'), { l
 const BallTab = dynamic<any>(() => import('./components/BallTab'), { loading: () => <SkeletonTabContent /> });
 const MentoringTab = dynamic<any>(() => import('./components/MentoringTab'), { loading: () => <SkeletonTabContent /> });
 const PrTab = dynamic<any>(() => import('./components/PrTab'), { loading: () => <SkeletonTabContent /> });
+const EditorialCalendarTab = dynamic<any>(() => import('./components/EditorialCalendarTab'), { loading: () => <SkeletonTabContent /> });
 const CanteenTab = dynamic<any>(() => import('./components/CanteenTab'), { loading: () => <SkeletonTabContent /> });
 const TutoringTab = dynamic<any>(() => import('./components/TutoringTab'), { loading: () => <SkeletonTabContent /> });
 const WikiTab = dynamic<any>(() => import('./components/WikiTab'), { loading: () => <SkeletonTabContent /> });
@@ -637,8 +638,8 @@ export default function AdminDashboard() {
               <BrokenLinksTab />
             )}
 
-            {activeTab === 'webhooks' && permissions.can_manage_admins && (
-              <WebhooksTab />
+            {activeTab === 'webhooks' && canView('integrations') && (
+              <WebhooksTab readOnly={!canEdit('integrations')} />
             )}
 
             {activeTab === 'god_mode' && permissions.can_manage_admins && (
@@ -722,6 +723,7 @@ export default function AdminDashboard() {
             {activeTab === 'ball' && canView('ball') && <BallTab lang={lang} readOnly={!canEdit('ball')} />}
             {activeTab === 'mentoring' && canView('mentoring') && <MentoringTab lang={lang} readOnly={!canEdit('mentoring')} />}
             {activeTab === 'pr' && canView('pr') && <PrTab lang={lang} readOnly={!canEdit('pr')} />}
+            {activeTab === 'editorial' && canView('editorial') && <EditorialCalendarTab readOnly={!canEdit('editorial')} />}
             {activeTab === 'tutoring' && canView('tutoring') && <TutoringTab lang={lang} readOnly={!canEdit('tutoring')} />}
             {activeTab === 'gdpr' && canView('gdpr') && <GdprTab lang={lang} readOnly={!canEdit('gdpr')} />}
             {activeTab === 'merch' && canView('merch') && (

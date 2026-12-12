@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getMailerWithSettingsOrQueueTransporter, getSenderFromSettings } from '@/lib/email/mailer';
-import { buildUnsubscribeUrl } from '@/lib/newsletter/unsubscribe-token';
-import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
-import { sendMailWithQueueFallback } from '@/lib/email/queue';
-import { addUtmToEmailHtml } from '@/lib/email/utm';
 import { sanitizeEmailHtml } from '@/lib/email/sanitize';
-import crypto from 'crypto';
-import { stripHtmlToText } from '@/lib/richtext-shared';
+import { normalizeAttachment, sendNewsletterToRecipients, type CampaignRecipient, type MailAttachment } from '@/lib/newsletter/campaign-send';
+import { assignSplitVariant, clampSamplePct, splitSample } from '@/lib/newsletter/ab-test';
 
 export const runtime = 'nodejs';
 
@@ -45,16 +40,8 @@ interface AbInput {
   subjectA?: unknown;
   subjectB?: unknown;
   split?: unknown;
-}
-
-interface AttachmentInput {
-  name?: unknown;
-  url?: unknown;
-}
-
-interface MailAttachment {
-  filename: string;
-  path: string;
+  mode?: unknown;
+  samplePct?: unknown;
 }
 
 function normalizeCategories(input: unknown): string[] {
@@ -77,42 +64,8 @@ function normalizeStringArray(input: unknown): string[] {
   return Array.isArray(input) ? input.map((item) => String(item || '').trim()).filter(Boolean) : [];
 }
 
-function normalizeAttachment(input: unknown): MailAttachment | null {
-  const attachment = input as AttachmentInput;
-  const filename = typeof attachment?.name === 'string' ? attachment.name.trim() : '';
-  const path = typeof attachment?.url === 'string' ? attachment.url.trim() : '';
-  return filename && path ? { filename, path } : null;
-}
-
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
-}
-
-async function sendWithConcurrency<T>(
-  items: T[],
-  worker: (item: T) => Promise<'sent' | 'queued'>,
-  concurrency: number,
-  delayMs: number = 0,
-) {
-  const queue = [...items];
-  const results: { sent: number; queued: number; failed: number } = { sent: 0, queued: 0, failed: 0 };
-  const runners = Array.from({ length: Math.max(1, Math.min(concurrency, items.length || 1)) }).map(async () => {
-    while (queue.length) {
-      const item = queue.shift() as T;
-      try {
-        const r = await worker(item);
-        if (r === 'queued') results.queued += 1;
-        else results.sent += 1;
-      } catch {
-        results.failed += 1;
-      }
-      if (delayMs > 0 && queue.length > 0) {
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-      }
-    }
-  });
-  await Promise.all(runners);
-  return results;
 }
 
 export async function POST(req: Request) {
@@ -166,12 +119,9 @@ export async function POST(req: Request) {
 
     if (!recipients.length) return NextResponse.json({ ok: true, sent: 0, queued: 0, failed: 0, recipients: 0 });
 
-    const transporter = await getMailerWithSettingsOrQueueTransporter();
-    const from = await getSenderFromSettings('newsletter');
-    
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org';
-
     const createdAt = new Date().toISOString();
+    const abMode = abEnabled && ab.mode === 'sample' ? 'sample' : 'split';
+    const samplePct = clampSamplePct(ab.samplePct);
     const ins = await supabase
       .from('newsletter')
       .insert([
@@ -184,6 +134,8 @@ export async function POST(req: Request) {
           subject_a: abEnabled ? subjectA : null,
           subject_b: abEnabled ? subjectB : null,
           ab_split: abEnabled ? abSplit : 50,
+          ab_mode: abMode,
+          ab_sample_pct: abMode === 'sample' ? samplePct : null,
         },
       ])
       .select('id')
@@ -191,73 +143,37 @@ export async function POST(req: Request) {
     if (ins.error) throw ins.error;
     const campaignId = String(ins.data?.id || '');
 
-    // Povolíme maximálně 3 paralelní požadavky a po každém e-mailu ve frontě počkáme 100ms
-    // Zabrání to rate limitingu od SMTP providera (např. SendGrid, AWS SES, Resend)
-    const sendRes = await sendWithConcurrency(
-      recipients,
-      async (to) => {
-        const variant =
-          abEnabled
-            ? (() => {
-                const h = crypto.createHash('sha256').update(`${campaignId}|${to}`).digest();
-                const bucket = h.readUInt32BE(0) % 100;
-                return bucket < abSplit ? 'a' : 'b';
-              })()
-            : '';
-        const chosenSubject = abEnabled ? (variant === 'a' ? subjectA : subjectB) : subject;
+    let batch: CampaignRecipient[];
+    let holdout: string[] = [];
+    if (!abEnabled) {
+      batch = recipients.map((to) => ({ to, subject, variant: '' }));
+    } else if (abMode === 'sample') {
+      // Vzorek A + vzorek B hned, zbytek čeká na vyhodnocení (vítězný předmět rozešle admin).
+      const parts = splitSample(campaignId, recipients, samplePct);
+      holdout = parts.holdout;
+      batch = [...parts.a.map((to) => ({ to, subject: subjectA, variant: 'a' as const })), ...parts.b.map((to) => ({ to, subject: subjectB, variant: 'b' as const }))];
+      if (holdout.length) {
+        for (let i = 0; i < holdout.length; i += 500) {
+          const chunk = holdout.slice(i, i + 500).map((email) => ({ newsletter_id: campaignId, email }));
+          const h = await supabase.from('newsletter_ab_holdout').insert(chunk);
+          if (h.error) throw h.error;
+        }
+        await supabase.from('newsletter').update({ ab_holdout_count: holdout.length }).eq('id', campaignId);
+      }
+    } else {
+      batch = recipients.map((to) => {
+        const variant = assignSplitVariant(campaignId, to, abSplit);
+        return { to, subject: variant === 'a' ? subjectA : subjectB, variant };
+      });
+    }
 
-        const preheader = stripHtmlToText(html).slice(0, 140);
-        const unsubPageUrl = buildUnsubscribeUrl(to, { baseUrl, campaignId, variant });
-        const preferencesLink = buildUnsubscribeUrl(to, { baseUrl });
-        const emailVars = { 
-          subject: chosenSubject, 
-          preheader,
-          html, 
-          unsubLink: unsubPageUrl,
-          preferencesLink,
-          variant,
-        };
-        
-        const { html: wrappedHtml, subject: wrappedSubject } = await renderEmailTemplateWithDbOverride('newsletter', emailVars);
-        const trackedHtml = addUtmToEmailHtml(wrappedHtml, {
-          baseUrl,
-          campaign: campaignId,
-          source: 'newsletter',
-          medium: 'email',
-          email: to,
-          content: variant ? `subject_${variant}` : '',
-          variant,
-        });
-        
-        const r = await sendMailWithQueueFallback({
-          transporter,
-          supabase,
-          meta: { kind: 'newsletter', campaignId, variant },
-          message: { 
-            from, 
-            to, 
-            subject: wrappedSubject, 
-            html: trackedHtml,
-            text: stripHtmlToText(trackedHtml),
-            replyTo: 'info@pupen.org',
-            attachments: attachments
-              .map((attachment) => normalizeAttachment(attachment))
-              .filter((attachment): attachment is MailAttachment => attachment != null),
-            headers: {
-              'X-Pupen-Category': 'newsletter',
-              'X-Pupen-Campaign': campaignId,
-              'List-Unsubscribe': `<${unsubPageUrl}>, <mailto:info@pupen.org?subject=unsubscribe>`,
-              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
-            }
-          },
-        });
-        if (r.ok) return 'sent';
-        if (r.queued) return 'queued';
-        throw r.error;
-      },
-      3,   // concurrency
-      100  // delayMs
-    );
+    const sendRes = await sendNewsletterToRecipients({
+      supabase,
+      campaignId,
+      html,
+      recipients: batch,
+      attachments: attachments.map((a) => normalizeAttachment(a)).filter((a): a is MailAttachment => a != null),
+    });
 
     await supabase.from('newsletter').update({ sent_at: createdAt }).eq('id', campaignId);
 
@@ -278,7 +194,7 @@ export async function POST(req: Request) {
       ])
       .throwOnError();
 
-    return NextResponse.json({ ok: true, sent: sendRes.sent, queued: sendRes.queued, failed: sendRes.failed, recipients: recipients.length });
+    return NextResponse.json({ ok: true, campaignId, sent: sendRes.sent, queued: sendRes.queued, failed: sendRes.failed, recipients: recipients.length, holdout: holdout.length });
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     const status = message === 'Unauthorized' ? 401 : message === 'Forbidden' ? 403 : 500;

@@ -8,6 +8,7 @@ import { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { useToast } from '@/app/context/ToastContext';
 import AdminModuleHeader from './ui/AdminModuleHeader';
+import { authDownload } from '@/lib/http/auth-fetch';
 import AdminPanel from './ui/AdminPanel';
 import AdminEmptyState from './ui/AdminEmptyState';
 import { useDictionary } from '@/app/context/DictionaryContext';
@@ -54,6 +55,20 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
   const [purgeMessage, setPurgeMessage] = React.useState('');
   const [purgePending, setPurgePending] = React.useState(false);
   const [showNoise, setShowNoise] = React.useState(false);
+  const [exportFrom, setExportFrom] = React.useState('');
+  const [exportTo, setExportTo] = React.useState('');
+  const [exporting, setExporting] = React.useState(false);
+  const serverExport = async (format: 'csv' | 'json') => {
+    setExporting(true);
+    try {
+      const params = new URLSearchParams({ source: 'admin', format, q, from: exportFrom, to: exportTo });
+      await authDownload(`/api/admin/audit/export?${params}`, `audit-admin-${new Date().toISOString().slice(0, 10)}.${format}`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Error', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const PAGE_SIZE = 100;
   const getToken = async () => {
@@ -394,6 +409,18 @@ export default function LogsTab({ readOnly }: { readOnly?: boolean }) {
               )}
             </div>
           )}
+          {source === 'admin' ? (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.exportServer}>
+              <input type="date" aria-label={t.exportFrom} value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} className="rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold dark:bg-stone-950 dark:border-stone-800" />
+              <input type="date" aria-label={t.exportTo} value={exportTo} onChange={(e) => setExportTo(e.target.value)} className="rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold dark:bg-stone-950 dark:border-stone-800" />
+              {(['csv', 'json'] as const).map((f) => (
+                <button key={f} type="button" disabled={exporting} onClick={() => void serverExport(f)}
+                  className="px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition bg-white text-stone-700 border-stone-200 hover:bg-stone-50 disabled:opacity-50 flex items-center gap-2 dark:bg-stone-950 dark:text-stone-200 dark:border-stone-800">
+                  <Download size={16} /> {t.exportServer} {f.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <button
             type="button"
             disabled={filtered.length === 0}

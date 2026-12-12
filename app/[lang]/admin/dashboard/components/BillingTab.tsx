@@ -14,6 +14,7 @@ import { billingInvoiceCreateSchema, type BillingInvoiceStatus, type BillingInvo
 import type { BillingInvoiceDto, BillingInvoiceItemDto } from '@/lib/billing/invoices';
 import { useParams } from 'next/navigation';
 import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
+import AccountingExportPanel from './AccountingExportPanel';
 
 type FormValues = {
   invoice: {
@@ -365,6 +366,7 @@ export default function BillingTab({ dict }: any) {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <AccountingExportPanel />
       <div className="bg-white p-8 rounded-[2.5rem] border shadow-sm">
         <div className="flex items-start justify-between gap-6">
           <div>

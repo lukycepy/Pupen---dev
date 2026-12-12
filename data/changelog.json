@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "09df0d779d94ed8a04b46b875312fa74ade4cc2f",
+    "lastCommit": "4e2bdb1f8650283062b280a257cf72cc818de658",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.23",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Vlna: Slido dotazy z publika",
+            "en": "Vlna: Slido dotazy z publika"
+          },
+          "commit": "4e2bdb1"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Zasedaci poradek a VIP na ples",
+            "en": "Zasedaci poradek a VIP na ples"
+          },
+          "commit": "4e2bdb1"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Patroni pro prvaky",
+            "en": "Patroni pro prvaky"
+          },
+          "commit": "4e2bdb1"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Semestralni vyzvy a pristupnostni panel",
+            "en": "Semestralni vyzvy a pristupnostni panel"
+          },
+          "commit": "4e2bdb1"
+        }
+      ]
+    },
     {
       "version": "v2.4.22",
       "date": "2026-12-12",

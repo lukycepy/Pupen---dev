@@ -21,10 +21,12 @@ import {
 } from '@/lib/merch';
 import MerchPosPanel from './MerchPosPanel';
 import MerchCouponsPanel from './MerchCouponsPanel';
+import MerchVouchersPanel from './MerchVouchersPanel';
+import type { GiftVoucherRow } from '@/lib/promo/vouchers';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 
-type Data = { items: MerchItemRow[]; variants: MerchVariantRow[]; orders: MerchOrderRow[]; coupons: MerchCouponRow[]; orderItems: MerchOrderItemRow[] };
+type Data = { items: MerchItemRow[]; variants: MerchVariantRow[]; orders: MerchOrderRow[]; coupons: MerchCouponRow[]; vouchers?: GiftVoucherRow[]; orderItems: MerchOrderItemRow[] };
 type ItemDraft = Omit<MerchItemRow, 'id'> & { id?: string };
 type VariantDraft = { id?: string; item_id: string; size: string; color: string; stock_qty: number; active: boolean; sort_order: number };
 
@@ -56,7 +58,7 @@ export default function MerchTab({
   const locale = lang === 'en' ? 'en-GB' : 'cs-CZ';
   const money = (n: number) => `${Number(n || 0).toLocaleString(locale, { maximumFractionDigits: 2 })} Kč`;
 
-  const [view, setView] = useState<'orders' | 'products' | 'coupons' | 'pos'>('orders');
+  const [view, setView] = useState<'orders' | 'products' | 'coupons' | 'vouchers' | 'pos'>('orders');
   const [busy, setBusy] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'' | MerchOrderStatus>('');
   const [q, setQ] = useState('');
@@ -163,7 +165,7 @@ export default function MerchTab({
     }
   };
 
-  const tabBtn = (id: 'orders' | 'products' | 'coupons' | 'pos', label: string) => (
+  const tabBtn = (id: 'orders' | 'products' | 'coupons' | 'vouchers' | 'pos', label: string) => (
     <button
       type="button"
       onClick={() => setView(id)}
@@ -194,6 +196,7 @@ export default function MerchTab({
             {tabBtn('orders', t.tabOrders)}
             {tabBtn('products', t.tabProducts)}
             {tabBtn('coupons', t.tabCoupons)}
+            {tabBtn('vouchers', t.tabVouchers)}
             {tabBtn('pos', t.tabPos)}
           </>
         }
@@ -315,6 +318,8 @@ export default function MerchTab({
         </>
       ) : view === 'pos' ? (
         <MerchPosPanel lang={lang} items={d?.items || []} variants={d?.variants || []} readOnly={readOnly} t={t} money={money} onDone={() => void qc.invalidateQueries({ queryKey: ['admin_merch'] })} />
+      ) : view === 'vouchers' ? (
+        <MerchVouchersPanel vouchers={d?.vouchers || []} readOnly={readOnly} busy={busy} t={t} money={money} call={call} askConfirm={(message, run) => setConfirm({ title: t.voucherCancel, message, run })} />
       ) : view === 'coupons' ? (
         <MerchCouponsPanel coupons={d?.coupons || []} readOnly={readOnly} busy={busy} t={t} money={money} call={call} askDelete={(message, run) => setConfirm({ title: t.delete, message, run })} />
       ) : (

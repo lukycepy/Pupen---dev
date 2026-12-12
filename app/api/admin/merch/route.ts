@@ -6,6 +6,8 @@ import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
 import { MERCH_ORDER_STATUSES, merchCouponInput, merchItemInput, merchPosInput, merchVariantInput, merchPaymentMessage, type MerchOrderStatus } from '@/lib/merch';
 import { sendMerchStatusEmail } from '@/lib/merch/server';
+import { generateVoucherCode, voucherCreateInput } from '@/lib/promo/vouchers';
+import { applyVoucherToOrder, checkVoucherUsable } from '@/lib/promo/vouchers-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,17 +17,18 @@ export async function GET(req: Request) {
   try {
     await requireModulePermission(req, 'merch', 'view');
     const supabase = getServerSupabase();
-    const [items, variants, orders, coupons] = await Promise.all([
+    const [items, variants, orders, coupons, vouchers] = await Promise.all([
       supabase.from('merch_items').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('merch_variants').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('merch_orders').select('*').order('created_at', { ascending: false }).limit(500),
       supabase.from('discount_coupons').select('*').order('created_at', { ascending: false }),
+      supabase.from('gift_vouchers').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
-    for (const r of [items, variants, orders, coupons]) if (r.error) throw r.error;
+    for (const r of [items, variants, orders, coupons, vouchers]) if (r.error) throw r.error;
     const orderIds = (orders.data || []).map((o) => o.id);
     const orderItems = orderIds.length ? await supabase.from('merch_order_items').select('*').in('order_id', orderIds) : { data: [], error: null };
     if (orderItems.error) throw orderItems.error;
-    return NextResponse.json({ ok: true, items: items.data, variants: variants.data, orders: orders.data, coupons: coupons.data, orderItems: orderItems.data });
+    return NextResponse.json({ ok: true, items: items.data, variants: variants.data, orders: orders.data, coupons: coupons.data, vouchers: vouchers.data, orderItems: orderItems.data });
   } catch (e) {
     return routeError(e);
   }
@@ -104,9 +107,47 @@ export async function POST(req: Request) {
         await audit('MERCH_COUPON_DELETE', String(body.id), { code: del.data[0].code });
         return NextResponse.json({ ok: true });
       }
+      case 'voucher_create': {
+        const parsed = voucherCreateInput.safeParse(body.voucher);
+        if (!parsed.success) return badRequest('INVALID_INPUT');
+        const v = parsed.data;
+        const validUntil = v.valid_until ? new Date(v.valid_until) : null;
+        if (validUntil && !Number.isFinite(validUntil.getTime())) return badRequest('INVALID_INPUT');
+        const rows = Array.from({ length: v.count }, () => ({
+          code: generateVoucherCode(),
+          initial_amount: v.amount,
+          balance: v.amount,
+          valid_until: validUntil ? validUntil.toISOString() : null,
+          recipient_name: v.recipient_name,
+          note: v.note,
+          issued_by_email: actor,
+        }));
+        const ins = await supabase.from('gift_vouchers').insert(rows).select('*');
+        if (ins.error) throw ins.error;
+        await audit('MERCH_VOUCHER_CREATE', String(ins.data?.[0]?.id || ''), { count: v.count, amount: v.amount });
+        return NextResponse.json({ ok: true, vouchers: ins.data });
+      }
+      case 'voucher_cancel': {
+        if (!isUuid(body.id)) return badRequest('MISSING_ID');
+        const upd = await supabase
+          .from('gift_vouchers')
+          .update({ status: 'cancelled', cancelled_at: now, cancelled_by_email: actor, updated_at: now })
+          .eq('id', body.id)
+          .eq('status', 'active')
+          .select('id, code, balance')
+          .maybeSingle();
+        if (upd.error) throw upd.error;
+        if (!upd.data) throw new Error('NOT_FOUND');
+        await audit('MERCH_VOUCHER_CANCEL', String(body.id), { code: upd.data.code, balance: upd.data.balance });
+        return NextResponse.json({ ok: true });
+      }
       case 'pos_order': {
         const parsed = merchPosInput.safeParse(body);
         if (!parsed.success) return badRequest('INVALID_INPUT');
+        if (parsed.data.voucher) {
+          const check = await checkVoucherUsable(parsed.data.voucher);
+          if (check.error) return NextResponse.json({ error: check.error }, { status: 409 });
+        }
         const lang = body.lang === 'en' ? 'en' : 'cs';
         const res = await supabase.rpc('merch_create_order', {
           p_customer_name: 'Pokladna (POS)',
@@ -116,13 +157,26 @@ export async function POST(req: Request) {
           p_lang: lang,
           p_items: parsed.data.items,
           p_coupon_code: parsed.data.coupon || null,
-          p_payment_method: parsed.data.method,
+          // S poukazem zakládáme nejdřív nezaplacenou objednávku, hotovost se uzavře až po odečtu zůstatku.
+          p_payment_method: parsed.data.voucher ? 'qr_pos' : parsed.data.method,
           p_actor: actor,
         });
         if (res.error) throw new Error(res.error.message);
         const o = res.data as { id: string; variable_symbol: string; pickup_code: string; total_czk: number; discount_czk: number };
-        await audit('MERCH_POS_ORDER', o.id, { method: parsed.data.method, total: o.total_czk });
-        return NextResponse.json({ ok: true, order: { id: o.id, vs: o.variable_symbol, pickupCode: o.pickup_code, total: Number(o.total_czk), discount: Number(o.discount_czk), message: merchPaymentMessage(o.variable_symbol) } });
+        let voucher = 0;
+        if (parsed.data.voucher) {
+          const applied = await applyVoucherToOrder(parsed.data.voucher, o.id, 'pos', actor);
+          voucher = applied.amount;
+          o.total_czk = applied.total;
+          if (parsed.data.method === 'cash') {
+            const fix = await supabase.from('merch_orders').update({ payment_method: 'cash', note: 'POS – hotově' }).eq('id', o.id);
+            if (fix.error) throw fix.error;
+            const st = await supabase.rpc('merch_set_order_status', { p_order_id: o.id, p_status: 'picked_up', p_actor: actor, p_paid_amount: applied.total });
+            if (st.error) throw new Error(st.error.message);
+          }
+        }
+        await audit('MERCH_POS_ORDER', o.id, { method: parsed.data.method, total: o.total_czk, voucher });
+        return NextResponse.json({ ok: true, order: { id: o.id, vs: o.variable_symbol, pickupCode: o.pickup_code, total: Number(o.total_czk), discount: Number(o.discount_czk), voucher, message: merchPaymentMessage(o.variable_symbol) } });
       }
       case 'order_status': {
         if (!isUuid(body.id)) return badRequest('MISSING_ID');

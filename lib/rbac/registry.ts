@@ -61,6 +61,8 @@ export const RBAC_MODULE_IDS = [
   'reports',
   'ball',
   'mentoring',
+  'editorial',
+  'integrations',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -99,7 +101,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'content',
     labelCs: 'Obsah',
     labelEn: 'Content',
-    modules: ['news', 'events', 'gallery', 'banners', 'faq', 'partners', 'reviews', 'documents', 'archive', 'og_preview', 'blog_mod'],
+    modules: ['news', 'events', 'gallery', 'banners', 'faq', 'partners', 'reviews', 'documents', 'archive', 'og_preview', 'blog_mod', 'editorial'],
   },
   {
     id: 'site',
@@ -129,7 +131,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr'],
+    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr', 'integrations'],
   },
 ];
 
@@ -196,6 +198,8 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   event_live: { cs: 'Živé akce (program, dotazy z publika, tombola, fotostěna)', en: 'Live events (schedule, audience Q&A, raffle, photo wall)' },
   ball: { cs: 'Ples – zasedací pořádek, rezervace stolů a hosté', en: 'Ball – seating, table bookings & guests' },
   mentoring: { cs: 'Patroni pro prváky', en: 'Freshman mentors' },
+  editorial: { cs: 'Redakční kalendář a sociální sítě', en: 'Editorial calendar & social media' },
+  integrations: { cs: 'Integrace (webhooky, Discord, API)', en: 'Integrations (webhooks, Discord, API)' },
   inventory: { cs: 'Evidence majetku a půjčovna', en: 'Inventory & equipment loans' },
   archive_docs: { cs: 'Archiv zápisů, směrnic a výročních zpráv', en: 'Archive of minutes, bylaws & reports' },
   reports: { cs: 'Přehledy & reporty (výroční zpráva)', en: 'Insights & reports (annual report)' },

@@ -10,6 +10,7 @@ import { Plus, Trash2, Edit3, Image as ImageIcon, FileText, Users, Loader2, Save
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { useToast } from '../../../../context/ToastContext';
+import { notifyPublished } from '@/lib/integrations/notify-client';
 import { logAdminAction } from '@/lib/admin-logger';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import ConfirmModal from '@/app/components/ConfirmModal';
@@ -143,6 +144,7 @@ export default function NewsTab({ dict, uploadImage, currentUser, userProfile, r
 
         const { error } = await supabase.from('posts').update(payload).eq('id', editingPost.id);
         if (error) throw error;
+        if (payload.published_at) notifyPublished('news', editingPost.id);
         
         try {
           await logAdminAction(currentUser?.email, `Upravil novinku: ${data.title}`, editingPost.id, payload, userProfile ? `${userProfile.first_name} ${userProfile.last_name}` : undefined);
@@ -151,6 +153,7 @@ export default function NewsTab({ dict, uploadImage, currentUser, userProfile, r
       } else {
         const { data: newPost, error } = await supabase.from('posts').insert([payload]).select().single();
         if (error) throw error;
+        if (payload.published_at) notifyPublished('news', newPost.id);
         
         try {
           await logAdminAction(currentUser?.email, `Vytvořil novinku: ${data.title}`, newPost.id, payload, userProfile ? `${userProfile.first_name} ${userProfile.last_name}` : undefined);

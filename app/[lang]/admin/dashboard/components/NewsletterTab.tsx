@@ -9,6 +9,7 @@ import ConfirmModal from '@/app/components/ConfirmModal';
 import { richTextToClientHtml } from '@/lib/richtext-client';
 import { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 import TiptapEditor from '@/app/[lang]/components/Editor';
+import NewsletterCampaignInsights from './NewsletterCampaignInsights';
 import { DEFAULT_NEWSLETTER_DOI_CONFIG, normalizeNewsletterDoiConfig } from '@/lib/newsletter/doiConfig';
 
 export default function NewsletterTab({ dict }: { dict: any }) {
@@ -27,6 +28,8 @@ export default function NewsletterTab({ dict }: { dict: any }) {
   const [abEnabled, setAbEnabled] = useState(false);
   const [abSubjectB, setAbSubjectB] = useState('');
   const [abSplit, setAbSplit] = useState(50);
+  const [abMode, setAbMode] = useState<'split' | 'sample'>('sample');
+  const [abSamplePct, setAbSamplePct] = useState(20);
   const [composeHtml, setComposeHtml] = useState('');
   const [composeCats, setComposeCats] = useState<string[]>(['all']);
   const [composeRoleIds, setComposeRoleIds] = useState<string[]>([]);
@@ -229,7 +232,7 @@ export default function NewsletterTab({ dict }: { dict: any }) {
           roleIds: composeRoleIds,
           draftId: activeDraftId,
           attachments,
-          ab: { enabled: abEnabled, subjectA: composeSubject, subjectB: abSubjectB, split: abSplit },
+          ab: { enabled: abEnabled, subjectA: composeSubject, subjectB: abSubjectB, split: abSplit, mode: abMode, samplePct: abSamplePct },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -566,6 +569,22 @@ export default function NewsletterTab({ dict }: { dict: any }) {
                     />
                   </div>
                   <div>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 mb-2">{dict?.newsletterAb?.mode}</div>
+                    <select value={abMode} onChange={(e) => setAbMode(e.target.value as 'split' | 'sample')} className="w-full px-4 py-3 bg-white rounded-xl border border-stone-200 font-medium">
+                      <option value="sample">{dict?.newsletterAb?.modeSampleLong}</option>
+                      <option value="split">{dict?.newsletterAb?.modeSplitLong}</option>
+                    </select>
+                  </div>
+                  {abMode === 'sample' ? (
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 mb-2">{dict?.newsletterAb?.samplePct}</div>
+                    <input type="number" min={5} max={45} value={abSamplePct} onChange={(e) => setAbSamplePct(Number(e.target.value))} className="w-full px-4 py-3 bg-white rounded-xl border border-stone-200 font-medium" />
+                    <div className="mt-2 text-[10px] font-black uppercase tracking-widest text-stone-400">
+                      A: {abSamplePct}% • B: {abSamplePct}% • {dict?.newsletterAb?.holdout}: {Math.max(0, 100 - 2 * (Number.isFinite(abSamplePct) ? abSamplePct : 20))}%
+                    </div>
+                  </div>
+                  ) : (
+                  <div>
                     <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 mb-2">Split A (%)</div>
                     <input
                       type="number"
@@ -579,6 +598,7 @@ export default function NewsletterTab({ dict }: { dict: any }) {
                       A: {abSplit}% • B: {100 - (Number.isFinite(abSplit) ? abSplit : 50)}%
                     </div>
                   </div>
+                  )}
                 </div>
               )}
             </div>
@@ -890,6 +910,8 @@ export default function NewsletterTab({ dict }: { dict: any }) {
                           </div>
                         </div>
                       </div>
+
+                      <NewsletterCampaignInsights id={String(campaignDetail.campaign.id || campaignDetailId)} />
 
                       {Array.isArray(campaignDetail?.topLinks) && campaignDetail.topLinks.length ? (
                         <div>

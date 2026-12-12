@@ -87,6 +87,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'archive', label: dict.admin.tabArchive, icon: Archive, visible: canView('archive') },
         { id: 'og_preview', label: dict.admin.tabOgPreview, icon: Globe, visible: canView('og_preview') },
         { id: 'links', label: dict.admin.tabLinks, icon: LinkIcon, visible: canView('links') },
+        { id: 'editorial', label: dict.admin.tabEditorial, icon: CalendarClock, visible: canView('editorial') },
       ],
     },
     {
@@ -169,7 +170,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'payment_settings', label: dict.admin.tabPaymentSettings, icon: Wallet, visible: permissions.can_manage_admins },
         { id: 'db_health', label: dict.admin.tabDbHealth, icon: Server, visible: permissions.can_manage_admins },
         { id: 'broken_links', label: dict.admin.tabBrokenLinks, icon: Link2, visible: permissions.can_manage_admins },
-        { id: 'webhooks', label: dict.admin.tabWebhooks, icon: Webhook, visible: permissions.can_manage_admins },
+        { id: 'webhooks', label: dict.admin.tabWebhooks, icon: Webhook, visible: canView('integrations') },
         { id: 'god_mode', label: dict.admin.tabMaintenance, icon: Wrench, visible: permissions.can_manage_admins },
       ],
     },

@@ -49,6 +49,8 @@ export type MerchOrderRow = {
   discount_czk?: number;
   coupon_code?: string | null;
   payment_method?: 'bank_transfer' | 'cash' | 'qr_pos';
+  voucher_code?: string | null;
+  voucher_czk?: number;
 };
 
 export type MerchOrderItemRow = {
@@ -99,6 +101,7 @@ export const merchOrderInput = z.object({
   note: z.string().trim().max(2000).optional().default(''),
   lang: z.enum(['cs', 'en']).default('cs'),
   coupon: z.string().trim().max(40).optional().default(''),
+  voucher: z.string().trim().max(40).optional().default(''),
   items: z
     .array(z.object({ variant_id: z.string().uuid(), qty: z.coerce.number().int().min(1).max(50) }))
     .min(1)
@@ -108,6 +111,7 @@ export const merchOrderInput = z.object({
 export const merchPosInput = z.object({
   method: z.enum(['cash', 'qr_pos']),
   coupon: z.string().trim().max(40).optional().default(''),
+  voucher: z.string().trim().max(40).optional().default(''),
   items: merchOrderInput.shape.items,
 });
 

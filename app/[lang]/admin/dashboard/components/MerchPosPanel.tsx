@@ -7,7 +7,7 @@ import { variantLabel, type MerchItemRow, type MerchVariantRow } from '@/lib/mer
 import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 import AdminPanel from './ui/AdminPanel';
 
-type Placed = { id: string; vs: string; pickupCode: string; total: number; discount: number; message: string; method: 'cash' | 'qr_pos' };
+type Placed = { id: string; vs: string; pickupCode: string; total: number; discount: number; voucher?: number; message: string; method: 'cash' | 'qr_pos' };
 
 const btn = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-black uppercase tracking-widest transition disabled:opacity-50';
 
@@ -31,6 +31,7 @@ export default function MerchPosPanel({
 }) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [coupon, setCoupon] = useState('');
+  const [voucher, setVoucher] = useState('');
   const [busy, setBusy] = useState<'' | 'cash' | 'qr_pos'>('');
   const [error, setError] = useState('');
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -60,11 +61,12 @@ export default function MerchPosPanel({
     try {
       const res = await authJson<{ order: Omit<Placed, 'method'> }>('/api/admin/merch', {
         method: 'POST',
-        json: { action: 'pos_order', method, coupon, lang, items: lines.map((r) => ({ variant_id: r.v.id, qty: cart[r.v.id] })) },
+        json: { action: 'pos_order', method, coupon, voucher, lang, items: lines.map((r) => ({ variant_id: r.v.id, qty: cart[r.v.id] })) },
       });
       setPlaced({ ...res.order, method });
       setCart({});
       setCoupon('');
+      setVoucher('');
       onDone();
     } catch (e) {
       const code = e instanceof Error ? e.message : String(e);
@@ -80,6 +82,7 @@ export default function MerchPosPanel({
       <AdminPanel className="mx-auto max-w-md space-y-4 p-5 text-center">
         <h3 className="text-lg font-black">{t.posCharged}</h3>
         <p className="text-2xl font-black">{money(placed.total)}</p>
+        {placed.voucher ? <p className="text-xs font-bold text-green-700">{t.posVoucherApplied}: −{money(placed.voucher)}</p> : null}
         {placed.discount > 0 ? <p className="text-xs font-bold text-green-700">{t.discount}: −{money(placed.discount)}</p> : null}
         {placed.method === 'cash' ? (
           <p className="text-sm font-bold text-green-700">{t.posCashDone}</p>
@@ -139,6 +142,7 @@ export default function MerchPosPanel({
           ))}
         </ul>
         <input value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} maxLength={40} placeholder={t.posCoupon} className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm uppercase dark:border-white/30 dark:bg-black" />
+        <input value={voucher} onChange={(e) => setVoucher(e.target.value.toUpperCase())} maxLength={40} placeholder={t.posVoucher} className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 font-mono text-sm uppercase dark:border-white/30 dark:bg-black" />
         <div className="flex justify-between border-t pt-3 text-lg font-black"><span>{t.posTotal}</span><span>{money(subtotal)}</span></div>
         {error ? <p className="text-xs font-bold text-red-600" role="alert">{error}</p> : null}
         <div className="grid grid-cols-2 gap-2">

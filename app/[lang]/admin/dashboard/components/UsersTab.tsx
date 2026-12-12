@@ -95,6 +95,8 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'event_live', label: dict.admin?.tabEventLive || 'Živé akce' },
     { id: 'ball', label: dict.admin?.tabBall || 'Ples' },
     { id: 'mentoring', label: dict.admin?.tabMentoring || 'Patroni' },
+    { id: 'editorial', label: dict.admin?.tabEditorial || 'Redakční kalendář' },
+    { id: 'integrations', label: dict.admin?.tabWebhooks || 'Integrace' },
     { id: 'inventory', label: dict.admin?.tabInventory || 'Majetek' },
     { id: 'archive_docs', label: dict.admin?.tabArchiveDocs || 'Archiv dokumentů' },
     { id: 'reports', label: dict.admin?.tabReports || 'Přehledy & reporty' },
