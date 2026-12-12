@@ -494,7 +494,7 @@
     "addressText": "ČZU v Praze, FAPPZ\nKamýcká 129\n165 00 Praha - Suchdol",
     "formTitle": "Rychlá zpráva",
     "labelName": "Jméno",
-    "placeholderName": "Jan Novák",
+    "placeholderName": "Jméno a příjmení",
     "labelEmail": "E-mail",
     "labelSubject": "Předmět",
     "placeholderSubject": "Obecný dotaz / Nabídka spolupráce / Chci se přidat!",
@@ -1841,7 +1841,7 @@
     "navGroupEvents": "Akce & Kalendář",
     "navGroupContent": "Obsah & Web",
     "navGroupMembers": "Členové & Komunita",
-    "navGroupOps": "Provoz, Finance & Sklad",
+    "navGroupOps": "Provoz, finance & moduly",
     "navGroupSecurity": "Zabezpečení, GDPR & Systém"
   },
   "privacyPage": {

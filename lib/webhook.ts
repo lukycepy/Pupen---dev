@@ -16,7 +16,7 @@ export async function triggerWebhooks(event: WebhookEvent, payload: any) {
 
     if (error || !webhooks || webhooks.length === 0) return;
 
-    // Prepare message (Discord/Slack compatible basic format)
+    // Prepare message (obecný JSON formát `content` – kompatibilní s běžnými chat webhooky)
     const content = `**Event:** ${event}\n**Data:**\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``;
 
     const promises = webhooks.map(wh => 

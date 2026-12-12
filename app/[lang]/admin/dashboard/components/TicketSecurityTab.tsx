@@ -916,7 +916,7 @@ export default function TicketSecurityTab({ dict }: { dict: any }) {
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               className="w-full bg-stone-50 border-none rounded-2xl px-6 py-4 font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition outline-none"
-              placeholder="např. spammer@example.com nebo example.com"
+              placeholder="e-mailová adresa nebo celá doména (např. domena.cz)"
             />
           </div>
           <div className="md:col-span-5">

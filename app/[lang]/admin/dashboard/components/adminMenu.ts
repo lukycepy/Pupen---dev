@@ -1,11 +1,9 @@
 import {
   Utensils,
-  GraduationCap,
   ShoppingBag,
   Archive,
   BarChart3,
   BookOpen,
-  Briefcase,
   Calendar,
   Clock,
   FileSearch,
@@ -16,11 +14,8 @@ import {
   Image as ImageIcon,
   Mail,
   Inbox,
-  Map as MapIcon,
   MessageSquare,
-  Bot,
   QrCode,
-  RefreshCcw,
   Server,
   ShieldCheck,
   Megaphone,
@@ -31,22 +26,16 @@ import {
   UserPlus,
   Wallet,
   KeyRound,
-  Search,
-  Link2,
   Siren,
   Wrench,
-  Award,
-  Webhook,
-  Phone,
-  ClipboardCheck,
-  Link as LinkIcon,
+  Sparkles,
   Gavel,
-  Landmark,
   CalendarClock,
   Route,
   Crown,
-  HeartHandshake,
-  Sparkles,
+  Link as LinkIcon,
+  ClipboardCheck,
+  Map as MapIcon,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -55,6 +44,10 @@ export type AdminMenuItem = {
   label: string;
   icon: any;
   visible: boolean;
+  /** Záložka patří modulu, který je v `module_settings` nastaven na „hidden“ (zobrazí se odznak „Skryté“). */
+  hiddenModule?: boolean;
+  /** Hub: položka v sidebaru, jejíž obsah tvoří podzáložky (každá podzáložka = původní samostatný tab). */
+  subTabs?: AdminMenuItem[];
 };
 
 export type AdminMenuGroup = {
@@ -62,7 +55,7 @@ export type AdminMenuGroup = {
   items: AdminMenuItem[];
 };
 
-/** Záložky adminu patřící modulům z `lib/site/modules.ts`: když je modul „hidden“, záložka se nezobrazí. */
+/** Záložky adminu patřící modulům z `lib/site/modules.ts`. */
 const TAB_MODULE: Record<string, string> = {
   merch: 'eshop',
   inventory: 'pujcovna',
@@ -74,12 +67,17 @@ const TAB_MODULE: Record<string, string> = {
   gamification: 'gamifikace',
   badges: 'gamifikace',
   trustbox_anon: 'schranka_anon',
+  pi: 'ai_assistant',
+  webhooks: 'webhooks',
 };
 
+export const HUB_PREFIX = 'hub_';
+
 /**
- * Menu Pupen Control v šesti kompaktních sekcích. Každé id se vyskytuje právě jednou,
- * skupiny bez viditelné položky se vyřadí a záložky vypnutých modulů se skryjí
- * (mapa viditelnosti přichází v `permissions.module_visibility` z /api/site-config).
+ * Menu Pupen Control. Příbuzné nebo duplicitní záložky jsou sloučené do hubů s podzáložkami,
+ * takže sidebar má jen hlavní položky. Id podzáložek zůstávají původní (staré odkazy `#queue`
+ * apod. dál fungují). Záložky vypnutých modulů se přesouvají do sekce „Provoz a moduly“
+ * s odznakem „Skryté“ (mapa viditelnosti přichází v `permissions.module_visibility`).
  */
 export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminMenuGroup[] {
   const canView = (module: string) =>
@@ -87,148 +85,267 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
   const superadmin = !!permissions.can_manage_admins;
   const modules: Record<string, string> | null =
     permissions.module_visibility && typeof permissions.module_visibility === 'object' ? permissions.module_visibility : null;
-  const moduleOn = (tabId: string) => {
+  const moduleHidden = (tabId: string) => {
     const mod = TAB_MODULE[tabId];
-    return !mod || !modules || modules[mod] !== 'hidden';
+    return !!mod && !!modules && modules[mod] === 'hidden';
   };
 
   const canViewContent = canView('news') || canView('events') || canView('faq') || canView('site_pages');
   const canViewFinance = canView('budget') || superadmin;
   const canViewApprovals = canView('apps') || canView('refunds') || canView('blog_mod') || canView('moderation');
   const a = dict.admin as Dictionary['admin'] & Record<string, string>;
+  const L = (key: string, fallback: string) => (typeof a[key] === 'string' && a[key] ? a[key] : fallback);
+
+  const leaf = (id: string, label: string, icon: any, visible: unknown): AdminMenuItem => ({ id, label, icon, visible: !!visible });
+  const hub = (id: string, label: string, icon: any, subTabs: AdminMenuItem[]): AdminMenuItem => ({
+    id: `${HUB_PREFIX}${id}`,
+    label,
+    icon,
+    visible: false,
+    subTabs,
+  });
 
   const groups: AdminMenuGroup[] = [
     {
       title: a.navGroupOverview || 'Přehled',
       items: [
-        { id: 'approvals', label: a.tabApprovals, icon: ClipboardCheck, visible: canViewApprovals },
-        { id: 'analytics', label: a.tabAnalytics, icon: BarChart3, visible: canView('analytics') },
-        { id: 'reports', label: a.tabReports, icon: FileText, visible: canView('reports') },
-        { id: 'editorial', label: a.tabEditorial, icon: CalendarClock, visible: canView('editorial') },
+        leaf('approvals', a.tabApprovals, ClipboardCheck, canViewApprovals),
+        hub('insights', L('hubInsights', 'Přehledy & analytika'), BarChart3, [
+          leaf('analytics', a.tabAnalytics, BarChart3, canView('analytics')),
+          leaf('reports', a.tabReports, FileText, canView('reports')),
+        ]),
+        leaf('editorial', a.tabEditorial, CalendarClock, canView('editorial')),
       ],
     },
     {
       title: a.navGroupEvents || 'Akce & Kalendář',
       items: [
-        { id: 'events', label: a.tabEvents, icon: Calendar, visible: canView('events') },
-        { id: 'tickets', label: a.tabTickets, icon: QrCode, visible: canView('events') },
-        { id: 'event_live', label: a.tabEventLive, icon: Megaphone, visible: canView('event_live') },
-        { id: 'promo_rules', label: a.tabPromoRules, icon: Tag, visible: canView('events') },
-        { id: 'ticket_security', label: a.tabTicketSecurity, icon: Shield, visible: canView('ticket_security') },
-        { id: 'shifts', label: a.tabShifts, icon: CalendarClock, visible: canView('shifts') },
-        { id: 'ball', label: a.tabBall, icon: Crown, visible: canView('ball') },
-        { id: 'schedule', label: a.tabSchedule, icon: Calendar, visible: canView('schedule') },
-        { id: 'hours', label: a.tabHours, icon: Clock, visible: canView('hours') },
-        { id: 'hunts', label: a.tabHunts, icon: MapIcon, visible: canView('hunts') },
-        { id: 'quizzes', label: a.tabQuizzes, icon: Briefcase, visible: canView('quizzes') },
+        leaf('events', a.tabEvents, Calendar, canView('events')),
+        hub('tickets', L('hubTickets', 'Vstupenky & prodej'), QrCode, [
+          leaf('tickets', a.tabTickets, QrCode, canView('events')),
+          leaf('promo_rules', a.tabPromoRules, Tag, canView('events')),
+          leaf('ticket_security', a.tabTicketSecurity, Shield, canView('ticket_security')),
+        ]),
+        leaf('event_live', a.tabEventLive, Megaphone, canView('event_live')),
+        leaf('shifts', a.tabShifts, CalendarClock, canView('shifts')),
+        leaf('ball', a.tabBall, Crown, canView('ball')),
+        hub('schedule', L('hubSchedule', 'Harmonogram & otevírací doba'), Clock, [
+          leaf('schedule', a.tabSchedule, Calendar, canView('schedule')),
+          leaf('hours', a.tabHours, Clock, canView('hours')),
+        ]),
+        hub('games', L('hubGames', 'Bojovky & kvízy'), MapIcon, [
+          leaf('hunts', a.tabHunts, MapIcon, canView('hunts')),
+          leaf('quizzes', a.tabQuizzes, HelpCircle, canView('quizzes')),
+        ]),
       ],
     },
     {
       title: a.navGroupContent || 'Obsah & Web',
       items: [
-        { id: 'content', label: a.tabContent, icon: FileText, visible: canViewContent },
-        { id: 'site_pages', label: a.tabSitePages, icon: Globe, visible: superadmin || permissions.site_pages_any || canView('site_pages') },
-        { id: 'blog', label: a.tabNews, icon: FileText, visible: canView('news') },
-        { id: 'blog_mod', label: a.tabBlog, icon: FileText, visible: canView('blog_mod') },
-        { id: 'gallery', label: a.tabGallery, icon: ImageIcon, visible: canView('gallery') },
-        { id: 'faq', label: a.tabFaq, icon: HelpCircle, visible: canView('faq') },
-        { id: 'banners', label: a.tabBanners, icon: Tag, visible: canView('banners') },
-        { id: 'newsletter', label: a.tabNewsletter, icon: Mail, visible: canView('newsletter') },
-        { id: 'pr', label: a.tabPr, icon: Megaphone, visible: canView('pr') },
-        { id: 'partners', label: a.tabPartners, icon: Users, visible: canView('partners') },
-        { id: 'documents', label: a.tabDocuments, icon: FileText, visible: canView('documents') },
-        { id: 'archive', label: a.tabArchive, icon: Archive, visible: canView('archive') },
-        { id: 'guide', label: a.tabGuide, icon: BookOpen, visible: canView('guide') },
-        { id: 'reviews', label: a.tabReviews, icon: Star, visible: canView('reviews') },
-        { id: 'books', label: a.tabBooks, icon: BookOpen, visible: canView('books') },
-        { id: 'jobs', label: a.tabJobs, icon: Briefcase, visible: canView('jobs') },
-        { id: 'discounts', label: a.tabDiscounts, icon: Tag, visible: canView('discounts') },
-        { id: 'tutoring', label: a.tabTutoring, icon: GraduationCap, visible: canView('tutoring') },
-        { id: 'mentoring', label: a.tabMentoring, icon: HeartHandshake, visible: canView('mentoring') },
-        { id: 'canteen', label: a.tabCanteen, icon: Utensils, visible: canView('canteen') },
-        { id: 'map', label: a.tabMap, icon: MapIcon, visible: canView('map') },
-        { id: 'lost_found', label: a.tabLostFound, icon: Search, visible: superadmin },
-        { id: 'sos', label: a.tabSos, icon: Siren, visible: superadmin },
-        { id: 'linka', label: a.tabLinka, icon: Phone, visible: superadmin },
-        { id: 'links', label: a.tabLinks, icon: LinkIcon, visible: canView('links') },
-        { id: 'qr', label: a.tabQr, icon: QrCode, visible: canView('qr') },
-        { id: 'og_preview', label: a.tabOgPreview, icon: Globe, visible: canView('og_preview') },
+        leaf('content', a.tabContent, FileText, canViewContent),
+        hub('web', L('hubWeb', 'Web & stránky'), Globe, [
+          leaf('site_pages', a.tabSitePages, Globe, superadmin || permissions.site_pages_any || canView('site_pages')),
+          leaf('banners', a.tabBanners, Tag, canView('banners')),
+        ]),
+        hub('news', L('hubNews', 'Novinky & blog'), FileText, [
+          leaf('blog', a.tabNews, FileText, canView('news')),
+          leaf('blog_mod', a.tabBlog, FileText, canView('blog_mod')),
+        ]),
+        leaf('gallery', a.tabGallery, ImageIcon, canView('gallery')),
+        hub('help', L('hubFaqGuide', 'FAQ & průvodce'), HelpCircle, [
+          leaf('faq', a.tabFaq, HelpCircle, canView('faq')),
+          leaf('guide', a.tabGuide, BookOpen, canView('guide')),
+        ]),
+        leaf('newsletter', a.tabNewsletter, Mail, canView('newsletter')),
+        leaf('pr', a.tabPr, Megaphone, canView('pr')),
+        leaf('partners', a.tabPartners, Users, canView('partners')),
+        hub('documents', L('hubDocuments', 'Dokumenty & archiv'), Archive, [
+          leaf('documents', a.tabDocuments, FileText, canView('documents')),
+          leaf('archive', a.tabArchive, Archive, canView('archive')),
+          leaf('archive_docs', a.tabArchiveDocs, Archive, canView('archive_docs')),
+          leaf('pdf_branding', a.tabPdfBranding, FileText, canView('pdf_branding')),
+        ]),
+        hub('services', L('hubServices', 'Studentské služby'), BookOpen, [
+          leaf('books', a.tabBooks, BookOpen, canView('books')),
+          leaf('jobs', a.tabJobs, FolderKanban, canView('jobs')),
+          leaf('discounts', a.tabDiscounts, Tag, canView('discounts')),
+          leaf('tutoring', a.tabTutoring, BookOpen, canView('tutoring')),
+          leaf('mentoring', a.tabMentoring, Users, canView('mentoring')),
+          leaf('canteen', a.tabCanteen, Utensils, canView('canteen')),
+          leaf('map', a.tabMap, MapIcon, canView('map')),
+        ]),
+        hub('safety', L('hubSafety', 'Pomoc & ztráty'), Siren, [
+          leaf('sos', a.tabSos, Siren, superadmin),
+          leaf('linka', a.tabLinka, Siren, superadmin),
+          leaf('lost_found', a.tabLostFound, KeyRound, superadmin),
+        ]),
+        hub('links', L('hubLinks', 'Odkazy, QR & náhledy'), LinkIcon, [
+          leaf('links', a.tabLinks, LinkIcon, canView('links')),
+          leaf('qr', a.tabQr, QrCode, canView('qr')),
+          leaf('og_preview', a.tabOgPreview, Globe, canView('og_preview')),
+        ]),
+        leaf('reviews', a.tabReviews, Star, canView('reviews')),
       ],
     },
     {
       title: a.navGroupMembers || 'Členové & Komunita',
       items: [
-        { id: 'apps', label: a.tabApplications, icon: UserPlus, visible: canView('apps') },
-        { id: 'users', label: a.tabUsers, icon: Users, visible: superadmin },
-        { id: 'board', label: a.tabBoard, icon: Users, visible: superadmin },
-        { id: 'roles', label: a.tabRoles, icon: ShieldCheck, visible: superadmin },
-        { id: 'messages', label: a.tabMessages, icon: MessageSquare, visible: canView('messages') },
-        { id: 'voting', label: a.tabVoting, icon: Gavel, visible: canView('voting') },
-        { id: 'polls', label: a.tabPolls, icon: BarChart3, visible: canView('polls') },
-        { id: 'meetings', label: a.tabMeetings, icon: Users, visible: canView('meetings') },
-        { id: 'governance', label: a.tabGovernance, icon: ShieldCheck, visible: canView('governance') },
-        { id: 'trustbox', label: a.tabTrustbox, icon: Inbox, visible: superadmin || permissions.trustbox_admin },
-        { id: 'trustbox_anon', label: a.tabTrustboxAnon, icon: ShieldCheck, visible: !!permissions.trust_box_handler },
-        { id: 'feedback', label: a.tabFeedback, icon: MessageSquare, visible: canView('feedback') },
-        { id: 'moderation', label: a.tabModeration, icon: Shield, visible: canView('moderation') },
-        { id: 'projects', label: a.tabProjects, icon: FolderKanban, visible: canView('projects') },
-        { id: 'gamification', label: a.tabGamification, icon: Star, visible: canView('gamification') },
-        { id: 'badges', label: a.tabBadges, icon: Award, visible: superadmin },
-        { id: 'skills', label: a.tabSkills, icon: Tag, visible: canView('skills') },
-        { id: 'wiki', label: a.tabWiki, icon: BookOpen, visible: canView('wiki') },
-        { id: 'archive_docs', label: a.tabArchiveDocs, icon: Archive, visible: canView('archive_docs') },
+        leaf('apps', a.tabApplications, UserPlus, canView('apps')),
+        hub('people', L('hubPeople', 'Uživatelé, role & výbor'), Users, [
+          leaf('users', a.tabUsers, Users, superadmin),
+          leaf('roles', a.tabRoles, ShieldCheck, superadmin),
+          leaf('board', a.tabBoard, Users, superadmin),
+        ]),
+        leaf('messages', a.tabMessages, MessageSquare, canView('messages')),
+        hub('voting', L('hubVoting', 'Hlasování & ankety'), Gavel, [
+          leaf('voting', a.tabVoting, Gavel, canView('voting')),
+          leaf('polls', a.tabPolls, BarChart3, canView('polls')),
+        ]),
+        hub('governance', L('hubGovernance', 'Schůze & usnesení'), Gavel, [
+          leaf('meetings', a.tabMeetings, Users, canView('meetings')),
+          leaf('governance', L('subGovernance', 'Usnesení a směrnice'), ShieldCheck, canView('governance')),
+        ]),
+        // Jedna schránka důvěry: primárně anonymní (šifrovaná, modul schranka_anon), původní
+        // ověřovaný formulář jen jako podzáložka pro vyřízení starších / příchozích hlášení.
+        hub('trustbox', a.tabTrustbox || 'Schránka důvěry', Inbox, [
+          leaf('trustbox_anon', L('subTrustboxAnon', 'Anonymní hlášení'), ShieldCheck, !!permissions.trust_box_handler),
+          leaf('trustbox', L('subTrustboxLegacy', 'Původní formulář'), Inbox, superadmin || permissions.trustbox_admin),
+        ]),
+        hub('feedback', L('hubFeedback', 'Zpětná vazba & moderace'), Shield, [
+          leaf('feedback', a.tabFeedback, MessageSquare, canView('feedback')),
+          leaf('moderation', a.tabModeration, Shield, canView('moderation')),
+        ]),
+        leaf('projects', a.tabProjects, FolderKanban, canView('projects')),
+        hub('engagement', L('hubEngagement', 'Gamifikace & dovednosti'), Star, [
+          leaf('gamification', a.tabGamification, Star, canView('gamification')),
+          leaf('badges', a.tabBadges, Star, superadmin),
+          leaf('skills', a.tabSkills, Tag, canView('skills')),
+        ]),
+        leaf('wiki', a.tabWiki, BookOpen, canView('wiki')),
       ],
     },
     {
-      title: a.navGroupOps || 'Provoz, Finance & Sklad',
+      title: a.navGroupOps || 'Provoz, finance & moduly',
       items: [
-        { id: 'budget', label: a.tabBudget, icon: Wallet, visible: canView('budget') },
-        { id: 'invoices', label: a.tabInvoices, icon: FileText, visible: canViewFinance },
-        { id: 'billing', label: a.tabBilling, icon: FileText, visible: canViewFinance },
-        { id: 'bank_sync', label: a.tabBankSync, icon: Landmark, visible: canView('payments') },
-        { id: 'refunds', label: a.tabRefunds, icon: RefreshCcw, visible: canView('refunds') },
-        { id: 'payment_settings', label: a.tabPaymentSettings, icon: Wallet, visible: superadmin },
-        { id: 'merch', label: a.tabMerch, icon: ShoppingBag, visible: canView('merch') },
-        { id: 'inventory', label: a.tabInventory, icon: Archive, visible: canView('inventory') },
-        // Starší evidence majetku (tabulka `assets`) – jen pokud chybí oprávnění na novou půjčovnu, ať nevznikají duplicity.
-        { id: 'assets', label: a.tabAssets, icon: Archive, visible: canView('assets') && !canView('inventory') },
-        { id: 'email_settings', label: a.tabEmailSettings, icon: Server, visible: canView('email_settings') },
-        { id: 'email_templates', label: a.tabEmailTemplates, icon: Mail, visible: canView('email_settings') },
-        { id: 'automation', label: a.tabAutomation, icon: Bot, visible: canView('email_settings') },
-        { id: 'queue', label: a.tabEmailQueue, icon: Inbox, visible: superadmin },
-        { id: 'pdf_branding', label: a.tabPdfBranding, icon: FileText, visible: canView('pdf_branding') },
+        leaf('budget', a.tabBudget, Wallet, canView('budget')),
+        hub('invoices', a.tabInvoices || 'Faktury', FileText, [
+          leaf('billing', L('subBilling', 'Vydané faktury'), FileText, canViewFinance),
+          leaf('invoices', L('subInvoiceRequests', 'Žádosti o fakturu (vstupenky)'), FileText, canViewFinance),
+        ]),
+        hub('payments', L('hubPayments', 'Platby & vratky'), Wallet, [
+          leaf('payment_settings', a.tabPaymentSettings, Wallet, superadmin),
+          leaf('bank_sync', a.tabBankSync, Wallet, canView('payments')),
+          leaf('refunds', a.tabRefunds, Wallet, canView('refunds')),
+        ]),
+        leaf('merch', a.tabMerch, ShoppingBag, canView('merch')),
+        hub('inventory', a.tabInventory || 'Majetek a půjčovna', Archive, [
+          leaf('inventory', a.tabInventory, Archive, canView('inventory')),
+          leaf('assets', L('subAssetsLegacy', 'Starší evidence majetku'), Archive, canView('assets')),
+        ]),
+        hub('emails', L('hubEmails', 'E-maily & automatizace'), Mail, [
+          leaf('email_settings', a.tabEmailSettings, Server, canView('email_settings')),
+          leaf('email_templates', a.tabEmailTemplates, Mail, canView('email_settings')),
+          leaf('automation', a.tabAutomation, Sparkles, canView('email_settings')),
+          leaf('queue', a.tabEmailQueue, Inbox, superadmin),
+        ]),
       ],
     },
     {
       title: a.navGroupSecurity || 'Zabezpečení, GDPR & Systém',
       items: [
-        { id: 'gdpr', label: a.tabGdpr, icon: ShieldCheck, visible: canView('gdpr') },
-        { id: 'security_policy', label: a.tabSecurityPolicy, icon: KeyRound, visible: superadmin },
-        { id: 'account_security', label: a.tabAccountSecurity, icon: ShieldCheck, visible: true },
-        { id: 'logs', label: a.tabLogs, icon: FileSearch, visible: canView('logs') },
-        { id: 'trash', label: a.tabTrash, icon: Archive, visible: canView('trash') },
-        { id: 'platform', label: a.tabPlatform, icon: Shield, visible: superadmin },
-        { id: 'pi', label: a.tabPi, icon: Sparkles, visible: canView('pi') },
-        { id: 'webhooks', label: a.tabWebhooks, icon: Webhook, visible: canView('integrations') },
-        { id: 'db_health', label: a.tabDbHealth, icon: Server, visible: superadmin },
-        { id: 'broken_links', label: a.tabBrokenLinks, icon: Link2, visible: superadmin },
-        { id: 'roadmap', label: a.tabRoadmap, icon: Route, visible: canView('roadmap') },
-        { id: 'god_mode', label: a.tabMaintenance, icon: Wrench, visible: superadmin },
+        leaf('gdpr', a.tabGdpr, ShieldCheck, canView('gdpr')),
+        hub('security', L('hubSecurity', 'Zabezpečení účtů'), KeyRound, [
+          leaf('account_security', a.tabAccountSecurity, ShieldCheck, true),
+          leaf('security_policy', a.tabSecurityPolicy, KeyRound, superadmin),
+        ]),
+        hub('logs', L('hubLogs', 'Logy & koš'), FileSearch, [
+          leaf('logs', a.tabLogs, FileSearch, canView('logs')),
+          leaf('trash', a.tabTrash, Archive, canView('trash')),
+        ]),
+        leaf('pi', a.tabPi, Sparkles, canView('pi')),
+        hub('system', L('hubSystem', 'Systém & diagnostika'), Server, [
+          leaf('platform', a.tabPlatform, Shield, superadmin),
+          leaf('db_health', a.tabDbHealth, Server, superadmin),
+          leaf('broken_links', a.tabBrokenLinks, LinkIcon, superadmin),
+          leaf('webhooks', a.tabWebhooks, LinkIcon, canView('integrations')),
+          leaf('god_mode', a.tabMaintenance, Wrench, superadmin),
+        ]),
+        leaf('roadmap', a.tabRoadmap, Route, canView('roadmap')),
       ],
     },
   ];
 
+  const OPS_INDEX = 4;
   const seen = new Set<string>();
-  return groups
-    .map((g) => ({
-      ...g,
-      items: g.items
-        .filter((it) => {
-          if (seen.has(it.id)) return false;
-          seen.add(it.id);
-          return true;
-        })
-        .map((it) => ({ ...it, visible: !!it.visible && moduleOn(it.id) })),
-    }))
-    .filter((g) => g.items.some((it) => it.visible));
+  const unique = (it: AdminMenuItem) => {
+    if (seen.has(it.id)) return false;
+    seen.add(it.id);
+    return true;
+  };
+  const finalize = (it: AdminMenuItem): AdminMenuItem => {
+    if (!it.subTabs) return { ...it, hiddenModule: moduleHidden(it.id) };
+    const subs = it.subTabs
+      .filter(unique)
+      .map((s) => ({ ...s, visible: !!s.visible, hiddenModule: moduleHidden(s.id) }))
+      // Podzáložky aktivních modulů první, ať se hub otevře na funkční obsah.
+      .sort((x, y) => Number(!!x.hiddenModule) - Number(!!y.hiddenModule));
+    const visibleSubs = subs.filter((s) => s.visible);
+    return {
+      ...it,
+      subTabs: subs,
+      visible: visibleSubs.length > 0,
+      hiddenModule: visibleSubs.length > 0 && visibleSubs.every((s) => s.hiddenModule),
+    };
+  };
+
+  const built = groups.map((g) => ({ ...g, items: g.items.filter(unique).map(finalize) }));
+  // Položky vypnutých modulů se z běžných sekcí přesouvají na konec sekce „Provoz a moduly“.
+  const moved: AdminMenuItem[] = [];
+  built.forEach((g, i) => {
+    if (i === OPS_INDEX) return;
+    g.items = g.items.filter((it) => {
+      if (it.visible && it.hiddenModule) {
+        moved.push(it);
+        return false;
+      }
+      return true;
+    });
+  });
+  const ops = built[OPS_INDEX];
+  ops.items = [...ops.items.filter((it) => !it.hiddenModule), ...ops.items.filter((it) => it.hiddenModule), ...moved];
+
+  return built.filter((g) => g.items.some((it) => it.visible));
+}
+
+/** Všechny skutečné (vykreslitelné) záložky: listy + podzáložky hubů, s id položky v sidebaru. */
+export function flattenAdminTabs(groups: AdminMenuGroup[]) {
+  const out: Array<AdminMenuItem & { parentId: string; groupTitle: string }> = [];
+  for (const g of groups) {
+    for (const it of g.items) {
+      if (it.subTabs) {
+        for (const s of it.subTabs) out.push({ ...s, parentId: it.id, groupTitle: g.title, visible: s.visible && it.visible });
+      } else {
+        out.push({ ...it, parentId: it.id, groupTitle: g.title });
+      }
+    }
+  }
+  return out;
+}
+
+/** Položka sidebaru, do které záložka patří (sama sebe pro list, hub pro podzáložku). */
+export function findAdminMenuItem(groups: AdminMenuGroup[], tabId: string): AdminMenuItem | null {
+  for (const g of groups) {
+    for (const it of g.items) {
+      if (it.id === tabId) return it;
+      if (it.subTabs?.some((s) => s.id === tabId)) return it;
+    }
+  }
+  return null;
+}
+
+/** Cílová záložka pro klik na položku sidebaru / hash: hub → první viditelná podzáložka. */
+export function resolveAdminTabId(groups: AdminMenuGroup[], id: string): string {
+  if (!id.startsWith(HUB_PREFIX)) return id;
+  const item = findAdminMenuItem(groups, id);
+  return item?.subTabs?.find((s) => s.visible)?.id || id;
 }

@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "8e0daf72d178d1030a4e49c266945c01b4128ae7",
+    "lastCommit": "b4685e6c44701e79658a6303077f9d611d8b57f8",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.35",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Oprava Turbopack postcss/tos 500",
+            "en": "Oprava Turbopack postcss/tos 500"
+          },
+          "commit": "b4685e6"
+        },
+        {
+          "type": "fixed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Cisty navbar bez Hledat tlacitka",
+            "en": "Cisty navbar bez Hledat tlacitka"
+          },
+          "commit": "b4685e6"
+        },
+        {
+          "type": "fixed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Oprava paticky a kontrastu",
+            "en": "Oprava paticky a kontrastu"
+          },
+          "commit": "b4685e6"
+        },
+        {
+          "type": "fixed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Sync roadmapy",
+            "en": "Sync roadmapy"
+          },
+          "commit": "b4685e6"
+        }
+      ]
+    },
     {
       "version": "v2.4.34",
       "date": "2026-12-12",

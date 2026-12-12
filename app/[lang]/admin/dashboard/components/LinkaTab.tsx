@@ -54,7 +54,7 @@ const FIELD_LABELS: Record<keyof LinkaContact, string> = {
 
 const FIELD_PLACEHOLDERS: Record<keyof LinkaContact, string> = {
   id: '',
-  jmeno: 'Ing. Jan Novák, Ph.D.',
+  jmeno: 'Titul, jméno a příjmení',
   oddeleni: 'Katedra informatiky',
   fakulta: 'Fakulta agrobiologie, potravinových a přírodních zdrojů',
   budova: 'Kampus - Budova A',

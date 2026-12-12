@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { APPROVAL_SECTION_LABELS, fetchApprovals } from '@/lib/approvals/client';
-import { buildAdminMenuGroups } from './adminMenu';
+import { buildAdminMenuGroups, flattenAdminTabs } from './adminMenu';
 import { CommandPaletteDialog, type PaletteItem } from '@/app/components/CommandPalette';
 
 type Item = {
@@ -33,7 +33,7 @@ export default function AdminCommandPalette({
   const isEn = typeof window !== 'undefined' && window.location.pathname.startsWith('/en');
 
   const canSeeApprovals = useMemo(
-    () => buildAdminMenuGroups(dict, permissions).some((g) => g.items.some((it) => it.id === 'approvals' && it.visible)),
+    () => flattenAdminTabs(buildAdminMenuGroups(dict, permissions)).some((it) => it.id === 'approvals' && it.visible),
     [dict, permissions],
   );
 
@@ -53,17 +53,17 @@ export default function AdminCommandPalette({
 
   const allItems = useMemo<Item[]>(() => {
     const groups = buildAdminMenuGroups(dict, permissions);
-    const base: Item[] = groups.flatMap((g) =>
-      g.items
-        .filter((it) => !!it.visible)
-        .map((it) => ({
-          id: it.id,
-          label: it.label,
-          groupTitle: g.title,
-          icon: it.icon,
-          badge: it.id === 'approvals' ? approvalCounts?.total : undefined,
-        }))
-    );
+    // Hledá se i v podzáložkách hubů (např. „E-mail fronta“ uvnitř „E-maily & automatizace“).
+    const hubLabel = new Map(groups.flatMap((g) => g.items.map((it) => [it.id, it.label] as const)));
+    const base: Item[] = flattenAdminTabs(groups)
+      .filter((it) => !!it.visible)
+      .map((it) => ({
+        id: it.id,
+        label: it.label,
+        groupTitle: it.parentId !== it.id ? `${it.groupTitle} · ${hubLabel.get(it.parentId) || ''}` : it.groupTitle,
+        icon: it.icon,
+        badge: it.id === 'approvals' ? approvalCounts?.total : undefined,
+      }));
     // Schvalovací fronta nahoře + přímé prokliky na zdroje s čekajícími položkami.
     const approvals = base.filter((it) => it.id === 'approvals');
     const rest = base.filter((it) => it.id !== 'approvals');

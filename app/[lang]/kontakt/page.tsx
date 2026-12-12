@@ -172,7 +172,7 @@ export default function KontaktPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-semibold text-stone-600 dark:text-stone-400">{dict.labelEmail}</label>
-                    <input {...register('email')} type="email" className="w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-xl px-4 py-3 text-black dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-green-500 transition" placeholder="jan@example.com" />
+                    <input {...register('email')} type="email" className="w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-xl px-4 py-3 text-black dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-green-500 transition" placeholder="jmeno@studenti.czu.cz" />
                     {errors.email && <p className="text-red-500 dark:text-red-400 text-xs font-bold">{errors.email.message}</p>}
                   </div>
                 </div>

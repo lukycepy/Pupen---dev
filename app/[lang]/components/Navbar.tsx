@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Menu, X, Calendar, FileText, 
-  ChevronDown, BookOpen, ShieldCheck, Users, Tag, Clock, PenTool, BrainCircuit, Briefcase, HelpCircle, KeyRound, Siren, Archive, LifeBuoy, Image as ImageIcon, HeartHandshake, Handshake, Map, ShoppingBag
+  ChevronDown, BookOpen, ShieldCheck, Users, Tag, Clock, PenTool, BrainCircuit, Briefcase, HelpCircle, KeyRound, Siren, Archive, LifeBuoy, Image as ImageIcon, HeartHandshake, Handshake, Map, ShoppingBag, Bus, Utensils, GraduationCap, School
 } from 'lucide-react';
 import Image from 'next/image';
 import Drawer from '@/app/components/ui/Drawer';
@@ -60,6 +60,8 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
   const [sitePages, setSitePages] = useState<Record<string, SitePageVisibilityConfig>>(
     () => initialPages || (buildDefaultPagesConfig() as Record<string, SitePageVisibilityConfig>),
   );
+  // true = konfigurace stránek je ze serveru (včetně příznaků modulů), ne jen výchozí záloha.
+  const [pagesFromServer, setPagesFromServer] = useState(!!initialPages);
 
   useEffect(() => {
     if (initialPages) return;
@@ -70,6 +72,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
         const pages = json?.config?.pages;
         if (mounted && pages && typeof pages === 'object') {
           setSitePages(pages as Record<string, SitePageVisibilityConfig>);
+          setPagesFromServer(true);
         }
       } catch {}
     })();
@@ -128,9 +131,10 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
     changelog: <FileText size={18} />,
     support: <LifeBuoy size={18} />,
     roadmap: <Map size={18} />,
-    'prvni-pomoc': <ShieldCheck size={18} />,
-    bezpecnost: <ShieldCheck size={18} />,
-    'vyrocni-zpravy': <FileText size={18} />,
+    doprava: <Bus size={18} />,
+    menza: <Utensils size={18} />,
+    doucovani: <GraduationCap size={18} />,
+    uchazeci: <School size={18} />,
   };
 
   const TOOL_KEY_BY_SLUG: Record<string, string> = {
@@ -151,35 +155,33 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
     kvizy: 'quizzes',
     kariera: 'jobs',
     faq: 'faq',
+    doprava: 'transit',
+    menza: 'canteen',
+    doucovani: 'tutoring',
+    uchazeci: 'applicants',
   };
 
-  // Nástroje bez záznamu v nav.tools slovníku – jinak by se zobrazil jen slug („prvni pomoc“).
-  const TOOL_FALLBACK_TITLE: Record<string, { cs: string; en: string }> = {
-    changelog: { cs: 'Changelog', en: 'Changelog' },
-    support: { cs: 'Podpora', en: 'Support' },
-    roadmap: { cs: 'Roadmapa', en: 'Roadmap' },
-    'prvni-pomoc': { cs: 'První pomoc', en: 'First aid' },
-    bezpecnost: { cs: 'Bezpečnost', en: 'Safety' },
-    'vyrocni-zpravy': { cs: 'Výroční zprávy', en: 'Annual reports' },
-  };
-  const toolTitle = (tool: { key: string; slug: string }) =>
-    navTools?.[tool.key]?.title ||
-    TOOL_FALLBACK_TITLE[tool.slug]?.[lang === 'en' ? 'en' : 'cs'] ||
-    humanizeSlug(tool.slug);
+  const toolTitle = (tool: { key: string; slug: string }) => navTools?.[tool.key]?.title || humanizeSlug(tool.slug);
 
+  // Schránka důvěry: je-li zapnutý modul bezpečné anonymní schránky (schranka_anon), vede odkaz
+  // rovnou na ni; původní formulář zůstává jen jako záloha, když je modul skrytý.
+  const anonTrustBoxOn = pagesFromServer && sitePages?.['anonymni-schranka']?.enabled !== false;
   const TOOLS = SITE_PAGES
     .filter((page) => page.group === 'Nástroje')
     .map((page) => ({
-      href: `/${page.slug}`,
+      href: `/${page.slug === 'schranka-duvery' && anonTrustBoxOn ? 'anonymni-schranka' : page.slug}`,
       slug: page.slug,
       icon: TOOL_ICON_BY_SLUG[page.slug] || <FileText size={18} />,
       key: page.toolKey || TOOL_KEY_BY_SLUG[page.slug] || page.slug,
     }));
 
-  const isToolPathActive = (slug: string) =>
-    pathname === `/${lang}/${slug}` || pathname.startsWith(`/${lang}/${slug}/`);
+  const isPathActive = (href: string) => pathname === `/${lang}${href}` || pathname.startsWith(`/${lang}${href}/`);
+  const isToolPathActive = (slug: string) => {
+    const tool = TOOLS.find((x) => x.slug === slug);
+    return isPathActive(tool ? tool.href : `/${slug}`);
+  };
 
-  const isToolsSectionActive = TOOLS.some((tool) => isToolPathActive(tool.slug));
+  const isToolsSectionActive = TOOLS.some((tool) => isPathActive(tool.href));
 
   const isPageEnabled = (slug: string) => {
     const cfg = sitePages?.[slug];
@@ -449,7 +451,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
             )}
             
             <div className="py-4 border-y border-black dark:border-white">
-              <p className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-6">
+              <p className="text-[10px] font-black uppercase tracking-widest text-stone-600 dark:text-stone-300 mb-6">
                 {toolsTitle}
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-6">
@@ -460,7 +462,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
                     onClick={() => setIsMenuOpen(false)} 
                     className="text-[11px] font-black text-black dark:text-white hover:text-green-600 dark:hover:text-green-400 flex items-center gap-3"
                   >
-                    <span className="text-stone-400 dark:text-stone-500">{tool.icon}</span>
+                    <span className="text-stone-500 dark:text-stone-400">{tool.icon}</span>
                     {toolTitle(tool)}
                   </Link>
                 ))}

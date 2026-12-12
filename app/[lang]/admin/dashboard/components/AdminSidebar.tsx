@@ -11,7 +11,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen
 } from 'lucide-react';
-import { buildAdminMenuGroups } from './adminMenu';
+import { buildAdminMenuGroups, type AdminMenuItem } from './adminMenu';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import Drawer from '@/app/components/ui/Drawer';
@@ -62,6 +62,8 @@ const SidebarContent = ({
   pinnedTabs,
 }: SidebarContentProps) => {
   const t = dict.admin.sidebar;
+  const isActive = (item: AdminMenuItem) : boolean => activeTab === item.id || !!item.subTabs?.some((s) => s.id === activeTab);
+  const hiddenBadge = dict?.admin?.moduleHiddenBadge || (lang === 'en' ? 'Hidden' : 'Skryté');
   const hidden = new Set((hiddenTabs || []).map(String));
   const pinned = new Set((pinnedTabs || []).map(String));
   const menuGroups = buildAdminMenuGroups(dict, permissions).map((g) => ({
@@ -195,16 +197,16 @@ const SidebarContent = ({
                       className={[
                         'relative w-full flex items-center gap-3 rounded-xl font-bold transition-all duration-200 group',
                         desktopCollapsed ? 'px-3 py-3 justify-center' : 'px-3 py-2.5 text-sm',
-                        activeTab === item.id
+                        isActive(item)
                           ? 'bg-green-600 text-white shadow-sm'
                           : 'hover:bg-stone-50 dark:hover:bg-stone-900/60 text-stone-700 dark:text-stone-200',
                       ].join(' ')}
-                      aria-current={activeTab === item.id ? 'page' : undefined}
+                      aria-current={isActive(item) ? 'page' : undefined}
                       title={desktopCollapsed ? item.label : undefined}
                     >
-                      <item.icon size={18} className={activeTab === item.id ? 'text-white' : 'text-stone-400 group-hover:text-green-600'} />
+                      <item.icon size={18} className={isActive(item) ? 'text-white' : 'text-stone-400 group-hover:text-green-600'} />
                       {!desktopCollapsed ? <span className="flex-grow text-left min-w-0 truncate">{item.label}</span> : <span className="sr-only">{item.label}</span>}
-                      {!desktopCollapsed && activeTab === item.id ? <ChevronRight size={14} className="opacity-50" /> : null}
+                      {!desktopCollapsed && isActive(item) ? <ChevronRight size={14} className="opacity-50" /> : null}
                     </button>
                   ))}
                 </div>
@@ -244,19 +246,30 @@ const SidebarContent = ({
                     className={[
                       'relative w-full flex items-center gap-3 rounded-xl font-bold transition-all duration-200 group',
                       desktopCollapsed ? 'px-3 py-3 justify-center' : 'px-3 py-2.5 text-sm',
-                      activeTab === item.id
+                      isActive(item)
                         ? 'bg-green-600 text-white shadow-sm'
                         : 'hover:bg-stone-50 dark:hover:bg-stone-900/60 text-stone-700 dark:text-stone-200',
                     ].join(' ')}
-                    aria-current={activeTab === item.id ? 'page' : undefined}
+                    aria-current={isActive(item) ? 'page' : undefined}
                     title={desktopCollapsed ? item.label : undefined}
                   >
-                    <item.icon size={18} className={activeTab === item.id ? 'text-white' : 'text-stone-400 group-hover:text-green-600'} />
+                    <item.icon size={18} className={isActive(item) ? 'text-white' : 'text-stone-400 group-hover:text-green-600'} />
                     {!desktopCollapsed ? <span className="flex-grow text-left min-w-0 truncate">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+                    {item.hiddenModule && !desktopCollapsed ? (
+                      <span
+                        className={[
+                          'shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-widest',
+                          isActive(item) ? 'bg-white/20 text-white' : 'border border-stone-300 text-stone-500 dark:border-stone-700 dark:text-stone-400',
+                        ].join(' ')}
+                        title={lang === 'en' ? 'Module is hidden in module settings' : 'Modul je v nastavení modulů skrytý'}
+                      >
+                        {hiddenBadge}
+                      </span>
+                    ) : null}
                     {item.id === 'apps' && pendingAppsCount > 0 ? (
                       <span className={[
                         'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest',
-                        activeTab === item.id
+                        isActive(item)
                           ? 'bg-white/20 text-white'
                           : 'border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
                         desktopCollapsed ? 'absolute right-2 top-2' : '',
@@ -264,7 +277,7 @@ const SidebarContent = ({
                         {pendingAppsCount}
                       </span>
                     ) : null}
-                    {!desktopCollapsed && activeTab === item.id ? (
+                    {!desktopCollapsed && isActive(item) ? (
                       <ChevronRight size={14} className="opacity-50" />
                     ) : null}
                   </button>

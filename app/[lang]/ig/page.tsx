@@ -48,7 +48,7 @@ export default async function IgPage({ params }: { params: Promise<{ lang: strin
               {lang === 'en' && l.title_en ? l.title_en : l.title_cs}
             </IgLinkButton>
           ))}
-          {!links.length ? <p className="text-center text-sm">{tx('Odkazy brzy přibudou.', 'Links are coming soon.')}</p> : null}
+          {!links.length ? <p className="text-center text-sm">{tx('Aktuální odkazy zatím nejsou zveřejněné – sleduj náš Instagram.', 'No links are published yet – follow our Instagram.')}</p> : null}
         </nav>
       </div>
     </div>

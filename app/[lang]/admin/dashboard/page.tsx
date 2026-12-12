@@ -101,7 +101,8 @@ import { useToast } from '@/app/context/ToastContext';
 import Skeleton, { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 
 import AdminCommandPalette from './components/AdminCommandPalette';
-import { buildAdminMenuGroups } from './components/adminMenu';
+import { buildAdminMenuGroups, flattenAdminTabs, findAdminMenuItem, resolveAdminTabId } from './components/adminMenu';
+import AdminSubTabs from './components/ui/AdminSubTabs';
 import Dialog from '@/app/components/ui/Dialog';
 import AdminShell from './components/AdminShell';
 import TabPersonalizationDialog from '@/app/[lang]/components/appshell/TabPersonalizationDialog';
@@ -149,11 +150,7 @@ export default function AdminDashboard() {
   const tabLabels = useMemo(() => {
     const groups = buildAdminMenuGroups(dict, menuPermissions);
     const map = new Map<string, string>();
-    for (const g of groups) {
-      for (const it of g.items) {
-        map.set(it.id, it.label);
-      }
-    }
+    for (const it of flattenAdminTabs(groups)) map.set(it.id, it.label);
     map.set('content', dict.admin.tabContent);
     return map;
   }, [dict, menuPermissions]);
@@ -180,6 +177,11 @@ export default function AdminDashboard() {
     return typeof x === 'string' ? x : '';
   }, [adminUiPrefs]);
 
+  const activeHub = useMemo(
+    () => (activeTab ? findAdminMenuItem(buildAdminMenuGroups(dict, menuPermissions), String(activeTab)) : null),
+    [activeTab, dict, menuPermissions],
+  );
+
   const activeTitle = tabLabels.get(String(activeTab)) || (activeTab ? String(activeTab).replaceAll('_', ' ') : dict.admin.title);
 
   // Handle URL hash for tab persistence
@@ -196,13 +198,22 @@ export default function AdminDashboard() {
   useEffect(() => {
     const groups = buildAdminMenuGroups(dict, menuPermissions);
     const hidden = new Set(adminHiddenTabs.map(String));
-    const visible = groups.flatMap((g) => g.items).filter((it) => it.visible && !hidden.has(it.id));
+    // Skutečné záložky (listy + podzáložky hubů); skrytí v personalizaci platí pro celou položku sidebaru.
+    const all = flattenAdminTabs(groups).filter((it) => it.visible);
+    const visible = all.filter((it) => !hidden.has(it.id) && !hidden.has(it.parentId));
     const visibleIds = new Set(visible.map((it) => it.id));
+    const defaultPref = adminDefaultTabPref ? resolveAdminTabId(groups, adminDefaultTabPref) : '';
     const preferred =
-      (adminDefaultTabPref && visibleIds.has(adminDefaultTabPref) ? adminDefaultTabPref : null) ||
+      (defaultPref && visibleIds.has(defaultPref) ? defaultPref : null) ||
       (visibleIds.has('content') ? 'content' : visible[0]?.id);
 
-    const hash = window.location.hash.replace('#', '');
+    const rawHash = window.location.hash.replace('#', '');
+    const hash = rawHash ? resolveAdminTabId(groups, rawHash) : '';
+    // Přímý odkaz na podzáložku skrytou jen v personalizaci (ne oprávněním) má fungovat.
+    if (hash && !visibleIds.has(hash) && all.some((it) => it.id === hash)) {
+      if (activeTab !== hash) setActiveTab(hash);
+      return;
+    }
     if (hash && visibleIds.has(hash)) {
       if (activeTab !== hash) setActiveTab(hash);
       return;
@@ -253,7 +264,8 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleTabChange = (tab: string) => {
+  const handleTabChange = (rawTab: string) => {
+    const tab = resolveAdminTabId(buildAdminMenuGroups(dict, menuPermissions), rawTab);
     setActiveTab(tab);
     try {
       window.history.replaceState(null, '', `#${tab}`);
@@ -604,7 +616,17 @@ export default function AdminDashboard() {
           </Dialog>
         )}
 
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {activeHub?.subTabs && activeHub.subTabs.filter((x) => x.visible).length > 1 ? (
+          <AdminSubTabs
+            items={activeHub.subTabs.filter((x) => x.visible)}
+            activeId={activeTab}
+            onChange={handleTabChange}
+            hiddenLabel={(dict.admin as any)?.moduleHiddenBadge || (lang === 'en' ? 'Hidden' : 'Skryté')}
+            ariaLabel={activeHub.label}
+          />
+        ) : null}
+
+        <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             {activeTab === 'analytics' && canView('analytics') && (
               <AnalyticsTab />
             )}
@@ -781,7 +803,7 @@ export default function AdminDashboard() {
               <MeetingsTab dict={dict} readOnly={!canEdit('meetings')} />
             )}
 
-            {activeTab === 'governance' && canView('meetings') && (
+            {activeTab === 'governance' && canView('governance') && (
               <GovernanceTab dict={dict} />
             )}
 

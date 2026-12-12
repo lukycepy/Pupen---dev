@@ -494,7 +494,7 @@
     "addressText": "CULS Prague, FAPPZ\nKamýcká 129\n165 00 Prague - Suchdol",
     "formTitle": "Quick message",
     "labelName": "Name",
-    "placeholderName": "John Doe",
+    "placeholderName": "Full name",
     "labelEmail": "E-mail",
     "labelSubject": "Subject",
     "placeholderSubject": "General inquiry / Partnership / I want to join!",
@@ -1777,7 +1777,7 @@
     "navGroupEvents": "Events & Calendar",
     "navGroupContent": "Content & Web",
     "navGroupMembers": "Members & Community",
-    "navGroupOps": "Operations, Finance & Stock",
+    "navGroupOps": "Operations, finance & modules",
     "navGroupSecurity": "Security, GDPR & System"
   },
   "privacyPage": {

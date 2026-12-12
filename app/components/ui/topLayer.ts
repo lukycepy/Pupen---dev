@@ -115,7 +115,8 @@ export function useTopLayer(
       if (prev) {
         window.setTimeout(() => {
           try {
-            prev.focus();
+            // Bez skrolování: zavření popoveru (např. po odjetí myší) nesmí posunout stránku k dřív fokusovanému prvku.
+            prev.focus({ preventScroll: true });
           } catch {}
         }, 0);
       }

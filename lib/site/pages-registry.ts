@@ -8,6 +8,11 @@ export type SitePageRegistryItem = {
   defaults: { enabled: boolean; navbar?: boolean; tools?: boolean };
 };
 
+/**
+ * Skupina „Nástroje“ = dropdown v Navbaru. Stránky, které už odkazuje patička (podpora, roadmapa,
+ * changelog, první pomoc, bezpečnost, pro média, výroční zprávy) nebo rozcestník `apps`
+ * (duplikuje samotný dropdown), patří do „Ostatní“, aby se odkazy neopakovaly.
+ */
 export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'akce', group: 'Navbar', labelKey: 'events', defaults: { enabled: true, navbar: true } },
   { slug: 'novinky', group: 'Navbar', labelKey: 'news', defaults: { enabled: true, navbar: true } },
@@ -38,20 +43,20 @@ export const SITE_PAGES: SitePageRegistryItem[] = [
   { slug: 'kvizy', group: 'Nástroje', toolKey: 'quizzes', defaults: { enabled: true, tools: true } },
   { slug: 'kariera', group: 'Nástroje', toolKey: 'jobs', defaults: { enabled: true, tools: true } },
   { slug: 'faq', group: 'Nástroje', toolKey: 'faq', defaults: { enabled: true, tools: true } },
-  { slug: 'changelog', group: 'Nástroje', defaults: { enabled: true, tools: true } },
-  { slug: 'support', group: 'Nástroje', defaults: { enabled: true, tools: true } },
-  { slug: 'roadmap', group: 'Nástroje', defaults: { enabled: true, tools: true } },
-  { slug: 'prvni-pomoc', group: 'Nástroje', defaults: { enabled: true, tools: true } },
-  { slug: 'bezpecnost', group: 'Nástroje', defaults: { enabled: true, tools: true } },
+  { slug: 'changelog', group: 'Ostatní', defaults: { enabled: true, tools: true } },
+  { slug: 'support', group: 'Ostatní', defaults: { enabled: true, tools: true } },
+  { slug: 'roadmap', group: 'Ostatní', defaults: { enabled: true, tools: true } },
+  { slug: 'prvni-pomoc', group: 'Ostatní', defaults: { enabled: true, tools: true } },
+  { slug: 'bezpecnost', group: 'Ostatní', defaults: { enabled: true, tools: true } },
   { slug: 'doprava', group: 'Nástroje', toolKey: 'transit', defaults: { enabled: true, tools: true } },
   { slug: 'menza', group: 'Nástroje', toolKey: 'canteen', defaults: { enabled: true, tools: true } },
-  { slug: 'apps', group: 'Nástroje', toolKey: 'appsHub', defaults: { enabled: true, tools: true } },
+  { slug: 'apps', group: 'Ostatní', toolKey: 'appsHub', defaults: { enabled: true, tools: true } },
   { slug: 'doucovani', group: 'Nástroje', toolKey: 'tutoring', defaults: { enabled: true, tools: true } },
-  { slug: 'pro-media', group: 'Nástroje', defaults: { enabled: true, tools: true } },
+  { slug: 'pro-media', group: 'Ostatní', defaults: { enabled: true, tools: true } },
   { slug: 'pristupnost', group: 'Ostatní', defaults: { enabled: true } },
   { slug: 'uchazeci', group: 'Nástroje', toolKey: 'applicants', defaults: { enabled: true, tools: true } },
   { slug: 'vybor', group: 'Ostatní', labelKey: 'board', defaults: { enabled: true } },
-  { slug: 'vyrocni-zpravy', group: 'Nástroje', defaults: { enabled: true, tools: true } },
+  { slug: 'vyrocni-zpravy', group: 'Ostatní', defaults: { enabled: true, tools: true } },
 ];
 
 type SitePagesConfig = Record<string, SitePageRegistryItem['defaults']>;

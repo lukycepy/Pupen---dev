@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ShieldCheck, Save, Loader2, Landmark, Mail, Key, Globe, CreditCard, Hash, HeartHandshake, Inbox } from 'lucide-react';
 import { resolveIban, formatIban } from '@/lib/payments/spd';
@@ -34,38 +34,62 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
   });
   const [presetsText, setPresetsText] = useState('100, 200, 500, 1000');
   const [sendersText, setSendersText] = useState('automat@fio.cz');
-  const w = dict.adminPaymentsWave4;
+  const [hasFioToken, setHasFioToken] = useState(false);
+  const [clearFioToken, setClearFioToken] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Texty z `adminPaymentsWave4`; Proxy vrací název klíče, kdyby klíč ve slovníku chyběl (žádný pád renderu).
+  const w: Record<string, string> = useMemo(() => {
+    const src = (dict?.adminPaymentsWave4 || {}) as Record<string, string>;
+    return new Proxy(src, { get: (o, k: string) => (typeof o[k] === 'string' ? o[k] : k) });
+  }, [dict]);
+
+  const applyServer = useCallback((data: Record<string, any> | null | undefined) => {
+    if (!data || typeof data !== 'object') return;
+    setSettings((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(data).filter(([k, v]) => v !== null && k !== 'has_fio_token')), fio_api_token: '' }));
+    setHasFioToken(!!data.has_fio_token);
+    setClearFioToken(false);
+    if (Array.isArray(data.donation_presets)) setPresetsText(data.donation_presets.join(', '));
+    if (Array.isArray(data.bank_imap_senders)) setSendersText(data.bank_imap_senders.join(', '));
+  }, []);
+
+  const authHeaders = async (): Promise<Record<string, string>> => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const fetchSettings = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const res = await fetch('/api/admin/payment-settings', { headers: await authHeaders(), cache: 'no-store' });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+      applyServer(json.settings);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [applyServer]);
 
   useEffect(() => {
-    async function fetchSettings() {
-      try {
-        const { data, error } = await supabase
-          .from('payment_settings')
-          .select('*')
-          .single();
-        
-        if (data && !error) {
-          setSettings((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null)) }));
-          if (Array.isArray(data.donation_presets)) setPresetsText(data.donation_presets.join(', '));
-          if (Array.isArray(data.bank_imap_senders)) setSendersText(data.bank_imap_senders.join(', '));
-        }
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSettings();
-  }, []);
+    void fetchSettings();
+  }, [fetchSettings]);
+
+  const errorText: Record<string, string> = {
+    INVALID_IBAN: w.invalidIban,
+    INVALID_ACCOUNT: w.invalidAccount,
+    INVALID_VS: w.invalidVs,
+    INVALID_EMAIL: w.invalidEmail,
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      // In a real app, you would have a 'payment_settings' table.
-      // If it doesn't exist yet, this might fail unless created in Supabase.
       const ibanInput = String(settings.iban || '').trim();
-      const resolvedIban = ibanInput ? resolveIban(ibanInput) : null;
-      if (ibanInput && !resolvedIban) throw new Error(w.invalidIban);
+      if (ibanInput && !resolveIban(ibanInput)) throw new Error(w.invalidIban);
       if (!ibanInput && settings.bank_account && !resolveIban(settings.bank_account)) throw new Error(w.invalidAccount);
       const presets = presetsText
         .split(/[,;\s]+/)
@@ -79,26 +103,24 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
         .slice(0, 20);
       const donationVs = String(settings.donation_vs || '').replace(/\D/g, '');
       if (donationVs.length > 10) throw new Error(w.invalidVs);
-      const { error } = await supabase
-        .from('payment_settings')
-        .upsert({
-          id: 1, // Ensure single row
+      const res = await fetch('/api/admin/payment-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+        body: JSON.stringify({
           ...settings,
-          iban: resolvedIban,
-          bic: String(settings.bic || '').replace(/\s+/g, '').toUpperCase() || null,
-          donation_presets: presets.length ? presets : [100, 200, 500, 1000],
-          donation_vs: donationVs || null,
-          membership_fee_amount: Math.max(0, Number(settings.membership_fee_amount) || 0),
-          membership_fee_months: Math.min(60, Math.max(1, Number(settings.membership_fee_months) || 12)),
+          donation_presets: presets,
+          donation_vs: donationVs,
           bank_imap_senders: senders,
-          bank_imap_lookback_days: Math.min(90, Math.max(1, Number(settings.bank_imap_lookback_days) || 14)),
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) throw error;
+          clear_fio_token: clearFioToken,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(errorText[json?.error] || json?.error || `HTTP ${res.status}`);
+      applyServer(json.settings);
+      setLoadFailed(false);
       showToast(dict.admin.paymentSettings?.saveSuccess || 'Nastavení plateb uloženo', 'success');
     } catch (err: any) {
-      showToast(err.message, 'error');
+      showToast(err?.message || 'Error', 'error');
     } finally {
       setSaving(false);
     }
@@ -106,7 +128,7 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
 
   if (loading) return <SkeletonTabContent />;
 
-  const t = dict.admin.paymentSettings;
+  const t = dict?.admin?.paymentSettings;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -121,6 +143,15 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
         }
       />
 
+      {loadFailed ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-bold text-amber-800">
+          <span>{w.loadError}</span>
+          <button type="button" onClick={() => void fetchSettings()} className="rounded-xl bg-white px-4 py-2 text-xs font-black uppercase tracking-widest text-amber-800 border border-amber-200 hover:bg-amber-100">
+            {w.retry}
+          </button>
+        </div>
+      ) : null}
+
       <form onSubmit={handleSave} className="space-y-6">
         {/* BANK ACCOUNT */}
         <AdminPanel className="p-8 space-y-6">
@@ -134,7 +165,7 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
               <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
               <input 
                 type="text" 
-                value={settings.bank_account}
+                value={settings.bank_account || ''}
                 onChange={e => setSettings({...settings, bank_account: e.target.value})}
                 placeholder={t?.bankAccountPlaceholder || "Např. 123456789/2010"}
                 className="w-full bg-stone-50 border-none pl-12 pr-4 py-4 rounded-2xl font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition shadow-inner"
@@ -306,12 +337,22 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
                     <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
                     <input 
                       type="password" 
-                      value={settings.fio_api_token}
+                      value={settings.fio_api_token || ''}
+                      autoComplete="off"
                       onChange={e => setSettings({...settings, fio_api_token: e.target.value})}
                       placeholder={t?.configApiTokenPlaceholder || "Váš API token z IB Fio banky"}
                       className="w-full bg-stone-50 border-none pl-12 pr-4 py-4 rounded-2xl font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition shadow-inner"
                     />
                   </div>
+                  {hasFioToken ? (
+                    <div className="mt-2 px-1 space-y-2">
+                      <p className="text-[10px] font-bold text-green-700">{w.fioTokenSet}</p>
+                      <label className="flex items-center gap-2 text-[11px] font-bold text-stone-600">
+                        <input type="checkbox" checked={clearFioToken} onChange={(e) => setClearFioToken(e.target.checked)} />
+                        {w.fioTokenClear}
+                      </label>
+                    </div>
+                  ) : null}
                   <p className="text-[9px] text-stone-400 mt-2 px-1">{t?.configApiTokenHelp || 'Token naleznete v nastavení Fio banky v sekci API. Doporučujeme použít token pouze pro čtení.'}</p>
                 </div>
               </div>
@@ -322,7 +363,7 @@ export default function PaymentSettingsTab({ dict }: { dict: any }) {
                   <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{t?.configEmailLabel || 'E-mail pro zasílání výpisů'}</label>
                   <input 
                     type="email" 
-                    value={settings.notification_email}
+                    value={settings.notification_email || ''}
                     onChange={e => setSettings({...settings, notification_email: e.target.value})}
                     placeholder="pokladnik@pupen.org"
                     className="w-full bg-stone-50 border-none px-4 py-4 rounded-2xl font-bold text-stone-700 focus:ring-2 focus:ring-green-500 transition shadow-inner"
