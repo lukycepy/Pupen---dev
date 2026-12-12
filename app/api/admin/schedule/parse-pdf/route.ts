@@ -1,15 +1,15 @@
 import { requireModulePermission } from '@/lib/server-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { routeError } from '@/lib/http/route-error';
-import { extractText, getDocumentProxy } from 'unpdf';
-import { parseScheduleText } from '@/lib/schedule/pdf-extract';
+import { getDocumentProxy } from 'unpdf';
+import { parseScheduleLayout, type LayoutPage } from '@/lib/schedule/pdf-extract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
-/** POST (multipart, pole `file`) – vytěží termíny z PDF harmonogramu a vrátí náhled (nic neukládá). */
+/** POST (multipart, pole `file`) – vytěží termíny z PDF harmonogramu podle souřadnic textu a vrátí náhled (nic neukládá). */
 export async function POST(req: Request) {
   try {
     const { user } = await requireModulePermission(req, 'schedule', 'edit');
@@ -26,8 +26,21 @@ export async function POST(req: Request) {
     }
     const fileName = String(file.name || 'harmonogram.pdf').slice(0, 200);
     const pdf = await getDocumentProxy(bytes);
-    const { text } = await extractText(pdf, { mergePages: false });
-    const result = parseScheduleText(text, fileName);
+    const pages: LayoutPage[] = [];
+    for (let n = 1; n <= Math.min(pdf.numPages, 60); n += 1) {
+      const page = await pdf.getPage(n);
+      const [xMin, yMin, xMax, yMax] = page.view;
+      const content = await page.getTextContent();
+      const items = (content.items as Array<{ str?: string; transform?: number[]; width?: number; height?: number }>)
+        .filter((it) => typeof it.str === 'string' && it.str.trim() && Array.isArray(it.transform))
+        .map((it) => {
+          const t = it.transform as number[];
+          return { str: it.str as string, x: t[4], y: t[5], w: Number(it.width || 0), fs: Math.hypot(t[2], t[3]) || Number(it.height || 0) || 10 };
+        });
+      pages.push({ xMin, xMax, yMin, yMax, items });
+      page.cleanup();
+    }
+    const result = parseScheduleLayout(pages, fileName);
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     return routeError(e);

@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "8992e9798f76129e00fef233d20d159271c80e03",
-    "updatedAt": "2026-12-11",
+    "lastCommit": "d4e0d8ecc9e3d32c51e699b63cdbf1a4c007411f",
+    "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.15",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Vytezeni harmonogramu z PDF s pusobnosti fakult a redesign PDF sablon",
+            "en": "Vytezeni harmonogramu z PDF s pusobnosti fakult a redesign PDF sablon"
+          },
+          "commit": "d4e0d8e"
+        }
+      ]
+    },
     {
       "version": "v2.4.14",
       "date": "2026-12-11",

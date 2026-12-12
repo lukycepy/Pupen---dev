@@ -60,6 +60,8 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
   const [editingItem, setEditingItem] = useState<ScheduleRow | null>(null);
   const [formData, setFormData] = useState({ ...EMPTY_FORM });
   const [scopeFilter, setScopeFilter] = useState<string>('');
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [sourceToDelete, setSourceToDelete] = useState('');
   const [preview, setPreview] = useState<ScheduleExtractResult | null>(null);
   const [rows, setRows] = useState<ExtractedScheduleRow[]>([]);
   const [parsing, setParsing] = useState(false);
@@ -128,6 +130,63 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
     },
     onError: (err: any) => showToast(err.message, 'error'),
   });
+
+  const sources = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of schedule) if (s.source_document) m.set(s.source_document, (m.get(s.source_document) || 0) + 1);
+    return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [schedule]);
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (arg: { ids?: string[]; source?: string }) => {
+      if (arg.source) {
+        const { error, count } = await supabase.from('academic_schedule').delete({ count: 'exact' }).eq('source_document', arg.source);
+        if (error) throw error;
+        return count ?? 0;
+      }
+      const ids = arg.ids || [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await supabase.from('academic_schedule').delete().in('id', ids.slice(i, i + 200));
+        if (error) throw error;
+      }
+      return ids.length;
+    },
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: ['admin_schedule'] });
+      setChecked(new Set());
+      setSourceToDelete('');
+      showToast(String(t.deleted || 'Smazáno {count}').replace('{count}', String(count)), 'success');
+    },
+    onError: (err: any) => showToast(err.message, 'error'),
+  });
+
+  const confirmDeleteSelected = () => {
+    const ids = Array.from(checked);
+    if (!ids.length) return;
+    setModalConfig({
+      title: String(t.deleteSelected || 'Smazat vybrané ({count})').replace('{count}', String(ids.length)),
+      message: String(t.deleteSelectedConfirm || '').replace('{count}', String(ids.length)),
+      onConfirm: () => bulkDeleteMutation.mutate({ ids }),
+    });
+    setModalOpen(true);
+  };
+  const confirmDeleteSource = (source: string) => {
+    if (!source) return;
+    const count = sources.find(([s]) => s === source)?.[1] || 0;
+    setModalConfig({
+      title: t.deleteBySource || 'Smazat vše ze souboru…',
+      message: String(t.deleteBySourceConfirm || '').replace('{count}', String(count)).replace('{file}', source),
+      onConfirm: () => bulkDeleteMutation.mutate({ source }),
+    });
+    setModalOpen(true);
+  };
+  const toggleChecked = (id: string) =>
+    setChecked((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
 
   const importMutation = useMutation({
     mutationFn: async () => {
@@ -236,8 +295,8 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
               <span className="px-3 py-1 rounded-full bg-stone-100 text-stone-600">{t.source}: {preview.source_document}</span>
               {preview.academic_year && <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700">{t.detectedYear}: {preview.academic_year}</span>}
               <span className={`px-3 py-1 rounded-full border ${scopeBadge(preview.document_scope)}`}>{t.detectedScope}: {scopeLabel(preview.document_scope)}</span>
-              {preview.paired_english > 0 && <span className="px-3 py-1 rounded-full bg-sky-50 text-sky-700">{t.pairedEnglish}: {preview.paired_english}</span>}
-              {preview.filtered_english > 0 && <span className="px-3 py-1 rounded-full bg-stone-100 text-stone-500">{t.filteredEnglish}: {preview.filtered_english}</span>}
+              {preview.skipped_pages > 0 && <span className="px-3 py-1 rounded-full bg-stone-100 text-stone-500">{t.skippedPages}: {preview.skipped_pages}</span>}
+              {preview.layout === 'generic' && <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700">{t.layoutGeneric}</span>}
             </div>
           </div>
 
@@ -281,7 +340,6 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                           value={r.title_en || ''}
                           onChange={(e) => updateRow(r.key, { title_en: e.target.value || null })}
                         />
-                        {r.english_only && <span className="inline-block mt-1 text-[10px] font-black uppercase text-sky-600">{t.englishOnly}</span>}
                       </td>
                       <td className="p-2 align-top">
                         <select className={cellInput} value={r.category} onChange={(e) => updateRow(r.key, { category: e.target.value as ExtractedScheduleRow['category'] })}>
@@ -405,11 +463,57 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
               {s ? scopeLabel(s) : t.filterAll || 'Vše'}
             </button>
           ))}
+          {!readOnly && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {checked.size > 0 && (
+                <button
+                  onClick={confirmDeleteSelected}
+                  disabled={bulkDeleteMutation.isPending}
+                  className="px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-600 text-white hover:bg-red-500 transition flex items-center gap-1"
+                >
+                  <Trash2 size={14} />
+                  {String(t.deleteSelected || 'Smazat vybrané ({count})').replace('{count}', String(checked.size))}
+                </button>
+              )}
+              {sources.length > 0 && (
+                <>
+                  <select
+                    value={sourceToDelete}
+                    onChange={(e) => setSourceToDelete(e.target.value)}
+                    className="bg-white border border-stone-200 rounded-full px-3 py-1.5 text-[11px] font-bold text-stone-600 max-w-[220px]"
+                  >
+                    <option value="">{t.deleteBySource || 'Smazat vše ze souboru…'}</option>
+                    {sources.map(([src, n]) => (
+                      <option key={src} value={src}>{`${src} (${n})`}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => confirmDeleteSource(sourceToDelete)}
+                    disabled={!sourceToDelete || bulkDeleteMutation.isPending}
+                    className="p-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40 transition"
+                    aria-label={t.deleteBySource}
+                  >
+                    {bulkDeleteMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr className="bg-stone-50 border-b border-stone-100">
+                {!readOnly && (
+                  <th className="pl-6 py-4 w-8">
+                    <input
+                      type="checkbox"
+                      checked={filtered.length > 0 && filtered.every((f) => checked.has(f.id))}
+                      onChange={(e) => setChecked(e.target.checked ? new Set(filtered.map((f) => f.id)) : new Set())}
+                      aria-label={t.selectAll}
+                    />
+                  </th>
+                )}
                 {[t.colDate || 'Datum', t.colEvent || 'Událost', t.colScope || 'Působnost', t.colCategory || 'Kategorie'].map((h: string) => (
                   <th key={h} className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-stone-400">{h}</th>
                 ))}
@@ -418,7 +522,12 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
             </thead>
             <tbody className="divide-y divide-stone-50">
               {filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-stone-50/50 transition">
+                <tr key={item.id} className={`hover:bg-stone-50/50 transition ${checked.has(item.id) ? 'bg-red-50/40' : ''}`}>
+                  {!readOnly && (
+                    <td className="pl-6 py-4">
+                      <input type="checkbox" checked={checked.has(item.id)} onChange={() => toggleChecked(item.id)} />
+                    </td>
+                  )}
                   <td className="px-6 py-4 text-sm font-medium text-stone-500 whitespace-nowrap">
                     {fmt(item.start_date, lang)}
                     {item.end_date && ` – ${fmt(item.end_date, lang)}`}

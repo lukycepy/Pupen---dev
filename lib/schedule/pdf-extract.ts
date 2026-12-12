@@ -1,6 +1,6 @@
 /**
  * Vytěžení termínů z PDF harmonogramu akademického roku (ČZU / fakulty).
- * Čistá funkce nad textem stránek – samotná extrakce textu z PDF je v extractScheduleFromPdf.
+ * Souřadnicové parsování: vstupem jsou textové položky s pozicí X/Y (pdf.js getTextContent).
  */
 
 export const SCHEDULE_SCOPES = ['CZU', 'FAPPZ', 'PEF', 'TF', 'FLD', 'FZP', 'FTZ', 'IVP', 'OTHER'] as const;
@@ -46,8 +46,6 @@ export type ExtractedScheduleRow = {
   scope: ScheduleScope;
   study_form: StudyForm;
   academic_year: string | null;
-  /** Řádek z anglické přílohy bez českého protějšku. */
-  english_only?: boolean;
   page: number;
   raw: string;
 };
@@ -57,250 +55,544 @@ export type ScheduleExtractResult = {
   document_scope: ScheduleScope;
   source_document: string;
   pages: number;
+  /** Přeskočené stránky (úvodní listy předpisu, anglická příloha). */
+  skipped_pages: number;
+  /** annex = rozpoznány přílohy harmonogramu ČZU, generic = obecný řádkový režim. */
+  layout: 'annex' | 'generic';
   rows: ExtractedScheduleRow[];
-  paired_english: number;
-  filtered_english: number;
 };
 
-const FACULTY_PATTERNS: Array<[Exclude<ScheduleScope, 'CZU' | 'OTHER'>, RegExp]> = [
-  ['FAPPZ', /\b(FAPPZ|FAFNR)\b|agrobiologie|potravin\S* a přírodních zdroj|Agrobiology,? Food and Natural/i],
-  ['PEF', /\b(PEF|FEM)\b|provozně\s*ekonomick|Economics and Management/i],
-  ['TF', /\b(TF|FE)\b|technick[áé] fakult|Faculty of Engineering/i],
-  ['FLD', /\b(FLD|FFWS)\b|lesnick[áé] a dřevařsk|Forestry and Wood/i],
-  ['FZP', /\b(FŽP|FZP|FES)\b|životního prostředí|Environmental Sciences/i],
-  ['FTZ', /\b(FTZ|FTA)\b|tropického zemědělství|Tropical AgriSciences/i],
-  ['IVP', /\b(IVP|IEC)\b|Institut vzdělávání a poradenství|Institute of Education and Communication/i],
+/** Textová položka PDF s pozicí (x, y = levý dolní roh v bodech, fs = velikost písma). */
+export type LayoutItem = { str: string; x: number; y: number; w: number; fs: number };
+export type LayoutPage = { xMin: number; xMax: number; yMin: number; yMax: number; items: LayoutItem[] };
+
+/* ------------------------------------------------------------------ */
+/* Rozpoznávání fakult, kategorií a sekcí                              */
+/* ------------------------------------------------------------------ */
+
+const FACULTY_TOKEN = /(?:^|[^\p{L}])(FAPPZ|FAFNR|PEF|FEM|TF|FE|FLD|FFWS|FŽP|FZP|FES|FTZ|FTA|IVP|IEC)(?![\p{L}])/u;
+const FACULTY_MAP: Record<string, ScheduleScope> = {
+  FAPPZ: 'FAPPZ', FAFNR: 'FAPPZ', PEF: 'PEF', FEM: 'PEF', TF: 'TF', FE: 'TF', FLD: 'FLD', FFWS: 'FLD',
+  FŽP: 'FZP', FZP: 'FZP', FES: 'FZP', FTZ: 'FTZ', FTA: 'FTZ', IVP: 'IVP', IEC: 'IVP',
+};
+
+/** Zkratka fakulty v krátkém textu (buňce). */
+export function facultyIn(text: string): ScheduleScope | null {
+  const m = text.match(FACULTY_TOKEN);
+  return m ? FACULTY_MAP[m[1]] ?? null : null;
+}
+
+const FACULTY_NAMES: Array<[ScheduleScope, RegExp]> = [
+  ['FAPPZ', /agrobiologie|Agrobiology/i],
+  ['PEF', /provozně\s*ekonomick|Economics and Management/i],
+  ['TF', /technick[áé] fakult|Faculty of Engineering/i],
+  ['FLD', /lesnick[áé] a dřevařsk|Forestry and Wood/i],
+  ['FZP', /životního prostředí|Environmental Sciences/i],
+  ['FTZ', /tropického zemědělství|Tropical AgriSciences/i],
+  ['IVP', /Institut vzdělávání a poradenství|Institute of Education and Communication/i],
 ];
 
-const CZU_PATTERN = /\b(ČZU|CZU)\b|rektor|celouniverzit|česká zemědělská univerzita|Czech University of Life Sciences|university-wide/i;
-
 export function detectFaculty(text: string): ScheduleScope | null {
-  for (const [scope, re] of FACULTY_PATTERNS) if (re.test(text)) return scope;
+  const f = facultyIn(text);
+  if (f) return f;
+  for (const [scope, re] of FACULTY_NAMES) if (re.test(text)) return scope;
   return null;
 }
 
 export function detectCategory(text: string): ScheduleCategory {
   const t = text.toLowerCase();
-  if (/státní\S* závěreč|\bszz\b|státnic|obhajob|state (final )?exam|thesis defen/.test(t)) return 'state_exam';
-  if (/promoc|graduation/.test(t)) return 'graduation';
-  if (/stipendi|scholarship/.test(t)) return 'scholarship';
-  if (/přijímac|přihlášk|admission|application deadline|uchazeč/.test(t)) return 'admission';
-  if (/konzultac|consultation|tutorial/.test(t)) return 'consultation';
-  if (/zkouš|exam/.test(t)) return 'exam';
-  if (/prázdnin|volno|vánoc|svátek|vacation|holiday|break|rektorsk[ýé] den|dean'?s day|rector'?s day|děkansk[ýé] den/.test(t)) return 'holiday';
-  if (/výuk|semestr|teaching|lectures|classes|semester|zápis|registration|enrol/.test(t)) return 'teaching';
-  if (/uzávěrk|termín odevzd|deadline|nejpozději/.test(t)) return 'deadline';
+  if (/státní\S* závěreč|\bszz\b|státní\S* zkouš|státnic|obhajob/.test(t)) return 'state_exam';
+  if (/promoc/.test(t)) return 'graduation';
+  if (/stipendi/.test(t)) return 'scholarship';
+  if (/přijímac|přihlášk|uchazeč/.test(t)) return 'admission';
+  if (/konzultac/.test(t)) return 'consultation';
+  if (/zkouš/.test(t)) return 'exam';
+  if (/prázdnin|volno|vánoc|svátek|rektorsk[ýé] den|děkansk[ýé] den|sportovní den/.test(t)) return 'holiday';
+  if (/výuk|semestr|zápis|registrac/.test(t)) return 'teaching';
+  if (/imatrikulac/.test(t)) return 'event';
+  if (/uzávěrk|odevzd|nejpozději/.test(t)) return 'deadline';
   return 'other';
 }
 
-function detectStudyForm(text: string): StudyForm | null {
-  if (/kombinovan|combined|part-time|distance/i.test(text)) return 'combined';
-  if (/prezenční|full-time|full time/i.test(text)) return 'full_time';
+type Section = { kind: 'semester' | 'table' | 'list'; key: string; cs: string; en: string; category: ScheduleCategory };
+const GENERAL: Section = { kind: 'semester', key: 'general', cs: '', en: '', category: 'other' };
+
+function detectSection(text: string): Section | null {
+  const t = text.trim();
+  if (/^(termíny\s+)?zimní\s+semestr\b/i.test(t)) return { kind: 'semester', key: 'winter', cs: 'zimní semestr', en: 'winter semester', category: 'teaching' };
+  if (/^(termíny\s+)?letní\s+semestr\b/i.test(t)) return { kind: 'semester', key: 'summer', cs: 'letní semestr', en: 'summer semester', category: 'teaching' };
+  if (/přijímací\s+řízení/i.test(t)) return { kind: 'table', key: 'admission', cs: 'Přijímací řízení', en: 'Admission procedure', category: 'admission' };
+  if (/(termíny\s+)?státní\S*\s+(závěrečn\S*\s+)?zkouš/i.test(t)) return { kind: 'table', key: 'state_exam', cs: 'Státní zkoušky', en: 'State exams', category: 'state_exam' };
+  if (/promoc/i.test(t)) return { kind: 'table', key: 'graduation', cs: 'Promoce', en: 'Graduation', category: 'graduation' };
+  if (/imatrikulac/i.test(t)) return { kind: 'table', key: 'matriculation', cs: 'Imatrikulace', en: 'Matriculation', category: 'event' };
+  if (/stipendi/i.test(t)) return { kind: 'list', key: 'scholarship', cs: 'Stipendia', en: 'Scholarships', category: 'scholarship' };
   return null;
 }
 
-const CZECH_CHARS = /[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]/;
-const EN_WORDS = /\b(semester|exam(?:ination)?s?|period|teaching|holidays?|week|registration|graduation|deadline|enrol\w*|lectures|classes|academic|beginning|end of|submission|winter|summer)\b/i;
-
-function isEnglishLine(text: string) {
-  return !CZECH_CHARS.test(text) && EN_WORDS.test(text);
+function degreeOf(text: string): string | null {
+  const t = text.trim();
+  if (/^bc\.?$|bakalář/i.test(t)) return 'Bc.';
+  if (/^n?mg(r)?\.?$|navazující|magistr/i.test(t)) return 'Mgr.';
+  if (/^ph\.?\s*d\.?$|doktorsk/i.test(t)) return 'Ph.D.';
+  return null;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (y: number, m: number, d: number) => {
-  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return null;
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCMonth() !== m - 1) return null;
-  return `${y}-${pad(m)}-${pad(d)}`;
-};
+/** Řádky, které nikdy nejsou termínem: podpisy, účinnost, číslování stran. */
+const NOISE = /\brektor(ka)?\b|\bděkan(ka)?\b|V\s+Praze\s+dne|Účinnost|nabývá\s+účinnosti|Ph\.\s?D\.,|^\s*Datum\b|\bpodpis|^\s*Strana\s+\d|^\s*\d+\s*(\/|z)\s*\d+\s*$|^\s*-\s*\d+\s*-\s*$/i;
+const ANNEX_RE = /^\s*(?:P[řr][íi]loha|Annex|Appendix)\s*(?:č\.|c\.|č|No\.?)?\s*(\d)\b/i;
 
-type DateHit = { start: string; end: string | null; index: number; length: number };
-
-const SEP = String.raw`\s*[.\/]\s*`;
-const RANGE_RE = new RegExp(
-  String.raw`(\d{1,2})${SEP}(\d{1,2})(?:${SEP})?(\d{4})?\s*(?:[-–—]|až|do|to|until)\s*(\d{1,2})${SEP}(\d{1,2})(?:${SEP})?(\d{4})?`,
-  'gi',
-);
-const SINGLE_RE = new RegExp(String.raw`(\d{1,2})${SEP}(\d{1,2})${SEP}(\d{4})`, 'g');
-
-/** Najde datum / rozsah v řádku. Rok chybějící v počátku rozsahu odvodí z konce nebo z akademického roku. */
-export function findDates(line: string, year: { from: number; to: number } | null): DateHit[] {
-  const hits: DateHit[] = [];
-  const used: Array<[number, number]> = [];
-  const yearFor = (m: number) => (year ? (m >= 8 ? year.from : year.to) : null);
-  for (const m of line.matchAll(RANGE_RE)) {
-    const [d1, m1, y1raw, d2, m2, y2raw] = [m[1], m[2], m[3], m[4], m[5], m[6]].map((v) => (v ? Number(v) : NaN));
-    let y2 = Number.isFinite(y2raw) ? y2raw : Number.isFinite(y1raw) ? y1raw : yearFor(m2);
-    if (!y2) continue;
-    let y1 = Number.isFinite(y1raw) ? y1raw : m1 > m2 ? y2 - 1 : y2;
-    if (!Number.isFinite(y2raw) && Number.isFinite(y1raw) && m2 < m1) y2 = y1 + 1;
-    const start = iso(y1, m1, d1);
-    const end = iso(y2, m2, d2);
-    if (!start || !end || end < start) continue;
-    hits.push({ start, end: end === start ? null : end, index: m.index ?? 0, length: m[0].length });
-    used.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
-  }
-  for (const m of line.matchAll(SINGLE_RE)) {
-    const at = m.index ?? 0;
-    if (used.some(([a, b]) => at >= a && at < b)) continue;
-    const start = iso(Number(m[3]), Number(m[2]), Number(m[1]));
-    if (start) hits.push({ start, end: null, index: at, length: m[0].length });
-  }
-  // Zkrácené datum bez roku (např. „22. 9.“) jen pokud známe akademický rok a nic jiného nenašlo.
-  if (!hits.length && year) {
-    const short = line.match(/(?:^|\s)(\d{1,2})\.\s*(\d{1,2})\.(?!\s*\d)/);
-    if (short) {
-      const mo = Number(short[2]);
-      const y = yearFor(mo);
-      const start = y ? iso(y, mo, Number(short[1])) : null;
-      if (start) hits.push({ start, end: null, index: short.index ?? 0, length: short[0].length });
-    }
-  }
-  return hits.sort((a, b) => a.index - b.index);
+/** Tvrdý filtr názvu: aspoň 3 písmena a max. 40 % číslic / teček / pomlček. */
+export function isSaneTitle(title: string) {
+  const t = title.trim();
+  const letters = (t.match(/\p{L}/gu) || []).length;
+  if (letters < 3) return false;
+  const compact = t.replace(/\s+/g, '');
+  const junk = (compact.match(/[\d.\-–—\/,;:]/g) || []).length;
+  if (compact.length && junk / compact.length > 0.4) return false;
+  return !NOISE.test(t);
 }
 
-function cleanTitle(s: string) {
+function cleanLabel(s: string) {
   return s
-    .replace(/\b(od|from|do|to|až|dne|on|v termínu)\s*$/i, '')
+    .replace(/\b(od|do|až|dne|v termínu|termín)\s*$/i, '')
     .replace(/^[\s\-–—:;,.()•·*|]+|[\s\-–—:;,(•·*|]+$/g, '')
     .replace(/\(\s*\)/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
+/* ------------------------------------------------------------------ */
+/* Datumy (den vždy první, nikdy se neprohazuje s měsícem)             */
+/* ------------------------------------------------------------------ */
+
+type AcademicYear = { from: number; to: number };
+type DateHit = { start: string; end: string | null; index: number; length: number };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+function iso(y: number, m: number, d: number) {
+  if (!Number.isInteger(y) || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCMonth() !== m - 1) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+// d1.[m1.][y1] - d2.m2.[y2]   např. 02.-03.10. | 02. - 03.10. | 28.09.-02.10. | 1. 2. 2027 – 5. 2. 2027
+const RANGE_RE = /(?<![\d.])(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?((?:19|20)\d{2})?\s*(?:[-–—]|\bdo\b)\s*(\d{1,2})\.\s*(\d{1,2})(?:\.|(?!\d))\s*((?:19|20)\d{2})?/g;
+// d.m.[y]   např. 22.09. | 22. 9. 2026
+const SINGLE_RE = /(?<![\d.])(\d{1,2})\.\s*(\d{1,2})(?:\.|(?![\d]))\s*((?:19|20)\d{2})?/g;
+
+export function findDates(text: string, ay: AcademicYear | null): DateHit[] {
+  const yearFor = (m: number) => (ay ? (m >= 9 ? ay.from : ay.to) : null);
+  const hits: DateHit[] = [];
+  const used: Array<[number, number]> = [];
+  for (const m of text.matchAll(RANGE_RE)) {
+    const d1 = Number(m[1]);
+    const d2 = Number(m[4]);
+    const m2 = Number(m[5]);
+    const m1 = m[2] ? Number(m[2]) : m2;
+    let y1 = m[3] ? Number(m[3]) : null;
+    let y2 = m[6] ? Number(m[6]) : null;
+    if (y2 == null && y1 != null) y2 = m2 < m1 ? y1 + 1 : y1;
+    if (y1 == null && y2 != null) y1 = m1 > m2 ? y2 - 1 : y2;
+    if (y1 == null) y1 = yearFor(m1);
+    if (y2 == null) y2 = yearFor(m2);
+    if (y1 == null || y2 == null) continue;
+    let start = iso(y1, m1, d1);
+    let end = iso(y2, m2, d2);
+    if (start && end && end < start) end = iso(y1 + (m2 < m1 ? 1 : 0), m2, d2);
+    if (!start || !end || end < start) continue;
+    hits.push({ start, end: end === start ? null : end, index: m.index ?? 0, length: m[0].length });
+    used.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  }
+  for (const m of text.matchAll(SINGLE_RE)) {
+    const at = m.index ?? 0;
+    if (used.some(([a, b]) => at >= a && at < b)) continue;
+    const mo = Number(m[2]);
+    const y = m[3] ? Number(m[3]) : yearFor(mo);
+    const start = y ? iso(y, mo, Number(m[1])) : null;
+    if (start) hits.push({ start, end: null, index: at, length: m[0].length });
+  }
+  return hits.sort((a, b) => a.index - b.index);
+}
+
 export function detectAcademicYear(text: string) {
   for (const m of text.matchAll(/(20\d{2})\s*[/–-]\s*(20\d{2}|\d{2})\b/g)) {
     const a = Number(m[1]);
-    const bRaw = m[2];
-    const b = bRaw.length === 2 ? Math.floor(a / 100) * 100 + Number(bRaw) : Number(bRaw);
+    const b = m[2].length === 2 ? Math.floor(a / 100) * 100 + Number(m[2]) : Number(m[2]);
     if (b === a + 1) return `${a}/${b}`;
   }
   return null;
 }
 
-function documentScope(fileName: string, firstPage: string): ScheduleScope {
-  const head = `${fileName}\n${firstPage.slice(0, 1500)}`;
-  const faculty = detectFaculty(fileName) || (/(děkan|dean)/i.test(head) ? detectFaculty(head) : null);
-  if (faculty) return faculty;
-  if (CZU_PATTERN.test(head)) return 'CZU';
-  return detectFaculty(head) || 'CZU';
+function academicYearFromFileName(name: string) {
+  const full = detectAcademicYear(name);
+  if (full) return full;
+  const m = name.match(/(?:^|\D)(\d{2})\s*[-_/]\s*(\d{2})(?:\D|$)/);
+  if (m && Number(m[2]) === Number(m[1]) + 1) return `20${m[1]}/20${m[2]}`;
+  return null;
 }
 
-const SECTION_RE = /^(příloha|annex|appendix|attachment)\b|academic calendar|harmonogram/i;
+/* ------------------------------------------------------------------ */
+/* Skládání řádků a buněk ze souřadnic                                 */
+/* ------------------------------------------------------------------ */
 
-export function parseScheduleText(pages: string[], fileName: string): ScheduleExtractResult {
-  const all = pages.join('\n');
-  const academicYear = detectAcademicYear(all) || detectAcademicYear(fileName);
-  const yr = academicYear ? { from: Number(academicYear.slice(0, 4)), to: Number(academicYear.slice(5, 9)) } : null;
-  const docScope = documentScope(fileName, pages[0] || '');
+type Seg = { text: string; x0: number; x1: number; cx: number };
+type Line = { y: number; fs: number; items: LayoutItem[]; segs: Seg[]; text: string };
 
-  const rows: ExtractedScheduleRow[] = [];
-  let sectionScope: ScheduleScope = docScope;
-  let sectionForm: StudyForm = 'all';
-  let sectionEnglish = false;
-  let pendingLabel = '';
+function joinItems(items: LayoutItem[]) {
+  let out = '';
+  let prevEnd: number | null = null;
+  for (const it of items) {
+    if (prevEnd != null && it.x - prevEnd > 0.15 * it.fs && !out.endsWith(' ')) out += ' ';
+    out += it.str;
+    prevEnd = it.x + it.w;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
 
-  pages.forEach((pageText, pi) => {
-    const lines = pageText
-      .split(/\n+/)
-      .map((l) => l.replace(/\s+/g, ' ').trim())
-      .filter(Boolean);
-    for (const line of lines) {
-      const dates = findDates(line, yr);
-      if (!dates.length) {
-        // Hlavička sekce / přílohy mění kontext následujících řádků.
-        if (SECTION_RE.test(line) || line.length < 90) {
-          const fac = detectFaculty(line);
-          if (SECTION_RE.test(line)) {
-            sectionEnglish = /academic calendar|annex|appendix|attachment/i.test(line) || isEnglishLine(line);
-            sectionForm = detectStudyForm(line) ?? 'all';
-            if (!fac && /celouniverzit|ČZU|CZU|university/i.test(line)) sectionScope = 'CZU';
-          } else {
-            const form = detectStudyForm(line);
-            if (form && line.length < 70) sectionForm = form;
-          }
-          if (fac && line.length < 120) sectionScope = fac;
-        }
-        if (line.length <= 160 && /[a-zá-ž]{3,}/i.test(line)) pendingLabel = line;
-        continue;
-      }
-
-      // Text řádku bez dat = název události
-      let rest = line;
-      for (const d of [...dates].reverse()) rest = rest.slice(0, d.index) + ' ' + rest.slice(d.index + d.length);
-      let title = cleanTitle(rest);
-      if (title.length < 3 && pendingLabel) title = cleanTitle(pendingLabel);
-      if (title.length < 3) continue;
-      pendingLabel = '';
-
-      const scope = detectFaculty(line) ?? sectionScope;
-      const form = detectStudyForm(line) ?? (detectCategory(title) === 'consultation' ? 'combined' : sectionForm);
-      const english = sectionEnglish || isEnglishLine(title);
-      // Více dat na jednom řádku (např. více termínů promocí) → samostatné položky.
-      const list = dates.length > 4 ? dates.slice(0, 4) : dates;
-      for (const d of list) {
-        rows.push({
-          key: `${pi}-${rows.length}`,
-          selected: true,
-          title: title.slice(0, 240),
-          title_en: null,
-          start_date: d.start,
-          end_date: d.end,
-          category: detectCategory(`${title} ${pendingLabel}`),
-          scope,
-          study_form: form,
-          academic_year: academicYear,
-          english_only: english || undefined,
-          page: pi + 1,
-          raw: line.slice(0, 400),
-        });
-      }
+function buildLines(items: LayoutItem[]): Line[] {
+  const sorted = items.filter((i) => i.str.trim()).sort((a, b) => b.y - a.y || a.x - b.x);
+  const groups: Array<{ y: number; fs: number; items: LayoutItem[] }> = [];
+  for (const it of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && Math.abs(last.y - it.y) <= Math.max(2, 0.4 * Math.min(last.fs, it.fs))) last.items.push(it);
+    else groups.push({ y: it.y, fs: it.fs, items: [it] });
+  }
+  return groups.map((g) => {
+    const its = g.items.sort((a, b) => a.x - b.x);
+    const segs: Seg[] = [];
+    let cur: LayoutItem[] = [];
+    const flush = () => {
+      if (!cur.length) return;
+      const x0 = cur[0].x;
+      const x1 = Math.max(...cur.map((c) => c.x + c.w));
+      const text = joinItems(cur);
+      if (text) segs.push({ text, x0, x1, cx: (x0 + x1) / 2 });
+      cur = [];
+    };
+    for (const it of its) {
+      const prev = cur[cur.length - 1];
+      if (prev && it.x - (prev.x + prev.w) > Math.max(5, 0.8 * it.fs)) flush();
+      cur.push(it);
     }
+    flush();
+    return { y: g.y, fs: g.fs, items: its, segs, text: segs.map((s) => s.text).join('  ') };
   });
+}
 
-  // Duplicity (stejný název, data, působnost, forma)
-  const seen = new Set<string>();
-  const unique = rows.filter((r) => {
-    const k = `${r.title.toLowerCase()}|${r.start_date}|${r.end_date}|${r.scope}|${r.study_form}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
+/* ------------------------------------------------------------------ */
+/* Sběr výsledků                                                       */
+/* ------------------------------------------------------------------ */
 
-  // Spárování anglické přílohy s českými řádky podle data + působnosti.
-  const czech = unique.filter((r) => !r.english_only);
-  let paired = 0;
-  let filtered = 0;
-  const out: ExtractedScheduleRow[] = [];
-  for (const r of unique) {
-    if (!r.english_only) {
-      out.push(r);
+type Draft = Omit<ExtractedScheduleRow, 'key' | 'selected' | 'title'> & { base: string; suffix: string };
+
+class Collector {
+  rows: Draft[] = [];
+  constructor(public ay: AcademicYear | null, public academicYear: string | null) {}
+  push(d: Omit<Draft, 'academic_year' | 'start_date' | 'end_date'>, hits: DateHit[]) {
+    const idx: number[] = [];
+    for (const h of hits) {
+      idx.push(this.rows.length);
+      this.rows.push({ ...d, academic_year: this.academicYear, start_date: h.start, end_date: h.end });
+    }
+    return idx;
+  }
+}
+
+/** Zpracování jednoho sloupce / poloviny stránky řádek po řádku (sekce, fakultní tabulky). */
+function processColumn(lines: Line[], c: Collector, page: number, opts: { scope: ScheduleScope; form: StudyForm }) {
+  let section: Section = GENERAL;
+  let header: Seg[] = [];
+  let lastFaculty: ScheduleScope | null = null;
+  let pending = '';
+  let lastIdx: number[] = [];
+
+  for (const line of lines) {
+    if (NOISE.test(line.text) || ANNEX_RE.test(line.text)) {
+      lastIdx = [];
       continue;
     }
-    const match = czech.find(
-      (c) => !c.title_en && c.start_date === r.start_date && c.end_date === r.end_date && c.scope === r.scope && (c.study_form === r.study_form || r.study_form === 'all'),
+    const dated = line.segs.map((s) => ({ s, hits: findDates(s.text, c.ay) }));
+    const dateSegs = dated.filter((d) => d.hits.length);
+    const labelSegs = dated.filter((d) => !d.hits.length).map((d) => d.s);
+
+    if (!dateSegs.length) {
+      const sec = line.text.length < 80 ? detectSection(line.text) : null;
+      if (sec) {
+        section = sec;
+        header = [];
+        lastFaculty = null;
+        pending = '';
+        lastIdx = [];
+        continue;
+      }
+      if (section.kind === 'table') {
+        const fac = facultyIn(line.text);
+        if (fac && line.segs.length === 1) lastFaculty = fac;
+        else header = line.segs;
+        lastIdx = [];
+        continue;
+      }
+      const text = cleanLabel(line.text);
+      if (/^[a-zá-ž(]/.test(text) && lastIdx.length && !pending) {
+        for (const i of lastIdx) c.rows[i].base = `${c.rows[i].base} ${text}`.trim();
+        continue;
+      }
+      if (text.length <= 90 && !/harmonogram|akademick\S* rok|příloha/i.test(text)) {
+        pending = pending && /^[a-zá-ž(]/.test(text) ? `${pending} ${text}` : text;
+      } else pending = '';
+      lastIdx = [];
+      continue;
+    }
+
+    // Řádek s termíny
+    const rowFaculty = labelSegs.map((s) => facultyIn(s.text)).find(Boolean) || null;
+    const labelText = cleanLabel(
+      labelSegs
+        .map((s) => s.text)
+        .join(' ')
+        .replace(new RegExp(FACULTY_TOKEN.source, 'gu'), ' '),
     );
-    if (match) {
-      match.title_en = r.title;
-      paired += 1;
-    } else if (czech.length) {
-      // Anglický řádek bez protějšku – ponecháme v náhledu, ale neoznačený k uložení.
-      out.push({ ...r, selected: false, title_en: r.title });
-      filtered += 1;
-    } else {
-      // Dokument je jen anglicky → použijeme řádky normálně.
-      out.push({ ...r, title_en: r.title, english_only: undefined });
+    const raw = line.text.slice(0, 400);
+
+    if (section.kind !== 'table') {
+      const sec = detectSection(labelText);
+      if (sec && sec.kind === 'semester') section = sec;
+    }
+
+    if (section.kind === 'table') {
+      if (rowFaculty) lastFaculty = rowFaculty;
+      lastIdx = [];
+      for (const { s, hits } of dateSegs) {
+        const head = header.length
+          ? header.reduce((best, h) => (Math.abs(h.cx - s.cx) < Math.abs(best.cx - s.cx) ? h : best), header[0])
+          : null;
+        const headFaculty = head ? facultyIn(head.text) : null;
+        const scope = rowFaculty || headFaculty || lastFaculty || opts.scope;
+        const headText = head && !headFaculty && !/^fakulta|^faculty|^součást/i.test(head.text) ? cleanLabel(head.text) : '';
+        const degree = (headText && degreeOf(headText)) || degreeOf(labelText) || null;
+        const qual = degree || (headText && headText.length <= 40 ? headText.toLowerCase() : '') || (labelText.length <= 40 ? labelText : '');
+        const fac = SCOPE_LABELS[scope];
+        const base = `${section.cs}${qual ? ` – ${qual}` : ''} (${fac.cs})`;
+        const en = `${section.en}${degree ? ` – ${degree}` : ''} (${fac.en})`;
+        lastIdx.push(
+          ...c.push({ base, suffix: '', title_en: en, category: section.category, scope, study_form: opts.form, page, raw }, hits),
+        );
+      }
+      continue;
+    }
+
+    const label = labelText || pending;
+    pending = '';
+    const scope = rowFaculty || opts.scope;
+    const cat = detectCategory(label);
+    const suffix = section.kind === 'semester' && section.cs && !/semestr/i.test(label) ? ` – ${section.cs}` : '';
+    lastIdx = c.push(
+      {
+        base: label,
+        suffix,
+        title_en: null,
+        category: cat !== 'other' ? cat : section.category,
+        scope,
+        study_form: opts.form,
+        page,
+        raw,
+      },
+      dateSegs.flatMap((d) => d.hits),
+    );
+  }
+}
+
+type CombinedColumn = { label: string; labelEn: string; scope: ScheduleScope; cx: number };
+type CombinedState = { columns: CombinedColumn[] | null; sem: 'zimní' | 'letní' | null; block: boolean; other: string };
+
+/** Příloha 3 – kombinované studium: sloupce podle X-souřadnic hlaviček fakult. */
+function processCombined(lines: Line[], c: Collector, page: number, st: CombinedState) {
+  for (const line of lines) {
+    if (NOISE.test(line.text) || ANNEX_RE.test(line.text)) continue;
+    const anyDates = findDates(line.text, c.ay).length > 0;
+
+    // Hlavička fakult (aspoň 3 zkratky v samostatných buňkách)
+    const facSegs = line.segs.filter((s) => s.text.length <= 16 && facultyIn(s.text));
+    if (!anyDates && facSegs.length >= 3) {
+      st.columns = facSegs.map((s) => {
+        const scope = facultyIn(s.text)!;
+        const deg = degreeOf(s.text.replace(FACULTY_TOKEN, ' ').trim());
+        return { scope, cx: s.cx, label: `${SCOPE_LABELS[scope].cs}${deg ? ` ${deg}` : ''}`, labelEn: `${SCOPE_LABELS[scope].en}${deg ? ` ${deg}` : ''}` };
+      });
+      continue;
+    }
+    // Podsloupce Bc. / Mg. pod fakultou
+    const degSegs = line.segs.filter((s) => degreeOf(s.text));
+    if (st.columns && !anyDates && degSegs.length >= 2 && degSegs.length === line.segs.length) {
+      const cols = st.columns;
+      const byCol = new Map<number, Seg[]>();
+      for (const s of degSegs) {
+        const ci = cols.reduce((b, col, i) => (Math.abs(col.cx - s.cx) < Math.abs(cols[b].cx - s.cx) ? i : b), 0);
+        byCol.set(ci, [...(byCol.get(ci) || []), s]);
+      }
+      const next: CombinedColumn[] = [];
+      cols.forEach((col, i) => {
+        const subs = byCol.get(i) || [];
+        if (subs.length >= 2) {
+          for (const s of subs) {
+            const deg = degreeOf(s.text)!;
+            next.push({ scope: col.scope, cx: s.cx, label: `${SCOPE_LABELS[col.scope].cs} ${deg}`, labelEn: `${SCOPE_LABELS[col.scope].en} ${deg}` });
+          }
+        } else next.push(col);
+      });
+      st.columns = next.sort((a, b) => a.cx - b.cx);
+      continue;
+    }
+    if (!st.columns) continue;
+
+    const cols = st.columns;
+    const spacing = cols.length > 1 ? Math.min(...cols.slice(1).map((col, i) => col.cx - cols[i].cx)) : 60;
+    const leftBoundary = cols[0].cx - spacing / 2;
+    const left: LayoutItem[] = [];
+    const perCol = new Map<number, LayoutItem[]>();
+    for (const it of line.items) {
+      const cx = it.x + it.w / 2;
+      if (cx < leftBoundary) {
+        left.push(it);
+        continue;
+      }
+      const ci = cols.reduce((b, col, i) => (Math.abs(col.cx - cx) < Math.abs(cols[b].cx - cx) ? i : b), 0);
+      perCol.set(ci, [...(perCol.get(ci) || []), it]);
+    }
+    const leftText = cleanLabel(joinItems(left));
+    if (leftText) {
+      const zim = /zimn/i.test(leftText);
+      const let_ = /letn/i.test(leftText);
+      const blk = /blokov/i.test(leftText);
+      if (zim) st.sem = 'zimní';
+      if (let_) st.sem = 'letní';
+      if (zim || let_ || blk) {
+        st.block = blk;
+        st.other = '';
+      } else if (isSaneTitle(leftText)) {
+        st.other = leftText;
+        st.block = false;
+      }
+    }
+    for (const [ci, its] of perCol) {
+      const text = joinItems(its.sort((a, b) => a.x - b.x));
+      const hits = findDates(text, c.ay);
+      if (!hits.length) continue;
+      const col = cols[ci];
+      const semEn = st.sem === 'zimní' ? 'winter' : st.sem === 'letní' ? 'summer' : '';
+      const base = st.other
+        ? `${st.other} (${col.label})`
+        : `${st.block ? 'Bloková výuka' : 'Konzultace'}${st.sem ? ` – ${st.sem} semestr` : ''} (${col.label})`;
+      const en = st.other ? null : `${st.block ? 'Block teaching' : 'Consultations'}${semEn ? ` – ${semEn} semester` : ''} (${col.labelEn})`;
+      c.push(
+        {
+          base,
+          suffix: '',
+          title_en: en,
+          category: st.other ? detectCategory(st.other) : st.block ? 'teaching' : 'consultation',
+          scope: col.scope,
+          study_form: 'combined',
+          page,
+          raw: `${leftText} | ${text}`.slice(0, 400),
+        },
+        hits,
+      );
     }
   }
+}
 
-  out.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.scope.localeCompare(b.scope));
+/* ------------------------------------------------------------------ */
+/* Hlavní vstup                                                        */
+/* ------------------------------------------------------------------ */
+
+const CZU_PATTERN = /\b(ČZU|CZU)\b|rektor|celouniverzit|česká zemědělská univerzita/i;
+
+export function parseScheduleLayout(pages: LayoutPage[], fileName: string): ScheduleExtractResult {
+  const pageLines = pages.map((p) => buildLines(p.items));
+  const allText = pageLines.map((ls) => ls.map((l) => l.text).join('\n')).join('\n');
+  let academicYear = detectAcademicYear(allText) || academicYearFromFileName(fileName);
+  if (!academicYear) {
+    const years = Array.from(allText.matchAll(/\b(20\d{2})\b/g)).map((m) => Number(m[1]));
+    if (years.length) academicYear = `${Math.min(...years)}/${Math.min(...years) + 1}`;
+  }
+  const ay = academicYear ? { from: Number(academicYear.slice(0, 4)), to: Number(academicYear.slice(5, 9)) } : null;
+  const c = new Collector(ay, academicYear);
+
+  const head = `${fileName}\n${(pageLines[0] || []).map((l) => l.text).join('\n').slice(0, 1500)}`;
+  const documentScope: ScheduleScope = facultyIn(fileName) || (CZU_PATTERN.test(head) ? 'CZU' : detectFaculty(head) || 'CZU');
+
+  // Číslo přílohy pro každou stránku: značka „Příloha č. N“ v horní části stránky platí do další značky.
+  const markerOf = (lines: Line[], p: LayoutPage, topOnly: boolean) => {
+    const limit = p.yMin + 0.7 * (p.yMax - p.yMin);
+    for (const l of lines) {
+      if (topOnly && l.y < limit) continue;
+      const m = l.text.match(ANNEX_RE) || l.segs[0]?.text.match(ANNEX_RE);
+      if (m) return Number(m[1]);
+    }
+    return null;
+  };
+  let markers = pageLines.map((ls, i) => markerOf(ls, pages[i], true));
+  if (!markers.some((m) => m != null)) markers = pageLines.map((ls, i) => markerOf(ls, pages[i], false));
+  const hasAnnexes = markers.some((m) => m != null);
+  const annexOf: Array<number | null> = [];
+  let cur: number | null = null;
+  for (const m of markers) {
+    if (m != null) cur = m;
+    annexOf.push(cur);
+  }
+  const hasAnnex1 = annexOf.includes(1);
+
+  let skipped = 0;
+  const combined: CombinedState = { columns: null, sem: null, block: false, other: '' };
+  pages.forEach((p, i) => {
+    const pageNo = i + 1;
+    const annex = annexOf[i];
+    if (!hasAnnexes) {
+      processColumn(pageLines[i], c, pageNo, { scope: documentScope, form: 'all' });
+      return;
+    }
+    if (annex == null || (annex === 2 && hasAnnex1)) {
+      skipped += 1;
+      return;
+    }
+    if (annex === 1) {
+      const mid = (p.xMin + p.xMax) / 2;
+      const leftItems = p.items.filter((it) => it.x < mid);
+      const rightItems = p.items.filter((it) => it.x >= mid);
+      processColumn(buildLines(leftItems), c, pageNo, { scope: 'CZU', form: 'full_time' });
+      processColumn(buildLines(rightItems), c, pageNo, { scope: 'CZU', form: 'full_time' });
+      return;
+    }
+    if (annex === 3) {
+      processCombined(pageLines[i], c, pageNo, combined);
+      return;
+    }
+    processColumn(pageLines[i], c, pageNo, { scope: documentScope, form: 'all' });
+  });
+
+  const seen = new Set<string>();
+  const rows: ExtractedScheduleRow[] = [];
+  for (const d of c.rows) {
+    const title = cleanLabel(`${d.base}${d.suffix}`).slice(0, 240);
+    if (!isSaneTitle(title) || !isSaneTitle(d.base)) continue;
+    const k = `${title.toLowerCase()}|${d.start_date}|${d.end_date}|${d.scope}|${d.study_form}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const { base: _b, suffix: _s, ...rest } = d;
+    void _b;
+    void _s;
+    rows.push({ ...rest, title, key: `${d.page}-${rows.length}`, selected: true });
+  }
+  rows.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.scope.localeCompare(b.scope));
+
   return {
     academic_year: academicYear,
-    document_scope: docScope,
+    document_scope: documentScope,
     source_document: fileName,
     pages: pages.length,
-    rows: out.slice(0, 500),
-    paired_english: paired,
-    filtered_english: filtered,
+    skipped_pages: skipped,
+    layout: hasAnnexes ? 'annex' : 'generic',
+    rows: rows.slice(0, 600),
   };
 }
