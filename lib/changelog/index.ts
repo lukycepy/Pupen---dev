@@ -185,7 +185,7 @@ export function mergeDbEntries(releases: ChangelogRelease[], entries: DbEntry[])
     used.add(version);
     out.push({ version, date: b.date, title: formatTitle(b.date), items: b.items, dynamic: true });
   }
-  return out.sort((a, b) => b.date.localeCompare(a.date) || compareVersions(b.version, a.version));
+  return out.sort((a, b) => compareVersions(b.version, a.version) || b.date.localeCompare(a.date));
 }
 
 /** Sloučený changelog seřazený od nejnovějšího vydání (verze v changelog.json mají přednost před auto). */

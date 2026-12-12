@@ -1,11 +1,51 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "b4685e6c44701e79658a6303077f9d611d8b57f8",
+    "lastCommit": "1492d6fbcabc878bffed28a76df01621f2bfbd39",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.36",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "finance",
+          "access": "public",
+          "text": {
+            "cs": "Oprava payment_settings",
+            "en": "Oprava payment_settings"
+          },
+          "commit": "1492d6f"
+        },
+        {
+          "type": "fixed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Konsolidace admin menu a nastroju",
+            "en": "Konsolidace admin menu a nastroju"
+          },
+          "commit": "1492d6f"
+        },
+        {
+          "type": "fixed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Cisteni placeholderu a GAP audit",
+            "en": "Cisteni placeholderu a GAP audit"
+          },
+          "commit": "1492d6f"
+        }
+      ]
+    },
     {
       "version": "v2.4.35",
       "date": "2026-12-12",
@@ -378,7 +418,7 @@
     },
     {
       "version": "v2.4.25",
-      "date": "2026-12-13",
+      "date": "2026-12-12",
       "title": {
         "cs": "Bezpečnostní a provozní pojistky, GDPR",
         "en": "Safety & operations safeguards, GDPR"
