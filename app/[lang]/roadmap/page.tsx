@@ -1,3 +1,5 @@
+import { headers } from 'next/headers';
+import { isSandboxEnv } from '@/lib/env/sandbox';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronDown, ListChecks, Route } from 'lucide-react';
@@ -48,7 +50,9 @@ export default async function RoadmapPage({ params }: { params: Promise<{ lang: 
   const t = ((dict as Record<string, any> | null)?.roadmapPage || {}) as T;
   const statusLabel = (s: PublicRoadmapItem['status']) => t[`status_${s}`] || s;
 
-  const changelogLink = (
+  // Veřejný changelog existuje jen v sandboxu.
+  const showChangelog = isSandboxEnv((await headers()).get('host'));
+  const changelogLink = !showChangelog ? null : (
     <Link
       href={`/${lang}/changelog`}
       className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition dark:bg-stone-900 dark:text-stone-200 dark:border-stone-700"
@@ -87,9 +91,11 @@ export default async function RoadmapPage({ params }: { params: Promise<{ lang: 
               </dl>
               <p className="mt-4 text-sm font-medium text-stone-500">
                 {(t.doneHint || '').replace('{n}', String(data.stats.doneCount))}{' '}
-                <Link href={`/${lang}/changelog`} className="font-black text-emerald-700 hover:underline dark:text-emerald-400">
-                  {t.changelogLink}
-                </Link>
+                {showChangelog ? (
+                  <Link href={`/${lang}/changelog`} className="font-black text-emerald-700 hover:underline dark:text-emerald-400">
+                    {t.changelogLink}
+                  </Link>
+                ) : null}
               </p>
             </section>
 

@@ -171,6 +171,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'db_health', label: dict.admin.tabDbHealth, icon: Server, visible: permissions.can_manage_admins },
         { id: 'broken_links', label: dict.admin.tabBrokenLinks, icon: Link2, visible: permissions.can_manage_admins },
         { id: 'webhooks', label: dict.admin.tabWebhooks, icon: Webhook, visible: canView('integrations') },
+        { id: 'platform', label: dict.admin.tabPlatform, icon: Shield, visible: permissions.can_manage_admins },
         { id: 'god_mode', label: dict.admin.tabMaintenance, icon: Wrench, visible: permissions.can_manage_admins },
       ],
     },

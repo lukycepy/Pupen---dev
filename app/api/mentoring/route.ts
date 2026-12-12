@@ -3,12 +3,16 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { listPublicMentors, parseMenteeForm, parseMentorForm } from '@/lib/mentoring/mentors';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { routeError } from '@/lib/http/route-error';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET → schválení patroni (bez kontaktů) s volnou kapacitou. */
-export async function GET() {
+export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'patroni');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     return NextResponse.json({ ok: true, mentors: await listPublicMentors() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
@@ -18,6 +22,9 @@ export async function GET() {
 
 /** POST { role: 'mentor' | 'mentee', ... } → přihláška patrona nebo žádost prváka (čeká na správce). */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'patroni');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const rl = await rateLimit({ bucket: 'mentoring_signup', key: getClientIp(req) || 'unknown', windowMs: 60 * 60_000, max: 5 });
     if (!rl.ok) return NextResponse.json({ error: 'TOO_MANY' }, { status: 429 });

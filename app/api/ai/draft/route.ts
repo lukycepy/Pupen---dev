@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/server-auth';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { routeError, badRequest } from '@/lib/http/route-error';
 import { draftEventDescriptionHtmlCz, draftEventDescriptionHtmlEn, seoSuggestions, suggestEnglishText, summarizeHtmlToBullets } from '@/lib/ai/pilot';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,9 @@ const esc = (v: unknown, n = 300) => clip(v, n).replace(/[&<>"']/g, (c) => ({ '&
  * { kind: 'seo', title, descriptionHtml?, imageUrl?, canonicalPath? } → { suggestions }
  */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'ai');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireAdmin(req);
     const rl = await rateLimit({ bucket: 'ai_draft', key: user.id || getClientIp(req) || 'unknown', windowMs: 60_000, max: 30 });

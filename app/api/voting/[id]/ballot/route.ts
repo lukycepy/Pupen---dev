@@ -5,12 +5,16 @@ import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { hashIp } from '@/lib/voting/votes';
 import { votingErrorResponse } from '@/lib/voting/member-api';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** POST { option } – odevzdání hlasu (konečné; váha = 1 + zastoupení podle platných plných mocí). */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {

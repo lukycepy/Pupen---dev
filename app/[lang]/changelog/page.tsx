@@ -4,6 +4,9 @@ import PageHeader from '@/app/components/ui/PageHeader';
 import { getDictionary } from '@/lib/get-dictionary';
 import { loadChangelog } from '@/lib/changelog';
 import ChangelogClient from './ChangelogClient';
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { isSandboxEnv } from '@/lib/env/sandbox';
 
 // Changelog = soubory v repu (data/changelog.json + changelog.auto.json) + DB záznamy (changelog_entries,
 // např. dokončené položky roadmapy). DB část má 30s cache v paměti, kterou admin API při zápisu vyprázdní,
@@ -17,10 +20,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     title: en ? 'Changelog · Pupen' : 'Changelog · Pupen',
     description: en ? 'What is new on the Pupen website and app, by date and version.' : 'Co je nového na webu a v aplikaci Pupen – podle data a verze.',
     alternates: { canonical: `/${lang}/changelog` },
+    robots: { index: false, follow: false },
   };
 }
 
 export default async function ChangelogPage({ params }: { params: Promise<{ lang: string }> }) {
+  // Veřejný changelog je dostupný jen v sandboxu; na produkci 404.
+  if (!isSandboxEnv((await headers()).get('host'))) notFound();
   const { lang: rawLang } = await params;
   const lang = rawLang === 'en' ? 'en' : 'cs';
   const [dict, data] = await Promise.all([getDictionary(lang).catch(() => null), loadChangelog()]);

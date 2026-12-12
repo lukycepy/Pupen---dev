@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Error';
 }
 
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
 

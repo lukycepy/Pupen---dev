@@ -132,3 +132,38 @@ export function writeRsvpSharedDraft(value: unknown) {
   const normalized = normalizeRsvpSharedDraft(value);
   writeCookie(RSVP_SHARED_DRAFT_COOKIE_KEY, JSON.stringify(normalized), RSVP_DRAFT_MAX_AGE);
 }
+
+/** Granulární nastavení cookies: nezbytné vždy aktivní, volitelné kategorie výchozí vypnuté. */
+export type CookiePreferences = { necessary: true; preferences: boolean; analytics: boolean };
+export const COOKIE_PREFERENCES_STORAGE_KEY = 'cookie-preferences-v1';
+export const OPEN_COOKIE_SETTINGS_EVENT = 'pupen:open-cookie-settings';
+
+export function readCookiePreferences(): CookiePreferences | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(COOKIE_PREFERENCES_STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<CookiePreferences>;
+      return { necessary: true, preferences: p.preferences === true, analytics: p.analytics === true };
+    }
+  } catch {}
+  const legacy = readCookieConsent();
+  if (!legacy) return null;
+  return { necessary: true, preferences: legacy === 'accepted', analytics: legacy === 'accepted' };
+}
+
+export function writeCookiePreferences(prefs: { preferences: boolean; analytics: boolean }) {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(
+      COOKIE_PREFERENCES_STORAGE_KEY,
+      JSON.stringify({ necessary: true, preferences: !!prefs.preferences, analytics: !!prefs.analytics }),
+    );
+  } catch {}
+  // Analytika (self-hosted) se řídí původním přepínačem accepted/declined.
+  writeCookieConsent(prefs.analytics ? 'accepted' : 'declined');
+}
+
+export function openCookieSettings() {
+  if (isBrowser()) window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT));
+}

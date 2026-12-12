@@ -3,6 +3,7 @@ import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { votingErrorResponse } from '@/lib/voting/member-api';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,9 @@ type Ctx = { params: Promise<{ id: string }> };
 
 /** POST { proxyId } – udělí (nebo změní) plnou moc. Pravidla hlídá SQL funkce formal_vote_set_proxy. */
 export async function POST(req: Request, ctx: Ctx) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {
@@ -29,6 +33,9 @@ export async function POST(req: Request, ctx: Ctx) {
 
 /** DELETE – odvolá plnou moc (jen do lhůty před začátkem). */
 export async function DELETE(req: Request, ctx: Ctx) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {

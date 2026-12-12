@@ -3,6 +3,7 @@ import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
 import { outQty } from '@/lib/ops/inventory';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,9 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 
 /** GET – dostupné vybavení a moje výpůjčky. */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'pujcovna');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const sb = getServerSupabase();
@@ -29,6 +33,9 @@ export async function GET(req: Request) {
 
 /** POST { item_id, qty, date_from, date_to, purpose } – žádost o výpůjčku. */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'pujcovna');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user, profile } = await requireMember(req);
     const b = (await req.json().catch(() => ({}))) as Record<string, any>;

@@ -84,6 +84,7 @@ const BrokenLinksTab = dynamic<any>(() => import('./components/BrokenLinksTab'),
 const GodModeTab = dynamic<any>(() => import('./components/GodModeTab'), { loading: () => <SkeletonTabContent /> });
 const BadgesTab = dynamic<any>(() => import('./components/BadgesTab'), { loading: () => <SkeletonTabContent /> });
 const WebhooksTab = dynamic<any>(() => import('./components/WebhooksTab'), { loading: () => <SkeletonTabContent /> });
+const PlatformTab = dynamic<any>(() => import('./components/PlatformTab'), { loading: () => <SkeletonTabContent /> });
 const TrustBoxTab = dynamic<any>(() => import('./components/TrustBoxTab'), { loading: () => <SkeletonTabContent /> });
 const LinkaTab = dynamic<any>(() => import('./components/LinkaTab'), { loading: () => <SkeletonTabContent /> });
 const ApprovalsTab = dynamic<any>(() => import('./components/ApprovalsTab'), { loading: () => <SkeletonTabContent /> });
@@ -641,6 +642,8 @@ export default function AdminDashboard() {
             {activeTab === 'webhooks' && canView('integrations') && (
               <WebhooksTab readOnly={!canEdit('integrations')} />
             )}
+
+            {activeTab === 'platform' && permissions.can_manage_admins && <PlatformTab lang={lang} />}
 
             {activeTab === 'god_mode' && permissions.can_manage_admins && (
               <GodModeTab />

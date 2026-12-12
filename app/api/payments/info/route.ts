@@ -1,4 +1,5 @@
 import { getPaymentSettings } from '@/lib/payments/settings';
+import { isCardPaymentAvailable } from '@/lib/payments/gateway';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export async function GET() {
     {
       ok: true,
       configured: !!s.iban,
+      cardPaymentAvailable: isCardPaymentAvailable(),
       bankAccount: s.czechAccount || s.bankAccount || null,
       iban: s.ibanFormatted,
       recipientName: s.recipientName,

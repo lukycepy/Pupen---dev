@@ -2,11 +2,12 @@ import crypto from 'crypto';
 import dns from 'dns/promises';
 import net from 'net';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { buildDiscordMessage, isDiscordWebhookUrl } from '@/lib/integrations/discord';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 
 export const WEBHOOK_EVENTS = ['event.published', 'news.published', 'ticket.order'] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number] | 'test';
-export type WebhookKind = 'generic' | 'discord';
+/** Jen obecné HTTPS webhooky (napojení na Discord bylo zrušeno). */
+export type WebhookKind = 'generic';
 
 export type WebhookEndpointRow = {
   id: string;
@@ -69,7 +70,7 @@ export function isPublicIp(ip: string): boolean {
 
 /**
  * Ochrana proti SSRF: jen HTTPS na port 443, bez přihlašovacích údajů v URL, veřejný hostname,
- * který se překládá výhradně na veřejné adresy. Discord jen `discord.com/api/webhooks/…`.
+ * který se překládá výhradně na veřejné adresy.
  */
 export async function validateWebhookUrl(raw: string, kind: WebhookKind): Promise<{ ok: true; url: URL } | { ok: false; error: string }> {
   let u: URL;
@@ -79,7 +80,7 @@ export async function validateWebhookUrl(raw: string, kind: WebhookKind): Promis
     return { ok: false, error: 'WEBHOOK_URL_INVALID' };
   }
   if (u.protocol !== 'https:' || u.username || u.password || (u.port !== '' && u.port !== '443')) return { ok: false, error: 'WEBHOOK_URL_INVALID' };
-  if (kind === 'discord' && !isDiscordWebhookUrl(u.toString())) return { ok: false, error: 'WEBHOOK_URL_INVALID' };
+  if (kind !== 'generic') return { ok: false, error: 'WEBHOOK_URL_INVALID' };
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (!host || host === 'localhost' || /\.(local|localhost|internal|lan|home|corp|intranet)$/.test(host) || !host.includes('.')) {
     return { ok: false, error: 'WEBHOOK_URL_INVALID' };
@@ -96,24 +97,19 @@ export async function validateWebhookUrl(raw: string, kind: WebhookKind): Promis
 
 type DeliveryResult = { ok: boolean; status: number | null; error: string | null; durationMs: number };
 
-async function deliver(endpoint: WebhookEndpointRow, event: WebhookEvent, refId: string | null, data: Record<string, unknown>, mentionRoleId?: string | null): Promise<DeliveryResult> {
+async function deliver(endpoint: WebhookEndpointRow, event: WebhookEvent, refId: string | null, data: Record<string, unknown>): Promise<DeliveryResult> {
   const started = Date.now();
   const check = await validateWebhookUrl(endpoint.url, endpoint.kind);
   if (!check.ok) return { ok: false, status: null, error: check.error, durationMs: 0 };
 
   const deliveryId = crypto.randomUUID();
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const body =
-    endpoint.kind === 'discord'
-      ? JSON.stringify(buildDiscordMessage(event, data, { mentionRoleId }))
-      : JSON.stringify({ id: deliveryId, event, created_at: new Date().toISOString(), data });
+  const body = JSON.stringify({ id: deliveryId, event, created_at: new Date().toISOString(), data });
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'Pupen-Webhooks/1.0' };
-  if (endpoint.kind === 'generic') {
-    headers['X-Pupen-Event'] = event;
-    headers['X-Pupen-Delivery'] = deliveryId;
-    headers['X-Pupen-Timestamp'] = timestamp;
-    if (endpoint.secret) headers['X-Pupen-Signature'] = signWebhookPayload(endpoint.secret, timestamp, body);
-  }
+  headers['X-Pupen-Event'] = event;
+  headers['X-Pupen-Delivery'] = deliveryId;
+  headers['X-Pupen-Timestamp'] = timestamp;
+  if (endpoint.secret) headers['X-Pupen-Signature'] = signWebhookPayload(endpoint.secret, timestamp, body);
   try {
     // redirect: 'manual' – přesměrování by mohlo obejít kontrolu cílové adresy.
     const res = await fetch(check.url.toString(), { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
@@ -143,19 +139,13 @@ async function recordDelivery(endpoint: WebhookEndpointRow, event: string, refId
   ]);
 }
 
-async function mentionRolesFor(endpointIds: string[]) {
-  if (!endpointIds.length) return new Map<string, string>();
-  const res = await getServerSupabase().from('discord_links').select('endpoint_id, mention_role_id').in('endpoint_id', endpointIds).not('mention_role_id', 'is', null);
-  const map = new Map<string, string>();
-  for (const r of (res.data || []) as Array<{ endpoint_id: string; mention_role_id: string }>) if (!map.has(r.endpoint_id)) map.set(r.endpoint_id, r.mention_role_id);
-  return map;
-}
-
 /**
  * Rozešle událost všem aktivním endpointům, které ji odebírají.
  * S `dedupe` (výchozí pro publikace) se konkrétní událost pro dané `refId` rozešle jen jednou.
  */
 export async function dispatchWebhookEvent(event: Exclude<WebhookEvent, 'test'>, refId: string, data: Record<string, unknown>, opts: { dedupe?: boolean } = {}) {
+  // Webhooky jsou feature flag (výchozí „hidden“): bez vědomého zapnutí se nic neodesílá.
+  if ((await getModuleVisibility('webhooks')) === 'hidden') return { skipped: true, delivered: 0, failed: 0 };
   const sb = getServerSupabase();
   const dedupe = opts.dedupe ?? event !== 'ticket.order';
   if (dedupe) {
@@ -163,15 +153,14 @@ export async function dispatchWebhookEvent(event: Exclude<WebhookEvent, 'test'>,
     if (ins.error) throw ins.error;
     if (!ins.data?.length) return { skipped: true, delivered: 0, failed: 0 };
   }
-  const res = await sb.from('webhook_endpoints').select('*').eq('is_active', true).contains('events', [event]);
+  const res = await sb.from('webhook_endpoints').select('*').eq('is_active', true).eq('kind', 'generic').contains('events', [event]);
   if (res.error) throw res.error;
   const endpoints = (res.data || []) as WebhookEndpointRow[];
-  const roles = await mentionRolesFor(endpoints.filter((e) => e.kind === 'discord').map((e) => e.id));
   let delivered = 0;
   let failed = 0;
   await Promise.all(
     endpoints.map(async (ep) => {
-      const r = await deliver(ep, event, refId, data, roles.get(ep.id));
+      const r = await deliver(ep, event, refId, data);
       if (r.ok) delivered += 1;
       else failed += 1;
       await recordDelivery(ep, event, refId, r).catch(() => {});
@@ -182,8 +171,7 @@ export async function dispatchWebhookEvent(event: Exclude<WebhookEvent, 'test'>,
 
 /** Tlačítko „Otestovat webhook“ – pošle testovací událost jednomu endpointu. */
 export async function testWebhookEndpoint(endpoint: WebhookEndpointRow) {
-  const roles = endpoint.kind === 'discord' ? await mentionRolesFor([endpoint.id]) : new Map<string, string>();
-  const r = await deliver(endpoint, 'test', null, { title: 'Pupen webhook test', summary: 'Toto je testovací zpráva z administrace Pupen.', url: 'https://pupen.org' }, roles.get(endpoint.id));
+  const r = await deliver(endpoint, 'test', null, { title: 'Pupen webhook test', summary: 'Toto je testovací zpráva z administrace Pupen.', url: 'https://pupen.org' });
   await recordDelivery(endpoint, 'test', null, r).catch(() => {});
   return r;
 }

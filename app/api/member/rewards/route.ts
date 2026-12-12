@@ -4,12 +4,16 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { isUuid, routeError } from '@/lib/http/route-error';
 import { getPointsBalance, addPoints } from '@/lib/gamification/points';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET – body, posledních 30 pohybů, katalog odměn a moje výměny. */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const supabase = getServerSupabase();
@@ -28,6 +32,9 @@ export async function GET(req: Request) {
 
 /** POST { action: 'redeem', rewardId } | { action: 'cancel', redemptionId } */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const ro = await readOnlyGuardResponse(req);

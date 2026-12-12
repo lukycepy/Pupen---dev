@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { routeError } from '@/lib/http/route-error';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { couponDiscount } from '@/lib/merch';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,9 @@ const input = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-
 
 /** POST /api/merch/coupon – ověření kupónu a výše slevy pro daný mezisoučet (bez spotřebování). */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'eshop');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const rl = await rateLimit({ bucket: 'merch_coupon', key: getClientIp(req) || 'unknown', windowMs: 10 * 60_000, max: 30 });
     if (!rl.ok) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });

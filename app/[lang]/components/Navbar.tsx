@@ -4,16 +4,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
-  Menu, X, Search, Calendar, FileText, 
+  Menu, X, Calendar, FileText, 
   ChevronDown, BookOpen, ShieldCheck, Users, Tag, Clock, PenTool, BrainCircuit, Briefcase, HelpCircle, KeyRound, Siren, Archive, LifeBuoy, Image as ImageIcon, HeartHandshake, Handshake, Map, ShoppingBag
 } from 'lucide-react';
 import Image from 'next/image';
-import InlinePulse from '@/app/components/InlinePulse';
 import Drawer from '@/app/components/ui/Drawer';
 import Popover from '@/app/components/ui/Popover';
 import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary } from '@/lib/dictionary-types';
-import type { SearchResponse, SearchResults, SitePageVisibilityConfig } from '@/types/search';
+import type { SitePageVisibilityConfig } from '@/types/search';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
 import { SearchTriggerButton } from '@/app/components/CommandPalette';
 import { SITE_PAGES, buildDefaultPagesConfig } from '@/lib/site/pages-registry';
@@ -37,8 +36,6 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
   const t = dict;
   const navTools = (t?.tools && typeof t.tools === 'object' ? t.tools : {}) as NavToolsDictionary;
   const toolsTitle = navTools?.dropdownTitle || (lang === 'en' ? 'Tools' : 'Nástroje');
-  const searchPlaceholder = lang === 'en' ? 'Search…' : 'Vyhledat…';
-  const searchNoResults = lang === 'en' ? 'No results found.' : 'Nic nenalezeno';
   const navHome = t?.home || (lang === 'en' ? 'Home' : 'Domů');
   const navEvents = t?.events || (lang === 'en' ? 'Events' : 'Akce');
   const navNews = t?.news || (lang === 'en' ? 'News' : 'Novinky');
@@ -50,18 +47,6 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
   const humanizeSlug = (s: string) => String(s || '').replace(/-/g, ' ');
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchResults>({
-    pages: [],
-    events: [],
-    posts: [],
-    faqs: [],
-    books: [],
-    discounts: [],
-    guide: [],
-    archive: [],
-  });
-  const [isSearching, setIsSearching] = useState(false);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
   const [canteenPublic, setCanteenPublic] = useState(false);
   useEffect(() => {
@@ -120,34 +105,6 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
     setIsMenuOpen(false);
     setIsToolsOpen(false);
   }, [pathname]);
-
-  // Search logic
-  useEffect(() => {
-    if (searchQuery.length < 2) {
-      setSearchResults({ pages: [], events: [], posts: [], faqs: [], books: [], discounts: [], guide: [], archive: [] });
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const url = new URL('/api/search', window.location.origin);
-        url.searchParams.set('q', searchQuery);
-        url.searchParams.set('lang', lang);
-        url.searchParams.set('limit', '3');
-        const res = await fetch(url.toString());
-        const json = (await res.json().catch(() => ({}))) as Partial<SearchResponse> & { error?: string };
-        if (!res.ok) throw new Error(json?.error || 'Chyba');
-        setSearchResults(json?.results || { pages: [], events: [], posts: [], faqs: [], books: [], discounts: [], guide: [], archive: [] });
-      } catch {
-        setSearchResults({ pages: [], events: [], posts: [], faqs: [], books: [], discounts: [], guide: [], archive: [] });
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [lang, searchQuery]);
 
   const TOOL_ICON_BY_SLUG: Record<string, React.ReactNode> = {
     'ztraty-a-nalezy': <KeyRound size={18} />,
@@ -467,128 +424,8 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
           panelClassName="relative w-full mt-16 h-[calc(100dvh-4rem)] bg-white dark:bg-black border-t-2 border-black dark:border-white animate-in slide-in-from-top-10 duration-500 overflow-y-auto overscroll-contain touch-pan-y"
         >
           <div className="flex flex-col p-5 sm:p-8 space-y-5 text-black dark:text-white pb-[max(2rem,env(safe-area-inset-bottom))]">
-            {/* MOBILNÍ SEARCH */}
-            <div className="relative mb-4">
-              <Search className="absolute left-4 top-3.5 text-stone-400 dark:text-stone-500" size={20} aria-hidden="true" />
-              <input 
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className="w-full rounded-2xl border-2 border-black bg-white pl-12 pr-4 py-4 text-sm font-bold text-black outline-none transition-all placeholder:text-black dark:border-white dark:bg-black dark:text-white dark:placeholder:text-white focus:ring-2 focus:ring-green-500"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (searchQuery.trim().length >= 2) {
-                      window.location.href = `/${lang}/search?q=${encodeURIComponent(searchQuery.trim())}`;
-                      setIsMenuOpen(false);
-                    }
-                  }
-                }}
-              />
-              {isSearching && <InlinePulse className="absolute right-5 top-5 bg-stone-300 dark:bg-stone-600" size={14} />}
-            </div>
-
-            {searchQuery.trim().length >= 2 && !isSearching && (
-              <div className="rounded-2xl border-2 border-black bg-white p-4 dark:border-white dark:bg-black">
-                {(searchResults.pages.length > 0 ||
-                  searchResults.events.length > 0 ||
-                  searchResults.posts.length > 0 ||
-                  searchResults.faqs.length > 0 ||
-                  searchResults.guide.length > 0 ||
-                  searchResults.discounts.length > 0 ||
-                  searchResults.books.length > 0 ||
-                  searchResults.archive.length > 0) ? (
-                  <div className="space-y-4">
-                    {searchResults.pages.length > 0 && (
-                      <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-2">{lang === 'en' ? 'Pages' : 'Stránky'}</div>
-                        <div className="space-y-1">
-                          {searchResults.pages.slice(0, 3).map((p) => (
-                            <Link
-                              key={p.id || p.href}
-                              href={String(p.href || `/${lang}`)}
-                              onClick={() => setIsMenuOpen(false)}
-                              className="flex items-center gap-3 p-3 bg-white dark:bg-black rounded-2xl hover:bg-green-50 dark:hover:bg-green-950 transition border border-black dark:border-white"
-                            >
-                              <div className="w-10 h-10 bg-white dark:bg-black rounded-xl flex items-center justify-center border border-black dark:border-white">
-                                <FileText size={16} className="text-stone-400 dark:text-stone-500" />
-                              </div>
-                              <div className="flex-1">
-                                <div className="text-sm font-bold text-black dark:text-white truncate">{p.title || p.href}</div>
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {searchResults.events.length > 0 && (
-                      <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-2">Akce</div>
-                        <div className="space-y-1">
-                          {searchResults.events.slice(0, 3).map((ev) => (
-                            <Link
-                              key={ev.id}
-                              href={`/${lang}/akce/${ev.id}`}
-                              onClick={() => setIsMenuOpen(false)}
-                              className="block rounded-xl px-3 py-2 bg-white dark:bg-black border border-black dark:border-white hover:bg-green-50 dark:hover:bg-green-950 transition"
-                            >
-                              <div className="text-sm font-bold text-black dark:text-white truncate">{ev.title}</div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {searchResults.posts.length > 0 && (
-                      <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-2">Novinky</div>
-                        <div className="space-y-1">
-                          {searchResults.posts.slice(0, 3).map((po) => (
-                            <Link
-                              key={po.id}
-                              href={`/${lang}/novinky/${po.id}`}
-                              onClick={() => setIsMenuOpen(false)}
-                              className="block rounded-xl px-3 py-2 bg-white dark:bg-black border border-black dark:border-white hover:bg-green-50 dark:hover:bg-green-950 transition"
-                            >
-                              <div className="text-sm font-bold text-black dark:text-white truncate">{po.title}</div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {searchResults.faqs.length > 0 && (
-                      <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-2">FAQ</div>
-                        <div className="space-y-1">
-                          {searchResults.faqs.slice(0, 3).map((f) => (
-                            <Link
-                              key={f.id}
-                              href={`/${lang}/faq?q=${encodeURIComponent(searchQuery.trim())}`}
-                              onClick={() => setIsMenuOpen(false)}
-                              className="block rounded-xl px-3 py-2 bg-white dark:bg-black border border-black dark:border-white hover:bg-green-50 dark:hover:bg-green-950 transition"
-                            >
-                              <div className="text-sm font-bold text-black dark:text-white truncate">{f.question}</div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <Link
-                      href={`/${lang}/search?q=${encodeURIComponent(searchQuery.trim())}`}
-                      onClick={() => setIsMenuOpen(false)}
-                      className="block text-center text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400 hover:text-green-800"
-                    >
-                      {lang === 'en' ? 'View all results' : 'Zobrazit všechny výsledky'}
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="text-center text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest py-2">
-                    {searchNoResults}
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Globální hledání jen přes paletu (Ctrl+K / Cmd+K) */}
+            <SearchTriggerButton className="mb-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-black bg-white px-4 font-bold text-black dark:border-white dark:bg-black dark:text-white" />
 
             <Link href={`/${lang}`} onClick={() => setIsMenuOpen(false)} className={`flex items-center gap-4 text-base font-black uppercase tracking-[0.12em] ${pathname === `/${lang}` ? 'text-green-600 dark:text-green-400' : 'text-black dark:text-white'}`}>
               {dict?.home || (lang === 'en' ? 'Home' : 'Domů')}

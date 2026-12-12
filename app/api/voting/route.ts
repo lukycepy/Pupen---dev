@@ -3,12 +3,16 @@ import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { autoCloseExpired, effectiveProxyRules, getTally, getVoteSettings, loadProfileNames, voteWindowState, type FormalVoteRow } from '@/lib/voting/votes';
 import { votingErrorResponse } from '@/lib/voting/member-api';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET – hlasování, v nichž je přihlášený člen oprávněným voličem (vč. průběžného kvóra a vlastního stavu). */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const supabase = getServerSupabase();

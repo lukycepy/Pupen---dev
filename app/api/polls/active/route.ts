@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireMember } from '@/lib/server-auth';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const supabase = getServerSupabase();

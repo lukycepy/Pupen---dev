@@ -3,12 +3,16 @@ import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { buildVotePdfFromDetail, loadVoteDetail, pdfFileName } from '@/lib/voting/export';
 import { assertEligible, votingErrorResponse } from '@/lib/voting/member-api';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET – PDF protokol uzavřeného hlasování pro oprávněné voliče. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const { id } = await ctx.params;

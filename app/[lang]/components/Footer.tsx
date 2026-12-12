@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { Instagram, Facebook, Mail, MapPin, ArrowRight, CheckCircle } from 'lucide-react';
 import InlinePulse from '@/app/components/InlinePulse';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
+import { openCookieSettings } from '@/lib/client-preferences';
 
 interface FooterProps {
   lang: string;
@@ -217,6 +218,7 @@ export default function Footer({ lang, dict }: FooterProps) {
             <Link href={`/${lang}/ochrana-soukromi`} className="text-white hover:text-green-500 transition">{t.privacy || (lang === 'en' ? 'Privacy' : 'Soukromí')}</Link>
             <Link href={`/${lang}/tos`} className="text-white hover:text-green-500 transition">{t.tos || (lang === 'en' ? 'Terms' : 'Podmínky')}</Link>
             <Link href={`/${lang}/cookies`} className="text-white hover:text-green-500 transition">{t.cookies || (lang === 'en' ? 'Cookies' : 'Cookies')}</Link>
+            <button type="button" onClick={openCookieSettings} className="inline-block py-2 sm:py-0 text-white hover:text-green-500 transition">{t.cookieSettings || (lang === 'en' ? 'Cookie settings' : 'Nastavení cookies')}</button>
             {isPageEnabled('support') && (
               <Link href={`/${lang}/support`} className="text-white hover:text-green-500 transition">{t.support || (lang === 'en' ? 'Support' : 'Podpora')}</Link>
             )}

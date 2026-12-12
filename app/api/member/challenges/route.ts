@@ -4,12 +4,16 @@ import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { isUuid, routeError } from '@/lib/http/route-error';
 import { currentSemester, loadMemberChallenges, logCompletion } from '@/lib/gamification/challenges';
 import { rateLimit } from '@/lib/rate-limit';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET → aktivní semestrální výzvy s mým postupem. */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     return NextResponse.json({ ok: true, semester: currentSemester(), challenges: await loadMemberChallenges(user.id) });
@@ -20,6 +24,9 @@ export async function GET(req: Request) {
 
 /** POST { challengeId, note?, proof_url? } → přihlášení splnění. */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const ro = await readOnlyGuardResponse(req);

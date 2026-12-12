@@ -199,7 +199,7 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   ball: { cs: 'Ples – zasedací pořádek, rezervace stolů a hosté', en: 'Ball – seating, table bookings & guests' },
   mentoring: { cs: 'Patroni pro prváky', en: 'Freshman mentors' },
   editorial: { cs: 'Redakční kalendář a sociální sítě', en: 'Editorial calendar & social media' },
-  integrations: { cs: 'Integrace (webhooky, Discord, API)', en: 'Integrations (webhooks, Discord, API)' },
+  integrations: { cs: 'Integrace (webhooky, API)', en: 'Integrations (webhooks, API)' },
   inventory: { cs: 'Evidence majetku a půjčovna', en: 'Inventory & equipment loans' },
   archive_docs: { cs: 'Archiv zápisů, směrnic a výročních zpráv', en: 'Archive of minutes, bylaws & reports' },
   reports: { cs: 'Přehledy & reporty (výroční zpráva)', en: 'Insights & reports (annual report)' },

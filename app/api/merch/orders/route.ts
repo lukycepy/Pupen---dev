@@ -8,12 +8,16 @@ import { merchOrderInput, merchPaymentMessage } from '@/lib/merch';
 import { sendMerchOrderConfirmation } from '@/lib/merch/server';
 import { applyVoucherToOrder, checkVoucherUsable } from '@/lib/promo/vouchers-server';
 import { dispatchWebhookEvent } from '@/lib/integrations/webhooks';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** POST /api/merch/orders – objednávka bez nutnosti přihlášení; sklad se odečte atomicky v DB. */
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'eshop');
+  if (moduleBlocked) return moduleBlocked;
+
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {

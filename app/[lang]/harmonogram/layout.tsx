@@ -1,4 +1,8 @@
 import type { Metadata } from 'next';
+import ModuleGate from '@/app/components/ModuleGate';
+import { enforcePageModule } from '@/lib/site/modules-server';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -16,6 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   };
 }
 
-export default function HarmonogramLayout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function HarmonogramLayout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {
+  const { lang } = await params;
+  const visibility = await enforcePageModule('harmonogram');
+  return <ModuleGate visibility={visibility} lang={lang}>{children}</ModuleGate>;
 }

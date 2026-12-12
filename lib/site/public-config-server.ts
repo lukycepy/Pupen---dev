@@ -1,5 +1,8 @@
 import { getServerSupabase } from '@/lib/supabase-server';
 import { buildDefaultPagesConfig } from '@/lib/site/pages-registry';
+import { getModuleVisibilityMap } from '@/lib/site/modules-server';
+import { applyModuleFlagsToPages } from '@/lib/site/modules';
+import { isSandboxEnv } from '@/lib/env/sandbox';
 
 export interface PublicSiteConfigRow {
   maintenance_enabled?: boolean | null;
@@ -47,5 +50,6 @@ export async function getPublicSiteConfigRow(): Promise<PublicSiteConfigRow> {
 export async function getPublicSitePages(): Promise<Record<string, any>> {
   const row = await getPublicSiteConfigRow();
   const stored = row.pages && typeof row.pages === 'object' ? row.pages : {};
-  return { ...buildDefaultPagesConfig(), ...stored };
+  const [modules] = await Promise.all([getModuleVisibilityMap()]);
+  return applyModuleFlagsToPages({ ...buildDefaultPagesConfig(), ...stored }, modules, isSandboxEnv());
 }

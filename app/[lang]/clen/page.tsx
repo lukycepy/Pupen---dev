@@ -26,6 +26,8 @@ import { evaluatePassword, passwordScoreLabel } from '@/lib/auth/password-policy
 import { useSitePageContent } from '@/app/[lang]/components/useSitePageContent';
 import TabPersonalizationDialog from '@/app/[lang]/components/appshell/TabPersonalizationDialog';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import { SITE_MODULES, visibilityOf } from '@/lib/site/modules';
+import PrivacyPanel from './components/PrivacyPanel';
 
 const passthroughLoader = ({ src }: { src: string }) => src;
 
@@ -122,7 +124,11 @@ export default function ClenskaSekcePage() {
       const res = await fetch('/api/site-config');
       const json = await res.json().catch(() => ({}));
       const mp = json?.config?.member_portal && typeof json.config.member_portal === 'object' ? json.config.member_portal : {};
-      const hiddenTabs = Array.isArray(mp.hidden_tabs) ? mp.hidden_tabs.map((x: any) => String(x)) : [];
+      const configuredHidden = Array.isArray(mp.hidden_tabs) ? mp.hidden_tabs.map((x: any) => String(x)) : [];
+      // Záložky modulů vypnutých ve feature flags („hidden“) se v členské sekci nezobrazují.
+      const moduleMap = json?.config?.modules && typeof json.config.modules === 'object' ? json.config.modules : null;
+      const moduleHidden = SITE_MODULES.filter((m) => visibilityOf(moduleMap, m.id) === 'hidden').flatMap((m) => m.memberTabs);
+      const hiddenTabs = Array.from(new Set([...configuredHidden, ...moduleHidden]));
       const showOnboarding = mp.show_onboarding !== false;
       const defaultTab = typeof mp.default_tab === 'string' ? mp.default_tab : undefined;
       const supportEmail = typeof mp.support_email === 'string' ? mp.support_email : undefined;
@@ -385,39 +391,6 @@ export default function ClenskaSekcePage() {
     } finally {
       setUiPrefsSaving(false);
     }
-  };
-
-  const downloadGdprExport = async (format: 'json' | 'pdf' = 'json') => {
-    try {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) throw new Error(dict.common.unauthorized);
-
-      const endpoint = format === 'pdf' ? '/api/gdpr/export-pdf' : '/api/gdpr/export';
-      const res = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        throw new Error(json?.error || dict.common.requestFailed);
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `pupen_gdpr_export_${new Date().toISOString().slice(0, 10)}.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-
-      showToast(dict.common.exportDownloaded, 'success');
-    } catch (e: any) {
-      showToast(e?.message || dict.common.errorGeneric, 'error');
-    }
-  };
-
-  const requestGdprDelete = async () => {
-    setGdprDeleteOpen(true);
   };
 
   const doRequestGdprDelete = async () => {
@@ -1964,46 +1937,8 @@ export default function ClenskaSekcePage() {
               </MemberPanel>
 
               <MemberPanel className="p-10 mt-8">
-                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-stone-900 dark:text-stone-100">
-                  <FileCheck className="text-stone-900 dark:text-stone-100" /> {ms.gdprTitle}
-                </h2>
-                <div className="space-y-4">
-                  <div className="text-stone-600 dark:text-stone-300 font-medium">
-                    {ms.gdprDesc}
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => downloadGdprExport('json')}
-                      className="w-full py-4 bg-white dark:bg-stone-950 text-stone-700 dark:text-stone-200 rounded-2xl font-bold hover:bg-stone-50 dark:hover:bg-stone-900 transition border border-stone-200 dark:border-stone-800 flex items-center justify-center gap-2"
-                    >
-                      <Download size={18} />
-                      {ms.gdprDownload}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => downloadGdprExport('pdf')}
-                      className="w-full py-4 bg-white dark:bg-stone-950 text-stone-700 dark:text-stone-200 rounded-2xl font-bold hover:bg-stone-50 dark:hover:bg-stone-900 transition border border-stone-200 dark:border-stone-800 flex items-center justify-center gap-2"
-                    >
-                      <FileText size={18} />
-                      {ms.gdprDownloadPdf}
-                    </button>
-                  </div>
-                  <div className="pt-4 border-t border-stone-100 dark:border-stone-800">
-                    <button
-                      type="button"
-                      onClick={requestGdprDelete}
-                      className="w-full py-4 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded-2xl font-bold hover:bg-red-100 dark:hover:bg-red-950/50 transition border border-red-200 dark:border-red-900 flex items-center justify-center gap-2"
-                    >
-                      <X size={18} />
-                      {ms.gdprRequestDelete}
-                    </button>
-                  </div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500">
-                    {ms.gdprDeleteNote}
-                  </div>
-                </div>
-            </MemberPanel>
+                <PrivacyPanel lang={lang} />
+              </MemberPanel>
             </div>
           )}
         </div>

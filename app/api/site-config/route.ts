@@ -5,6 +5,9 @@ import { writeServerLog } from '@/lib/logs/server-logger';
 import { DEFAULT_ONEPAGE_CONFIG, mergeOnepageConfig, normalizePublicMode } from '@/lib/site/public-mode';
 import { DEFAULT_HOME_INSTAGRAM_CONFIG, mergeHomeInstagramConfig } from '@/lib/site/instagram-feed';
 import { sanitizeHomeConfig } from '@/lib/site/home-sanitize';
+import { getModuleVisibilityMap } from '@/lib/site/modules-server';
+import { applyModuleFlagsToPages, defaultModuleMap } from '@/lib/site/modules';
+import { isSandboxEnv } from '@/lib/env/sandbox';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,8 +56,10 @@ const defaultMemberPortal: Record<string, any> = {
   },
 };
 
-export async function GET() {
+export async function GET(req: Request) {
+  const sandbox = isSandboxEnv(new URL(req.url).hostname);
   try {
+    const modules = await getModuleVisibilityMap();
     const supabase = getServerSupabase();
     const configId = Number.isFinite(SITE_CONFIG_ID) && SITE_CONFIG_ID >= 1 ? SITE_CONFIG_ID : 1;
     const res = await supabase
@@ -149,9 +154,10 @@ export async function GET() {
         maintenance_title_en: row.maintenance_title_en || null,
         maintenance_body_en: row.maintenance_body_en || null,
         onepage: mergedOnepage,
-        pages: { ...defaultPages, ...(row.pages || {}) },
+        pages: applyModuleFlagsToPages({ ...defaultPages, ...(row.pages || {}) }, modules, sandbox),
         home: mergedHome,
         member_portal: mergedMemberPortal,
+        modules,
         updated_at: row.updated_at || null,
       },
     });
@@ -173,9 +179,10 @@ export async function GET() {
         maintenance_title_en: null,
         maintenance_body_en: null,
         onepage: DEFAULT_ONEPAGE_CONFIG,
-        pages: defaultPages,
+        pages: applyModuleFlagsToPages(defaultPages, defaultModuleMap(), sandbox),
         home: defaultHome,
         member_portal: defaultMemberPortal,
+        modules: defaultModuleMap(),
         updated_at: null,
       },
     });

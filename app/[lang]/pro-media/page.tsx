@@ -3,7 +3,8 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import Link from 'next/link';
 import CopyHex from './CopyHex';
 import { getDictionary } from '@/lib/get-dictionary';
-import { getPublicDiscordLinks, getPublicMediaMentions } from '@/lib/pr/media-mentions';
+import { getPublicMediaMentions } from '@/lib/pr/media-mentions';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 import MediaMentionsList from '@/app/components/MediaMentionsList';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export default async function ProMediaPage({ params }: { params: Promise<{ lang:
   const dict = await getDictionary(lang);
   const tm = dict.mediaMentions as Record<string, string>;
   const ta = dict.publicApi as Record<string, string>;
-  const [mentions, discord] = await Promise.all([getPublicMediaMentions(6), getPublicDiscordLinks()]);
+  const [mentions, apiVisibility] = await Promise.all([getPublicMediaMentions(6), getModuleVisibility('public_api')]);
   const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://pupen.org').replace(/\/+$/, '');
   const by = (k: string) => items.filter((i) => i.kind === k);
   const label = (i: Item) => (lang === 'en' && i.label_en ? i.label_en : i.label_cs);
@@ -88,6 +89,7 @@ export default async function ProMediaPage({ params }: { params: Promise<{ lang:
           {mentions.length >= 6 ? <Link href={`/${lang}/o-nas/media`} className="mt-4 inline-block text-sm font-bold underline">{tm.showAll}</Link> : null}
         </section>
 
+{apiVisibility === 'public' ? (
         <section aria-labelledby="pk-api" className="space-y-3">
           <h2 id="pk-api" className={h2}>{ta.title}</h2>
           <p className="font-medium">{ta.lead}</p>
@@ -99,20 +101,6 @@ export default async function ProMediaPage({ params }: { params: Promise<{ lang:
           </ul>
           <p className="text-sm text-stone-500">{ta.note}</p>
         </section>
-
-        {discord.length ? (
-          <section aria-labelledby="pk-discord">
-            <h2 id="pk-discord" className={h2}>Discord</h2>
-            <ul className="space-y-2">
-              {discord.map((d) => (
-                <li key={d.id}>
-                  <a href={d.invite_url} target="_blank" rel="noopener noreferrer" className="block rounded-xl border-2 border-black px-4 py-3 font-bold transition hover:border-indigo-600 hover:bg-indigo-600 hover:text-white dark:border-white">
-                    {d.label}{d.description ? <span className="block text-sm font-medium opacity-80">{d.description}</span> : null}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
         ) : null}
 
         {by('contact').length ? (

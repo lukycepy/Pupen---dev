@@ -3,6 +3,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { withSchemaCacheRetry } from '@/lib/schema-cache-retry';
 import { isPragueWeekend, pragueToday } from '@/lib/canteen/prague';
 import { normalizeDishes } from '@/lib/canteen/types';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,9 @@ const OFF = { enabled: false, venues: [] as unknown[] };
 
 /** Veřejné menu: jen z DB (0 externích dotazů), jen dnešní datum, jen když správce zapnul `public_enabled`. */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'menza');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const supabase = getServerSupabase();
     const st = await withSchemaCacheRetry(supabase, () => supabase.from('canteen_sync_state').select('public_enabled').eq('id', 1).maybeSingle());

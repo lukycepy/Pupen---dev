@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireMember } from '@/lib/server-auth';
 import { guardPublicJsonPost } from '@/lib/public-post-guard';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 interface PollRow {
   id?: string | null;
@@ -29,6 +30,9 @@ function getErrorMessage(error: unknown) {
 }
 
 export async function POST(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'hlasovani');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const g = await guardPublicJsonPost(req, {

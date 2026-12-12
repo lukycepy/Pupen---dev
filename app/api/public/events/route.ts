@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { stripHtmlToText } from '@/lib/richtext-shared';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,9 @@ export function OPTIONS() {
  * Vrací jen zveřejněné, nearchivované a nečlenské akce; žádné kapacity registrací ani osobní údaje.
  */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'public_api');
+  if (moduleBlocked) return moduleBlocked;
+
   const rl = await rateLimit({ bucket: 'public_api_events', key: getClientIp(req) || 'unknown', windowMs: 60_000, max: 120 });
   if (!rl.ok) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429, headers: { ...CORS, 'Retry-After': '60' } });
   try {

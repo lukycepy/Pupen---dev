@@ -1,10 +1,28 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getClientIp } from '@/lib/client-ip';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
+import { isSandboxEnv } from '@/lib/env/sandbox';
+import {
+  envWhitelistEnabled,
+  envWhitelistIps,
+  getAccessClientIp,
+  ipBlockedHtml,
+  ipMatchesList,
+  isDirectLocalRequest,
+  isLoopbackIp,
+  isWhitelistExemptPath,
+  parseIpList,
+} from '@/lib/security/ip-whitelist';
 
 type CacheEntry = { banned: boolean; atMs: number };
 type Locale = 'cs' | 'en';
-type PublicModeCacheEntry = { mode: 'default' | 'maintenance' | 'onepage'; active: boolean; atMs: number };
+type PublicModeCacheEntry = {
+  mode: 'default' | 'maintenance' | 'onepage';
+  active: boolean;
+  atMs: number;
+  texts?: { title_cs?: string | null; body_cs?: string | null; title_en?: string | null; body_en?: string | null };
+};
+type IpWhitelistCacheEntry = { enabled: boolean; ips: string[]; atMs: number };
 
 const cache: Map<string, CacheEntry> = (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ || new Map();
 (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ = cache;
@@ -88,6 +106,80 @@ async function isBanned(ip: string | null, identityId: string | null) {
   return banned;
 }
 
+const IP_WL_TTL_MS = 15_000;
+
+/** Konfigurace whitelistu: env (SANDBOX_IP_WHITELIST_ENABLED / SANDBOX_ALLOWED_IPS) + DB `site_settings` (id=1). */
+async function getIpWhitelistConfig(): Promise<IpWhitelistCacheEntry> {
+  const now = Date.now();
+  const g = globalThis as any;
+  const cached = g.__PUPEN_IP_WL_CACHE__ as IpWhitelistCacheEntry | null | undefined;
+  if (cached && now - cached.atMs < IP_WL_TTL_MS) return cached;
+
+  let enabled = envWhitelistEnabled();
+  const ips = new Set(envWhitelistIps());
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (url && key) {
+    const res = await fetch(
+      `${url.replace(/\/+$/, '')}/rest/v1/site_settings?id=eq.1&select=sandbox_ip_whitelist_enabled,sandbox_allowed_ips`,
+      { headers: { apikey: key, authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(BAN_CHECK_TIMEOUT_MS) },
+    ).catch(() => null);
+    const rows: any = res?.ok ? await res.json().catch(() => null) : null;
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row) {
+      if (row.sandbox_ip_whitelist_enabled === true) enabled = true;
+      for (const ip of parseIpList(row.sandbox_allowed_ips)) ips.add(ip);
+    }
+  }
+  // Pojistka proti zamčení: prázdný seznam = whitelist se neuplatní.
+  const entry = { enabled: enabled && ips.size > 0, ips: [...ips], atMs: now };
+  g.__PUPEN_IP_WL_CACHE__ = entry;
+  return entry;
+}
+
+async function ipWhitelistResponse(req: NextRequest): Promise<NextResponse | null> {
+  const { pathname } = req.nextUrl;
+  if (isWhitelistExemptPath(pathname)) return null;
+  if (!isSandboxEnv(req.nextUrl.hostname)) return null;
+  if (isDirectLocalRequest(req.headers)) return null;
+  const ip = getAccessClientIp(req.headers);
+  if (isLoopbackIp(ip)) return null;
+  const cfg = await getIpWhitelistConfig();
+  if (!cfg.enabled || ipMatchesList(ip, cfg.ips)) return null;
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'IP_NOT_ALLOWED' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const lang = pathname === '/en' || pathname.startsWith('/en/') ? 'en' : pathname.startsWith('/cs') ? 'cs' : getPreferredLocale(req);
+  return new NextResponse(ipBlockedHtml(lang, ip), {
+    status: 403,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+  });
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+}
+
+/** Čistá stránka údržby s HTTP 503 (admin, člen, přihlášení a /api/health zůstávají dostupné). */
+function maintenanceResponse(locale: Locale, texts: PublicModeCacheEntry['texts']) {
+  const en = locale === 'en';
+  const strip = (v: string | null | undefined) => String(v || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = strip(en ? texts?.title_en : texts?.title_cs) || (en ? 'Planned maintenance' : 'Probíhá údržba webu');
+  const body =
+    strip(en ? texts?.body_en : texts?.body_cs) ||
+    (en ? 'We are improving the website. Please try again later.' : 'Web je dočasně nedostupný kvůli údržbě. Zkuste to prosím později.');
+  const html = `<!DOCTYPE html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)} · Pupen</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafaf9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917}
+.c{max-width:520px;margin:24px;background:#fff;border:2px solid #000;border-radius:28px;padding:40px;text-align:center;box-shadow:8px 8px 0 #16a34a}
+.b{font-weight:900;font-size:22px;color:#16a34a;margin-bottom:18px}h1{font-size:26px;margin:0 0 12px;font-weight:900}p{margin:0 0 18px;line-height:1.6;color:#44403c;font-weight:600}
+a{color:#16a34a;font-weight:800}</style></head><body><main class="c"><div class="b">Pupen</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p>
+<a href="/${en ? 'cs' : 'en'}/odstavka">${en ? 'Česky' : 'English'}</a></main></body></html>`;
+  return new NextResponse(html, {
+    status: 503,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '1800' },
+  });
+}
+
 function isLocale(value: string | null | undefined): value is Locale {
   return value === 'cs' || value === 'en';
 }
@@ -132,14 +224,27 @@ async function getPublicMode(req: NextRequest) {
   }
 
   const json = (await res.json().catch(() => ({}))) as {
-    config?: { public_mode?: unknown; mode_active?: unknown };
+    config?: {
+      public_mode?: unknown;
+      mode_active?: unknown;
+      maintenance_title_cs?: string | null;
+      maintenance_body_cs?: string | null;
+      maintenance_title_en?: string | null;
+      maintenance_body_en?: string | null;
+    };
   };
   const mode: PublicModeCacheEntry['mode'] =
     json?.config?.public_mode === 'maintenance' || json?.config?.public_mode === 'onepage'
       ? json.config.public_mode
       : 'default';
   const active = json?.config?.mode_active === true && mode !== 'default';
-  const entry = { mode, active, atMs: now };
+  const c = json?.config;
+  const entry: PublicModeCacheEntry = {
+    mode,
+    active,
+    atMs: now,
+    texts: { title_cs: c?.maintenance_title_cs, body_cs: c?.maintenance_body_cs, title_en: c?.maintenance_title_en, body_en: c?.maintenance_body_en },
+  };
   setPublicModeCache(entry);
   return entry;
 }
@@ -201,6 +306,10 @@ export async function proxy(req: NextRequest) {
     url.pathname = '/autodiscover/autodiscover.xml';
     return NextResponse.rewrite(url);
   }
+
+  // IP whitelist pro sandbox (výchozí stav vypnuto; loopback a /api/health vždy projdou).
+  const ipBlocked = await ipWhitelistResponse(req);
+  if (ipBlocked) return ipBlocked;
 
   const ip = getClientIp(req);
   const token = getBearerToken(req);
@@ -272,6 +381,9 @@ export async function proxy(req: NextRequest) {
     return response;
   }
   const publicMode = await getPublicMode(req);
+  if (publicMode.active && publicMode.mode === 'maintenance' && !isPublicModeExemptPath(pathname, locale, publicMode.mode)) {
+    return maintenanceResponse(locale, publicMode.texts);
+  }
   if (publicMode.active && !isPublicModeExemptPath(pathname, locale, publicMode.mode)) {
     const target = publicMode.mode === 'maintenance' ? `/${locale}/odstavka` : `/${locale}/info`;
     if (pathname !== target) {

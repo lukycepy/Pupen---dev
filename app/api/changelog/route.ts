@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { loadChangelog } from '@/lib/changelog';
+import { isSandboxEnv } from '@/lib/env/sandbox';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/changelog[?lang=cs|en] – strukturovaný changelog (data/changelog.json + auto záznamy z deploye + DB changelog_entries). */
 export async function GET(req: Request) {
+  if (!isSandboxEnv(new URL(req.url).hostname)) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   try {
     const lang = new URL(req.url).searchParams.get('lang');
     const data = await loadChangelog();

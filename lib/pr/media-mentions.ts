@@ -16,19 +16,3 @@ export async function getPublicMediaMentions(limit = 200): Promise<MediaMention[
     return [];
   }
 }
-
-export type PublicDiscordLink = { id: string; label: string; description: string | null; invite_url: string };
-
-export async function getPublicDiscordLinks(): Promise<PublicDiscordLink[]> {
-  try {
-    const res = await getServerSupabase()
-      .from('discord_links')
-      .select('id, label, description, invite_url')
-      .eq('is_public', true)
-      .not('invite_url', 'is', null)
-      .order('sort_order');
-    return (res.data || []) as PublicDiscordLink[];
-  } catch {
-    return [];
-  }
-}

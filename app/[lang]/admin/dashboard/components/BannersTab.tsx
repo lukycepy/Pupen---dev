@@ -11,6 +11,9 @@ import Dialog from '@/app/components/ui/Dialog';
 import { SkeletonTabContent } from '../../../components/Skeleton';
 import { richTextToClientHtml } from '@/lib/richtext-client';
 
+type BannerType = 'info' | 'warning' | 'urgent';
+const BANNER_TYPE_COLOR: Record<BannerType, string> = { info: 'bg-green-600', warning: 'bg-amber-500', urgent: 'bg-red-600' };
+
 const Editor = dynamic(() => import('../../../components/Editor'), { 
   ssr: false,
   loading: () => <div className="h-[100px] w-full bg-stone-50 animate-pulse rounded-xl border border-dashed border-stone-200" />
@@ -35,6 +38,7 @@ export default function BannersTab({ dict }: { dict: any }) {
     link_text: 'Více info', 
     link_text_en: 'More info', 
     bg_color: 'bg-green-600', 
+    banner_type: 'info', 
     is_active: false 
   });
 
@@ -55,7 +59,8 @@ export default function BannersTab({ dict }: { dict: any }) {
         link_url: data.link_url || null,
         link_text: data.link_text || 'Více info',
         link_text_en: data.link_text_en || 'More info',
-        bg_color: data.bg_color,
+        bg_color: BANNER_TYPE_COLOR[data.banner_type as BannerType] || data.bg_color,
+        banner_type: (['info', 'warning', 'urgent'] as const).includes(data.banner_type) ? data.banner_type : 'info',
         is_active: !!data.is_active
       };
 
@@ -118,7 +123,8 @@ export default function BannersTab({ dict }: { dict: any }) {
       link_url: b.link_url || '', 
       link_text: b.link_text || 'Více info', 
       link_text_en: b.link_text_en || 'More info', 
-      bg_color: b.bg_color, 
+ bg_color: b.bg_color, 
+      banner_type: b.banner_type || 'info', 
       is_active: b.is_active 
     });
   };
@@ -132,7 +138,8 @@ export default function BannersTab({ dict }: { dict: any }) {
       link_url: '', 
       link_text: 'Více info', 
       link_text_en: 'More info', 
-      bg_color: 'bg-green-600', 
+ bg_color: 'bg-green-600', 
+      banner_type: 'info', 
       is_active: false 
     });
   };
@@ -219,22 +226,20 @@ export default function BannersTab({ dict }: { dict: any }) {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">Barva pozadí</label>
-              <div className="grid grid-cols-5 gap-2 p-2 bg-stone-50 rounded-2xl border border-stone-100">
-                {[
-                  { val: 'bg-green-600', color: 'bg-green-600' },
-                  { val: 'bg-amber-500', color: 'bg-amber-500' },
-                  { val: 'bg-red-600', color: 'bg-red-600' },
-                  { val: 'bg-blue-600', color: 'bg-blue-600' },
-                  { val: 'bg-stone-900', color: 'bg-stone-900' }
-                ].map(c => (
-                  <button 
-                    key={c.val}
-                    onClick={() => setFormData({...formData, bg_color: c.val})}
-                    className={`h-10 rounded-xl transition-all border-4 ${formData.bg_color === c.val ? 'border-white ring-2 ring-stone-200' : 'border-transparent opacity-60 hover:opacity-100'} ${c.color}`}
-                  />
+              <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{dict.admin.bannerTypeLabel}</label>
+              <div className="grid grid-cols-3 gap-2 p-2 bg-stone-50 rounded-2xl border border-stone-100">
+                {(['info', 'warning', 'urgent'] as const).map((tp) => (
+                  <button
+                    key={tp}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, banner_type: tp, bg_color: BANNER_TYPE_COLOR[tp] })}
+                    className={`h-10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white transition-all border-4 ${formData.banner_type === tp ? 'border-white ring-2 ring-stone-300' : 'border-transparent opacity-60 hover:opacity-100'} ${BANNER_TYPE_COLOR[tp]}`}
+                  >
+                    {tp === 'info' ? dict.admin.bannerTypeInfo : tp === 'warning' ? dict.admin.bannerTypeWarning : dict.admin.bannerTypeUrgent}
+                  </button>
                 ))}
               </div>
+              <p className="px-1 text-[10px] font-bold text-stone-400">{dict.admin.bannerDismissHint}</p>
             </div>
 
             <div className="flex gap-3 pt-4">

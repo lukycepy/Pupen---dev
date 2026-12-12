@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireMember } from '@/lib/server-auth';
 import { routeError } from '@/lib/http/route-error';
 import { getLeaderboard, type LeaderboardPeriod } from '@/lib/gamification/leaderboard';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,9 @@ const PERIODS: LeaderboardPeriod[] = ['semester', 'year', 'all'];
 
 /** GET ?period=semester|year|all – žebříček členů podle získaných bodů + moje pořadí. */
 export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'gamifikace');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const { user } = await requireMember(req);
     const raw = new URL(req.url).searchParams.get('period') as LeaderboardPeriod | null;

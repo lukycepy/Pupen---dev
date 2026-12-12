@@ -1,11 +1,135 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "4e2bdb1f8650283062b280a257cf72cc818de658",
-    "updatedAt": "2026-12-12",
+    "lastCommit": "79b1e59c296575437d0a58872af547da2995eafd",
+    "updatedAt": "2026-12-13",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.25",
+      "date": "2026-12-13",
+      "title": {
+        "cs": "Bezpečnostní a provozní pojistky, GDPR",
+        "en": "Safety & operations safeguards, GDPR"
+      },
+      "items": [
+        {
+          "type": "added",
+          "area": "security",
+          "access": "admin",
+          "text": {
+            "cs": "IP whitelist pro sandbox (výchozí vypnuto) s pojistkou proti zamčení správce",
+            "en": "Sandbox IP whitelist (off by default) with an admin lock-out safeguard"
+          }
+        },
+        {
+          "type": "added",
+          "area": "admin",
+          "access": "admin",
+          "text": {
+            "cs": "Centrální viditelnost modulů: Veřejné / Jen členové / Skryté; nové moduly začínají skryté",
+            "en": "Central module visibility: Public / Members only / Hidden; new modules start hidden"
+          }
+        },
+        {
+          "type": "changed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Režim údržby vrací HTTP 503 a urgentní banner má typy info / varování / urgentní",
+            "en": "Maintenance mode returns HTTP 503 and the urgent banner has info / warning / urgent types"
+          }
+        },
+        {
+          "type": "added",
+          "area": "membership",
+          "access": "member",
+          "text": {
+            "cs": "Soukromí v členské sekci: verzované souhlasy, export dat (JSON/PDF) a samoobslužná anonymizace účtu",
+            "en": "Member privacy: versioned consents, data export (JSON/PDF) and self-service account anonymisation"
+          }
+        },
+        {
+          "type": "changed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Granulární nastavení cookies (nezbytné vždy, volitelné výchozí vypnuté)",
+            "en": "Granular cookie settings (necessary always on, optional off by default)"
+          }
+        },
+        {
+          "type": "removed",
+          "area": "admin",
+          "access": "admin",
+          "text": {
+            "cs": "Zrušeno napojení na Discord; obecné webhooky jsou za vypnutým přepínačem",
+            "en": "Discord integration removed; generic webhooks are behind a disabled flag"
+          }
+        }
+      ]
+    },
+    {
+      "version": "v2.4.24",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "darkove poukazy",
+            "en": "darkove poukazy"
+          },
+          "commit": "79b1e59"
+        },
+        {
+          "type": "changed",
+          "area": "newsletter",
+          "access": "public",
+          "text": {
+            "cs": "Newsletter A/B a archiv",
+            "en": "Newsletter A/B a archiv"
+          },
+          "commit": "79b1e59"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "PR redakcni kalendar",
+            "en": "PR redakcni kalendar"
+          },
+          "commit": "79b1e59"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Verejne API",
+            "en": "Verejne API"
+          },
+          "commit": "79b1e59"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Webhooky/Discord a exporty",
+            "en": "Webhooky/Discord a exporty"
+          },
+          "commit": "79b1e59"
+        }
+      ]
+    },
     {
       "version": "v2.4.23",
       "date": "2026-12-12",
@@ -19,8 +143,8 @@
           "area": "events",
           "access": "public",
           "text": {
-            "cs": "Vlna: Slido dotazy z publika",
-            "en": "Vlna: Slido dotazy z publika"
+            "cs": "Slido dotazy z publika",
+            "en": "Slido dotazy z publika"
           },
           "commit": "4e2bdb1"
         },
@@ -629,8 +753,8 @@
           "area": "admin",
           "access": "public",
           "text": {
-            "cs": "Vlna 4A",
-            "en": "Vlna 4A"
+            "cs": "Úpravy webu",
+            "en": "Úpravy webu"
           },
           "commit": "dcfede0"
         },

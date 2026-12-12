@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { routeError } from '@/lib/http/route-error';
 import type { MerchItemRow, MerchVariantRow } from '@/lib/merch';
+import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/merch – veřejný katalog (aktivní produkty a varianty se skladem). */
-export async function GET() {
+export async function GET(req: Request) {
+  const moduleBlocked = await moduleApiGuard(req, 'eshop');
+  if (moduleBlocked) return moduleBlocked;
+
   try {
     const supabase = getServerSupabase();
     const items = await supabase
