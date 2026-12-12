@@ -5,13 +5,16 @@ import { isSandboxEnv } from '@/lib/env/sandbox';
 import {
   envWhitelistEnabled,
   envWhitelistIps,
+  evaluateIpWhitelistWindow,
   getAccessClientIp,
   ipBlockedHtml,
   ipMatchesList,
   isDirectLocalRequest,
   isLoopbackIp,
   isWhitelistExemptPath,
+  normalizeIpSchedule,
   parseIpList,
+  type IpSchedule,
 } from '@/lib/security/ip-whitelist';
 
 type CacheEntry = { banned: boolean; atMs: number };
@@ -22,7 +25,7 @@ type PublicModeCacheEntry = {
   atMs: number;
   texts?: { title_cs?: string | null; body_cs?: string | null; title_en?: string | null; body_en?: string | null };
 };
-type IpWhitelistCacheEntry = { enabled: boolean; ips: string[]; atMs: number };
+type IpWhitelistCacheEntry = { enabled: boolean; ips: string[]; schedule: IpSchedule; atMs: number };
 
 const cache: Map<string, CacheEntry> = (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ || new Map();
 (globalThis as any).__PUPEN_EDGE_BAN_CACHE__ = cache;
@@ -115,13 +118,15 @@ async function getIpWhitelistConfig(): Promise<IpWhitelistCacheEntry> {
   const cached = g.__PUPEN_IP_WL_CACHE__ as IpWhitelistCacheEntry | null | undefined;
   if (cached && now - cached.atMs < IP_WL_TTL_MS) return cached;
 
-  let enabled = envWhitelistEnabled();
+  const envForced = envWhitelistEnabled();
+  let enabled = envForced;
+  let schedule: IpSchedule = { mode: 'always' };
   const ips = new Set(envWhitelistIps());
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (url && key) {
     const res = await fetch(
-      `${url.replace(/\/+$/, '')}/rest/v1/site_settings?id=eq.1&select=sandbox_ip_whitelist_enabled,sandbox_allowed_ips`,
+      `${url.replace(/\/+$/, '')}/rest/v1/site_settings?id=eq.1&select=*`,
       { headers: { apikey: key, authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(BAN_CHECK_TIMEOUT_MS) },
     ).catch(() => null);
     const rows: any = res?.ok ? await res.json().catch(() => null) : null;
@@ -129,10 +134,12 @@ async function getIpWhitelistConfig(): Promise<IpWhitelistCacheEntry> {
     if (row) {
       if (row.sandbox_ip_whitelist_enabled === true) enabled = true;
       for (const ip of parseIpList(row.sandbox_allowed_ips)) ips.add(ip);
+      // Vynucení přes env platí trvale; rozvrh z DB se vztahuje jen na zapnutí z administrace.
+      if (!envForced) schedule = normalizeIpSchedule(row.sandbox_ip_schedule);
     }
   }
   // Pojistka proti zamčení: prázdný seznam = whitelist se neuplatní.
-  const entry = { enabled: enabled && ips.size > 0, ips: [...ips], atMs: now };
+  const entry = { enabled: enabled && ips.size > 0, ips: [...ips], schedule, atMs: now };
   g.__PUPEN_IP_WL_CACHE__ = entry;
   return entry;
 }
@@ -146,13 +153,19 @@ async function ipWhitelistResponse(req: NextRequest): Promise<NextResponse | nul
   if (isLoopbackIp(ip)) return null;
   const cfg = await getIpWhitelistConfig();
   if (!cfg.enabled || ipMatchesList(ip, cfg.ips)) return null;
+  // Okno se vyhodnocuje při každém požadavku (cache drží jen konfiguraci).
+  const now = new Date();
+  const win = evaluateIpWhitelistWindow(cfg.schedule, now);
+  if (!win.active) return null;
+  const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+  if (win.remainingMs !== null) headers['Retry-After'] = String(Math.ceil(win.remainingMs / 1000));
   if (pathname.startsWith('/api/')) {
-    return NextResponse.json({ error: 'IP_NOT_ALLOWED' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: 'IP_NOT_ALLOWED', endsAt: win.endsAt?.toISOString() || null }, { status: 403, headers });
   }
   const lang = pathname === '/en' || pathname.startsWith('/en/') ? 'en' : pathname.startsWith('/cs') ? 'cs' : getPreferredLocale(req);
-  return new NextResponse(ipBlockedHtml(lang, ip), {
+  return new NextResponse(ipBlockedHtml(lang, ip, win.endsAt, now), {
     status: 403,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' },
   });
 }
 
@@ -298,8 +311,20 @@ function isAlwaysPublicModeExemptPath(pathname: string, locale: Locale) {
   );
 }
 
+const STATIC_PREFIXES = ['/_next/static/', '/_next/image', '/fonts/', '/images/', '/icons/'];
+const STATIC_FILES = ['/favicon.ico', '/manifest.json', '/sw.js'];
+const STATIC_EXT = /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$/i;
+
+/** Statické assety nikdy neprochází blokacemi. Koncovka sama neotevírá /api, /apps ani jazykové stránky. */
+function isStaticAsset(pathname: string) {
+  if (STATIC_FILES.includes(pathname) || STATIC_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  return STATIC_EXT.test(pathname) && !/^\/(api|apps|cs|en)(\/|$)/.test(pathname);
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  if (isStaticAsset(pathname)) return NextResponse.next();
 
   if (pathname === '/Autodiscover/Autodiscover.xml') {
     const url = req.nextUrl.clone();
@@ -406,5 +431,12 @@ export async function proxy(req: NextRequest) {
 export default proxy;
 
 export const config = {
-  matcher: ['/Autodiscover/Autodiscover.xml', '/((?!_next/|.*\\..*).*)'],
+  matcher: [
+    '/Autodiscover/Autodiscover.xml',
+    '/((?!_next/|fonts/|images/|icons/|favicon\\.ico|manifest\\.json|sw\\.js|.*\\.(?:css|js|png|jpg|jpeg|webp|svg|ico|woff|woff2)$).*)',
+    // API a jazykové stránky jdou přes proxy i s „koncovkou“ v URL, aby se tudy nedaly obejít blokace.
+    '/api/:path*',
+    '/apps/:path*',
+    '/(cs|en)/:path*',
+  ],
 };

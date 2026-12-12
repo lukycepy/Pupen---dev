@@ -6,15 +6,16 @@ import { Lock, Plus, Save, ShieldAlert, ToggleLeft } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
 import { authJson } from '@/lib/http/auth-fetch';
-import { ipMatchesList, isLoopbackIp, parseIpList } from '@/lib/security/ip-whitelist';
+import { ipMatchesList, isLoopbackIp, parseIpList, type IpSchedule } from '@/lib/security/ip-whitelist';
 import { MODULE_VISIBILITIES, type ModuleVisibility } from '@/lib/site/modules';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
+import IpScheduleFields, { DEFAULT_SCHEDULE_DRAFT, draftToSchedule, scheduleToDraft } from './IpScheduleFields';
 
 type Data = {
   currentIp: string | null;
   sandbox: boolean;
-  whitelist: { enabled: boolean; ips: string[]; envEnabled: boolean; envIps: string[]; updated_at: string | null; updated_by: string | null };
+  whitelist: { enabled: boolean; ips: string[]; envEnabled: boolean; envIps: string[]; schedule: IpSchedule; updated_at: string | null; updated_by: string | null };
   modules: Array<{ id: string; label: { cs: string; en: string }; visibility: ModuleVisibility }>;
 };
 
@@ -30,12 +31,14 @@ export default function PlatformTab({ lang }: { lang: string }) {
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [ipsText, setIpsText] = useState('');
+  const [schedule, setSchedule] = useState(DEFAULT_SCHEDULE_DRAFT);
   const [modules, setModules] = useState<Record<string, ModuleVisibility>>({});
 
   useEffect(() => {
     if (!q.data) return;
     setEnabled(q.data.whitelist.enabled);
     setIpsText(q.data.whitelist.ips.join('\n'));
+    setSchedule(scheduleToDraft(q.data.whitelist.schedule));
     setModules(Object.fromEntries(q.data.modules.map((m) => [m.id, m.visibility])));
   }, [q.data]);
 
@@ -84,8 +87,16 @@ export default function PlatformTab({ lang }: { lang: string }) {
           {t.ipEnable}
         </label>
         {!canEnable ? <p className="flex items-center gap-2 text-xs font-bold text-amber-700"><ShieldAlert size={14} /> {t.ipEnableBlocked}</p> : null}
+        <IpScheduleFields
+          lang={lang}
+          t={t}
+          value={schedule}
+          onChange={setSchedule}
+          enabled={enabled}
+          envForced={!!q.data?.whitelist.envEnabled}
+        />
         {q.data?.whitelist.envEnabled ? <p className="text-xs font-bold text-amber-700">{t.ipEnvForced}</p> : null}
-        <button type="button" disabled={busy || (enabled && !canEnable)} className={`${btn} bg-green-600 text-white`} onClick={() => void save({ whitelist: { enabled, ips } })}>
+        <button type="button" disabled={busy || (enabled && !canEnable)} className={`${btn} bg-green-600 text-white`} onClick={() => void save({ whitelist: { enabled, ips, schedule: draftToSchedule(schedule) } })}>
           <Save size={14} /> {t.save}
         </button>
       </AdminPanel>

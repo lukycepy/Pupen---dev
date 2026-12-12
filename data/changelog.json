@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "79b1e59c296575437d0a58872af547da2995eafd",
-    "updatedAt": "2026-12-13",
+    "lastCommit": "c7c1a4447290d4b2e4f03d1fa1d62b7f5d0f2950",
+    "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.26",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Bezpecnostni pojistky: IP whitelist sandboxu",
+            "en": "Bezpecnostni pojistky: IP whitelist sandboxu"
+          },
+          "commit": "c7c1a44"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Feature Flags default OFF",
+            "en": "Feature Flags default OFF"
+          },
+          "commit": "c7c1a44"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Uklid z kvizu",
+            "en": "Uklid z kvizu"
+          },
+          "commit": "c7c1a44"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Maintenance/Banner a GDPR modul",
+            "en": "Maintenance/Banner a GDPR modul"
+          },
+          "commit": "c7c1a44"
+        }
+      ]
+    },
     {
       "version": "v2.4.25",
       "date": "2026-12-13",

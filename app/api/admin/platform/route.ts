@@ -5,7 +5,7 @@ import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, routeError } from '@/lib/http/route-error';
 import { isSandboxEnv } from '@/lib/env/sandbox';
-import { envWhitelistEnabled, envWhitelistIps, getAccessClientIp, ipMatchesList, isLoopbackIp, parseIpList } from '@/lib/security/ip-whitelist';
+import { envWhitelistEnabled, envWhitelistIps, getAccessClientIp, ipMatchesList, isLoopbackIp, normalizeIpSchedule, parseIpList, validateIpSchedule, type IpSchedule } from '@/lib/security/ip-whitelist';
 import { SITE_MODULES, normalizeVisibility } from '@/lib/site/modules';
 import { clearModuleCache, getModuleVisibilityMap } from '@/lib/site/modules-server';
 
@@ -13,10 +13,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function loadWhitelist() {
-  const res = await getServerSupabase().from('site_settings').select('sandbox_ip_whitelist_enabled, sandbox_allowed_ips, updated_at, updated_by').eq('id', 1).maybeSingle();
+  const res = await getServerSupabase().from('site_settings').select('*').eq('id', 1).maybeSingle();
   if (res.error) throw res.error;
-  const row = (res.data || {}) as { sandbox_ip_whitelist_enabled?: boolean; sandbox_allowed_ips?: string[]; updated_at?: string; updated_by?: string };
-  return { enabled: !!row.sandbox_ip_whitelist_enabled, ips: parseIpList(row.sandbox_allowed_ips || []), updated_at: row.updated_at || null, updated_by: row.updated_by || null };
+  const row = (res.data || {}) as { sandbox_ip_whitelist_enabled?: boolean; sandbox_allowed_ips?: string[]; sandbox_ip_schedule?: unknown; updated_at?: string; updated_by?: string };
+  return { enabled: !!row.sandbox_ip_whitelist_enabled, ips: parseIpList(row.sandbox_allowed_ips || []), schedule: normalizeIpSchedule(row.sandbox_ip_schedule), updated_at: row.updated_at || null, updated_by: row.updated_by || null };
 }
 
 /** GET – aktuální IP admina, stav whitelistu (DB + env) a matice viditelnosti modulů. Jen superadmin. */
@@ -36,13 +36,13 @@ export async function GET(req: Request) {
   }
 }
 
-/** PUT { whitelist?: { enabled, ips }, modules?: Record<id, visibility> } */
+/** PUT { whitelist?: { enabled, ips, schedule? }, modules?: Record<id, visibility> } */
 export async function PUT(req: Request) {
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {
     const { user } = await requireSuperadmin(req);
-    const body = (await req.json().catch(() => ({}))) as { whitelist?: { enabled?: unknown; ips?: unknown }; modules?: Record<string, unknown> };
+    const body = (await req.json().catch(() => ({}))) as { whitelist?: { enabled?: unknown; ips?: unknown; schedule?: unknown }; modules?: Record<string, unknown> };
     const sb = getServerSupabase();
     const now = new Date().toISOString();
 
@@ -53,12 +53,18 @@ export async function PUT(req: Request) {
       // Pojistka: whitelist nelze zapnout (ani ponechat zapnutý), pokud v něm není IP přihlášeného admina.
       if (enabled && !isLoopbackIp(myIp) && !ipMatchesList(myIp, [...ips, ...envWhitelistIps()])) return badRequest('OWN_IP_NOT_LISTED');
       if (enabled && !ips.length) return badRequest('EMPTY_LIST');
+      let schedule: IpSchedule | null = null;
+      if (body.whitelist.schedule !== undefined) {
+        const parsed = validateIpSchedule(body.whitelist.schedule);
+        if (!parsed.ok) return badRequest(parsed.code);
+        schedule = parsed.schedule;
+      }
       const res = await sb
         .from('site_settings')
-        .upsert([{ id: 1, sandbox_ip_whitelist_enabled: enabled, sandbox_allowed_ips: ips, updated_at: now, updated_by: user.email || null }], { onConflict: 'id' });
+        .upsert([{ id: 1, sandbox_ip_whitelist_enabled: enabled, sandbox_allowed_ips: ips, ...(schedule ? { sandbox_ip_schedule: schedule } : {}), updated_at: now, updated_by: user.email || null }], { onConflict: 'id' });
       if (res.error) throw res.error;
       (globalThis as any).__PUPEN_IP_WL_CACHE__ = null;
-      await writeAdminAudit({ adminEmail: user.email, action: 'SANDBOX_IP_WHITELIST_UPDATE', targetId: 'site_settings', details: { enabled, count: ips.length } });
+      await writeAdminAudit({ adminEmail: user.email, action: 'SANDBOX_IP_WHITELIST_UPDATE', targetId: 'site_settings', details: { enabled, count: ips.length, schedule } });
     }
 
     if (body.modules && typeof body.modules === 'object') {
