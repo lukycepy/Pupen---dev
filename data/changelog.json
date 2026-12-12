@@ -1,11 +1,41 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "f1ea0914692a1a8b52a78779e81cb7eac6ca2987",
+    "lastCommit": "745733ba494f93fba265106ceb9420600bc4dd66",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.32",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Verejne stranky a FAQ",
+            "en": "Verejne stranky a FAQ"
+          },
+          "commit": "745733b"
+        },
+        {
+          "type": "changed",
+          "area": "membership",
+          "access": "public",
+          "text": {
+            "cs": "E2E sifrovany clensky chat a Pupen Inteligence (self-hosted RAG)",
+            "en": "E2E sifrovany clensky chat a Pupen Inteligence (self-hosted RAG)"
+          },
+          "commit": "745733b"
+        }
+      ]
+    },
     {
       "version": "v2.4.31",
       "date": "2026-12-12",

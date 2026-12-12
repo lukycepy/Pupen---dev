@@ -4300,15 +4300,14 @@
   },
   "pi": {
     "title": "Pupen Intelligence (PI)",
-    "subtitle": "Answers only from public website information",
+    "subtitle": "Facts come from public website information",
     "close": "Close",
-    "intro": "Ask about upcoming events, membership or tickets, for example. I only answer from public information on the website and always include links.",
+    "intro": "Hi! I am PI, the Pupen assistant. Ask me about events, membership or where to find us.",
     "fallbackNote": "Answer composed from matching excerpts.",
-    "thinking": "Searching…",
+    "thinking": "PI is thinking…",
     "placeholder": "What would you like to ask?",
     "send": "Send question",
     "disclaimer": "PI can make mistakes. Check important details on the linked page.",
-    "button": "Ask PI",
     "rateLimited": "Too many questions. Please try again in a few minutes.",
     "error": "Could not get an answer. Please try again.",
     "adminTitle": "Pupen Intelligence (PI)",
@@ -4330,6 +4329,23 @@
       "faq": "FAQ",
       "document": "Documents",
       "page": "Pages"
-    }
+    },
+    "quickQuestions": [
+      "What events are coming up?",
+      "How do I become a Pupen member?",
+      "Where can I find you at FAPPZ?"
+    ]
+  },
+  "helpWidget": {
+    "open": "Open help",
+    "openWithPi": "Open Pupen Intelligence and help",
+    "close": "Close",
+    "title": "Help",
+    "tabPi": "Pupen Intelligence",
+    "tabHelp": "Quick help",
+    "faqTitle": "Frequently asked questions",
+    "empty": "No questions yet.",
+    "notFound": "Did not find an answer?",
+    "contact": "Contact us"
   }
 }

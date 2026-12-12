@@ -4301,15 +4301,14 @@
   },
   "pi": {
     "title": "Pupen Inteligence (PI)",
-    "subtitle": "Odpovídá jen z veřejných informací webu",
+    "subtitle": "Fakta čerpá z veřejných informací webu",
     "close": "Zavřít",
-    "intro": "Zeptejte se třeba na nejbližší akce, členství nebo vstupenky. Odpovídám jen z veřejných informací na webu a vždy přikládám odkazy.",
+    "intro": "Ahoj! Jsem PI, asistent spolku Pupen. Zeptej se mě na akce, členství nebo kde nás najdeš.",
     "fallbackNote": "Odpověď složená z nalezených úryvků.",
-    "thinking": "Hledám…",
+    "thinking": "PI přemýšlí…",
     "placeholder": "Na co se chcete zeptat?",
     "send": "Odeslat dotaz",
     "disclaimer": "PI může chybovat. Důležité informace si ověřte na odkazované stránce.",
-    "button": "Zeptat se PI",
     "rateLimited": "Příliš mnoho dotazů. Zkuste to prosím za pár minut.",
     "error": "Odpověď se nepodařilo získat. Zkuste to znovu.",
     "adminTitle": "Pupen Inteligence (PI)",
@@ -4331,6 +4330,23 @@
       "faq": "FAQ",
       "document": "Dokumenty",
       "page": "Stránky"
-    }
+    },
+    "quickQuestions": [
+      "Jaké akce se chystají?",
+      "Jak se stát členem Pupenu?",
+      "Kde vás najdu na FAPPZ?"
+    ]
+  },
+  "helpWidget": {
+    "open": "Otevřít nápovědu",
+    "openWithPi": "Otevřít Pupen Inteligenci a nápovědu",
+    "close": "Zavřít",
+    "title": "Nápověda",
+    "tabPi": "Pupen Inteligence",
+    "tabHelp": "Rychlá pomoc",
+    "faqTitle": "Časté dotazy studentů",
+    "empty": "Zatím žádné dotazy.",
+    "notFound": "Nenašli jste odpověď?",
+    "contact": "Napište nám"
   }
 }

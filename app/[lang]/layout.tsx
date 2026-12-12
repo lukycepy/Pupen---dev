@@ -13,14 +13,13 @@ import { getPublicSitePages } from '@/lib/site/public-config-server'
 import Footer from './components/Footer' 
 import CookieBanner from './components/CookieBanner'
 import Banner from './components/Banner'
-import FAQWidget from './components/FAQWidget'
 import PublicChrome from './components/PublicChrome'
 import ReadOnlyBanner from './components/ReadOnlyBanner'
 import { AuthHashRedirect } from '@/components/AuthHashRedirect';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import GlobalCommandPalette from '@/app/components/CommandPalette';
 import AccessibilityPanel from './components/AccessibilityPanel';
-import PiAssistantWidget from '@/app/components/PiAssistantWidget';
+import SupportWidget from '@/app/components/support/SupportWidget';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -143,9 +142,8 @@ export default async function RootLayout({
           <PublicChrome><CookieBanner lang={lang} dict={dict} /></PublicChrome>
         </div>
         <div data-pupen-faq>
-          <PublicChrome><FAQWidget lang={lang} /></PublicChrome>
+          <PublicChrome><SupportWidget lang={locale} /></PublicChrome>
         </div>
-        <PublicChrome><PiAssistantWidget lang={locale} /></PublicChrome>
         <GlobalCommandPalette lang={locale} />
         <AccessibilityPanel lang={locale as Locale} />
     </DictionaryProvider>

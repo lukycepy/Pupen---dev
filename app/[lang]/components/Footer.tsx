@@ -82,7 +82,7 @@ export default function Footer({ lang, dict }: FooterProps) {
   const isAppSection = pathname?.includes('/admin') || pathname?.includes('/clen');
 
   return (
-    <footer className={`bg-black text-white pt-16 pb-28 sm:pb-16 border-t-2 border-white font-sans ${isAppSection ? 'lg:pl-72' : ''}`}>
+    <footer className={`bg-black text-white pt-16 pb-28 sm:pb-24 border-t-2 border-white font-sans ${isAppSection ? 'lg:pl-72' : ''}`}>
       <div className="max-w-7xl mx-auto px-6">
         
         {/* HORNÍ ČÁST FOOTERU */}
