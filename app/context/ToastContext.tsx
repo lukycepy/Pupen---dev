@@ -42,10 +42,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               className={`pointer-events-auto flex items-center gap-3 p-4 rounded-2xl shadow-2xl border animate-in slide-in-from-right-10 duration-300 ${
-                toast.type === 'success' ? 'bg-white border-green-100 text-green-800' :
-                toast.type === 'error' ? 'bg-white border-red-100 text-red-800' :
-                toast.type === 'warning' ? 'bg-white border-amber-100 text-amber-800' :
-                'bg-white border-stone-100 text-stone-800'
+                toast.type === 'success' ? 'bg-white dark:bg-stone-950 border-green-100 dark:border-green-700 text-green-800 dark:text-green-200' :
+                toast.type === 'error' ? 'bg-white dark:bg-stone-950 border-red-100 dark:border-red-700 text-red-800 dark:text-red-200' :
+                toast.type === 'warning' ? 'bg-white dark:bg-stone-950 border-amber-100 dark:border-amber-700 text-amber-800 dark:text-amber-200' :
+                'bg-white dark:bg-stone-950 border-stone-100 dark:border-stone-700 text-stone-800 dark:text-stone-100'
               }`}
             >
               {toast.type === 'success' && <CheckCircle className="text-green-600 shrink-0" size={20} />}
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               
               <button 
                 onClick={() => removeToast(toast.id)}
-                className="p-1 hover:bg-stone-100 rounded-lg transition"
+                className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               >
                 <X size={16} className="text-stone-400" />
               </button>

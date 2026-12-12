@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type VoteOption = { key: string; label: string; label_en?: string | null };
@@ -21,8 +21,15 @@ export type FormalVoteRow = {
   quorum_type: 'percent' | 'absolute' | 'none';
   quorum_value: number;
   approval_threshold: 'simple_majority' | 'two_thirds' | 'unanimous' | 'plurality';
-  eligible_scope: 'members' | 'board' | 'custom';
+  eligible_scope: 'members' | 'board' | 'team' | 'custom';
   eligible_user_ids: string[];
+  eligible_role_id: string | null;
+  is_secret: boolean;
+  vote_type: VoteType;
+  max_choices: number | null;
+  allow_vote_change: boolean;
+  discussion_enabled: boolean;
+  attachments: VoteAttachment[];
   allow_proxy: boolean;
   proxy_deadline_hours: number | null;
   max_proxies_per_holder: number | null;
@@ -33,10 +40,18 @@ export type FormalVoteRow = {
   created_by_email: string | null;
 };
 
+export type VoteType = 'single' | 'multiple' | 'ranked';
+export type VoteAttachment = { label: string; url: string };
+
 export type VoteTally = {
   eligible: number;
   ballots: number;
   participation: number;
+  abstained?: number;
+  not_voted?: number;
+  first_choice?: Record<string, number> | null;
+  vote_type?: VoteType;
+  is_secret?: boolean;
   quorum_required: number;
   quorum_met: boolean;
   counts: Record<string, number>;
@@ -48,7 +63,7 @@ export type VoteTally = {
   computed_at: string;
 };
 
-export type VoteSettings = { proxy_deadline_hours: number; max_proxies_per_holder: number };
+export type VoteSettings = { proxy_deadline_hours: number; max_proxies_per_holder: number; proxies_enabled: boolean };
 
 export const DEFAULT_OPTIONS: VoteOption[] = [
   { key: 'yes', label: 'Pro', label_en: 'For' },
@@ -76,6 +91,10 @@ const VOTE_ERRORS: Record<string, number> = {
   PROXY_HOLDER_CANNOT_DELEGATE: 409,
   PROXY_TARGET_DELEGATED: 409,
   PROXY_LIMIT_REACHED: 409,
+  PROXY_GRANTOR_ALREADY_VOTED: 409,
+  PROXY_HOLDER_ALREADY_VOTED: 409,
+  VOTE_TOO_MANY_CHOICES: 400,
+  VOTE_RECEIPT_INVALID: 400,
 };
 
 export function mapVoteError(error: unknown): { code: string; status: number } | null {
@@ -85,10 +104,13 @@ export function mapVoteError(error: unknown): { code: string; status: number } |
 }
 
 export async function getVoteSettings(supabase: SupabaseClient): Promise<VoteSettings> {
-  const res = await supabase.from('formal_vote_settings').select('proxy_deadline_hours, max_proxies_per_holder').eq('id', 1).maybeSingle();
+  let res = await supabase.from('formal_vote_settings').select('proxy_deadline_hours, max_proxies_per_holder, proxies_enabled').eq('id', 1).maybeSingle();
+  if (res.error) res = await supabase.from('formal_vote_settings').select('proxy_deadline_hours, max_proxies_per_holder').eq('id', 1).maybeSingle();
+  const d = (res.data || {}) as { proxy_deadline_hours?: number; max_proxies_per_holder?: number; proxies_enabled?: boolean };
   return {
-    proxy_deadline_hours: Number(res.data?.proxy_deadline_hours ?? 24),
-    max_proxies_per_holder: Number(res.data?.max_proxies_per_holder ?? 2),
+    proxy_deadline_hours: Number(d.proxy_deadline_hours ?? 24),
+    max_proxies_per_holder: Number(d.max_proxies_per_holder ?? 2),
+    proxies_enabled: d.proxies_enabled === true,
   };
 }
 
@@ -177,4 +199,21 @@ export const THRESHOLD_LABELS: Record<FormalVoteRow['approval_threshold'], { cs:
   two_thirds: { cs: 'Dvoutřetinová většina odevzdaných hlasů', en: 'Two-thirds majority of votes cast' },
   unanimous: { cs: 'Jednomyslně', en: 'Unanimous' },
   plurality: { cs: 'Nejvíce hlasů (relativní většina)', en: 'Plurality' },
+};
+
+/**
+ * Kryptografický receipt tajného hlasu: SHA-256(náhodný salt ‖ hlasování ‖ volby ‖ čas).
+ * Salt se nikde neukládá, takže z hashe nelze volbu zpětně odvodit; volič si hash ověří
+ * v seznamu anonymizovaných započítaných lístků.
+ */
+export function buildReceiptHash(voteId: string, choice: { options: string[]; ranked: string[]; abstain: boolean }, at = new Date()) {
+  const salt = randomBytes(32).toString('hex');
+  const canonical = JSON.stringify({ v: voteId, o: [...choice.options].sort(), r: choice.ranked, a: choice.abstain, t: at.toISOString() });
+  return createHash('sha256').update(`${salt}|${canonical}`).digest('hex');
+}
+
+export const VOTE_TYPE_LABELS: Record<VoteType, { cs: string; en: string }> = {
+  single: { cs: 'Jedna volba', en: 'Single choice' },
+  multiple: { cs: 'Více voleb', en: 'Multiple choice' },
+  ranked: { cs: 'Prioritní pořadí (Borda)', en: 'Ranked (Borda count)' },
 };

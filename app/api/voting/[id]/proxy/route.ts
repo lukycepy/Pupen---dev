@@ -3,6 +3,7 @@ import { requireMember } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { votingErrorResponse } from '@/lib/voting/member-api';
+import { getVoteSettings } from '@/lib/voting/votes';
 import { moduleApiGuard } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
@@ -20,6 +21,7 @@ export async function POST(req: Request, ctx: Ctx) {
   try {
     const { user } = await requireMember(req);
     const { id } = await ctx.params;
+    if (!(await getVoteSettings(getServerSupabase())).proxies_enabled) return NextResponse.json({ error: 'PROXY_NOT_ALLOWED' }, { status: 409 });
     const body = (await req.json().catch(() => ({}))) as { proxyId?: unknown };
     const proxyId = String(body.proxyId || '').trim();
     if (!/^[0-9a-f-]{36}$/i.test(proxyId)) return NextResponse.json({ error: 'PROXY_TARGET_NOT_ELIGIBLE' }, { status: 400 });

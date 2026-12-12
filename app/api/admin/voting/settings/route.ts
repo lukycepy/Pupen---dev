@@ -8,7 +8,7 @@ import { getVoteSettings } from '@/lib/voting/votes';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** PUT – globální lhůta pro plné moci (hodiny před začátkem) a strop zastoupených na zmocněnce. */
+/** PUT – přepínač „Povolit plné moci (valná hromada)“, globální lhůta (hodiny před začátkem) a strop zastoupených. */
 export async function PUT(req: Request) {
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
@@ -21,10 +21,11 @@ export async function PUT(req: Request) {
     if (!Number.isFinite(max) || max < 0 || max > 50) return NextResponse.json({ error: 'MAX_INVALID' }, { status: 400 });
     const supabase = getServerSupabase();
     const before = await getVoteSettings(supabase);
+    const proxiesEnabled = body.proxies_enabled === true;
     const up = await supabase
       .from('formal_vote_settings')
-      .upsert({ id: 1, proxy_deadline_hours: deadline, max_proxies_per_holder: max, updated_at: new Date().toISOString(), updated_by_email: user.email || null })
-      .select('proxy_deadline_hours, max_proxies_per_holder')
+      .upsert({ id: 1, proxy_deadline_hours: deadline, max_proxies_per_holder: max, proxies_enabled: proxiesEnabled, updated_at: new Date().toISOString(), updated_by_email: user.email || null })
+      .select('proxy_deadline_hours, max_proxies_per_holder, proxies_enabled')
       .single();
     if (up.error) throw up.error;
     await supabase.from('formal_vote_audit').insert([{ vote_id: null, actor_id: user.id, actor_email: user.email, action: 'settings_updated', details: { before, after: up.data } }]);

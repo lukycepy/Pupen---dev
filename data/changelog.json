@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "6dfd8ca258a00d15554b0fab84337f26e6da815b",
+    "lastCommit": "7b7cb4318882d4804938a08d2702eedde183d5d6",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.29",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "trustbox",
+          "access": "public",
+          "text": {
+            "cs": "Anonymni schranka duvery",
+            "en": "Anonymni schranka duvery"
+          },
+          "commit": "7b7cb43"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "90denni audit log se zalohou",
+            "en": "90denni audit log se zalohou"
+          },
+          "commit": "7b7cb43"
+        },
+        {
+          "type": "changed",
+          "area": "trustbox",
+          "access": "public",
+          "text": {
+            "cs": "Kos",
+            "en": "Kos"
+          },
+          "commit": "7b7cb43"
+        },
+        {
+          "type": "changed",
+          "area": "security",
+          "access": "public",
+          "text": {
+            "cs": "2FA/Passkeys a razitko/podpis do PDF",
+            "en": "2FA/Passkeys a razitko/podpis do PDF"
+          },
+          "commit": "7b7cb43"
+        }
+      ]
+    },
     {
       "version": "v2.4.28",
       "date": "2026-12-12",

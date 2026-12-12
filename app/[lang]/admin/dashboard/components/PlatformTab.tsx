@@ -11,6 +11,7 @@ import { MODULE_VISIBILITIES, type ModuleVisibility } from '@/lib/site/modules';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import IpRequestsPanel from './IpRequestsPanel';
+import WalletStatusPanel from './WalletStatusPanel';
 import IpScheduleFields, { DEFAULT_SCHEDULE_DRAFT, draftToSchedule, scheduleToDraft } from './IpScheduleFields';
 
 type Data = {
@@ -67,6 +68,8 @@ export default function PlatformTab({ lang }: { lang: string }) {
   return (
     <div className="space-y-6">
       <AdminModuleHeader title={t.title} description={t.description} />
+
+      <WalletStatusPanel lang={lang === 'en' ? 'en' : 'cs'} />
 
       <AdminPanel className="space-y-4 p-6">
         <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest"><Lock size={14} /> {t.ipTitle}</h3>

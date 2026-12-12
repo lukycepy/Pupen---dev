@@ -3,10 +3,10 @@ import { listEmailTemplates, renderEmailTemplate, type EmailTemplateKey } from '
 import { emailHtmlToText } from '@/lib/email/plain-text';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { signTicketToken } from '@/lib/tickets/signing';
-import { getAppleWalletStatus, getGoogleWalletStatus } from '@/lib/tickets/wallet/config';
+import { getWalletAvailability } from '@/lib/wallet/availability';
 
-/** Vstupenka: podepsaný QR (HMAC) + odkazy do Apple/Google Wallet, pokud jsou nakonfigurované. */
-function enrichTicketVars(vars: Record<string, unknown>): Record<string, unknown> {
+/** Vstupenka: podepsaný QR (HMAC) + odkazy do Apple/Google Wallet (jen se zapnutým modulem a konfigurací). */
+async function enrichTicketVars(vars: Record<string, unknown>): Promise<Record<string, unknown>> {
   const token = String(vars.qrToken || '').trim();
   if (!token) return vars;
   const lang = vars.lang === 'en' ? 'en' : 'cs';
@@ -17,8 +17,9 @@ function enrichTicketVars(vars: Record<string, unknown>): Record<string, unknown
     const q = `token=${encodeURIComponent(token)}&lang=${lang}`;
     const base = getPublicBaseUrl();
     try {
-      if (!out.walletAppleUrl && getAppleWalletStatus().configured) out.walletAppleUrl = `${base}/api/rsvp/wallet/apple?${q}`;
-      if (!out.walletGoogleUrl && getGoogleWalletStatus().configured) out.walletGoogleUrl = `${base}/api/rsvp/wallet/google?${q}&redirect=1`;
+      const wallet = await getWalletAvailability();
+      if (!out.walletAppleUrl && wallet.apple) out.walletAppleUrl = `${base}/api/rsvp/wallet/apple?${q}`;
+      if (!out.walletGoogleUrl && wallet.google) out.walletGoogleUrl = `${base}/api/rsvp/wallet/google?${q}&redirect=1`;
     } catch {}
   }
   return out;
@@ -122,7 +123,7 @@ function renderTokens(templateKey: EmailTemplateKey, template: string, vars: Rec
 }
 
 export async function renderEmailTemplateWithDbOverride(templateKey: EmailTemplateKey, vars: Record<string, unknown>) {
-  const templateVars = templateKey === 'ticket' ? enrichTicketVars(toRecord(vars)) : toRecord(vars);
+  const templateVars = templateKey === 'ticket' ? await enrichTicketVars(toRecord(vars)) : toRecord(vars);
   try {
     const supabase = getServerSupabase();
     const res = await supabase

@@ -5,6 +5,8 @@ import { QrCode, Download } from 'lucide-react';
 import CopyButton from '@/app/components/CopyButton';
 import Image from 'next/image';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import { useToast } from '@/app/context/ToastContext';
+import { authDownload, authJson } from '@/lib/http/auth-fetch';
 
 export default function MemberCard({
   lang,
@@ -19,6 +21,26 @@ export default function MemberCard({
   const locale = lang === 'en' ? 'en' : 'cs';
   const dateLocale = ({ cs: 'cs-CZ', en: 'en-US' } as const)[locale];
   const t = dict.memberComponents.memberCard;
+  const tw = dict.wallet;
+  const { showToast } = useToast();
+  // Tlačítka Wallet jen se zapnutým modulem `wallet` a nakonfigurovanými klíči (jinak se nezobrazí).
+  const [walletAvail, setWalletAvail] = useState<{ apple: boolean; google: boolean }>({ apple: false, google: false });
+  useEffect(() => {
+    if (!profile?.is_member) return;
+    fetch('/api/wallet/status', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => setWalletAvail({ apple: j?.apple === true, google: j?.google === true }))
+      .catch(() => {});
+  }, [profile?.is_member]);
+  const addApple = () => authDownload(`/api/member/card/wallet?provider=apple&lang=${locale}`, 'pupen-clenska-karta.pkpass').catch(() => showToast(tw.error, 'error'));
+  const addGoogle = async () => {
+    try {
+      const r = await authJson<{ url: string }>(`/api/member/card/wallet?provider=google&format=json&lang=${locale}`);
+      window.open(r.url, '_blank', 'noopener,noreferrer');
+    } catch {
+      showToast(tw.error, 'error');
+    }
+  };
   const payload = useMemo(() => {
     const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
     return JSON.stringify({
@@ -141,6 +163,20 @@ export default function MemberCard({
             <div className="mt-4 text-[10px] font-bold text-stone-400 uppercase tracking-widest">
               {t.qrNote}
             </div>
+            {walletAvail.apple || walletAvail.google ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {walletAvail.apple ? (
+                  <button type="button" onClick={addApple} className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-black text-white hover:bg-stone-800 transition dark:ring-1 dark:ring-stone-600">
+                    {tw.addApple}
+                  </button>
+                ) : null}
+                {walletAvail.google ? (
+                  <button type="button" onClick={addGoogle} className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-stone-800 text-white hover:bg-stone-700 transition dark:ring-1 dark:ring-stone-600">
+                    {tw.addGoogle}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

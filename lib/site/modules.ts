@@ -28,6 +28,8 @@ export const SITE_MODULES: SiteModuleDef[] = [
   { id: 'ai', label: { cs: 'AI asistent (budoucí)', en: 'AI assistant (future)' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'webhooks', label: { cs: 'Odchozí HTTPS webhooky', en: 'Outgoing HTTPS webhooks' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'public_api', label: { cs: 'Veřejné API', en: 'Public API' }, pages: [], memberTabs: [], fallback: 'hidden' },
+  { id: 'ticketing_pro', label: { cs: 'Pokročilý ticketing (storno, předání, týmy, připomínky)', en: 'Advanced ticketing (cancel, transfer, teams, reminders)' }, pages: ['vstupenka'], memberTabs: [], fallback: 'hidden' },
+  { id: 'wallet', label: { cs: 'Apple / Google Wallet', en: 'Apple / Google Wallet' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'schranka_anon', label: { cs: 'Anonymní schránka důvěry (*.czu.cz)', en: 'Anonymous trust box (*.czu.cz)' }, pages: ['anonymni-schranka'], memberTabs: [], fallback: 'hidden' },
 ];
 

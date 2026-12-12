@@ -18,6 +18,16 @@ import { buildTicketPdfAttachment, buildTicketPdfUrl } from '@/lib/tickets/pdf';
 import { ensureGuardianConsentPdf, getMinorAttendees } from '@/lib/rsvp/guardianConsent';
 import { subscribeToNewsletter } from '@/lib/newsletter/subscribe';
 import { normalizePriceRules, normalizeTicketType, selectPriceRule } from '@/lib/rsvp/eventRegistration';
+import {
+  buildManageUrl,
+  generateManageToken,
+  hashManageToken,
+  isEarlyAccessActive,
+  lifecycleBlocksRegistration,
+  loadEventTicketing,
+  normalizeTeamMembers,
+} from '@/lib/events/ticketing';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 
 interface EventRow {
   id?: string | null;
@@ -265,7 +275,7 @@ export async function POST(req: Request) {
     const providedNames = provided.map((attendee) => attendee.name).filter(Boolean);
     const desiredCountRaw = attendeesCount != null ? Number(attendeesCount) : providedNames.length || 1;
     const desiredCount = Number.isFinite(desiredCountRaw) ? Math.max(1, Math.min(3, Math.floor(desiredCountRaw))) : 1;
-    const attendeeNames = Array.from({ length: desiredCount }).map((_, idx) => ({
+    let attendeeNames = Array.from({ length: desiredCount }).map((_, idx) => ({
       name: (provided[idx]?.name || (idx === 0 ? cleanName : '')).slice(0, 120),
       birth_date: provided[idx]?.birth_date || null,
     }));
@@ -327,6 +337,37 @@ export async function POST(req: Request) {
     if (evErr || !event) return err('RSVP_EVENT_NOT_FOUND', 404);
 
     const now = new Date();
+    // Pokročilý ticketing: jen když je modul zapnutý; jednotlivé volby akce jsou ve výchozím stavu vypnuté.
+    const ticketingOn = (await getModuleVisibility('ticketing_pro').catch(() => 'hidden')) !== 'hidden';
+    const ticketing = await loadEventTicketing(supabase, eventId);
+    const lifecycleBlock = lifecycleBlocksRegistration(ticketing.lifecycle_status);
+    if (lifecycleBlock) return err(lifecycleBlock, 400);
+
+    let viewerIsMember = false;
+    if (user) {
+      const m = await supabase.from('profiles').select('is_member').eq('id', user.id).maybeSingle();
+      viewerIsMember = m.data?.is_member === true;
+    }
+    if (isEarlyAccessActive(ticketing, now) && !viewerIsMember) {
+      return err('RSVP_EARLY_ACCESS_MEMBERS', user ? 403 : 401, { earlyAccessUntil: ticketing.early_access_until });
+    }
+
+    // Týmová přihláška / +1 doprovod (jen pokud je akce povolí).
+    let teamName: string | null = null;
+    let teamMembers: Array<{ name: string; email: string | null }> = [];
+    let plusOneName: string | null = null;
+    if (ticketingOn && ticketing.team_registration_enabled && asTrimmedString(body.teamName)) {
+      teamName = asTrimmedString(body.teamName).slice(0, 120);
+      teamMembers = normalizeTeamMembers(body.teamMembers, Math.max(0, (ticketing.team_max_size || 10) - 1));
+      const size = teamMembers.length + 1;
+      if ((ticketing.team_min_size && size < ticketing.team_min_size) || (ticketing.team_max_size && size > ticketing.team_max_size)) {
+        return err('RSVP_TEAM_SIZE', 400, { min: ticketing.team_min_size, max: ticketing.team_max_size });
+      }
+      attendeeNames = [attendeeNames[0], ...teamMembers.map((m) => ({ name: m.name, birth_date: null }))];
+    } else if (ticketingOn && ticketing.plus_one_enabled && asTrimmedString(body.plusOneName)) {
+      plusOneName = asTrimmedString(body.plusOneName).slice(0, 120);
+      attendeeNames = [attendeeNames[0], { name: plusOneName, birth_date: null }];
+    }
     if (event.ticket_sale_end && new Date(event.ticket_sale_end) < now) {
       try {
         await supabase.from('admin_logs').insert([
@@ -555,7 +596,9 @@ export async function POST(req: Request) {
     if (!priceSelection.ok) return err(priceSelection.error, priceSelection.error === 'PRICE_RULE_MEMBERS_ONLY' ? 403 : 400);
     const activePriceRule = priceSelection.rule;
 
-    const unitPrice = activePriceRule ? Number(activePriceRule.amount_czk || 0) : 0;
+    // Oddělená cena člen / veřejnost (použije se jen bez cenových pravidel akce).
+    const audiencePrice = ticketingOn ? (isMember ? ticketing.member_price_czk : ticketing.public_price_czk) : null;
+    const unitPrice = activePriceRule ? Number(activePriceRule.amount_czk || 0) : audiencePrice != null ? audiencePrice : 0;
     const subtotal = toMoney((Number.isFinite(unitPrice) ? unitPrice : 0) * attendeeNames.length);
     const fixedDiscountUnits = promo ? (promoMode === 'per_attendee' ? attendeeNames.length : 1) : 0;
     const fixedDiscount = Number.isFinite(promoDiscountAmount) && promoDiscountAmount > 0 ? promoDiscountAmount * fixedDiscountUnits : 0;
@@ -681,8 +724,23 @@ export async function POST(req: Request) {
       }, 0);
     }
 
+    // Oddělená kapacita pro členy a veřejnost.
+    const audience: 'member' | 'public' = isMember ? 'member' : 'public';
+    const audienceCapacity = ticketingOn ? (audience === 'member' ? ticketing.member_capacity : ticketing.public_capacity) : null;
+    let audienceFull = false;
+    if (audienceCapacity != null) {
+      const audRes = await supabase.from('rsvp').select('status, expires_at, attendees').eq('event_id', eventId).eq('audience', audience).in('status', ['confirmed', 'reserved', 'paid']);
+      if (!audRes.error) {
+        const audTaken = (audRes.data || []).reduce((acc: number, r: RsvpExistingRow) => {
+          if (r.expires_at && new Date(r.expires_at) <= now) return acc;
+          return acc + (Array.isArray(r.attendees) ? r.attendees.length : 1);
+        }, 0);
+        audienceFull = audTaken + attendeeNames.length > audienceCapacity;
+      }
+    }
+
     let status = 'confirmed';
-    if (capacity && taken + attendeeNames.length > capacity) {
+    if ((capacity && taken + attendeeNames.length > capacity) || audienceFull || ticketing.lifecycle_status === 'sold_out') {
       status = 'waitlist';
     } else {
       status = method === 'prevod' ? 'reserved' : 'confirmed';
@@ -694,8 +752,10 @@ export async function POST(req: Request) {
       const { config } = await getWaitlistConfigFromAdminLogs(supabase);
       reservationExpiresHours = Number(config?.reservationExpiresHours || DEFAULT_WAITLIST_CONFIG.reservationExpiresHours);
     } catch {}
-    const expiresAt =
-      status === 'reserved' ? new Date(now.getTime() + reservationExpiresHours * 60 * 60 * 1000).toISOString() : null;
+    // Auto-storno nezaplacených: splatnost v dnech podle akce (jinak globální limit rezervace).
+    const dueMs = ticketingOn && ticketing.payment_due_days ? ticketing.payment_due_days * 86_400_000 : reservationExpiresHours * 60 * 60 * 1000;
+    const expiresAt = status === 'reserved' ? new Date(now.getTime() + dueMs).toISOString() : null;
+    const manageToken = generateManageToken();
 
     const eventOrder = await createEventOrder(supabase, {
       eventId,
@@ -740,9 +800,19 @@ export async function POST(req: Request) {
       qr_code: qrToken,
       expires_at: expiresAt,
     };
+    const extendedRow = {
+      ...baseRow,
+      manage_token_hash: hashManageToken(manageToken),
+      audience,
+      team_name: teamName,
+      team_members: teamMembers,
+      plus_one_name: plusOneName,
+    };
 
     const tryInsert = async (row: RsvpInsertRow) => supabase.from('rsvp').insert([row]).select('id').single();
-    let ins = await tryInsert(baseRow);
+    let ins = await supabase.from('rsvp').insert([extendedRow]).select('id').single();
+    // DB bez nových sloupců → původní řádek.
+    if (ins.error && /(manage_token_hash|audience|team_name|team_members|plus_one_name)/i.test(ins.error.message)) ins = await tryInsert(baseRow);
     if (
       ins?.error &&
       /(qr_code|qr_token|form_answers|price_total|pricing_label|pricing_rule_id|ticket_type|currency|event_order_id|variable_symbol|payment_due_at|paid_at|has_minor_attendee|guardian_consent_required|guardian_consent_status)/i.test(ins.error.message) &&
@@ -875,6 +945,7 @@ export async function POST(req: Request) {
         ticketPdfUrl: buildTicketPdfUrl(qrToken, userLang),
         guardianConsentUrl: guardianConsent.downloadUrl,
         guardianConsentUploadUrl: guardianConsent.uploadUrl,
+        manageUrl: ticketingOn && (ticketing.self_cancel_enabled || ticketing.self_transfer_enabled) ? buildManageUrl(manageToken, userLang) : '',
         lang: userLang,
       });
       await sendMailWithQueueFallback({
@@ -919,6 +990,7 @@ export async function POST(req: Request) {
       pricingLabelEn: activePriceRule?.label_en || null,
       attendeesCount: attendeeNames.length,
       guardianConsentRequired: minors.length > 0,
+      manageUrl: ticketingOn && (ticketing.self_cancel_enabled || ticketing.self_transfer_enabled) ? buildManageUrl(manageToken, userLang) : null,
     });
   } catch (error: unknown) {
     if (error instanceof Error && error.message.startsWith('RSVP_FIELD_REQUIRED:')) {

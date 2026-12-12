@@ -1668,6 +1668,12 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
   const validateUrl = `${baseUrl}/${lang}/admin/tickets/validate?token=${encodeURIComponent(qrSigned)}`;
   const walletAppleUrl = String(vars?.walletAppleUrl || '').trim();
   const walletGoogleUrl = String(vars?.walletGoogleUrl || '').trim();
+  const manageUrl = String(vars?.manageUrl || '').trim();
+  const manageBlock = manageUrl
+    ? `<div style="margin-top:10px; font-size:12px; font-weight:900;"><a href="${escapeHtml(manageUrl)}" style="color:${accentColor()}; text-decoration:none;">${escapeHtml(
+        lang === 'en' ? 'Manage registration (cancel / transfer ticket)' : 'Spravovat registraci (storno / předání vstupenky)',
+      )}</a></div>`
+    : '';
   const walletBlock =
     !isWaitlist && (walletAppleUrl || walletGoogleUrl)
       ? `<div style="margin-top:12px;">${[
@@ -1727,6 +1733,7 @@ function renderEmailTemplateHtml(key: EmailTemplateKey, vars: any): { subject: s
           )}</a>
         </div>
         ${walletBlock}
+        ${manageBlock}
       </td></tr></table>
       ${
         isPrevod && !isWaitlist

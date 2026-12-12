@@ -52,6 +52,14 @@ type RsvpEventConfig = {
   registrationFields: EventRegistrationField[];
   activePriceRule: EventPriceRule | null;
   selectableRules?: EventPriceRule[];
+  ticketing?: {
+    lifecycle: string | null;
+    earlyAccessUntil: string | null;
+    teamEnabled: boolean;
+    teamMin: number | null;
+    teamMax: number | null;
+    plusOneEnabled: boolean;
+  } | null;
 };
 
 const EMPTY_RSVP_FORM: RsvpFormState = {
@@ -118,6 +126,9 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
   const [rsvpOpen, setRsvpOpen] = useState<string | null>(null);
   const [rsvpEventConfig, setRsvpEventConfig] = useState<RsvpEventConfig | null>(null);
   const [rsvpView, setRsvpView] = useState<'form' | 'success'>('form');
+  const [rsvpExtras, setRsvpExtras] = useState({ teamMode: false, teamName: '', teamMembers: '', plusOneName: '' });
+  const [rsvpManageUrl, setRsvpManageUrl] = useState<string | null>(null);
+  const tk = (globalDict as any)?.ticketingPublic || {};
   const [rsvpResult, setRsvpResult] = useState<null | {
     eventId: string;
     status: string;
@@ -290,6 +301,7 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
           registrationFields: Array.isArray(config.registrationFields) ? config.registrationFields : [],
           activePriceRule: config.activePriceRule || pickActivePriceRule(Array.isArray(config.priceRules) ? config.priceRules : []),
           selectableRules: Array.isArray(config.selectableRules) ? config.selectableRules : [],
+          ticketing: config.ticketing || null,
         });
         setSelectedPriceRuleId(null);
       } catch {
@@ -420,12 +432,32 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
           promoCode,
           priceRuleId: selectedPriceRuleId || undefined,
           subscribeNewsletter: !!(rsvpForm as any).subscribe_newsletter,
+          formAnswers: rsvpForm.formAnswers || {},
+          ...(rsvpEventConfig?.ticketing?.teamEnabled && rsvpExtras.teamMode && rsvpExtras.teamName.trim()
+            ? {
+                teamName: rsvpExtras.teamName.trim(),
+                teamMembers: rsvpExtras.teamMembers
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                  .map((line) => {
+                    const [n, e] = line.split(/[,;]/).map((x) => x.trim());
+                    return { name: n, email: e || null };
+                  }),
+              }
+            : {}),
+          ...(rsvpEventConfig?.ticketing?.plusOneEnabled && !rsvpExtras.teamMode && rsvpExtras.plusOneName.trim() ? { plusOneName: rsvpExtras.plusOneName.trim() } : {}),
           lang,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         const code = String(json?.error_code || json?.error || '');
+        const tkMsg = (tk.errors || {})[code];
+        if (tkMsg) {
+          showToast(String(tkMsg), 'error');
+          return;
+        }
         if (res.status === 409) {
           showToast(lang === 'en' ? 'You are already registered for this event.' : 'Na tuto akci už jste registrovaný/á.', 'info');
           return;
@@ -604,6 +636,7 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
         pricingLabel: json.pricingLabel || null,
         pricingLabelEn: json.pricingLabelEn || null,
       });
+      setRsvpManageUrl(typeof json.manageUrl === 'string' ? json.manageUrl : null);
       setRsvpView('success');
     } catch (err: any) {
       showToast(err.message, 'error');
@@ -945,6 +978,11 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
             overlayClassName="fixed inset-0 z-[10001] bg-black/50 dark:bg-black/70 flex items-center justify-center p-6 overflow-y-auto"
             panelClassName="bg-white dark:bg-black w-full max-w-lg rounded-[2.5rem] p-10 border-2 border-black dark:border-white animate-in zoom-in-95 duration-300 my-8"
           >
+              {rsvpView === 'success' && rsvpResult && rsvpManageUrl ? (
+                <a href={rsvpManageUrl} className="mb-4 block rounded-xl border-2 border-green-700 dark:border-green-400 px-4 py-3 text-sm font-black text-green-800 dark:text-green-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+                  {tk.manageLink}
+                </a>
+              ) : null}
               {rsvpView === 'success' && rsvpResult ? (
                 <div>
                   <h3 className="text-2xl font-black text-black dark:text-white mb-2">
@@ -1237,6 +1275,51 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
                         placeholder={lang === 'en' ? 'e.g. PUPEN2026' : 'např. PUPEN2026'}
                       />
                     </div>
+
+                    {rsvpEventConfig?.ticketing?.earlyAccessUntil ? (
+                      <div className="rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm font-bold text-amber-900 dark:text-amber-100">
+                        {String(tk.earlyAccess || '').replace('{date}', new Date(rsvpEventConfig.ticketing.earlyAccessUntil).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ'))}
+                      </div>
+                    ) : null}
+                    {rsvpEventConfig?.ticketing?.teamEnabled ? (
+                      <div className="space-y-2">
+                        <label className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
+                          <input type="checkbox" checked={rsvpExtras.teamMode} onChange={(e) => setRsvpExtras((p) => ({ ...p, teamMode: e.target.checked }))} />
+                          {tk.teamToggle}
+                        </label>
+                        {rsvpExtras.teamMode ? (
+                          <>
+                            <input
+                              value={rsvpExtras.teamName}
+                              onChange={(e) => setRsvpExtras((p) => ({ ...p, teamName: e.target.value }))}
+                              placeholder={tk.teamName}
+                              aria-label={tk.teamName}
+                              className="w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-xl px-6 py-4 font-bold text-black dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 outline-none focus:ring-2 focus:ring-green-500"
+                            />
+                            <textarea
+                              rows={4}
+                              value={rsvpExtras.teamMembers}
+                              onChange={(e) => setRsvpExtras((p) => ({ ...p, teamMembers: e.target.value }))}
+                              placeholder={tk.teamMembers}
+                              aria-label={tk.teamMembers}
+                              className="w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-xl px-6 py-4 font-bold text-black dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 outline-none focus:ring-2 focus:ring-green-500"
+                            />
+                            <div className="text-xs font-bold text-stone-600 dark:text-stone-300">
+                              {String(tk.teamHint || '').replace('{min}', String(rsvpEventConfig.ticketing.teamMin ?? 1)).replace('{max}', String(rsvpEventConfig.ticketing.teamMax ?? '—'))}
+                            </div>
+                          </>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {rsvpEventConfig?.ticketing?.plusOneEnabled && !rsvpExtras.teamMode ? (
+                      <input
+                        value={rsvpExtras.plusOneName}
+                        onChange={(e) => setRsvpExtras((p) => ({ ...p, plusOneName: e.target.value }))}
+                        placeholder={tk.plusOne}
+                        aria-label={tk.plusOne}
+                        className="w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-xl px-6 py-4 font-bold text-black dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 outline-none focus:ring-2 focus:ring-green-500"
+                      />
+                    ) : null}
 
                     {(rsvpEventConfig?.registrationFields || []).filter((field) => field.is_active !== false).map((field) => {
                       const fieldLabel = lang === 'en' ? field.label_en || field.label : field.label;

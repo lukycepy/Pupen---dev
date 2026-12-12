@@ -2,8 +2,21 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, CameraOff, CheckCircle2, AlertTriangle, XCircle, ScanLine, ShieldAlert, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Camera, CameraOff, CheckCircle2, AlertTriangle, XCircle, ScanLine, ShieldAlert, Volume2, VolumeX, Loader2, Download, RefreshCw, WifiOff, Wifi, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useDictionary } from '@/app/context/DictionaryContext';
+import type { OfflineManifest, OfflineSyncResult } from '@/lib/tickets/offline-checkin-shared';
+import {
+  getDeviceId,
+  hashTokenForOffline,
+  loadManifest,
+  loadQueue,
+  saveManifest,
+  saveQueue,
+  searchManifest,
+  verifyOffline,
+  type QueuedScan,
+} from '@/lib/tickets/offline-checkin';
 
 /**
  * Pořadatelská čtečka vstupenek (QRTab).
@@ -186,7 +199,17 @@ type ScannerEvent = { id: string; title: string; title_en?: string | null; date:
  */
 export default function CheckInScanner({ lang, readOnly = false, events: eventsOverride }: { lang: Lang; readOnly?: boolean; events?: ScannerEvent[] }) {
   const t = T[lang];
+  const o = useDictionary().checkinOffline;
   const queryClient = useQueryClient();
+  const [manifest, setManifest] = useState<OfflineManifest | null>(null);
+  const [queue, setQueue] = useState<QueuedScan[]>([]);
+  const [online, setOnline] = useState(true);
+  const [forceOffline, setForceOffline] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [offlineMsg, setOfflineMsg] = useState('');
+  const [search, setSearch] = useState('');
+  const queueRef = useRef<QueuedScan[]>([]);
+  const manifestRef = useRef<OfflineManifest | null>(null);
   const [eventId, setEventId] = useState('');
   const [manual, setManual] = useState('');
   const [busy, setBusy] = useState(false);
@@ -227,6 +250,97 @@ export default function CheckInScanner({ lang, readOnly = false, events: eventsO
     const upcoming = events.find((e) => e.date && new Date(e.date).getTime() >= now);
     setEventId((upcoming || events[events.length - 1]).id);
   }, [eventId, events]);
+
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+  useEffect(() => {
+    manifestRef.current = manifest;
+  }, [manifest]);
+
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    (async () => {
+      const [m, q] = await Promise.all([loadManifest(eventId), loadQueue(eventId)]);
+      if (!alive) return;
+      setManifest(m);
+      setQueue(q);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [eventId]);
+
+  const offline = forceOffline || !online;
+
+  const downloadManifest = useCallback(async () => {
+    if (!eventId) return;
+    setOfflineMsg('');
+    try {
+      const resp = await fetch(`/api/admin/tickets/offline-manifest?eventId=${encodeURIComponent(eventId)}`, { headers: await authHeader(), cache: 'no-store' });
+      const json = (await resp.json().catch(() => ({}))) as OfflineManifest & { error?: string };
+      if (!resp.ok) throw new Error(json.error || String(resp.status));
+      // Lokálně odbavené (dosud neodeslané) skeny zůstávají ve frontě – seznam je nepřepíše.
+      await saveManifest(json);
+      setManifest(json);
+      setOfflineMsg(o.downloaded.replace('{n}', String(json.tickets.length)));
+    } catch (e) {
+      setOfflineMsg(`${o.downloadFailed}${e instanceof Error && e.message ? ` (${e.message})` : ''}`);
+    }
+  }, [eventId, o.downloadFailed, o.downloaded]);
+
+  const syncQueue = useCallback(async () => {
+    const pending = queueRef.current.filter((q) => !q.synced);
+    if (!eventId || !pending.length || syncing) return;
+    setSyncing(true);
+    try {
+      const resp = await fetch('/api/admin/tickets/offline-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ eventId, deviceId: getDeviceId(), scans: pending.map(({ localId, rsvpId, scannedAt }) => ({ localId, rsvpId, scannedAt })) }),
+      });
+      const json = (await resp.json().catch(() => ({}))) as { results?: OfflineSyncResult[]; error?: string };
+      if (!resp.ok) throw new Error(json.error || String(resp.status));
+      const byLocal = new Map((json.results || []).map((r) => [r.localId, r]));
+      const next = queueRef.current.map((q) => {
+        const r = byLocal.get(q.localId);
+        return r ? { ...q, synced: r.status !== 'invalid', syncStatus: r.status } : q;
+      });
+      await saveQueue(eventId, next);
+      setQueue(next);
+      const m = manifestRef.current;
+      if (m) {
+        const at = new Map((json.results || []).filter((r) => r.checkedInAt).map((r) => [r.rsvpId, r.checkedInAt as string]));
+        const updated = { ...m, tickets: m.tickets.map((tk) => (at.has(tk.rsvpId) && !tk.checkedInAt ? { ...tk, checkedInAt: at.get(tk.rsvpId) as string, checkedInBy: 'offline' } : tk)) };
+        await saveManifest(updated);
+        setManifest(updated);
+      }
+      const n = (json.results || []).filter((r) => r.status === 'synced').length;
+      const conflicts = (json.results || []).filter((r) => r.status !== 'synced').length;
+      setOfflineMsg(o.synced.replace('{n}', String(n)).replace('{c}', String(conflicts)));
+      queryClient.invalidateQueries({ queryKey: ['checkin_scan_log', eventId] });
+    } catch (e) {
+      setOfflineMsg(`${o.syncFailed}${e instanceof Error && e.message ? ` (${e.message})` : ''}`);
+    } finally {
+      setSyncing(false);
+    }
+  }, [eventId, o.syncFailed, o.synced, queryClient, syncing]);
+
+  useEffect(() => {
+    const update = () => setOnline(typeof navigator === 'undefined' ? true : navigator.onLine);
+    update();
+    const goOnline = () => {
+      update();
+      void syncQueue();
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', update);
+    };
+  }, [syncQueue]);
 
   const { data: log } = useQuery({
     queryKey: ['checkin_scan_log', eventId],
@@ -277,17 +391,43 @@ export default function CheckInScanner({ lang, readOnly = false, events: eventsO
           return { ...base, tone: 'warn', title: t.rateLimited };
         case 'invalid':
           return { ...base, tone: 'error', title: t.invalid };
+        case 'transferred':
+          return { ...base, tone: 'error', title: o.transferred };
         default:
           return { ...base, tone: 'error', title: t.error, detail: String(json?.error || '') };
       }
     },
-    [lang, t],
+    [lang, o.transferred, t],
+  );
+
+  const checkOffline = useCallback(
+    async (raw: string, rsvpId?: string): Promise<ScanOutcome> => {
+      const m = manifestRef.current;
+      if (!m) return { tone: 'error', status: 'no_manifest', title: o.noManifest, at: Date.now() };
+      const hash = rsvpId ? null : await hashTokenForOffline(raw);
+      if (!rsvpId && !hash) return { tone: 'error', status: 'invalid', title: o.noCrypto, at: Date.now() };
+      const v = verifyOffline(m, queueRef.current, hash, rsvpId);
+      if (v.kind === 'unknown') return { tone: 'error', status: 'invalid', title: t.invalid, detail: o.offlineTag, at: Date.now() };
+      if (v.kind === 'transferred') return { tone: 'error', status: 'transferred', title: o.transferred, detail: o.offlineTag, at: Date.now() };
+      const ticket: ScanTicket = { name: v.ticket.name, email: v.ticket.email, attendeesCount: v.ticket.attendeesCount, pricingLabel: v.ticket.label };
+      if (v.kind === 'duplicate') {
+        return { tone: 'error', status: 'duplicate', title: o.duplicate, ticket, detail: `${o.firstEntry}: ${formatTime(v.firstAt, lang)}${v.firstBy ? ` · ${v.firstBy}` : ''}`, at: Date.now() };
+      }
+      if (v.kind === 'blocked') return { tone: 'error', status: v.status, title: (o.statuses as Record<string, string>)[v.status] || v.status, ticket, detail: o.offlineTag, at: Date.now() };
+      const entry: QueuedScan = { localId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, rsvpId: v.ticket.rsvpId, scannedAt: new Date().toISOString(), name: v.ticket.name };
+      const next = [...queueRef.current, entry];
+      queueRef.current = next;
+      setQueue(next);
+      await saveQueue(m.eventId, next);
+      return { tone: 'ok', status: 'offline_checked_in', title: t.valid, ticket, detail: o.queued, at: Date.now() };
+    },
+    [lang, o, t.invalid, t.valid],
   );
 
   const submit = useCallback(
-    async (raw: string) => {
+    async (raw: string, rsvpId?: string) => {
       const code = String(raw || '').trim();
-      if (!code || !eventId || busyRef.current || readOnly) return;
+      if ((!code && !rsvpId) || !eventId || busyRef.current || readOnly) return;
       // Kamera vidí stejný kód v každém snímku → ignorovat opakování do 3 s.
       const now = Date.now();
       if (lastCodeRef.current.code === code && now - lastCodeRef.current.at < 3000) return;
@@ -296,11 +436,32 @@ export default function CheckInScanner({ lang, readOnly = false, events: eventsO
       busyRef.current = true;
       setBusy(true);
       try {
-        const resp = await fetch('/api/admin/tickets/check-in', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-          body: JSON.stringify({ eventId, token: code, checkedIn: true, source: cameraOn ? 'scanner_camera' : 'scanner_manual' }),
-        });
+        if (offline) {
+          const result = await checkOffline(code, rsvpId);
+          setOutcome(result);
+          if (soundRef.current) beep(result.tone);
+          setManual('');
+          return;
+        }
+        let resp: Response;
+        try {
+          resp = await fetch('/api/admin/tickets/check-in', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+            body: JSON.stringify({ eventId, token: rsvpId ? undefined : code, rsvpId, checkedIn: true, source: rsvpId ? 'scanner_search' : cameraOn ? 'scanner_camera' : 'scanner_manual' }),
+          });
+        } catch (networkError) {
+          // Výpadek signálu uprostřed skenování → okamžitě ověřit lokálně.
+          if (manifestRef.current) {
+            setOnline(false);
+            const result = await checkOffline(code, rsvpId);
+            setOutcome(result);
+            if (soundRef.current) beep(result.tone);
+            setManual('');
+            return;
+          }
+          throw networkError;
+        }
         const json = await resp.json().catch(() => ({}));
         const status = String(json?.status || (resp.ok ? 'checked_in' : 'error'));
         const result = describe(status, json);
@@ -318,7 +479,7 @@ export default function CheckInScanner({ lang, readOnly = false, events: eventsO
         queryClient.invalidateQueries({ queryKey: ['attendees', eventId] });
       }
     },
-    [cameraOn, describe, eventId, queryClient, readOnly, t.error],
+    [cameraOn, checkOffline, describe, eventId, offline, queryClient, readOnly, t.error],
   );
 
   const stopCamera = useCallback(() => {
@@ -449,6 +610,57 @@ export default function CheckInScanner({ lang, readOnly = false, events: eventsO
           {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
           {t.sound}
         </button>
+      </div>
+
+      <div className="rounded-2xl border border-stone-200 dark:border-stone-700 p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-black ${offline ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100' : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100'}`}>
+            {offline ? <WifiOff size={14} /> : <Wifi size={14} />} {offline ? o.modeOffline : o.modeOnline}
+          </span>
+          <button type="button" disabled={!eventId || readOnly || !online} onClick={downloadManifest} className="inline-flex items-center gap-2 rounded-xl border border-stone-300 dark:border-stone-600 px-3 py-2 text-xs font-black text-stone-800 dark:text-stone-100 disabled:opacity-40">
+            <Download size={14} /> {o.download}
+          </button>
+          <button type="button" disabled={!queue.some((q) => !q.synced) || !online || syncing} onClick={() => void syncQueue()} className="inline-flex items-center gap-2 rounded-xl border border-stone-300 dark:border-stone-600 px-3 py-2 text-xs font-black text-stone-800 dark:text-stone-100 disabled:opacity-40">
+            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> {o.sync} ({queue.filter((q) => !q.synced).length})
+          </button>
+          <label className="inline-flex items-center gap-2 text-xs font-black text-stone-700 dark:text-stone-200">
+            <input type="checkbox" checked={forceOffline} disabled={!manifest} onChange={(e) => setForceOffline(e.target.checked)} /> {o.forceOffline}
+          </label>
+        </div>
+        <div className="text-xs font-bold text-stone-600 dark:text-stone-300">
+          {manifest ? o.manifestInfo.replace('{n}', String(manifest.tickets.length)).replace('{at}', formatTime(manifest.generatedAt, lang)) : o.noManifestHint}
+        </div>
+        {offlineMsg ? <div role="status" className="text-xs font-black text-stone-800 dark:text-stone-100">{offlineMsg}</div> : null}
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onFocus={() => { if (!manifest && online && eventId) void downloadManifest(); }}
+            placeholder={o.searchPlaceholder}
+            aria-label={o.searchPlaceholder}
+            disabled={!eventId || readOnly}
+            className="w-full rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 pl-9 pr-3 py-2 text-sm font-bold placeholder:text-stone-400 dark:placeholder:text-stone-500"
+          />
+        </div>
+        {searchManifest(manifest, search).length ? (
+          <ul className="divide-y divide-stone-100 dark:divide-stone-800 text-sm">
+            {searchManifest(manifest, search).map((tk) => {
+              const done = !!tk.checkedInAt || queue.some((q) => q.rsvpId === tk.rsvpId);
+              return (
+                <li key={tk.rsvpId} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="block font-black text-stone-900 dark:text-stone-100 truncate">{tk.name || tk.email}</span>
+                    <span className="block text-xs text-stone-600 dark:text-stone-300 truncate">{tk.email} · {(o.statuses as Record<string, string>)[tk.status] || tk.status}{done ? ` · ${o.alreadyIn}` : ''}</span>
+                  </span>
+                  <button type="button" disabled={busy || readOnly} onClick={() => { lastCodeRef.current = { code: '', at: 0 }; void submit('', tk.rsvpId); }} className="shrink-0 rounded-xl bg-emerald-700 text-white px-3 py-2 text-xs font-black disabled:opacity-40">
+                    {t.check}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </div>
 
       {cameraOn ? (

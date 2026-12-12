@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, FileDown, Loader2, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, FileDown, Loader2, Plus, Settings2, MonitorPlay, Trash2 } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
 import ConfirmModal from '@/app/components/ConfirmModal';
@@ -11,16 +11,19 @@ import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import VotingForm, { type AdminVote } from './VotingForm';
 
-type Settings = { proxy_deadline_hours: number; max_proxies_per_holder: number };
-type Tally = { eligible: number; ballots: number; participation: number; quorum_required: number; quorum_met: boolean; counts: Record<string, number>; leader: string | null; passed: boolean };
+type Settings = { proxy_deadline_hours: number; max_proxies_per_holder: number; proxies_enabled: boolean };
+type Member = { id: string; email: string | null; first_name: string | null; last_name: string | null };
+type Tally = { eligible: number; ballots: number; participation: number; quorum_required: number; quorum_met: boolean; counts: Record<string, number>; leader: string | null; passed: boolean; abstained?: number; not_voted?: number };
 type Detail = {
   vote: AdminVote;
   tally: Tally | null;
   eligibleCount: number;
   fingerprint: string;
   ballots: Array<{ id: string; voterName: string; option_key: string; weight: number; representedNames: string[]; cast_at: string }>;
-  proxies: Array<{ id: string; grantorName: string; proxyName: string; created_at: string; revoked_at: string | null }>;
+  proxies: Array<{ id: string; grantor_id: string; grantorName: string; proxyName: string; created_at: string; revoked_at: string | null }>;
   audit: Array<{ id: number; created_at: string; actor_email: string | null; action: string }>;
+  secretBallots?: Array<{ receipt_hash: string; weight: number }>;
+  participants?: Array<{ user_id: string; name: string; voted_at: string; weight: number }>;
 };
 type Action = 'publish' | 'close' | 'cancel' | 'delete';
 
@@ -44,6 +47,58 @@ export default function VotingTab({ lang, readOnly }: { lang: string; readOnly?:
 
   const list = useQuery({ queryKey: ['admin_votes'], queryFn: () => authJson<{ votes: AdminVote[]; settings: Settings }>('/api/admin/voting') });
   const detail = useQuery({ queryKey: ['admin_vote', detailId], queryFn: () => authJson<Detail>(`/api/admin/voting/${detailId}`), enabled: !!detailId });
+  const comments = useQuery({
+    queryKey: ['admin_vote_comments', detailId],
+    queryFn: () => authJson<{ comments: Array<{ id: string; created_at: string; author_name: string | null; body: string; deleted_at: string | null }> }>(`/api/admin/voting/${detailId}/comments`),
+    enabled: !!detailId && !!detail.data?.vote.discussion_enabled,
+  });
+  const [proxyGrantor, setProxyGrantor] = useState<Member | null>(null);
+  const [proxyHolder, setProxyHolder] = useState<Member | null>(null);
+  const [proxySearch, setProxySearch] = useState('');
+  const [proxyFound, setProxyFound] = useState<Member[]>([]);
+  const memberName = (m: Member) => `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email || m.id.slice(0, 8);
+  const findMembers = async (q: string) => {
+    setProxySearch(q);
+    if (q.trim().length < 2) return setProxyFound([]);
+    try {
+      const r = await authJson<{ users: Member[] }>(`/api/admin/voting/members?query=${encodeURIComponent(q.trim())}`);
+      setProxyFound(r.users);
+    } catch {
+      setProxyFound([]);
+    }
+  };
+  const saveProxy = async () => {
+    if (!detailId || !proxyGrantor || !proxyHolder) return;
+    try {
+      await authJson(`/api/admin/voting/${detailId}/proxies`, { method: 'POST', json: { grantorId: proxyGrantor.id, proxyId: proxyHolder.id } });
+      showToast(t.proxySaved, 'success');
+      setProxyGrantor(null);
+      setProxyHolder(null);
+      setProxySearch('');
+      setProxyFound([]);
+      refresh();
+    } catch (e) {
+      showToast(errText(e), 'error');
+    }
+  };
+  const revokeProxy = async (grantorId: string) => {
+    if (!detailId) return;
+    try {
+      await authJson(`/api/admin/voting/${detailId}/proxies?grantorId=${grantorId}`, { method: 'DELETE' });
+      refresh();
+    } catch (e) {
+      showToast(errText(e), 'error');
+    }
+  };
+  const hideComment = async (commentId: string) => {
+    if (!detailId) return;
+    try {
+      await authJson(`/api/admin/voting/${detailId}/comments?commentId=${commentId}`, { method: 'DELETE' });
+      qc.invalidateQueries({ queryKey: ['admin_vote_comments', detailId] });
+    } catch (e) {
+      showToast(errText(e), 'error');
+    }
+  };
 
   const errText = (e: unknown) => {
     const code = e instanceof Error ? e.message : '';
@@ -88,7 +143,7 @@ export default function VotingTab({ lang, readOnly }: { lang: string; readOnly?:
     }
   };
 
-  const btn = 'rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-widest border border-stone-200 bg-white text-stone-700 hover:bg-stone-50';
+  const btn = 'rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-widest border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-stone-800';
   const actions = (v: AdminVote) => (
     <div className="flex flex-wrap gap-1">
       <button type="button" className={btn} onClick={() => setDetailId(v.id)}>{t.detail}</button>
@@ -106,6 +161,9 @@ export default function VotingTab({ lang, readOnly }: { lang: string; readOnly?:
         </>
       ) : null}
       {v.status !== 'draft' ? <button type="button" className={btn} onClick={() => pdf(v)}><FileDown size={12} className="inline" /> PDF</button> : null}
+      {v.status !== 'draft' ? (
+        <a className={btn} href={`/${lang}/admin/hlasovani/${v.id}/projekce`} target="_blank" rel="noopener noreferrer"><MonitorPlay size={12} className="inline" /> {t.projection}</a>
+      ) : null}
     </div>
   );
 
@@ -145,6 +203,10 @@ export default function VotingTab({ lang, readOnly }: { lang: string; readOnly?:
         <AdminPanel className="p-6 space-y-3">
           <div className="font-black text-stone-900">{t.settings}</div>
           <p className="text-xs text-stone-500 font-medium">{t.settingsHint}</p>
+          <label className="flex items-center gap-2 text-sm font-bold text-stone-800 dark:text-stone-100">
+            <input type="checkbox" checked={settingsDraft.proxies_enabled === true} onChange={(e) => setSettingsDraft({ ...settingsDraft, proxies_enabled: e.target.checked })} />
+            {t.settingsProxiesEnabled}
+          </label>
           <div className="grid md:grid-cols-3 gap-4 items-end">
             {(['proxy_deadline_hours', 'max_proxies_per_holder'] as const).map((k) => (
               <label key={k}>
@@ -184,10 +246,67 @@ export default function VotingTab({ lang, readOnly }: { lang: string; readOnly?:
                   <div className={d.tally.passed ? 'text-green-700 font-black' : 'text-red-700 font-black'}>{d.tally.passed ? t.passed : t.rejected}</div>
                 </div>
               ) : null}
-              <Table title={t.ballots} empty={t.none} head={[t.castAt, t.voter, t.option, t.weight, t.represents]}
-                rows={d.ballots.map((b) => [dt(b.cast_at), b.voterName, d.vote.options.find((o) => o.key === b.option_key)?.label || b.option_key, String(b.weight), b.representedNames.join(', ')])} />
+              {d.tally ? (
+                <div className="text-xs font-bold text-stone-600 dark:text-stone-300">{t.abstained}: {d.tally.abstained ?? 0} · {t.notVoted}: {d.tally.not_voted ?? 0}</div>
+              ) : null}
+              {d.vote.is_secret ? (
+                <>
+                  <div className="rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-700 p-3 text-xs font-bold text-stone-700 dark:text-stone-200">{t.secretNotice}</div>
+                  <Table title={t.participants} empty={t.none} head={[t.castAt, t.voter, t.weight]}
+                    rows={(d.participants || []).map((p) => [dt(p.voted_at), p.name, String(p.weight)])} />
+                  <Table title={t.receipts} empty={t.none} head={[t.receiptHash, t.weight]}
+                    rows={(d.secretBallots || []).map((b) => [b.receipt_hash, String(b.weight)])} />
+                </>
+              ) : (
+                <Table title={t.ballots} empty={t.none} head={[t.castAt, t.voter, t.option, t.weight, t.represents]}
+                  rows={d.ballots.map((b) => [dt(b.cast_at), b.voterName, d.vote.options.find((o) => o.key === b.option_key)?.label || b.option_key, String(b.weight), b.representedNames.join(', ')])} />
+              )}
+              {!readOnly && list.data?.settings.proxies_enabled && d.vote.allow_proxy && d.vote.status === 'published' ? (
+                <div className="space-y-2 rounded-xl border border-stone-200 dark:border-stone-700 p-4">
+                  <div className="font-black text-stone-900 dark:text-white">{t.proxyRegister}</div>
+                  <p className="text-xs text-stone-600 dark:text-stone-300">{t.proxyRegisterHint}</p>
+                  <input value={proxySearch} onChange={(e) => void findMembers(e.target.value)} placeholder={t.scopeSearch} aria-label={t.scopeSearch} className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm font-bold text-stone-800 dark:text-stone-100" />
+                  {proxyFound.length ? (
+                    <div className="border border-stone-100 dark:border-stone-800 rounded-xl divide-y divide-stone-100 dark:divide-stone-800 max-h-48 overflow-y-auto">
+                      {proxyFound.map((m) => (
+                        <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm font-bold text-stone-800 dark:text-stone-100">
+                          <span className="truncate">{memberName(m)} <span className="text-stone-500 dark:text-stone-400 font-medium">{m.email}</span></span>
+                          <span className="flex gap-1 shrink-0">
+                            <button type="button" className={btn} onClick={() => setProxyGrantor(m)}>{t.grantor}</button>
+                            <button type="button" className={btn} onClick={() => setProxyHolder(m)}>{t.proxy}</button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="text-sm font-bold text-stone-800 dark:text-stone-100">{t.grantor}: {proxyGrantor ? memberName(proxyGrantor) : '—'} → {t.proxy}: {proxyHolder ? memberName(proxyHolder) : '—'}</div>
+                  <button type="button" disabled={!proxyGrantor || !proxyHolder || proxyGrantor.id === proxyHolder.id} onClick={saveProxy} className="rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest bg-green-700 text-white disabled:opacity-40">{t.save}</button>
+                </div>
+              ) : null}
               <Table title={t.proxies} empty={t.none} head={[t.grantor, t.proxy, t.castAt]}
                 rows={d.proxies.map((p) => [p.grantorName, p.proxyName, `${dt(p.created_at)}${p.revoked_at ? ` (${t.revoked} ${dt(p.revoked_at)})` : ''}`])} />
+              {!readOnly && d.vote.status === 'published' && d.proxies.some((p) => !p.revoked_at) ? (
+                <div className="flex flex-wrap gap-2">
+                  {d.proxies.filter((p) => !p.revoked_at).map((p) => (
+                    <button key={p.id} type="button" className={`${btn} !text-red-700 dark:!text-red-300`} onClick={() => revokeProxy(p.grantor_id)}>{t.proxyRevoke}: {p.grantorName}</button>
+                  ))}
+                </div>
+              ) : null}
+              {d.vote.discussion_enabled ? (
+                <div className="space-y-2">
+                  <div className="font-black text-stone-900 dark:text-white">{t.discussion}</div>
+                  {(comments.data?.comments || []).map((c) => (
+                    <div key={c.id} className="rounded-xl border border-stone-200 dark:border-stone-700 p-3 text-sm">
+                      <div className="flex justify-between gap-2 text-xs font-bold text-stone-600 dark:text-stone-300">
+                        <span>{c.author_name || '—'} · {dt(c.created_at)}</span>
+                        {!readOnly && !c.deleted_at ? <button type="button" onClick={() => hideComment(c.id)} aria-label={t.hideComment} className="text-red-700 dark:text-red-300"><Trash2 size={14} /></button> : null}
+                      </div>
+                      <div className="mt-1 text-stone-800 dark:text-stone-100 whitespace-pre-wrap">{c.deleted_at ? <i>{t.commentHidden}</i> : c.body}</div>
+                    </div>
+                  ))}
+                  {!comments.data?.comments?.length ? <div className="text-xs text-stone-500 dark:text-stone-400 font-bold uppercase">{t.none}</div> : null}
+                </div>
+              ) : null}
               <Table title={t.audit} empty={t.none} head={[t.castAt, t.actor, t.action]}
                 rows={d.audit.map((a) => [dt(a.created_at), a.actor_email || '—', a.action])} />
               <div className="text-[10px] font-mono text-stone-400 break-all">{t.fingerprint}: {d.fingerprint}</div>
@@ -227,9 +346,9 @@ function Table({ title, head, rows, empty }: { title: string; head: string[]; ro
     <div className="overflow-x-auto">
       <div className="font-black text-stone-900 mb-2">{title}</div>
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-[10px] uppercase tracking-widest text-stone-400">{head.map((h) => <th key={h} className="py-1">{h}</th>)}</tr></thead>
+        <thead><tr className="text-left text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400">{head.map((h) => <th key={h} className="py-1">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r, i) => <tr key={i} className="border-t border-stone-100">{r.map((c, j) => <td key={j} className="py-1.5 pr-3">{c}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={i} className="border-t border-stone-100 dark:border-stone-800 text-stone-800 dark:text-stone-100">{r.map((c, j) => <td key={j} className="py-1.5 pr-3 break-all">{c}</td>)}</tr>)}
           {!rows.length ? <tr><td colSpan={head.length} className="py-3 text-xs text-stone-400 font-bold uppercase">{empty}</td></tr> : null}
         </tbody>
       </table>

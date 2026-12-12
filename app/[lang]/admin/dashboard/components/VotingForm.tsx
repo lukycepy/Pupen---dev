@@ -23,6 +23,13 @@ export type AdminVote = {
   eligible_scope: string;
   eligible_user_ids: string[];
   allow_proxy: boolean;
+  is_secret?: boolean;
+  vote_type?: 'single' | 'multiple' | 'ranked';
+  max_choices?: number | null;
+  allow_vote_change?: boolean;
+  discussion_enabled?: boolean;
+  attachments?: Array<{ label: string; url: string }>;
+  eligible_role_id?: string | null;
   proxy_deadline_hours: number | null;
   max_proxies_per_holder: number | null;
   status: 'draft' | 'published' | 'closed' | 'cancelled';
@@ -58,7 +65,14 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
     quorum_type: initial?.quorum_type || 'percent',
     quorum_value: String(initial?.quorum_value ?? 50),
     eligible_scope: initial?.eligible_scope || 'members',
-    allow_proxy: initial?.allow_proxy ?? true,
+    allow_proxy: initial?.allow_proxy ?? false,
+    is_secret: initial?.is_secret ?? true,
+    vote_type: initial?.vote_type || 'single',
+    max_choices: initial?.max_choices == null ? '' : String(initial.max_choices),
+    allow_vote_change: initial?.allow_vote_change ?? false,
+    discussion_enabled: initial?.discussion_enabled ?? false,
+    attachments: initial?.attachments?.length ? initial.attachments : [] as Array<{ label: string; url: string }>,
+    eligible_role_id: initial?.eligible_role_id || '',
     proxy_deadline_hours: initial?.proxy_deadline_hours == null ? '' : String(initial.proxy_deadline_hours),
     max_proxies_per_holder: initial?.max_proxies_per_holder == null ? '' : String(initial.max_proxies_per_holder),
   }));
@@ -66,6 +80,11 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<Member[]>([]);
   const [saving, setSaving] = useState(false);
+  const [roles, setRoles] = useState<Array<{ id: string; name: string; members: number }>>([]);
+  useEffect(() => {
+    if (f.eligible_scope !== 'team' || roles.length) return;
+    authJson<{ roles: Array<{ id: string; name: string; members: number }> }>('/api/admin/voting/roles').then((r) => setRoles(r.roles)).catch(() => {});
+  }, [f.eligible_scope, roles.length]);
   const [error, setError] = useState('');
   const set = (patch: Partial<typeof f>) => setF((p) => ({ ...p, ...patch }));
 
@@ -92,6 +111,8 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
         starts_at: f.starts_at ? new Date(f.starts_at).toISOString() : '',
         ends_at: f.ends_at ? new Date(f.ends_at).toISOString() : '',
         approval_option_key: f.approval_option_key || null,
+        max_choices: f.max_choices === '' ? null : Number(f.max_choices),
+        allow_vote_change: !f.is_secret && f.allow_vote_change,
         eligible_user_ids: selected.map((m) => m.id),
       };
       await authJson(initial ? `/api/admin/voting/${initial.id}` : '/api/admin/voting', { method: initial ? 'PATCH' : 'POST', json: payload });
@@ -104,8 +125,9 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
   };
 
   const optionKeys = f.option_mode === 'custom' ? f.options.map((o, i) => ({ key: o.key || `opt${i + 1}`, label: o.label || `#${i + 1}` })) : [{ key: 'yes', label: 'Pro / For' }];
-  const input = 'w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-bold text-stone-700 outline-none focus:ring-2 focus:ring-green-500';
-  const label = 'block text-[10px] font-black uppercase tracking-widest text-stone-400 mb-1';
+  const input = 'w-full bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm font-bold text-stone-700 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 outline-none focus:ring-2 focus:ring-green-500';
+  const label = 'block text-[10px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-1';
+  const check = 'flex items-center gap-2 text-sm font-bold text-stone-700 dark:text-stone-200';
   const select = (key: keyof typeof f, values: string[], prefix: string) => (
     <select value={String(f[key])} onChange={(e) => set({ [key]: e.target.value } as Partial<typeof f>)} className={input}>
       {values.map((v) => <option key={v} value={v}>{(t as Record<string, any>)[`${prefix}${v}`] || v}</option>)}
@@ -127,10 +149,46 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
         <label><span className={label}>{t.fEnds}</span><input type="datetime-local" className={input} value={f.ends_at} onChange={(e) => set({ ends_at: e.target.value })} /></label>
       </div>
 
+      <div className="grid md:grid-cols-3 gap-4 items-end">
+        <label>
+          <span className={label}>{t.fMode}</span>
+          <select className={input} value={f.is_secret ? 'secret' : 'public'} onChange={(e) => set({ is_secret: e.target.value === 'secret', allow_vote_change: e.target.value === 'secret' ? false : f.allow_vote_change })}>
+            <option value="secret">{t.modeSecret}</option>
+            <option value="public">{t.modePublic}</option>
+          </select>
+        </label>
+        <label>
+          <span className={label}>{t.fVoteType}</span>
+          <select className={input} value={f.vote_type} onChange={(e) => set({ vote_type: e.target.value as 'single' | 'multiple' | 'ranked', ...(e.target.value !== 'single' ? { option_mode: 'custom', approval_threshold: 'plurality' } : {}) })}>
+            {(['single', 'multiple', 'ranked'] as const).map((v) => <option key={v} value={v}>{(t as Record<string, any>)[`type_${v}`] || v}</option>)}
+          </select>
+        </label>
+        {f.vote_type === 'multiple' ? (
+          <label><span className={label}>{t.fMaxChoices}</span><input type="number" min={1} max={20} className={input} value={f.max_choices} onChange={(e) => set({ max_choices: e.target.value })} /></label>
+        ) : <div />}
+      </div>
+      <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{f.is_secret ? t.modeSecretHint : t.modePublicHint}</p>
+      <div className="flex flex-wrap gap-6">
+        {!f.is_secret ? <label className={check}><input type="checkbox" checked={f.allow_vote_change} onChange={(e) => set({ allow_vote_change: e.target.checked })} />{t.fAllowChange}</label> : null}
+        <label className={check}><input type="checkbox" checked={f.discussion_enabled} onChange={(e) => set({ discussion_enabled: e.target.checked })} />{t.fDiscussion}</label>
+      </div>
+
+      <div className="space-y-2">
+        <span className={label}>{t.fAttachments}</span>
+        {f.attachments.map((a, i) => (
+          <div key={i} className="flex gap-2">
+            <input className={input} placeholder={t.attLabel} value={a.label} onChange={(e) => set({ attachments: f.attachments.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
+            <input className={input} placeholder="https://…" value={a.url} onChange={(e) => set({ attachments: f.attachments.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />
+            <button type="button" onClick={() => set({ attachments: f.attachments.filter((_, j) => j !== i) })} className="px-3 text-stone-500 hover:text-red-600" aria-label={t.delete}><X size={16} /></button>
+          </div>
+        ))}
+        <button type="button" disabled={f.attachments.length >= 20} onClick={() => set({ attachments: [...f.attachments, { label: '', url: '' }] })} className="inline-flex items-center gap-1 text-xs font-black uppercase text-green-700 dark:text-green-400"><Plus size={14} />{t.attAdd}</button>
+      </div>
+
       <div className="space-y-2">
         <span className={label}>{t.fOptions}</span>
         <div className="flex gap-4 text-sm font-bold text-stone-700">
-          {(['default', 'custom'] as const).map((m) => (
+          {(f.vote_type === 'single' ? (['default', 'custom'] as const) : (['custom'] as const)).map((m) => (
             <label key={m} className="flex items-center gap-2">
               <input type="radio" checked={f.option_mode === m} onChange={() => set({ option_mode: m, approval_threshold: m === 'custom' ? 'plurality' : 'simple_majority', approval_option_key: '' })} />
               {m === 'default' ? t.optDefault : t.optCustom}
@@ -167,7 +225,16 @@ export default function VotingForm({ initial, onSaved, onCancel }: { initial: Ad
       </div>
 
       <div className="space-y-2">
-        <label className="block md:w-1/2"><span className={label}>{t.fScope}</span>{select('eligible_scope', ['members', 'board', 'custom'], 'scope_')}</label>
+        <label className="block md:w-1/2"><span className={label}>{t.fScope}</span>{select('eligible_scope', ['members', 'board', 'team', 'custom'], 'scope_')}</label>
+        {f.eligible_scope === 'team' ? (
+          <label className="block md:w-1/2">
+            <span className={label}>{t.fTeam}</span>
+            <select className={input} value={f.eligible_role_id} onChange={(e) => set({ eligible_role_id: e.target.value })}>
+              <option value="">—</option>
+              {roles.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.members})</option>)}
+            </select>
+          </label>
+        ) : null}
         {f.eligible_scope === 'custom' ? (
           <div className="space-y-2">
             <input className={input} placeholder={t.scopeSearch} value={search} onChange={(e) => setSearch(e.target.value)} />

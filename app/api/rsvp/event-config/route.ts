@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { listSelectablePriceRules, normalizePriceRules, normalizeRegistrationFields, selectPriceRule } from '@/lib/rsvp/eventRegistration';
 import { getBearerToken } from '@/lib/server-auth';
+import { isEarlyAccessActive, loadEventTicketing } from '@/lib/events/ticketing';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 
 type EventPriceRule = ReturnType<typeof normalizePriceRules>[number];
 type EventRegistrationField = ReturnType<typeof normalizeRegistrationFields>[number];
@@ -96,6 +98,20 @@ export async function GET(req: Request) {
         isMember,
         registrationFields,
         activePriceRule,
+        ticketing: await (async () => {
+          if ((await getModuleVisibility('ticketing_pro').catch(() => 'hidden')) === 'hidden') return null;
+          const s = await loadEventTicketing(supabase, eventId);
+          return {
+            lifecycle: s.lifecycle_status,
+            earlyAccessUntil: isEarlyAccessActive(s) ? s.early_access_until : null,
+            teamEnabled: s.team_registration_enabled,
+            teamMin: s.team_min_size,
+            teamMax: s.team_max_size,
+            plusOneEnabled: s.plus_one_enabled,
+            selfCancel: s.self_cancel_enabled,
+            selfTransfer: s.self_transfer_enabled,
+          };
+        })(),
       },
     });
   } catch (error) {

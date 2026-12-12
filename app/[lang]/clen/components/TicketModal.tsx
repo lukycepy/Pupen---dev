@@ -9,6 +9,7 @@ import { useDictionary } from '@/app/context/DictionaryContext';
 import { buildTicketPdfUrl } from '@/lib/tickets/urls';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getOfflineTicket, removeOfflineTicket, saveOfflineTicket } from '@/lib/tickets/offline-store';
+import { authJson } from '@/lib/http/auth-fetch';
 
 export default function TicketModal({
   open,
@@ -49,6 +50,28 @@ export default function TicketModal({
   const [online, setOnline] = useState(true);
   const [savedOffline, setSavedOffline] = useState(false);
   const to = dict.offlineTickets;
+  const [manageBusy, setManageBusy] = useState(false);
+  const [manageAvailable, setManageAvailable] = useState(false);
+  useEffect(() => {
+    if (!open || !qrToken) return;
+    let alive = true;
+    authJson<{ available: boolean }>(`/api/rsvp/manage/link?qrToken=${encodeURIComponent(qrToken)}`)
+      .then((r) => alive && setManageAvailable(r.available === true))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, qrToken]);
+  const openManage = async () => {
+    setManageBusy(true);
+    try {
+      const r = await authJson<{ url: string }>('/api/rsvp/manage/link', { method: 'POST', json: { qrToken, lang: locale } });
+      if (r.url) window.location.href = r.url;
+      else setManageBusy(false);
+    } catch {
+      setManageBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -223,6 +246,16 @@ export default function TicketModal({
               </div>
             ) : null}
 
+            {manageAvailable ? (
+              <button
+                type="button"
+                onClick={openManage}
+                disabled={manageBusy}
+                className="w-full inline-flex items-center justify-center rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-stone-800 transition disabled:opacity-50"
+              >
+                {dict.ticketingPublic.manageLink}
+              </button>
+            ) : null}
             {wallet.apple || wallet.google ? (
               <div className="grid gap-2 sm:grid-cols-2">
                 {wallet.apple ? (
@@ -230,7 +263,7 @@ export default function TicketModal({
                     href={wallet.apple}
                     className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-black text-white hover:bg-stone-800 transition"
                   >
-                    {locale === 'en' ? 'Add to Apple Wallet' : 'Přidat do Apple Wallet'}
+                    {dict.wallet.addApple}
                   </a>
                 ) : null}
                 {wallet.google ? (
@@ -240,7 +273,7 @@ export default function TicketModal({
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center rounded-xl px-4 py-3 text-xs font-black bg-stone-800 text-white hover:bg-stone-700 transition"
                   >
-                    {locale === 'en' ? 'Add to Google Wallet' : 'Přidat do Google Wallet'}
+                    {dict.wallet.addGoogle}
                   </a>
                 ) : null}
               </div>

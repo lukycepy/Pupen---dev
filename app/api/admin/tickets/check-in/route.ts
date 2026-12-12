@@ -112,6 +112,14 @@ export async function POST(req: Request) {
           );
         }
       }
+      // Vstupenka byla předána jinému účastníkovi → starý QR je zneplatněný.
+      if (token) {
+        const revoked = await supabase.from('rsvp').select('id, event_id, transferred_at').contains('revoked_qr_tokens', [token]).limit(1).maybeSingle();
+        if (!revoked.error && revoked.data) {
+          await log('transferred', { rsvpId: String(revoked.data.id), suspicious: true, details: { transferredAt: revoked.data.transferred_at } });
+          return NextResponse.json({ error: 'Transferred', status: 'transferred', suspicious: true, transferredAt: revoked.data.transferred_at }, { status: 409 });
+        }
+      }
       const recent = await countRecentScans(supabase, tokenHash);
       const suspicious = recent + 1 >= REPEAT_SCAN_THRESHOLD;
       await log('invalid', { suspicious });

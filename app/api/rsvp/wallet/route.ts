@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { buildSignedTicketValidateUrl, signTicketToken } from '@/lib/tickets/signing';
-import { getAppleWalletStatus, getGoogleWalletStatus } from '@/lib/tickets/wallet/config';
+import { getWalletAvailability } from '@/lib/wallet/availability';
 import { resolveWalletRequest, walletErrorResponse } from '@/lib/tickets/wallet/http';
 
 export const runtime = 'nodejs';
@@ -16,8 +16,7 @@ export async function GET(req: Request) {
     if (ctx instanceof NextResponse) return ctx;
     const { bundle, lang } = ctx;
     const q = `token=${encodeURIComponent(bundle.token)}&lang=${lang}`;
-    const apple = getAppleWalletStatus().configured;
-    const google = getGoogleWalletStatus().configured;
+    const { apple, google } = await getWalletAvailability();
     return NextResponse.json(
       {
         ok: true,

@@ -13,7 +13,9 @@ export type ScanResult =
   | 'expired'
   | 'awaiting_payment'
   | 'waitlist'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'transferred'
+  | 'offline_checked_in';
 
 export function hashTicketToken(token: string) {
   return token ? crypto.createHash('sha256').update(`pupen-scan:${token}`).digest('hex').slice(0, 32) : null;

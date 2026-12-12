@@ -2,11 +2,15 @@ import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { loadTicketBundle, isTicketWalletEligible, type TicketBundle } from '../ticket-lookup';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 
 export type WalletRequestContext = { bundle: TicketBundle; lang: 'cs' | 'en'; url: URL };
 
 /** Společný začátek wallet endpointů: rate-limit, token → vstupenka, kontrola stavu. */
 export async function resolveWalletRequest(req: Request, bucket: string): Promise<WalletRequestContext | NextResponse> {
+  if ((await getModuleVisibility('wallet').catch(() => 'hidden')) === 'hidden') {
+    return NextResponse.json({ ok: false, error: 'NOT_FOUND' }, { status: 404 });
+  }
   const url = new URL(req.url);
   const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'cs';
   const ip = getClientIp(req) || 'unknown';
