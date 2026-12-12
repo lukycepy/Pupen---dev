@@ -136,7 +136,7 @@ export default function NotificationBell({ lang, className }: { lang: string; cl
         <div
           role="dialog"
           aria-label={t.title}
-          className="absolute right-0 top-12 z-[10002] w-[min(92vw,24rem)] rounded-[1.5rem] border-2 border-black bg-white shadow-xl dark:border-white dark:bg-black overflow-hidden"
+          className="fixed inset-x-3 top-16 z-[10002] max-h-[80dvh] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96 rounded-[1.5rem] border-2 border-black bg-white shadow-xl dark:border-white dark:bg-black overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 border-b-2 border-black px-4 py-3 dark:border-white">
             <div className="text-xs font-black uppercase tracking-widest text-black dark:text-white">{t.title}</div>
@@ -146,7 +146,7 @@ export default function NotificationBell({ lang, className }: { lang: string; cl
               </button>
             ) : null}
           </div>
-          <div className="max-h-[60vh] overflow-y-auto">
+          <div className="max-h-[60dvh] overflow-y-auto overscroll-contain">
             {failed ? (
               <div className="p-6 text-center text-sm font-bold text-stone-500">{t.loadFailed}</div>
             ) : items === null ? (

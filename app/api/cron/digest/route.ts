@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { buildWeeklyDigest } from '@/lib/email/digest';
@@ -60,9 +61,7 @@ function nowParts(timeZone: string) {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const supabase = getServerSupabase();
 
@@ -180,6 +179,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, batchId, recipients: recipients.length });
   } catch (error: unknown) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    console.error('[cron:digest]', getErrorMessage(error));
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

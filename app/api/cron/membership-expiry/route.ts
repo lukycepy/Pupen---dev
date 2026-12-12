@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getMailerWithSettings, getSenderFromSettings } from '@/lib/email/mailer';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
@@ -24,9 +25,7 @@ function stageForDays(daysLeft: number) {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 200), 1), 1000);
   const now = new Date();
@@ -119,6 +118,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, processed, sent, queued, skipped });
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Error' }, { status: 500 });
+    console.error('[cron:membership-expiry]', error instanceof Error ? error.message : 'Error');
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

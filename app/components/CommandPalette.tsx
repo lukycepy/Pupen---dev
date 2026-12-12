@@ -251,7 +251,7 @@ export function CommandPaletteDialog({
         <kbd className="text-[10px] font-black uppercase tracking-widest text-stone-400 dark:text-stone-500 hidden sm:block">Esc</kbd>
       </div>
 
-      <div ref={listRef} id="pupen-palette-list" role="listbox" className="max-h-[60vh] overflow-y-auto p-3">
+      <div ref={listRef} id="pupen-palette-list" role="listbox" className="max-h-[60dvh] overflow-y-auto overscroll-contain p-3">
         {flat.length === 0 ? (
           <div className="p-10 text-center text-stone-400 dark:text-stone-500 font-bold text-xs">
             {query.trim().length < 2 ? (

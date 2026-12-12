@@ -14,8 +14,8 @@ export async function GET(req: Request) {
   try {
     const supabase = getServerSupabase();
     const st = await withSchemaCacheRetry(supabase, () => supabase.from('canteen_sync_state').select('public_enabled').eq('id', 1).maybeSingle());
-    if (st.error || !st.data?.public_enabled) return NextResponse.json(OFF, { headers: { 'Cache-Control': 'public, max-age=30' } });
-    if (new URL(req.url).searchParams.get('probe')) return NextResponse.json({ enabled: true }, { headers: { 'Cache-Control': 'public, max-age=30' } });
+    if (st.error || !st.data?.public_enabled) return NextResponse.json(OFF, { headers: { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' } });
+    if (new URL(req.url).searchParams.get('probe')) return NextResponse.json({ enabled: true }, { headers: { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' } });
 
     const today = pragueToday();
     const weekend = isPragueWeekend();
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
     const hasAny = venues.some((v) => v.has_menu);
     return NextResponse.json(
       { enabled: true, date: today, weekend, closed: weekend && !hasAny, venues: weekend && !hasAny ? [] : venues },
-      { headers: { 'Cache-Control': 'public, max-age=60' } },
+      { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=900' } },
     );
   } catch {
     return NextResponse.json(OFF);

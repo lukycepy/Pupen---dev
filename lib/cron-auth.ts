@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 interface CronConfigSecretRow {
@@ -36,15 +37,23 @@ export async function getConfiguredCronSecret() {
   return normalizeSecret(process.env.CRON_SECRET) || (await getCronSecretFromDatabase());
 }
 
+/** Porovnání v konstantním čase (hash vyrovná délky, aby neunikala ani délka tajemství). */
+export function safeSecretEqual(received: string, expected: string) {
+  if (!received || !expected) return false;
+  const a = createHash('sha256').update(received).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 export async function requireCronRequest(req: Request) {
   const received = getCronSecretFromRequest(req);
   if (!received) return false;
 
   const envSecret = normalizeSecret(process.env.CRON_SECRET);
-  if (envSecret && received === envSecret) return true;
+  if (envSecret && safeSecretEqual(received, envSecret)) return true;
 
   const dbSecret = await getCronSecretFromDatabase();
-  if (dbSecret && received === dbSecret) return true;
+  if (dbSecret && safeSecretEqual(received, dbSecret)) return true;
 
   return false;
 }

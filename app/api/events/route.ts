@@ -49,7 +49,7 @@ export async function GET(req: Request) {
       ics: `${base}/api/ical/events/${e.id}?lang=${lang}`,
     }));
 
-    return NextResponse.json({ ok: true, lang, scope, count: events.length, events }, { headers: { 'Cache-Control': 'public, max-age=60' } });
+    return NextResponse.json({ ok: true, lang, scope, count: events.length, events }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' } });
   } catch (error) {
     console.error('[api/events]', error instanceof Error ? error.message : error);
     return NextResponse.json({ ok: false, error: 'EVENTS_UNAVAILABLE' }, { status: 500 });

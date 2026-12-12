@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { DEFAULT_WAITLIST_CONFIG, getWaitlistConfigFromAdminLogs } from '@/lib/rsvp/waitlistConfig';
 import { advanceWaitlistForEvent } from '@/lib/rsvp/waitlist';
@@ -22,9 +23,7 @@ interface WaitlistAdvanceResult {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') || 100)));
   const supabase = getServerSupabase();
@@ -75,7 +74,10 @@ export async function GET(req: Request) {
   if (expRes.error && /event_order_id/i.test(expRes.error.message) && /(schema cache|does not exist|column)/i.test(expRes.error.message)) {
     expRes = await loadExpired(false);
   }
-  if (expRes.error) return NextResponse.json({ error: expRes.error.message }, { status: 500 });
+  if (expRes.error) {
+    console.error('[cron:waitlist]', expRes.error.message);
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
 
   const rows = (expRes.data || []) as WaitlistReservationRow[];
   if (!rows.length && !expiredOffers.length) return NextResponse.json({ ok: true, expiredCancelled: 0, expiredOffers: 0, advancedEvents: 0, promoted: 0 });

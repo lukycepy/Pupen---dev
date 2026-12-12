@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { enqueueEmailTrigger } from '@/lib/email/triggers';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getPaymentBankAccount } from '@/lib/rsvp/orders';
@@ -65,15 +66,7 @@ function isMissingFeatureError(message: string, feature: string) {
 }
 
 function requireCron(req: Request) {
-  const url = new URL(req.url);
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected) return false;
-  const got =
-    url.searchParams.get('secret') ||
-    req.headers.get('x-cron-secret') ||
-    req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
-    '';
-  return got === expected;
+  return requireCronRequest(req);
 }
 
 function getLang(meta: Record<string, unknown> | null | undefined): 'cs' | 'en' {
@@ -115,7 +108,7 @@ function normalizeAttendees(value: unknown, fallbackName: string) {
 
 export async function GET(req: Request) {
   try {
-    if (!requireCron(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await requireCron(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const url = new URL(req.url);
     const limit = Math.min(250, Math.max(1, Number(url.searchParams.get('limit') || 100)));
@@ -325,6 +318,7 @@ export async function GET(req: Request) {
       errors,
     });
   } catch (error: unknown) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    console.error('[cron:rsvp-reminders]', getErrorMessage(error));
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

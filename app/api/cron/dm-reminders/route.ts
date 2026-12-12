@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { enqueueEmailSend } from '@/lib/email/queue';
 import { getSenderFromSettings } from '@/lib/email/mailer';
@@ -25,10 +26,7 @@ function getErrorMessage(error: unknown) {
 }
 
 function requireCron(req: Request) {
-  const secret = process.env.CRON_SECRET || '';
-  if (!secret) return false;
-  const got = req.headers.get('x-cron-secret') || req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || '';
-  return got === secret;
+  return requireCronRequest(req);
 }
 
 function pickStage(days: number, count: number) {
@@ -41,7 +39,7 @@ function pickStage(days: number, count: number) {
 
 export async function POST(req: Request) {
   try {
-    if (!requireCron(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await requireCron(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const supabase = getServerSupabase();
 
@@ -148,6 +146,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, scanned, enqueued }, { status: 200 });
   } catch (error: unknown) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    console.error('[cron:dm-reminders]', getErrorMessage(error));
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

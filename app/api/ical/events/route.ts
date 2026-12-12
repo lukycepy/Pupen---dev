@@ -76,7 +76,7 @@ export async function GET(req: Request) {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': `inline; filename="pupen-events-${lang}.ics"`,
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600',
     },
   });
 }

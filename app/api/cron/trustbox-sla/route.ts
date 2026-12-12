@@ -10,6 +10,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json({ ok: true, ...(await runTrustBoxSlaCheck()) });
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Error' }, { status: 500 });
+    console.error('[cron:trustbox-sla]', e instanceof Error ? e.message : 'Error');
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

@@ -264,6 +264,6 @@ async function unifiedSearch(req: Request, url: URL, scopeParam: string) {
   const items = await globalSearch(q, lang, { scope, profile }, limit);
   return NextResponse.json(
     { ok: true, scope, isAdmin: profile?.has_admin_access === true, items },
-    { headers: { 'Cache-Control': requested === 'public' ? 'public, max-age=30' : 'private, no-store' } },
+    { headers: { 'Cache-Control': scope === 'public' && requested === 'public' ? 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' : 'private, no-store' } },
   );
 }

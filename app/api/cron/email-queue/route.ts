@@ -336,6 +336,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, processed: jobs.length, okCount: ok, retried, dead });
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Error' }, { status: 500 });
+    console.error('[cron:email-queue]', error instanceof Error ? error.message : 'Error');
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

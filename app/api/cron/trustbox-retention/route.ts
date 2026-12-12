@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { runTrustBoxSlaCheck } from '@/lib/trustbox/sla';
 
@@ -29,9 +30,7 @@ function getErrorMessage(error: unknown) {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const supabase = getServerSupabase();
 
@@ -106,6 +105,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, anonymized: ids.length });
   } catch (error: unknown) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    console.error('[cron:trustbox-retention]', getErrorMessage(error));
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

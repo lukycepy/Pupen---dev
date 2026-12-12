@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { buildApplicationPdfBytes } from '@/lib/applications/pdf';
 import { formatApplicationPdfFileName } from '@/lib/applications/pdfFilename';
 import { renderEmailTemplateWithDbOverride } from '@/lib/email/render';
@@ -30,9 +31,7 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const createdAt = new Date().toISOString();
   const sampleApp: SmokeApplicationSample = {

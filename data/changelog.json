@@ -1,11 +1,51 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "a0da48ed6368aae9a2071dc5a88476526cc4a629",
+    "lastCommit": "131ca67dec536ab8f200090211acbdd674611d11",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.20",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Globalni Ctrl+K vyhledavani",
+            "en": "Globalni Ctrl+K vyhledavani"
+          },
+          "commit": "131ca67"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Notifikacni centrum",
+            "en": "Notifikacni centrum"
+          },
+          "commit": "131ca67"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Analytika s PDF vyrocni zpravou a OG/PWA polish",
+            "en": "Analytika s PDF vyrocni zpravou a OG/PWA polish"
+          },
+          "commit": "131ca67"
+        }
+      ]
+    },
     {
       "version": "v2.4.19",
       "date": "2026-12-12",

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCronRequest } from '@/lib/cron-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getBankTransactionsProvider } from '@/lib/bank-transactions/provider';
 import type { BankTransaction } from '@/lib/bank-transactions/provider';
@@ -43,9 +44,7 @@ function parseRange(url: URL) {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const secret = url.searchParams.get('secret') || '';
-  const expected = process.env.CRON_SECRET || '';
-  if (!expected || secret !== expected) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!(await requireCronRequest(req))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const provider = getBankTransactionsProvider();
   const supabase = getServerSupabase();
@@ -70,7 +69,8 @@ export async function GET(req: Request) {
     .maybeSingle();
 
   if (runRes.error) {
-    return NextResponse.json({ error: runRes.error.message || 'Failed to start run' }, { status: 500 });
+    console.error('[cron:bank-transactions]', runRes.error.message || 'Failed to start run');
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 
   const runData = (runRes.data || null) as BankTransactionsRunIdRow | null;

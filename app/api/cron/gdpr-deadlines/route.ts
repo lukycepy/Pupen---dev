@@ -34,6 +34,7 @@ export async function GET(req: Request) {
     await supabase.from('gdpr_requests').update({ reminder_sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
     return NextResponse.json({ ok: true, due: rows.length });
   } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Error' }, { status: 500 });
+    console.error('[cron:gdpr-deadlines]', e instanceof Error ? e.message : 'Error');
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }
