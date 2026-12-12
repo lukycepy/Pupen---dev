@@ -65,6 +65,7 @@ export const RBAC_MODULE_IDS = [
   'integrations',
   'trash',
   'pdf_branding',
+  'pi',
 ] as const;
 
 /** Speciální oprávnění Anonymní schránky důvěry (mimo matici rolí; tabulka trust_box_handlers, max. 2 osoby). */
@@ -137,7 +138,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr', 'integrations', 'trash', 'pdf_branding'],
+    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr', 'integrations', 'trash', 'pdf_branding', 'pi'],
   },
 ];
 
@@ -213,6 +214,7 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
   trash: { cs: 'Koš (obnovení smazaných položek)', en: 'Trash (restore deleted items)' },
   pdf_branding: { cs: 'Razítko a podpis do PDF', en: 'PDF stamp & signature' },
+  pi: { cs: 'Pupen Inteligence (znalostní báze)', en: 'Pupen Intelligence (knowledge base)' },
 };
 
 /**

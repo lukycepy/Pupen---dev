@@ -12,6 +12,7 @@ import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import IpRequestsPanel from './IpRequestsPanel';
 import WalletStatusPanel from './WalletStatusPanel';
+import PiAdminPanel from './PiAdminPanel';
 import IpScheduleFields, { DEFAULT_SCHEDULE_DRAFT, draftToSchedule, scheduleToDraft } from './IpScheduleFields';
 
 type Data = {
@@ -70,6 +71,7 @@ export default function PlatformTab({ lang }: { lang: string }) {
       <AdminModuleHeader title={t.title} description={t.description} />
 
       <WalletStatusPanel lang={lang === 'en' ? 'en' : 'cs'} />
+      <PiAdminPanel />
 
       <AdminPanel className="space-y-4 p-6">
         <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest"><Lock size={14} /> {t.ipTitle}</h3>

@@ -28,6 +28,7 @@ import TabPersonalizationDialog from '@/app/[lang]/components/appshell/TabPerson
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { SITE_MODULES, visibilityOf } from '@/lib/site/modules';
 import PrivacyPanel from './components/PrivacyPanel';
+import MemberE2EChatTab from './components/MemberE2EChatTab';
 
 const passthroughLoader = ({ src }: { src: string }) => src;
 
@@ -788,6 +789,7 @@ export default function ClenskaSekcePage() {
       { id: 'articles', group: navContent, label: t.tabArticles },
       { id: 'release_notes', group: navContent, label: t.tabReleaseNotes },
       { id: 'messages', group: navCommunity, label: t.tabMessages },
+      { id: 'e2e_chat', group: navCommunity, label: t.tabE2eChat },
       { id: 'directory', group: navCommunity, label: t.tabDirectory },
       { id: 'projects', group: navCommunity, label: t.tabProjects },
       { id: 'shifts', group: navCommunity, label: t.tabShifts },
@@ -1084,6 +1086,8 @@ export default function ClenskaSekcePage() {
           {activeTab === 'messages' && (
             <MemberMessagesTab lang={lang} />
           )}
+
+          {activeTab === 'e2e_chat' && user?.id && <MemberE2EChatTab lang={lang} userId={String(user.id)} />}
 
           {/* GUIDELINES TAB */}
           {activeTab === 'guidelines' && (

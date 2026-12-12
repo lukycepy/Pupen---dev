@@ -45,6 +45,7 @@ import {
   Route,
   Crown,
   HeartHandshake,
+  Sparkles,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -176,6 +177,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'security_policy', label: dict.admin.tabSecurityPolicy, icon: KeyRound, visible: permissions.can_manage_admins },
         { id: 'trash', label: dict.admin.tabTrash, icon: Archive, visible: canView('trash') },
         { id: 'pdf_branding', label: dict.admin.tabPdfBranding, icon: FileText, visible: canView('pdf_branding') },
+        { id: 'pi', label: dict.admin.tabPi, icon: Sparkles, visible: canView('pi') },
         { id: 'account_security', label: dict.admin.tabAccountSecurity, icon: ShieldCheck, visible: true },
         { id: 'god_mode', label: dict.admin.tabMaintenance, icon: Wrench, visible: permissions.can_manage_admins },
       ],

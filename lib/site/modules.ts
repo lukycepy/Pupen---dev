@@ -30,6 +30,9 @@ export const SITE_MODULES: SiteModuleDef[] = [
   { id: 'public_api', label: { cs: 'Veřejné API', en: 'Public API' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'ticketing_pro', label: { cs: 'Pokročilý ticketing (storno, předání, týmy, připomínky)', en: 'Advanced ticketing (cancel, transfer, teams, reminders)' }, pages: ['vstupenka'], memberTabs: [], fallback: 'hidden' },
   { id: 'wallet', label: { cs: 'Apple / Google Wallet', en: 'Apple / Google Wallet' }, pages: [], memberTabs: [], fallback: 'hidden' },
+  { id: 'partners_portal', label: { cs: 'Pro partnery a sponzory', en: 'Partners & sponsors' }, pages: ['partneri'], memberTabs: [], fallback: 'hidden' },
+  { id: 'e2e_chat', label: { cs: 'E2E šifrovaný členský chat', en: 'E2E encrypted member chat' }, pages: [], memberTabs: ['e2e_chat'], fallback: 'hidden' },
+  { id: 'ai_assistant', label: { cs: 'Pupen Inteligence (PI)', en: 'Pupen Intelligence (PI)' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'schranka_anon', label: { cs: 'Anonymní schránka důvěry (*.czu.cz)', en: 'Anonymous trust box (*.czu.cz)' }, pages: ['anonymni-schranka'], memberTabs: [], fallback: 'hidden' },
 ];
 

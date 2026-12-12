@@ -11,6 +11,7 @@ import { useToast } from '../../../../context/ToastContext';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { SkeletonTabContent } from '../../../components/Skeleton';
 import Dialog from '@/app/components/ui/Dialog';
+import { FAQ_CATEGORY_KEYS } from '@/lib/faq/categories';
 
 const faqSchema = z.object({
   question: z.string().min(5, 'Otázka musí mít aspoň 5 znaků'),
@@ -18,6 +19,8 @@ const faqSchema = z.object({
   answer: z.string().min(10, 'Odpověď musí mít aspoň 10 znaků'),
   answer_en: z.string().optional(),
   sort_order: z.number(),
+  category: z.string(),
+  is_public: z.boolean(),
 });
 
 type FAQFormValues = z.infer<typeof faqSchema>;
@@ -48,9 +51,12 @@ export default function FAQTab({ dict, readOnly = false }: { dict: any, readOnly
       answer: '',
       sort_order: 0,
       question_en: '',
-      answer_en: ''
+      answer_en: '',
+      category: 'other',
+      is_public: true
     }
   });
+  const catLabels = (dict?.faqPage?.categories || {}) as Record<string, string>;
 
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -59,7 +65,9 @@ export default function FAQTab({ dict, readOnly = false }: { dict: any, readOnly
         question_en: data.question_en?.trim() || null,
         answer: data.answer,
         answer_en: data.answer_en?.trim() || null,
-        sort_order: data.sort_order || 0
+        sort_order: data.sort_order || 0,
+        category: data.category || 'other',
+        is_public: data.is_public !== false
       };
 
       if (editingFaq?.id) {
@@ -110,7 +118,9 @@ export default function FAQTab({ dict, readOnly = false }: { dict: any, readOnly
       question_en: faq.question_en || '',
       answer: faq.answer,
       answer_en: faq.answer_en || '',
-      sort_order: faq.sort_order
+      sort_order: faq.sort_order,
+      category: faq.category || 'other',
+      is_public: faq.is_public !== false
     });
   };
 
@@ -182,6 +192,19 @@ export default function FAQTab({ dict, readOnly = false }: { dict: any, readOnly
                   </div>
                 </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{dict.faqPage?.categoryLabel || 'Kategorie'}</label>
+                  <select {...register('category')} className="w-full border-none p-4 rounded-2xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-green-500 bg-stone-50/50 font-bold text-stone-700 transition dark:bg-stone-900 dark:text-stone-100 dark:ring-stone-700">
+                    {FAQ_CATEGORY_KEYS.map((k) => <option key={k} value={k}>{catLabels[k] || k}</option>)}
+                    {editingFaq?.category && !(FAQ_CATEGORY_KEYS as readonly string[]).includes(editingFaq.category) ? <option value={editingFaq.category}>{editingFaq.category}</option> : null}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 self-end p-4 text-sm font-bold text-stone-700 dark:text-stone-200">
+                  <input type="checkbox" {...register('is_public')} /> {dict.faqPage?.publicLabel || 'Zveřejnit na webu'}
+                </label>
+              </div>
+
               <div className="space-y-1.5">
                 <label className="text-[10px] font-black uppercase tracking-widest text-stone-400 px-1">{dict.admin.labelOrder || 'Pořadí zobrazení'}</label>
                 <input {...register('sort_order', { valueAsNumber: true })} type="number" className="w-full border-none p-4 rounded-2xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-green-500 bg-stone-50/50 font-bold text-stone-700 transition" />
@@ -227,6 +250,8 @@ export default function FAQTab({ dict, readOnly = false }: { dict: any, readOnly
                       <p className="text-stone-500 text-sm font-medium line-clamp-2 leading-relaxed">{faq.answer}</p>
                       <div className="mt-3 flex items-center gap-3">
                         <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 bg-stone-100 px-2 py-0.5 rounded">Pořadí: {faq.sort_order}</span>
+                        {faq.category ? <span className="text-[10px] font-black uppercase tracking-widest text-green-700 bg-green-50 px-2 py-0.5 rounded">{catLabels[faq.category] || faq.category}</span> : null}
+                        {faq.is_public === false ? <span className="text-[10px] font-black uppercase tracking-widest text-amber-700 bg-amber-50 px-2 py-0.5 rounded">{dict.faqPage?.hiddenLabel || 'Skryté'}</span> : null}
                         {faq.question_en && <span className="text-[10px] font-black uppercase tracking-widest text-blue-500 bg-blue-50 px-2 py-0.5 rounded">Lokalizováno (EN)</span>}
                       </div>
                     </div>

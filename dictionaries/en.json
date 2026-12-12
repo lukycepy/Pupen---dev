@@ -1771,7 +1771,8 @@
     "tabSecurityPolicy": "Security & audit",
     "tabTrash": "Trash",
     "tabPdfBranding": "Stamp & signature",
-    "tabAccountSecurity": "Account security"
+    "tabAccountSecurity": "Account security",
+    "tabPi": "Pupen Intelligence"
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -2014,7 +2015,8 @@
     },
     "profileUpdated": "Profile updated",
     "tabVoting": "Voting",
-    "tabMembershipFee": "Membership fee"
+    "tabMembershipFee": "Membership fee",
+    "tabE2eChat": "Encrypted chat"
   },
   "cookies": {
     "title": "Cookie settings",
@@ -4159,5 +4161,175 @@
     "noManifestHint": "The offline list has not been downloaded yet.",
     "searchPlaceholder": "Search by name or email…",
     "alreadyIn": "already checked in"
+  },
+  "partnersPage": {
+    "badge": "For partners & sponsors",
+    "title": "Work with Pupen",
+    "subtitle": "Do you support FAPPZ CZU students? See who we already work with and get in touch.",
+    "listTitle": "Our partners",
+    "visit": "Visit website",
+    "empty": "The partner list has not been published yet.",
+    "formTitle": "Interested in working together?",
+    "formHint": "Tell us a few words about yourself and what you have in mind. We will reply within a few working days.",
+    "name": "Full name",
+    "email": "E-mail",
+    "organization": "Company / organisation",
+    "phone": "Phone (optional)",
+    "message": "Message",
+    "submit": "Send inquiry",
+    "privacy": "We only use your details to reply to your inquiry.",
+    "sent": "Thank you! Your inquiry reached the association board, we will get back to you soon.",
+    "error": "The inquiry could not be sent. Please check your details and try again.",
+    "rateLimited": "You have sent too many inquiries. Please try again in an hour.",
+    "moreLink": "Partner overview and contact form"
+  },
+  "partnerInquiries": {
+    "title": "Partnership inquiries",
+    "empty": "No inquiries yet.",
+    "error": "Could not change the inquiry status.",
+    "statuses": {
+      "new": "New",
+      "in_progress": "In progress",
+      "done": "Done",
+      "spam": "Spam"
+    }
+  },
+  "publicDocs": {
+    "title": "Public documents",
+    "subtitle": "A transparent association: statutes, meeting minutes and annual reports to download.",
+    "search": "Search documents",
+    "otherCategory": "Other",
+    "empty": "No documents have been published yet.",
+    "download": "Download PDF"
+  },
+  "campusPlaces": {
+    "title": "Find us at CZU",
+    "subtitle": "Most of our events take place on the campus of the Czech University of Life Sciences Prague in Suchdol.",
+    "address": "Czech University of Life Sciences Prague, Kamýcká 129, 165 00 Prague 6 – Suchdol",
+    "openMap": "Open in map",
+    "campusMap": "Interactive campus map",
+    "places": {
+      "fappz": {
+        "name": "FAPPZ",
+        "desc": "Faculty of Agrobiology, Food and Natural Resources – our home faculty."
+      },
+      "aula": {
+        "name": "CZU Aula",
+        "desc": "Ceremonies, matriculation and larger lectures."
+      },
+      "menza": {
+        "name": "Canteen",
+        "desc": "Lunch together and an easy place to meet."
+      },
+      "library": {
+        "name": "Study and Information Centre",
+        "desc": "Library and study rooms, venue of some workshops."
+      },
+      "dorms": {
+        "name": "CZU dormitories",
+        "desc": "Dormitory area hosting evening and sports events."
+      }
+    }
+  },
+  "faqPage": {
+    "title": "FAQ",
+    "subtitle": "Answers to the most common questions about membership, events, tickets and studying at FAPPZ CZU.",
+    "backHome": "Back home",
+    "search": "Search questions…",
+    "categoryLabel": "Category",
+    "all": "All",
+    "loading": "Loading…",
+    "noResults": "No results",
+    "stillNeedHelp": "Still need help?",
+    "writeUs": "Write us",
+    "contact": "Contact",
+    "categories": {
+      "membership": "Membership",
+      "events": "Events",
+      "tickets": "Tickets",
+      "fappz": "FAPPZ / CZU",
+      "other": "Other"
+    },
+    "publicLabel": "Publish on the website",
+    "hiddenLabel": "Hidden"
+  },
+  "e2eChat": {
+    "title": "Encrypted chat",
+    "subtitle": "Private messages between members. They are encrypted right in your browser; the server stores only unreadable ciphertext.",
+    "e2eBadge": "End-to-end encrypted",
+    "yourFingerprint": "Your key fingerprint",
+    "loading": "Preparing encryption keys…",
+    "unsupported": "This browser does not support the required encryption (Web Crypto / IndexedDB). Please try an up-to-date browser.",
+    "restoreTitle": "Restore your key",
+    "mismatchTitle": "The key on this device is different",
+    "restoreHint": "You already activated the chat on another device. Restore your key from a backup, otherwise you will not be able to read earlier messages.",
+    "mismatchHint": "A different key is published on the server (probably from another device). Restore it from a backup, or use the key from this device.",
+    "restoreServer": "Restore from account backup",
+    "restoreFile": "Restore from file",
+    "useThisDevice": "Use the key from this device",
+    "newKey": "Create a new key",
+    "newKeyWarning": "A new key means earlier messages can no longer be read. Continue?",
+    "contactsTitle": "Conversations",
+    "live": "Live",
+    "polling": "Refreshing",
+    "searchContacts": "Search members",
+    "noMessagesYet": "No messages yet",
+    "noKey": "Has not activated the chat yet",
+    "noContacts": "No members to show.",
+    "selectContact": "Pick a member to chat with.",
+    "peerNoKey": "This member has not opened the chat yet, so they have no encryption key. Please try later.",
+    "compareFingerprints": "Verify key fingerprints",
+    "verifyHint": "Compare the fingerprints in person or over another channel. If they match, nobody in between can read your messages.",
+    "peerFingerprint": "Their key fingerprint",
+    "keyChanged": "This member's key has changed since last time. Verify the fingerprint before sending anything sensitive.",
+    "empty": "No messages yet. Write the first one.",
+    "undecryptable": "This message cannot be decrypted (it was encrypted with an older key).",
+    "messagePlaceholder": "Write a message…",
+    "send": "Send",
+    "backupTitle": "Key backup & transfer",
+    "backupHint": "Your private key lives only in this browser. Back it up encrypted with your own password (min. 10 characters) so you keep your history on a new phone. Nobody else knows the password and it cannot be recovered.",
+    "backupSave": "Save backup to account",
+    "backupDownload": "Download backup file",
+    "password": "Backup password",
+    "error": "The action failed. Please try again.",
+    "noBackup": "The backup was not found or is damaged.",
+    "restored": "Your key has been restored.",
+    "badPassword": "Wrong backup password.",
+    "backupWeak": "The password must be at least 10 characters long.",
+    "backupSaved": "Backup saved."
+  },
+  "pi": {
+    "title": "Pupen Intelligence (PI)",
+    "subtitle": "Answers only from public website information",
+    "close": "Close",
+    "intro": "Ask about upcoming events, membership or tickets, for example. I only answer from public information on the website and always include links.",
+    "fallbackNote": "Answer composed from matching excerpts.",
+    "thinking": "Searching…",
+    "placeholder": "What would you like to ask?",
+    "send": "Send question",
+    "disclaimer": "PI can make mistakes. Check important details on the linked page.",
+    "button": "Ask PI",
+    "rateLimited": "Too many questions. Please try again in a few minutes.",
+    "error": "Could not get an answer. Please try again.",
+    "adminTitle": "Pupen Intelligence (PI)",
+    "adminDesc": "The knowledge base consists only of public, non-deleted data: public events, published news, the public FAQ, public documents and public page content. Without an LLM, PI answers with excerpts and links.",
+    "reindex": "Re-index knowledge base",
+    "reindexDone": "Indexed chunks",
+    "reindexFailed": "Indexing failed.",
+    "statusFailed": "Could not load PI status.",
+    "kbTitle": "Indexed chunks",
+    "lastIndexed": "Last indexed",
+    "moduleState": "Module ai_assistant",
+    "llmTitle": "Language model (LLM)",
+    "llmOn": "Configured",
+    "llmOff": "Not configured (free fallback)",
+    "llmHint": "Optional: PI_LLM_BASE_URL (e.g. http://127.0.0.1:11434/v1 for Ollama) + PI_LLM_MODEL, plus PI_LLM_API_KEY for an OpenAI-compatible API.",
+    "sources": {
+      "event": "Events",
+      "post": "News",
+      "faq": "FAQ",
+      "document": "Documents",
+      "page": "Pages"
+    }
   }
 }

@@ -12,6 +12,7 @@ import { useToast } from '../../../../context/ToastContext';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import Dialog from '@/app/components/ui/Dialog';
 import { SkeletonTabContent } from '../../../components/Skeleton';
+import PartnerInquiriesPanel from './PartnerInquiriesPanel';
 
 const partnerSchema = z.object({
   name: z.string().min(2, 'Název musí mít aspoň 2 znaky'),
@@ -111,6 +112,7 @@ export default function PartnersTab({ dict, uploadImage, readOnly = false }: { d
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <PartnerInquiriesPanel readOnly={readOnly} />
       {/* ACTION BAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-[2rem] border border-stone-100 shadow-sm">
         <div>

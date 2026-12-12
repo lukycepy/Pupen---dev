@@ -6,6 +6,7 @@ import PageHeader from '@/app/components/ui/PageHeader';
 import Panel from '@/app/components/ui/Panel';
 import PageBlocksRenderer from '@/app/[lang]/components/PageBlocksRenderer';
 import { parsePageBlocks } from '@/lib/site/page-blocks';
+import { getModuleVisibility } from '@/lib/site/modules-server';
 
 // Obsah se načítá z tabulky `site_page_contents` a je editovatelný v adminu.
 // Bez tohoto by Next stránku předrenderoval při buildu a změny z adminu by se
@@ -22,6 +23,7 @@ export default async function PartnershipPage({ params }: { params: Promise<{ la
   const title = page?.title || (lang === 'en' ? 'Partnership' : 'Partnerství');
   const subtitle = lang === 'en' ? 'Cooperation and sponsors' : 'Spolupráce a sponzoři';
   const blocks = parsePageBlocks(page?.content_blocks);
+  const partnersPortal = (await getModuleVisibility('partners_portal').catch(() => 'hidden')) !== 'hidden';
 
   return (
     <div className="min-h-screen bg-stone-50 pt-16 pb-24">
@@ -41,6 +43,12 @@ export default async function PartnershipPage({ params }: { params: Promise<{ la
             </Link>
           }
         />
+
+        {partnersPortal ? (
+          <Link href={`/${lang}/partneri`} className="mt-6 inline-flex items-center gap-2 rounded-2xl border-2 border-green-700 dark:border-green-400 px-5 py-3 text-sm font-black text-green-800 dark:text-green-200 hover:bg-green-50 dark:hover:bg-green-950 transition">
+            <Handshake size={16} /> {dict.partnersPage.moreLink}
+          </Link>
+        ) : null}
 
         <Panel className="mt-8" padded>
           {blocks?.length ? (

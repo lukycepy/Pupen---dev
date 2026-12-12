@@ -20,6 +20,7 @@ import { AuthHashRedirect } from '@/components/AuthHashRedirect';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import GlobalCommandPalette from '@/app/components/CommandPalette';
 import AccessibilityPanel from './components/AccessibilityPanel';
+import PiAssistantWidget from '@/app/components/PiAssistantWidget';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -144,6 +145,7 @@ export default async function RootLayout({
         <div data-pupen-faq>
           <PublicChrome><FAQWidget lang={lang} /></PublicChrome>
         </div>
+        <PublicChrome><PiAssistantWidget lang={locale} /></PublicChrome>
         <GlobalCommandPalette lang={locale} />
         <AccessibilityPanel lang={locale as Locale} />
     </DictionaryProvider>

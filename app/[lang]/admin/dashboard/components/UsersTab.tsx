@@ -104,6 +104,7 @@ export default function UsersTab({ dict }: UsersTabProps) {
     { id: 'gdpr', label: dict.admin?.tabGdpr || 'GDPR' },
     { id: 'trash', label: dict.admin?.tabTrash || 'Koš' },
     { id: 'pdf_branding', label: dict.admin?.tabPdfBranding || 'Razítko a podpis' },
+    { id: 'pi', label: dict.admin?.tabPi || 'Pupen Inteligence' },
   ];
   const permsSchema: any = {};
   modules.forEach(m => {

@@ -7,6 +7,8 @@ import { useParams } from 'next/navigation';
 import { Users, Heart, Beer, Target, ArrowRight, Linkedin, Instagram, Mail, Phone, Twitter } from 'lucide-react';
 import { getDictionary } from '@/lib/get-dictionary';
 import { useSitePageContent } from '@/app/[lang]/components/useSitePageContent';
+import CampusPlacesCard from '@/app/components/CampusPlacesCard';
+import PublicDocumentsSection from './PublicDocumentsSection';
 
 export default function AboutPage() {
   const params = useParams();
@@ -244,6 +246,9 @@ export default function AboutPage() {
           )}
         </div>
       </div>
+
+      <PublicDocumentsSection lang={lang} />
+      <CampusPlacesCard lang={lang} />
 
       {/* --- HISTORIE --- */}
       <div className="py-20 px-6 max-w-6xl mx-auto bg-white dark:bg-black" id="pribeh">

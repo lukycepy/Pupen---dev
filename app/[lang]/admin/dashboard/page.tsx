@@ -90,6 +90,7 @@ const AnonTrustBoxTab = dynamic<any>(() => import('./components/AnonTrustBoxTab'
 const SecurityPolicyTab = dynamic<any>(() => import('./components/SecurityPolicyTab'), { loading: () => <SkeletonTabContent /> });
 const TrashTab = dynamic<any>(() => import('./components/TrashTab'), { loading: () => <SkeletonTabContent /> });
 const PdfBrandingTab = dynamic<any>(() => import('./components/PdfBrandingTab'), { loading: () => <SkeletonTabContent /> });
+const PiAdminPanel = dynamic<any>(() => import('./components/PiAdminPanel'), { loading: () => <SkeletonTabContent /> });
 const AccountSecurityTab = dynamic<any>(() => import('./components/AccountSecurityTab'), { loading: () => <SkeletonTabContent /> });
 const LinkaTab = dynamic<any>(() => import('./components/LinkaTab'), { loading: () => <SkeletonTabContent /> });
 const ApprovalsTab = dynamic<any>(() => import('./components/ApprovalsTab'), { loading: () => <SkeletonTabContent /> });
@@ -663,6 +664,7 @@ export default function AdminDashboard() {
             {activeTab === 'security_policy' && permissions.can_manage_admins && <SecurityPolicyTab lang={lang} />}
             {activeTab === 'trash' && canView('trash') && <TrashTab lang={lang} canEdit={canEdit('trash')} isSuperadmin={!!permissions.can_manage_admins} />}
             {activeTab === 'pdf_branding' && canView('pdf_branding') && <PdfBrandingTab readOnly={!canEdit('pdf_branding')} />}
+            {activeTab === 'pi' && canView('pi') && <PiAdminPanel readOnly={!canEdit('pi')} />}
             {activeTab === 'trustbox_anon' && permissions.trust_box_handler && <AnonTrustBoxTab lang={lang} />}
             {activeTab === 'account_security' && <AccountSecurityTab lang={lang} />}
 

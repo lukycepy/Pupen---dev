@@ -1835,7 +1835,8 @@
     "tabSecurityPolicy": "Zabezpečení a audit",
     "tabTrash": "Koš",
     "tabPdfBranding": "Razítko a podpis",
-    "tabAccountSecurity": "Zabezpečení účtu"
+    "tabAccountSecurity": "Zabezpečení účtu",
+    "tabPi": "Pupen Inteligence"
   },
   "privacyPage": {
     "backToHome": "Zpět na domovskou stránku",
@@ -2015,7 +2016,8 @@
     },
     "profileUpdated": "Profil byl aktualizován",
     "tabVoting": "Hlasování",
-    "tabMembershipFee": "Členský příspěvek"
+    "tabMembershipFee": "Členský příspěvek",
+    "tabE2eChat": "Šifrovaný chat"
   },
   "cookies": {
     "title": "Cookie nastavení",
@@ -4160,5 +4162,175 @@
     "noManifestHint": "Offline seznam zatím není stažený.",
     "searchPlaceholder": "Hledat podle jména nebo e-mailu…",
     "alreadyIn": "už odbaven"
+  },
+  "partnersPage": {
+    "badge": "Pro partnery a sponzory",
+    "title": "Spolupracujte s Pupenem",
+    "subtitle": "Podporujete studenty FAPPZ ČZU? Podívejte se, s kým už spolupracujeme, a ozvěte se nám.",
+    "listTitle": "Naši partneři",
+    "visit": "Navštívit web",
+    "empty": "Seznam partnerů zatím není zveřejněný.",
+    "formTitle": "Máte zájem o spolupráci?",
+    "formHint": "Napište nám pár vět o sobě a o tom, co si představujete. Ozveme se do několika pracovních dní.",
+    "name": "Jméno a příjmení",
+    "email": "E-mail",
+    "organization": "Firma / organizace",
+    "phone": "Telefon (nepovinné)",
+    "message": "Zpráva",
+    "submit": "Odeslat poptávku",
+    "privacy": "Údaje použijeme jen k odpovědi na vaši poptávku.",
+    "sent": "Děkujeme! Poptávka dorazila vedení spolku, brzy se vám ozveme.",
+    "error": "Poptávku se nepodařilo odeslat. Zkontrolujte prosím údaje a zkuste to znovu.",
+    "rateLimited": "Odeslali jste příliš mnoho poptávek. Zkuste to prosím za hodinu.",
+    "moreLink": "Přehled partnerů a kontaktní formulář"
+  },
+  "partnerInquiries": {
+    "title": "Poptávky spolupráce",
+    "empty": "Zatím žádné poptávky.",
+    "error": "Stav poptávky se nepodařilo změnit.",
+    "statuses": {
+      "new": "Nová",
+      "in_progress": "Řeší se",
+      "done": "Vyřízeno",
+      "spam": "Spam"
+    }
+  },
+  "publicDocs": {
+    "title": "Veřejné dokumenty",
+    "subtitle": "Transparentní spolek: stanovy, zápisy ze schůzí a výroční zprávy ke stažení.",
+    "search": "Hledat v dokumentech",
+    "otherCategory": "Ostatní",
+    "empty": "Zatím nejsou zveřejněné žádné dokumenty.",
+    "download": "Stáhnout PDF"
+  },
+  "campusPlaces": {
+    "title": "Kde nás najdete na ČZU",
+    "subtitle": "Akce pořádáme hlavně na kampusu České zemědělské univerzity v Praze-Suchdole.",
+    "address": "Česká zemědělská univerzita v Praze, Kamýcká 129, 165 00 Praha 6 – Suchdol",
+    "openMap": "Otevřít na mapě",
+    "campusMap": "Interaktivní mapa kampusu",
+    "places": {
+      "fappz": {
+        "name": "FAPPZ",
+        "desc": "Fakulta agrobiologie, potravinových a přírodních zdrojů – naše domovská fakulta."
+      },
+      "aula": {
+        "name": "Aula ČZU",
+        "desc": "Slavnostní akce, imatrikulace a větší přednášky."
+      },
+      "menza": {
+        "name": "Menza",
+        "desc": "Společné obědy a místo, kde se snadno potkáme."
+      },
+      "library": {
+        "name": "Studijní a informační centrum",
+        "desc": "Knihovna a studovny, místo některých workshopů."
+      },
+      "dorms": {
+        "name": "Koleje ČZU",
+        "desc": "Kolejní areál, kde se konají večerní a sportovní akce."
+      }
+    }
+  },
+  "faqPage": {
+    "title": "Časté dotazy",
+    "subtitle": "Odpovědi na nejčastější otázky o členství, akcích, vstupenkách a studiu na FAPPZ ČZU.",
+    "backHome": "Zpět domů",
+    "search": "Hledat v dotazech…",
+    "categoryLabel": "Kategorie",
+    "all": "Vše",
+    "loading": "Načítám…",
+    "noResults": "Žádné výsledky",
+    "stillNeedHelp": "Nenašli jste odpověď?",
+    "writeUs": "Napište nám",
+    "contact": "Kontakt",
+    "categories": {
+      "membership": "Členství",
+      "events": "Akce",
+      "tickets": "Vstupenky",
+      "fappz": "FAPPZ / ČZU",
+      "other": "Ostatní"
+    },
+    "publicLabel": "Zveřejnit na webu",
+    "hiddenLabel": "Skryté"
+  },
+  "e2eChat": {
+    "title": "Šifrovaný chat",
+    "subtitle": "Soukromé zprávy mezi členy. Šifrují se přímo ve vašem prohlížeči, server ukládá jen nečitelný šifrovaný obsah.",
+    "e2eBadge": "End-to-End šifrováno",
+    "yourFingerprint": "Otisk vašeho klíče",
+    "loading": "Připravuji šifrovací klíče…",
+    "unsupported": "Tento prohlížeč nepodporuje potřebné šifrování (Web Crypto / IndexedDB). Zkuste aktuální verzi prohlížeče.",
+    "restoreTitle": "Obnovte svůj klíč",
+    "mismatchTitle": "Klíč v tomto zařízení se liší",
+    "restoreHint": "Chat už máte aktivovaný na jiném zařízení. Obnovte klíč ze zálohy, jinak nepřečtete dřívější zprávy.",
+    "mismatchHint": "Na serveru je zveřejněný jiný klíč (nejspíš z jiného zařízení). Obnovte ho ze zálohy, nebo použijte klíč z tohoto zařízení.",
+    "restoreServer": "Obnovit ze zálohy na účtu",
+    "restoreFile": "Obnovit ze souboru",
+    "useThisDevice": "Použít klíč z tohoto zařízení",
+    "newKey": "Vytvořit nový klíč",
+    "newKeyWarning": "Nový klíč znamená, že dřívější zprávy už nepůjde přečíst. Opravdu pokračovat?",
+    "contactsTitle": "Konverzace",
+    "live": "Živě",
+    "polling": "Obnovování",
+    "searchContacts": "Hledat člena",
+    "noMessagesYet": "Zatím bez zpráv",
+    "noKey": "Chat zatím neaktivoval",
+    "noContacts": "Žádní členové k zobrazení.",
+    "selectContact": "Vyberte člena, se kterým chcete psát.",
+    "peerNoKey": "Tento člen ještě chat neotevřel, a nemá proto šifrovací klíč. Zkuste to později.",
+    "compareFingerprints": "Ověřit otisky klíčů",
+    "verifyHint": "Porovnejte otisky osobně nebo jiným kanálem. Pokud se shodují, nikdo mezi vámi zprávy nečte.",
+    "peerFingerprint": "Otisk klíče protějšku",
+    "keyChanged": "Klíč tohoto člena se od minula změnil. Před odesláním citlivých informací ověřte otisk.",
+    "empty": "Zatím žádné zprávy. Napište první.",
+    "undecryptable": "Zprávu nelze dešifrovat (byla zašifrována starším klíčem).",
+    "messagePlaceholder": "Napište zprávu…",
+    "send": "Odeslat",
+    "backupTitle": "Záloha a přenos klíče",
+    "backupHint": "Privátní klíč je jen v tomto prohlížeči. Zálohujte ho zašifrovaný vlastním heslem (min. 10 znaků), abyste o historii nepřišli na novém mobilu. Heslo nikdo jiný nezná a nelze ho obnovit.",
+    "backupSave": "Uložit zálohu na účet",
+    "backupDownload": "Stáhnout soubor zálohy",
+    "password": "Heslo k záloze",
+    "error": "Akce se nezdařila. Zkuste to znovu.",
+    "noBackup": "Záloha nebyla nalezena nebo je poškozená.",
+    "restored": "Klíč byl obnoven.",
+    "badPassword": "Nesprávné heslo k záloze.",
+    "backupWeak": "Heslo musí mít aspoň 10 znaků.",
+    "backupSaved": "Záloha byla uložena."
+  },
+  "pi": {
+    "title": "Pupen Inteligence (PI)",
+    "subtitle": "Odpovídá jen z veřejných informací webu",
+    "close": "Zavřít",
+    "intro": "Zeptejte se třeba na nejbližší akce, členství nebo vstupenky. Odpovídám jen z veřejných informací na webu a vždy přikládám odkazy.",
+    "fallbackNote": "Odpověď složená z nalezených úryvků.",
+    "thinking": "Hledám…",
+    "placeholder": "Na co se chcete zeptat?",
+    "send": "Odeslat dotaz",
+    "disclaimer": "PI může chybovat. Důležité informace si ověřte na odkazované stránce.",
+    "button": "Zeptat se PI",
+    "rateLimited": "Příliš mnoho dotazů. Zkuste to prosím za pár minut.",
+    "error": "Odpověď se nepodařilo získat. Zkuste to znovu.",
+    "adminTitle": "Pupen Inteligence (PI)",
+    "adminDesc": "Znalostní báze se skládá výhradně z veřejných a nesmazaných dat: veřejných akcí, publikovaných novinek, veřejného FAQ, veřejných dokumentů a obsahu veřejných stránek. Bez LLM odpovídá PI úryvky s odkazy.",
+    "reindex": "Znovu zaindexovat znalostní bázi",
+    "reindexDone": "Zaindexováno úseků",
+    "reindexFailed": "Indexace selhala.",
+    "statusFailed": "Stav PI se nepodařilo načíst.",
+    "kbTitle": "Zaindexované úseky",
+    "lastIndexed": "Poslední indexace",
+    "moduleState": "Modul ai_assistant",
+    "llmTitle": "Jazykový model (LLM)",
+    "llmOn": "Nastaveno",
+    "llmOff": "Nenastaveno (free fallback)",
+    "llmHint": "Volitelné: PI_LLM_BASE_URL (např. http://127.0.0.1:11434/v1 pro Ollamu) + PI_LLM_MODEL, případně PI_LLM_API_KEY pro OpenAI-compatible API.",
+    "sources": {
+      "event": "Akce",
+      "post": "Novinky",
+      "faq": "FAQ",
+      "document": "Dokumenty",
+      "page": "Stránky"
+    }
   }
 }
