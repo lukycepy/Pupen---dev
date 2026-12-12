@@ -12,6 +12,7 @@ export type ScheduleItem = {
   academic_year?: string | null;
   source_document?: string | null;
   description?: string | null;
+  location?: string | null;
   description_en?: string | null;
 };
 
@@ -87,6 +88,7 @@ export function buildIcs(it: ScheduleItem, opts: { title: string; description?: 
     `DTSTART;VALUE=DATE:${start}`,
     `DTEND;VALUE=DATE:${endExclusive}`,
     `SUMMARY:${icsEscape(opts.title)}`,
+    ...(it.location?.trim() ? [`LOCATION:${icsEscape(it.location.trim())}`] : []),
     ...(opts.description ? [`DESCRIPTION:${icsEscape(opts.description)}`] : []),
     ...(opts.url ? [`URL:${opts.url}`] : []),
     'TRANSP:TRANSPARENT',

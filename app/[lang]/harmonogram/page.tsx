@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  MapPin,
   Info,
   List,
   Search,
@@ -120,6 +121,8 @@ export default function HarmonogramPage() {
         sc,
         dict?.scopes?.[sc],
         it.source_document,
+        it.location,
+        it.location?.replace(/\s+/g, ''),
         it.academic_year,
       ]
         .filter(Boolean)
@@ -270,6 +273,13 @@ export default function HarmonogramPage() {
             {it.study_form && it.study_form !== 'all' && (
               <span className={`${badge} border-stone-200 text-stone-500 font-bold`}>{dict.studyForms?.[it.study_form]}</span>
             )}
+            {it.location ? (
+              <span className="inline-flex items-center gap-1 min-w-0 max-w-full text-[11px] font-semibold text-stone-400" title={`${dict.locationLabel}: ${it.location}`}>
+                <MapPin size={11} className="shrink-0" aria-hidden="true" />
+                <span className="sr-only">{dict.locationLabel}:</span>
+                <span className="truncate">{it.location}</span>
+              </span>
+            ) : null}
           </div>
         </div>
         <div className="flex items-center gap-1 row-start-2 col-start-2 md:row-start-auto md:col-start-auto">
@@ -610,6 +620,15 @@ export default function HarmonogramPage() {
               <dd>
                 <span className={`${badge} ${catStyle(detail.category).badge}`}>{catLabel(detail.category)}</span>
               </dd>
+              {detail.location ? (
+                <>
+                  <dt className="text-stone-400 font-bold">{dict.locationLabel}</dt>
+                  <dd className="text-stone-800 font-semibold inline-flex items-start gap-1.5">
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-green-600" aria-hidden="true" />
+                    {detail.location}
+                  </dd>
+                </>
+              ) : null}
               {detail.academic_year ? (
                 <>
                   <dt className="text-stone-400 font-bold">{dict.yearLabel}</dt>

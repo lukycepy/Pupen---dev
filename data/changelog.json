@@ -1,11 +1,51 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "d4e0d8ecc9e3d32c51e699b63cdbf1a4c007411f",
+    "lastCommit": "4a83a6e09f583183273cc75a3651733de9e19490",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.16",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Harmonogram: kalendarovy pohled",
+            "en": "Harmonogram: kalendarovy pohled"
+          },
+          "commit": "4a83a6e"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Deleni budouci/probehle",
+            "en": "Deleni budouci/probehle"
+          },
+          "commit": "4a83a6e"
+        },
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Funkcni detail (i) a chytre hledani",
+            "en": "Funkcni detail (i) a chytre hledani"
+          },
+          "commit": "4a83a6e"
+        }
+      ]
+    },
     {
       "version": "v2.4.15",
       "date": "2026-12-12",

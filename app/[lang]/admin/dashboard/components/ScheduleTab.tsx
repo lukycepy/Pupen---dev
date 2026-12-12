@@ -28,9 +28,10 @@ type ScheduleRow = {
   study_form: string | null;
   academic_year: string | null;
   source_document: string | null;
+  location: string | null;
 };
 
-const EMPTY_FORM = { title: '', title_en: '', start_date: '', end_date: '', category: 'other', scope: 'CZU', study_form: 'all', academic_year: '' };
+const EMPTY_FORM = { title: '', title_en: '', start_date: '', end_date: '', category: 'other', scope: 'CZU', study_form: 'all', academic_year: '', location: '' };
 
 const SCOPE_BADGE: Record<string, string> = {
   CZU: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -80,6 +81,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
       scope: item.scope || 'CZU',
       study_form: item.study_form || 'all',
       academic_year: item.academic_year || '',
+      location: item.location || '',
     });
     setIsAdding(true);
   };
@@ -102,7 +104,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
 
   const saveMutation = useMutation({
     mutationFn: async (newData: typeof EMPTY_FORM) => {
-      const payload = { ...newData, end_date: newData.end_date || null, title_en: newData.title_en || null, academic_year: newData.academic_year || null };
+      const payload = { ...newData, end_date: newData.end_date || null, title_en: newData.title_en || null, academic_year: newData.academic_year || null, location: newData.location?.trim() || null };
       if (editingItem) {
         const { error } = await supabase.from('academic_schedule').update(payload).eq('id', editingItem.id);
         if (error) throw error;
@@ -202,6 +204,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
         study_form: r.study_form,
         academic_year: r.academic_year || preview?.academic_year || null,
         source_document: preview?.source_document || null,
+        location: r.location?.trim() || null,
       }));
       for (let i = 0; i < payload.length; i += 200) {
         const { error } = await supabase.from('academic_schedule').insert(payload.slice(i, i + 200));
@@ -340,6 +343,13 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                           value={r.title_en || ''}
                           onChange={(e) => updateRow(r.key, { title_en: e.target.value || null })}
                         />
+                        <input
+                          className={`${cellInput} mt-1 font-normal`}
+                          placeholder={`📍 ${sd.locationLabel || 'Místo / Místnosti'}`}
+                          aria-label={sd.locationLabel || 'Místo / Místnosti'}
+                          value={r.location || ''}
+                          onChange={(e) => updateRow(r.key, { location: e.target.value || null })}
+                        />
                       </td>
                       <td className="p-2 align-top">
                         <select className={cellInput} value={r.category} onChange={(e) => updateRow(r.key, { category: e.target.value as ExtractedScheduleRow['category'] })}>
@@ -431,6 +441,10 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                   <option key={f} value={f}>{formLabel(f)}</option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className={labelCls}>{sd.locationLabel || 'Místo / Místnosti'}</label>
+              <input type="text" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className={inputCls} placeholder={sd.locationPlaceholder || 'Např. Aula, A IV, cvič. FAPPZ'} />
             </div>
             <div>
               <label className={labelCls}>{sd.yearLabel || 'Akademický rok'}</label>
@@ -535,6 +549,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                   <td className="px-6 py-4">
                     <div className="font-bold text-stone-900">{item.title}</div>
                     {item.title_en && <div className="text-[10px] text-stone-400 italic">EN: {item.title_en}</div>}
+                    {item.location && <div className="text-[11px] text-stone-500">📍 {item.location}</div>}
                     {item.source_document && <div className="text-[10px] text-stone-300">{item.source_document}</div>}
                   </td>
                   <td className="px-6 py-4">

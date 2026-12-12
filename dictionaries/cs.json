@@ -880,7 +880,9 @@
       "studyForm": "Forma studia",
       "category": "Kategorie",
       "source": "Zdrojový dokument"
-    }
+    },
+    "locationLabel": "Místo / Místnosti",
+    "locationPlaceholder": "Např. Aula, A IV, cvič. FAPPZ"
   },
   "guide": {
     "title": "Průvodce studenta",

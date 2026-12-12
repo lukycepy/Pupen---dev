@@ -880,7 +880,9 @@
       "studyForm": "Study form",
       "category": "Category",
       "source": "Source document"
-    }
+    },
+    "locationLabel": "Location / Rooms",
+    "locationPlaceholder": "e.g. Aula, A IV, FAFNR seminar rooms"
   },
   "guide": {
     "title": "Student Guide",

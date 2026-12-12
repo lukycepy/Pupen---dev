@@ -46,6 +46,8 @@ export type ExtractedScheduleRow = {
   scope: ScheduleScope;
   study_form: StudyForm;
   academic_year: string | null;
+  /** Místo konání / místnosti (pokud jsou v PDF uvedené). */
+  location: string | null;
   page: number;
   raw: string;
 };
@@ -114,7 +116,7 @@ export function detectCategory(text: string): ScheduleCategory {
   return 'other';
 }
 
-type Section = { kind: 'semester' | 'table' | 'list'; key: string; cs: string; en: string; category: ScheduleCategory };
+type Section = { kind: 'semester' | 'table' | 'list'; key: string; cs: string; en: string; category: ScheduleCategory; location?: string | null };
 const GENERAL: Section = { kind: 'semester', key: 'general', cs: '', en: '', category: 'other' };
 
 function detectSection(text: string): Section | null {
@@ -124,7 +126,12 @@ function detectSection(text: string): Section | null {
   if (/přijímací\s+řízení/i.test(t)) return { kind: 'table', key: 'admission', cs: 'Přijímací řízení', en: 'Admission procedure', category: 'admission' };
   if (/(termíny\s+)?státní\S*\s+(závěrečn\S*\s+)?zkouš/i.test(t)) return { kind: 'table', key: 'state_exam', cs: 'Státní zkoušky', en: 'State exams', category: 'state_exam' };
   if (/promoc/i.test(t)) return { kind: 'table', key: 'graduation', cs: 'Promoce', en: 'Graduation', category: 'graduation' };
-  if (/imatrikulac/i.test(t)) return { kind: 'table', key: 'matriculation', cs: 'Imatrikulace', en: 'Matriculation', category: 'event' };
+  if (/imatrikulac/i.test(t)) {
+    // „Imatrikulace a Úvod do studia - termíny - Aula“ → místo z poslední části nadpisu
+    const tail = t.split(/\s[-–—]\s/).slice(1).pop() || '';
+    const location = extractLocation(tail) || (tail && !/termín/i.test(tail) && tail.length <= 40 ? cleanLabel(tail) : null) || extractLocation(t);
+    return { kind: 'table', key: 'matriculation', cs: 'Imatrikulace', en: 'Matriculation', category: 'event', location };
+  }
   if (/stipendi/i.test(t)) return { kind: 'list', key: 'scholarship', cs: 'Stipendia', en: 'Scholarships', category: 'scholarship' };
   return null;
 }
@@ -159,6 +166,48 @@ function cleanLabel(s: string) {
     .replace(/\(\s*\)/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Místa konání / učebny                                               */
+/* ------------------------------------------------------------------ */
+
+const LOCATION_PATTERNS: RegExp[] = [
+  /\bKnihovn[aěy]\s+ČZU\b/iu,
+  /(?<![\p{L}])Aul[aeyu](?:\s+ČZU)?(?![\p{L}])/u,
+  /(?<![\p{L}])(?:učebn[aěy]|posluchárn[aěy]|místnost[iy]?|cvičebn[aěy]|laboratoř[ei]?)\s+(?:č\.\s*)?[\p{Lu}\d][\p{L}\d.\-\/]{0,10}(?:\s+(?:[IVX]{1,4}|\d{1,4}))?/iu,
+  /(?<![\p{L}])(?:v\s+)?budov[aěy]\s+[\p{Lu}\d][\p{L}\d.\-]{0,8}/iu,
+  /(?<![\p{L}])(?:místo\s+konání|místo)\s*:\s*[^,;]{2,40}/iu,
+];
+
+/** Najde zmínku o místě/učebně v textu (Aula, Knihovna ČZU, učebna E 107, místo: …). */
+export function extractLocation(text: string): string | null {
+  const t = String(text || '');
+  for (const re of LOCATION_PATTERNS) {
+    const m = t.match(re);
+    if (m) {
+      const v = m[0].replace(/^(?:v\s+)?(?:místo\s+konání|místo)\s*:\s*/i, '').replace(/^v\s+/i, '').trim();
+      if (v.length >= 3) return v.charAt(0).toUpperCase() + v.slice(1);
+    }
+  }
+  return null;
+}
+
+const TIME_RANGE_RE = /^\s*(\d{1,2})[:.](\d{2})\s*(?:h\s*)?[-–—]\s*(\d{1,2})[:.](\d{2})\s*(?:h(?:od)?\.?)?\s*$/i;
+/** „8:00 - 12:00“ → „8:00–12:00“ (jinak null). */
+function timeRange(text: string): string | null {
+  const m = text.match(TIME_RANGE_RE);
+  return m ? `${Number(m[1])}:${m[2]}–${Number(m[3])}:${m[4]}` : null;
+}
+
+/** Sloučí seznam místností: rozdělí čárkami, odstraní prázdné a duplicitní položky. */
+function mergeRooms(parts: string[]): string {
+  const out: string[] = [];
+  for (const p of parts.join(', ').split(/\s*[,;]\s*/)) {
+    const v = p.replace(/\s{2,}/g, ' ').trim();
+    if (v && !out.some((o) => o.toLowerCase() === v.toLowerCase())) out.push(v);
+  }
+  return out.join(', ');
 }
 
 /* ------------------------------------------------------------------ */
@@ -284,16 +333,18 @@ function buildLines(items: LayoutItem[]): Line[] {
 /* Sběr výsledků                                                       */
 /* ------------------------------------------------------------------ */
 
-type Draft = Omit<ExtractedScheduleRow, 'key' | 'selected' | 'title'> & { base: string; suffix: string };
+type Draft = Omit<ExtractedScheduleRow, 'key' | 'selected' | 'title'> & { base: string; suffix: string; colKey?: string };
 
 class Collector {
   rows: Draft[] = [];
+  /** Místnosti na konzultace (příloha 3) podle klíče sloupce, např. „FAPPZ Bc.“. */
+  rooms = new Map<string, string[]>();
   constructor(public ay: AcademicYear | null, public academicYear: string | null) {}
-  push(d: Omit<Draft, 'academic_year' | 'start_date' | 'end_date'>, hits: DateHit[]) {
+  push(d: Omit<Draft, 'academic_year' | 'start_date' | 'end_date' | 'location'> & { location?: string | null }, hits: DateHit[]) {
     const idx: number[] = [];
     for (const h of hits) {
       idx.push(this.rows.length);
-      this.rows.push({ ...d, academic_year: this.academicYear, start_date: h.start, end_date: h.end });
+      this.rows.push({ ...d, location: d.location || null, academic_year: this.academicYear, start_date: h.start, end_date: h.end });
     }
     return idx;
   }
@@ -375,8 +426,11 @@ function processColumn(lines: Line[], c: Collector, page: number, opts: { scope:
         const fac = SCOPE_LABELS[scope];
         const base = `${section.cs}${qual ? ` – ${qual}` : ''} (${fac.cs})`;
         const en = `${section.en}${degree ? ` – ${degree}` : ''} (${fac.en})`;
+        const time = headText ? timeRange(headText) : null;
+        const place = extractLocation(line.text) || section.location || null;
+        const location = place && time ? `${place}, ${time}` : place;
         lastIdx.push(
-          ...c.push({ base, suffix: '', title_en: en, category: section.category, scope, study_form: opts.form, page, raw }, hits),
+          ...c.push({ base, suffix: '', title_en: en, category: section.category, scope, study_form: opts.form, page, raw, location }, hits),
         );
       }
       continue;
@@ -397,6 +451,7 @@ function processColumn(lines: Line[], c: Collector, page: number, opts: { scope:
         study_form: opts.form,
         page,
         raw,
+        location: extractLocation(line.text) || section.location || null,
       },
       dateSegs.flatMap((d) => d.hits),
     );
@@ -404,7 +459,10 @@ function processColumn(lines: Line[], c: Collector, page: number, opts: { scope:
 }
 
 type CombinedColumn = { label: string; labelEn: string; scope: ScheduleScope; cx: number };
-type CombinedState = { columns: CombinedColumn[] | null; sem: 'zimní' | 'letní' | null; block: boolean; other: string };
+type CombinedState = { columns: CombinedColumn[] | null; sem: 'zimní' | 'letní' | null; block: boolean; other: string; rooms: boolean };
+
+const HEADER_CELL = /^\s*(?:FAPPZ|FAFNR|PEF|FEM|TF|FE|FLD|FFWS|FŽP|FZP|FES|FTZ|FTA|IVP|IEC)\s*\(?\s*(?:Bc\.?|N?Mgr?\.?|Ph\.?\s*D\.?)?\s*\)?\s*$/u;
+const WEEKDAY_TIME_RE = /(pondělí|úterý|středa|čtvrtek|pátek|sobota|neděle)\s+(\d{1,2})[:.](\d{2})/iu;
 
 /** Příloha 3 – kombinované studium: sloupce podle X-souřadnic hlaviček fakult. */
 function processCombined(lines: Line[], c: Collector, page: number, st: CombinedState) {
@@ -412,8 +470,46 @@ function processCombined(lines: Line[], c: Collector, page: number, st: Combined
     if (NOISE.test(line.text) || ANNEX_RE.test(line.text)) continue;
     const anyDates = findDates(line.text, c.ay).length > 0;
 
+    // „Doplňující pedagogické studium: středa 15:45, AIV, zahájení 30.09.2026“
+    if (/doplňující\s+pedagogické\s+studium/i.test(line.text)) {
+      st.rooms = false;
+      const hits = findDates(line.text, c.ay);
+      if (!hits.length) continue;
+      const wt = line.text.match(WEEKDAY_TIME_RE);
+      const when = wt ? `${wt[1].toLowerCase()} ${Number(wt[2])}:${wt[3]}` : '';
+      const afterColon = line.text.split(':').slice(1).join(':');
+      const place =
+        afterColon
+          .split(/\s*,\s*/)
+          .map((p) => p.trim())
+          .find((p) => p && !WEEKDAY_TIME_RE.test(p) && !/zahájen|\d{1,2}\.\s*\d{1,2}\./i.test(p) && p.length <= 30) || null;
+      const starts = /zahájen/i.test(line.text);
+      c.push(
+        {
+          base: `Doplňující pedagogické studium${starts ? ' – zahájení' : ''}${when ? ` (${when})` : ''}`,
+          suffix: '',
+          title_en: `Supplementary teacher training${starts ? ' – start' : ''}${when ? ` (${when})` : ''}`,
+          category: 'teaching',
+          scope: 'IVP',
+          study_form: 'combined',
+          page,
+          raw: line.text.slice(0, 400),
+          location: place,
+        },
+        hits.slice(0, 1),
+      );
+      continue;
+    }
+
+    // Tabulka „Místnosti na konzultace“ – sběr místností po sloupcích, nikdy negeneruje termíny
+    if (/místnosti\s+(na|pro)\s+konzultac/i.test(line.text)) {
+      st.rooms = true;
+      continue;
+    }
+    if (st.rooms && anyDates) st.rooms = false;
+
     // Hlavička fakult (aspoň 3 zkratky v samostatných buňkách)
-    const facSegs = line.segs.filter((s) => s.text.length <= 16 && facultyIn(s.text));
+    const facSegs = line.segs.filter((s) => s.text.length <= 16 && facultyIn(s.text) && (!st.rooms || HEADER_CELL.test(s.text)));
     if (!anyDates && facSegs.length >= 3) {
       st.columns = facSegs.map((s) => {
         const scope = facultyIn(s.text)!;
@@ -447,6 +543,24 @@ function processCombined(lines: Line[], c: Collector, page: number, st: Combined
     if (!st.columns) continue;
 
     const cols = st.columns;
+    if (st.rooms) {
+      const sp = cols.length > 1 ? Math.min(...cols.slice(1).map((col, i) => col.cx - cols[i].cx)) : 60;
+      const lb = cols[0].cx - sp / 2;
+      const byCol = new Map<number, LayoutItem[]>();
+      for (const it of line.items) {
+        const cx = it.x + it.w / 2;
+        if (cx < lb) continue;
+        const ci = cols.reduce((b, col, i) => (Math.abs(col.cx - cx) < Math.abs(cols[b].cx - cx) ? i : b), 0);
+        byCol.set(ci, [...(byCol.get(ci) || []), it]);
+      }
+      for (const [ci, its] of byCol) {
+        const text = joinItems(its.sort((a, b) => a.x - b.x)).replace(/[,;]\s*$/, '');
+        if (!text) continue;
+        const key = cols[ci].label;
+        c.rooms.set(key, [...(c.rooms.get(key) || []), text]);
+      }
+      continue;
+    }
     const spacing = cols.length > 1 ? Math.min(...cols.slice(1).map((col, i) => col.cx - cols[i].cx)) : 60;
     const leftBoundary = cols[0].cx - spacing / 2;
     const left: LayoutItem[] = [];
@@ -495,6 +609,8 @@ function processCombined(lines: Line[], c: Collector, page: number, st: Combined
           study_form: 'combined',
           page,
           raw: `${leftText} | ${text}`.slice(0, 400),
+          location: extractLocation(text) || (st.other ? extractLocation(st.other) : null),
+          colKey: st.other ? undefined : col.label,
         },
         hits,
       );
@@ -544,7 +660,7 @@ export function parseScheduleLayout(pages: LayoutPage[], fileName: string): Sche
   const hasAnnex1 = annexOf.includes(1);
 
   let skipped = 0;
-  const combined: CombinedState = { columns: null, sem: null, block: false, other: '' };
+  const combined: CombinedState = { columns: null, sem: null, block: false, other: '', rooms: false };
   pages.forEach((p, i) => {
     const pageNo = i + 1;
     const annex = annexOf[i];
@@ -571,6 +687,16 @@ export function parseScheduleLayout(pages: LayoutPage[], fileName: string): Sche
     processColumn(pageLines[i], c, pageNo, { scope: documentScope, form: 'all' });
   });
 
+  // Místnosti na konzultace → location ke konzultacím / blokové výuce dané fakulty a stupně
+  if (c.rooms.size) {
+    const merged = new Map<string, string>();
+    for (const [k, parts] of c.rooms) merged.set(k, mergeRooms(parts));
+    for (const d of c.rows) {
+      if (!d.colKey || d.location) continue;
+      d.location = merged.get(d.colKey) || merged.get(SCOPE_LABELS[d.scope].cs) || null;
+    }
+  }
+
   const seen = new Set<string>();
   const rows: ExtractedScheduleRow[] = [];
   for (const d of c.rows) {
@@ -579,9 +705,10 @@ export function parseScheduleLayout(pages: LayoutPage[], fileName: string): Sche
     const k = `${title.toLowerCase()}|${d.start_date}|${d.end_date}|${d.scope}|${d.study_form}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    const { base: _b, suffix: _s, ...rest } = d;
+    const { base: _b, suffix: _s, colKey: _k, ...rest } = d;
     void _b;
     void _s;
+    void _k;
     rows.push({ ...rest, title, key: `${d.page}-${rows.length}`, selected: true });
   }
   rows.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.scope.localeCompare(b.scope));
