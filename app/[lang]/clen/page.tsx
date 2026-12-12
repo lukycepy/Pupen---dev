@@ -269,6 +269,16 @@ export default function ClenskaSekcePage() {
     } catch {}
   }, [activeTab]);
 
+  // Přepnutí záložky změnou hashe (globální vyhledávání, odkazy z notifikací).
+  useEffect(() => {
+    const onHash = () => {
+      const hash = window.location.hash.replace('#', '').trim();
+      if (hash) setActiveTab(hash);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   useEffect(() => {
     if (activeTab !== 'settings' || !user) return;
     (async () => {

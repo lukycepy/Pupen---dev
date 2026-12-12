@@ -1749,7 +1749,8 @@
     "tabInventory": "Inventory",
     "tabArchiveDocs": "Document archive",
     "tabEventLive": "Live events",
-    "tabGdpr": "GDPR"
+    "tabGdpr": "GDPR",
+    "tabReports": "Insights & reports"
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -3080,5 +3081,120 @@
     "cat_performers": "Performers",
     "cat_fees": "Fees",
     "cat_other": "Other"
+  },
+  "globalSearch": {
+    "button": "Search",
+    "shortcut": "Ctrl+K",
+    "placeholder": "Search events, news, schedule, documents…",
+    "placeholderMember": "Also searching the Wiki, documents, equipment…",
+    "placeholderAdmin": "Search modules, tasks, loans, members…",
+    "hint": "Try e.g. “open day”, “state exams” or “exams”.",
+    "minChars": "Type at least 2 characters.",
+    "searching": "Searching…",
+    "noResults": "No results found.",
+    "navigate": "↑↓ select · Enter open · Esc close",
+    "allResults": "Show all results",
+    "openAdmin": "Open Pupen Control",
+    "modules": "Modules",
+    "groups": {
+      "page": "Pages",
+      "event": "Events",
+      "post": "News",
+      "schedule": "Academic schedule",
+      "document": "Public archive",
+      "faq": "FAQ",
+      "wiki": "Wiki",
+      "member_doc": "Member documents",
+      "asset": "Equipment loans",
+      "tutoring": "Tutoring",
+      "member_tab": "Member area",
+      "checklist": "Tasks & checklists",
+      "loan": "Loans",
+      "member": "Members"
+    }
+  },
+  "notificationCenter": {
+    "title": "Notifications",
+    "open": "Open notifications",
+    "empty": "No notifications yet.",
+    "markAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "loadFailed": "Could not load notifications.",
+    "unread": "unread",
+    "types": {
+      "event_reminder": "Event reminder",
+      "loan_overdue": "Overdue loan",
+      "loan_status": "Loan",
+      "checklist_due": "Task",
+      "badge_earned": "Badge",
+      "moderation": "Moderation",
+      "system": "System"
+    }
+  },
+  "pwaInstall": {
+    "title": "Install Pupen",
+    "text": "Quick access to events, the academic schedule and the member area from your home screen – even offline.",
+    "install": "Install",
+    "dismiss": "Not now"
+  },
+  "offlineSchedule": {
+    "banner": "You are offline – showing the last saved schedule",
+    "savedAt": "saved"
+  },
+  "adminReports": {
+    "title": "Insights & reports",
+    "subtitle": "Aggregated association metrics from our own data – no external tracking.",
+    "period": "Period",
+    "periods": {
+      "semester": "Current semester",
+      "academic": "Academic year",
+      "calendar": "Calendar year",
+      "custom": "Custom range"
+    },
+    "from": "From",
+    "to": "To",
+    "refresh": "Recalculate",
+    "exportCsv": "Export CSV",
+    "generatePdf": "Generate annual report (PDF)",
+    "generating": "Generating…",
+    "loadFailed": "Could not load the overview.",
+    "noData": "No data for this period.",
+    "kpi": {
+      "events": "Events",
+      "attendance": "Total attendance",
+      "activeMembers": "Active members",
+      "newMembers": "New members",
+      "volunteerHours": "Volunteer hours",
+      "shifts": "Shifts",
+      "loans": "Equipment loans",
+      "igClicks": "/ig clicks",
+      "balance": "Events balance",
+      "shopRevenue": "Shop revenue"
+    },
+    "trendTitle": "Monthly trend",
+    "trend": {
+      "events": "Events",
+      "attendance": "Attendance",
+      "newMembers": "New members",
+      "hours": "Hours"
+    },
+    "topEvents": "Key events",
+    "topIg": "Top /ig links",
+    "inventory": "Equipment usage",
+    "finance": "Events & shop economics",
+    "cols": {
+      "event": "Event",
+      "date": "Date",
+      "attendance": "Attendance",
+      "income": "Income",
+      "expenses": "Expenses",
+      "balance": "Balance",
+      "link": "Link",
+      "clicks": "Clicks",
+      "item": "Item",
+      "loans": "Loans",
+      "qty": "Units",
+      "month": "Month"
+    }
   }
 }

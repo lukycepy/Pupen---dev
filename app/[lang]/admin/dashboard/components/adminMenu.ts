@@ -154,6 +154,7 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
       title: dict.admin.navSystem,
       items: [
         { id: 'analytics', label: dict.admin.tabAnalytics, icon: BarChart3, visible: canView('analytics') },
+        { id: 'reports', label: dict.admin.tabReports, icon: FileText, visible: canView('reports') },
         { id: 'logs', label: dict.admin.tabLogs, icon: FileSearch, visible: canView('logs') },
         { id: 'newsletter', label: dict.admin.tabNewsletter, icon: Mail, visible: canView('newsletter') },
         { id: 'roadmap', label: dict.admin.tabRoadmap, icon: Route, visible: canView('roadmap') },

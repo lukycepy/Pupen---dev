@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import PwaInstallBanner from '@/app/components/PwaInstallBanner';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { Instagram, Facebook, Mail, MapPin, ArrowRight, CheckCircle } from 'lucide-react';
@@ -243,6 +244,7 @@ export default function Footer({ lang, dict }: FooterProps) {
             {isPageEnabled('vyrocni-zpravy') && (
               <Link href={`/${lang}/vyrocni-zpravy`} className="text-white hover:text-green-500 transition">{t.annualReports || (lang === 'en' ? 'Annual reports' : 'Výroční zprávy')}</Link>
             )}
+            <PwaInstallBanner variant="inline" />
           </div>
         </div>
       </div>

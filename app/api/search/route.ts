@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { guardPublicGet } from '@/lib/public-post-guard';
+import { getBearerToken, getEffectiveProfileByToken } from '@/lib/server-auth';
+import { globalSearch, type SearchScope } from '@/lib/search/global';
 import type {
   SearchArchiveResult,
   SearchDiscountResult,
@@ -49,6 +51,8 @@ export async function GET(req: Request) {
     if (!g.ok) return g.response;
 
     const url = new URL(req.url);
+    const scopeParam = url.searchParams.get('scope');
+    if (scopeParam) return unifiedSearch(req, url, scopeParam);
     const qRaw = (url.searchParams.get('q') || '').trim();
     const q = qRaw.slice(0, 80);
     const lang = (url.searchParams.get('lang') || 'cs') === 'en' ? 'en' : 'cs';
@@ -229,4 +233,37 @@ export async function GET(req: Request) {
     const message = e instanceof Error ? e.message : 'Error';
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+/**
+ * Sjednocené vyhledávání (Command Palette): ?q=&scope=public|member|admin&lang=.
+ * Rozsah se vždy sníží na to, co volajícímu dovolí jeho token (bez tokenu = veřejný).
+ */
+async function unifiedSearch(req: Request, url: URL, scopeParam: string) {
+  const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'cs';
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const limit = Math.max(1, Math.min(40, Number(url.searchParams.get('limit') || 24)));
+  const requested: SearchScope = scopeParam === 'admin' ? 'admin' : scopeParam === 'member' ? 'member' : 'public';
+
+  let scope: SearchScope = 'public';
+  let profile: Record<string, unknown> | null = null;
+  const token = getBearerToken(req);
+  if (token && requested !== 'public') {
+    try {
+      const res = await getEffectiveProfileByToken(token);
+      profile = (res?.profile || null) as Record<string, unknown> | null;
+      const isAdmin = profile?.has_admin_access === true;
+      const isMember = profile?.has_member_access === true || isAdmin;
+      if (requested === 'admin' && isAdmin) scope = 'admin';
+      else if (isMember) scope = 'member';
+    } catch {
+      scope = 'public';
+    }
+  }
+
+  const items = await globalSearch(q, lang, { scope, profile }, limit);
+  return NextResponse.json(
+    { ok: true, scope, isAdmin: profile?.has_admin_access === true, items },
+    { headers: { 'Cache-Control': requested === 'public' ? 'public, max-age=30' : 'private, no-store' } },
+  );
 }

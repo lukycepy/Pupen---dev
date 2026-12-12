@@ -19,6 +19,7 @@ const ApplicationsTab = dynamic<any>(() => import('./components/ApplicationsTab'
 const BannersTab = dynamic<any>(() => import('./components/BannersTab'), { loading: () => <SkeletonTabContent /> });
 const LogsTab = dynamic<any>(() => import('./components/LogsTab'), { loading: () => <SkeletonTabContent /> });
 const AnalyticsTab = dynamic<any>(() => import('./components/AnalyticsTab'), { loading: () => <SkeletonTabContent /> });
+const ReportsTab = dynamic<any>(() => import('./components/ReportsTab'), { loading: () => <SkeletonTabContent /> });
 const BlogTab = dynamic<any>(() => import('./components/BlogTab'), { loading: () => <SkeletonTabContent /> });
 const ReviewsTab = dynamic<any>(() => import('./components/ReviewsTab'), { loading: () => <SkeletonTabContent /> });
 const AssetsTab = dynamic<any>(() => import('./components/AssetsTab'), { loading: () => <SkeletonTabContent /> });
@@ -714,6 +715,7 @@ export default function AdminDashboard() {
             {activeTab === 'canteen' && canView('canteen') && <CanteenTab lang={lang} readOnly={!canEdit('canteen')} />}
             {activeTab === 'inventory' && canView('inventory') && <InventoryTab lang={lang} readOnly={!canEdit('inventory')} />}
             {activeTab === 'archive_docs' && canView('archive_docs') && <ArchiveDocsTab lang={lang} readOnly={!canEdit('archive_docs')} scope="admin" />}
+            {activeTab === 'reports' && canView('reports') && <ReportsTab lang={lang} />}
             {activeTab === 'event_live' && canView('event_live') && <EventLiveTab lang={lang} readOnly={!canEdit('event_live')} />}
             {activeTab === 'pr' && canView('pr') && <PrTab lang={lang} readOnly={!canEdit('pr')} />}
             {activeTab === 'tutoring' && canView('tutoring') && <TutoringTab lang={lang} readOnly={!canEdit('tutoring')} />}

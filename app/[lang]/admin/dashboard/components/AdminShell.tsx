@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import NotificationBell from '@/app/components/NotificationBell';
 import Link from 'next/link';
 import { Search, ChevronRight, ShieldCheck, SlidersHorizontal, LogOut, ShieldAlert } from 'lucide-react';
 import { useReadOnlyStatus } from '@/lib/security/use-read-only-status';
@@ -157,6 +158,7 @@ export default function AdminShell({
               <span className="hidden sm:inline">{dict.common.search}</span>
               <span className="hidden text-[10px] font-black uppercase tracking-widest text-black/50 dark:text-white/50 md:inline">Ctrl K</span>
             </button>
+            <NotificationBell lang={lang} />
             {onOpenTabPersonalization ? (
               <button
                 type="button"

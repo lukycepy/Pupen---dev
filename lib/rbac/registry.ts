@@ -58,6 +58,7 @@ export const RBAC_MODULE_IDS = [
   'event_live',
   'inventory',
   'archive_docs',
+  'reports',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -126,7 +127,7 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'system',
     labelCs: 'Systém & komunikace',
     labelEn: 'System & communication',
-    modules: ['analytics', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr'],
+    modules: ['analytics', 'reports', 'logs', 'newsletter', 'email_settings', 'links', 'roadmap', 'gdpr'],
   },
 ];
 
@@ -193,6 +194,7 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   event_live: { cs: 'Živé akce (program, tombola, fotostěna)', en: 'Live events (schedule, raffle, photo wall)' },
   inventory: { cs: 'Evidence majetku a půjčovna', en: 'Inventory & equipment loans' },
   archive_docs: { cs: 'Archiv zápisů, směrnic a výročních zpráv', en: 'Archive of minutes, bylaws & reports' },
+  reports: { cs: 'Přehledy & reporty (výroční zpráva)', en: 'Insights & reports (annual report)' },
   pr: { cs: 'PR: /ig a press kit', en: 'PR: /ig & press kit' },
   gdpr: { cs: 'GDPR žádosti a záznam souhlasů', en: 'GDPR requests & consent log' },
 };
@@ -220,6 +222,7 @@ export const RBAC_ROLE_TEMPLATES: readonly RbacRoleTemplate[] = [
     permissions: {
       is_admin: true,
       can_view_analytics: true,
+      can_view_reports: true,
       can_view_news: true,
       can_edit_news: true,
       can_view_blog_mod: true,

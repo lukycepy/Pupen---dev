@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
+import { createNotification } from '@/lib/notifications/server';
 import { INVENTORY_CATEGORIES, INVENTORY_STATUSES, reservedQty, todayIso } from '@/lib/ops/inventory';
 
 export const runtime = 'nodejs';
@@ -112,6 +113,20 @@ export async function POST(req: Request) {
       }
       const r = await sb.from('inventory_loans').update(patch).eq('id', id);
       if (r.error) throw r.error;
+      if (cur.data.borrower_user_id && cur.data.status !== patch.status) {
+        const finalStatus = String(patch.status);
+        const it = await sb.from('inventory_items').select('name').eq('id', cur.data.item_id).maybeSingle();
+        const name = it.data?.name || 'majetek';
+        const label: Record<string, string> = { borrowed: 'vydána', overdue: 'vydána (po termínu)', returned: 'vrácena', rejected: 'zamítnuta', requested: 'vrácena do stavu žádosti' };
+        await createNotification({
+          userId: cur.data.borrower_user_id,
+          type: finalStatus === 'overdue' ? 'loan_overdue' : 'loan_status',
+          title: `Výpůjčka ${label[finalStatus] || finalStatus}: ${name}`,
+          body: `${cur.data.qty}× ${name}, ${cur.data.date_from} – ${cur.data.date_to}`,
+          linkUrl: '/cs/clen#inventory',
+          dedupeKey: `loan_status:${id}:${finalStatus}:${Date.now()}`,
+        });
+      }
       return await ok();
     }
     if (action === 'loan_delete') {

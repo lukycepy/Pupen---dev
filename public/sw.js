@@ -1,11 +1,17 @@
-const CACHE_NAME = "pupen-shell-v3";
+const CACHE_NAME = "pupen-shell-v4";
+// Volitelně předkešované stránky (selhání nesmí zablokovat instalaci SW).
+const OPTIONAL_PRECACHE_URLS = ["/cs/harmonogram", "/en/harmonogram"];
 const PRECACHE_URLS = ["/", "/offline", "/manifest.json", "/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        cache.addAll(PRECACHE_URLS).then(() =>
+          Promise.all(OPTIONAL_PRECACHE_URLS.map((u) => cache.add(u).catch(() => {}))),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });

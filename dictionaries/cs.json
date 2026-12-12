@@ -1813,7 +1813,8 @@
     "tabInventory": "Majetek a půjčovna",
     "tabArchiveDocs": "Archiv dokumentů",
     "tabEventLive": "Živé akce",
-    "tabGdpr": "GDPR"
+    "tabGdpr": "GDPR",
+    "tabReports": "Přehledy & reporty"
   },
   "privacyPage": {
     "backToHome": "Zpět na domovskou stránku",
@@ -3081,5 +3082,120 @@
     "cat_performers": "Účinkující",
     "cat_fees": "Poplatky",
     "cat_other": "Ostatní"
+  },
+  "globalSearch": {
+    "button": "Hledat",
+    "shortcut": "Ctrl+K",
+    "placeholder": "Hledat akce, novinky, harmonogram, dokumenty…",
+    "placeholderMember": "Hledat i ve Wiki, dokumentech, půjčovně…",
+    "placeholderAdmin": "Hledat moduly, úkoly, výpůjčky, členy…",
+    "hint": "Zkuste např. „dod“, „státnice“ nebo „zkoušky“.",
+    "minChars": "Napište alespoň 2 znaky.",
+    "searching": "Hledám…",
+    "noResults": "Nic nenalezeno.",
+    "navigate": "↑↓ výběr · Enter otevřít · Esc zavřít",
+    "allResults": "Zobrazit všechny výsledky",
+    "openAdmin": "Otevřít Pupen Control",
+    "modules": "Moduly",
+    "groups": {
+      "page": "Stránky",
+      "event": "Akce",
+      "post": "Novinky",
+      "schedule": "Harmonogram",
+      "document": "Veřejný archiv",
+      "faq": "Časté dotazy",
+      "wiki": "Wiki",
+      "member_doc": "Členské dokumenty",
+      "asset": "Půjčovna majetku",
+      "tutoring": "Doučování",
+      "member_tab": "Členská sekce",
+      "checklist": "Úkoly a checklisty",
+      "loan": "Výpůjčky",
+      "member": "Členové"
+    }
+  },
+  "notificationCenter": {
+    "title": "Notifikace",
+    "open": "Otevřít notifikace",
+    "empty": "Zatím žádné notifikace.",
+    "markAll": "Označit vše jako přečtené",
+    "markRead": "Označit jako přečtené",
+    "loadFailed": "Notifikace se nepodařilo načíst.",
+    "unread": "nepřečtené",
+    "types": {
+      "event_reminder": "Připomínka akce",
+      "loan_overdue": "Výpůjčka po termínu",
+      "loan_status": "Výpůjčka",
+      "checklist_due": "Úkol",
+      "badge_earned": "Odznak",
+      "moderation": "Moderace",
+      "system": "Systém"
+    }
+  },
+  "pwaInstall": {
+    "title": "Nainstaluj si Pupen",
+    "text": "Rychlý přístup k akcím, harmonogramu a členské sekci přímo z plochy – i bez signálu.",
+    "install": "Nainstalovat",
+    "dismiss": "Teď ne"
+  },
+  "offlineSchedule": {
+    "banner": "Jste offline – zobrazuji naposledy uložený harmonogram",
+    "savedAt": "uloženo"
+  },
+  "adminReports": {
+    "title": "Přehledy & reporty",
+    "subtitle": "Agregované metriky spolku z vlastních dat – bez externího trackingu.",
+    "period": "Období",
+    "periods": {
+      "semester": "Aktuální semestr",
+      "academic": "Akademický rok",
+      "calendar": "Kalendářní rok",
+      "custom": "Vlastní rozsah"
+    },
+    "from": "Od",
+    "to": "Do",
+    "refresh": "Přepočítat",
+    "exportCsv": "Export CSV",
+    "generatePdf": "Vygenerovat Výroční zprávu / Report (PDF)",
+    "generating": "Generuji…",
+    "loadFailed": "Přehled se nepodařilo načíst.",
+    "noData": "Za období nejsou data.",
+    "kpi": {
+      "events": "Akce",
+      "attendance": "Celková účast",
+      "activeMembers": "Aktivní členové",
+      "newMembers": "Noví členové",
+      "volunteerHours": "Dobrovolnické hodiny",
+      "shifts": "Směny",
+      "loans": "Výpůjčky majetku",
+      "igClicks": "Kliky /ig",
+      "balance": "Bilance akcí",
+      "shopRevenue": "Tržby e-shopu"
+    },
+    "trendTitle": "Trend po měsících",
+    "trend": {
+      "events": "Akce",
+      "attendance": "Účast",
+      "newMembers": "Noví členové",
+      "hours": "Hodiny"
+    },
+    "topEvents": "Klíčové akce",
+    "topIg": "TOP odkazy /ig",
+    "inventory": "Využití půjčovny",
+    "finance": "Ekonomika akcí a e-shopu",
+    "cols": {
+      "event": "Akce",
+      "date": "Datum",
+      "attendance": "Účast",
+      "income": "Příjmy",
+      "expenses": "Výdaje",
+      "balance": "Bilance",
+      "link": "Odkaz",
+      "clicks": "Kliky",
+      "item": "Položka",
+      "loans": "Výpůjček",
+      "qty": "Kusů",
+      "month": "Měsíc"
+    }
   }
 }

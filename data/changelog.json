@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "b0c894f5d3dc4123d1bbebc5ac715070114d23f3",
+    "lastCommit": "a0da48ed6368aae9a2071dc5a88476526cc4a629",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.19",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Oprava kategorie a nazvu DOD v harmonogramu na Akce",
+            "en": "Oprava kategorie a nazvu DOD v harmonogramu na Akce"
+          },
+          "commit": "a0da48e"
+        }
+      ]
+    },
     {
       "version": "v2.4.18",
       "date": "2026-12-12",

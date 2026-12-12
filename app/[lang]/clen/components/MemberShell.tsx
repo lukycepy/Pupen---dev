@@ -14,6 +14,9 @@ import type { ImpersonationState } from '@/lib/impersonation-client';
 import { clearImpersonationState, isImpersonatingAs, readImpersonationState } from '@/lib/impersonation-client';
 import { supabase } from '@/lib/supabase';
 import MemberSidebar from './MemberSidebar';
+import NotificationBell from '@/app/components/NotificationBell';
+import { SearchTriggerButton } from '@/app/components/CommandPalette';
+import PwaInstallBanner from '@/app/components/PwaInstallBanner';
 
 export default function MemberShell({
   lang,
@@ -99,6 +102,11 @@ export default function MemberShell({
         onOpenMobileNav={() => setMobileOpen(true)}
         headerRight={
           <>
+            <SearchTriggerButton className="h-10 inline-flex items-center gap-2 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-700 shadow-sm px-3 text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800" />
+            <NotificationBell
+              lang={lang}
+              className="relative h-10 w-10 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-700 shadow-sm flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800"
+            />
             {onOpenTabPersonalization ? (
               <button
                 type="button"
@@ -144,6 +152,7 @@ export default function MemberShell({
           </>
         }
       >
+        <PwaInstallBanner className="mb-6" />
         {children}
       </AppShell>
       <ImpersonationDialog

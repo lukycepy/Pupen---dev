@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createNotification, resolveUserIdByAssignee } from '@/lib/notifications/server';
 import { requireModulePermission } from '@/lib/server-auth';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { readOnlyGuardResponse } from '@/lib/security/read-only';
@@ -54,8 +55,31 @@ export async function POST(req: Request) {
       const title = String(b.title ?? '').trim().slice(0, 200);
       if (!title) return badRequest('INVALID_INPUT');
       const row = { title, assignee: String(b.assignee ?? '').trim().slice(0, 120) || null, due_date: isDate(b.due_date) ? b.due_date : null };
-      const r = action === 'update' && id ? await sb.from('event_checklists').update(row).eq('id', id) : eventId ? await sb.from('event_checklists').insert({ ...row, event_id: eventId, sort_order: 1000 }) : { error: new Error('INVALID_ID') };
+      const prev = action === 'update' && id ? await sb.from('event_checklists').select('assignee').eq('id', id).maybeSingle() : null;
+      const r =
+        action === 'update' && id
+          ? await sb.from('event_checklists').update(row).eq('id', id).select('id, event_id').maybeSingle()
+          : eventId
+            ? await sb.from('event_checklists').insert({ ...row, event_id: eventId, sort_order: 1000 }).select('id, event_id').maybeSingle()
+            : { error: new Error('INVALID_ID'), data: null };
       if (r.error) throw r.error;
+      // Nově přiřazený řešitel dostane notifikaci (jen při změně řešitele).
+      const taskId = (r.data as { id?: string } | null)?.id;
+      if (taskId && row.assignee && row.assignee !== (prev?.data as { assignee?: string | null } | null)?.assignee) {
+        const uid = await resolveUserIdByAssignee(row.assignee);
+        if (uid) {
+          const evId = (r.data as { event_id?: string }).event_id;
+          const ev = evId ? await sb.from('events').select('title').eq('id', evId).maybeSingle() : null;
+          await createNotification({
+            userId: uid,
+            type: 'checklist_due',
+            title: `Nový úkol: ${title}`,
+            body: [ev?.data?.title ? `Akce: ${ev.data.title}` : '', row.due_date ? `termín ${row.due_date}` : ''].filter(Boolean).join(' · '),
+            linkUrl: '/cs/admin/dashboard#events',
+            dedupeKey: `checklist_assign:${taskId}:${uid}`,
+          });
+        }
+      }
     } else if (action === 'toggle') {
       if (!id) return badRequest('INVALID_ID');
       const r = await sb.from('event_checklists').update({ done: !!b.done }).eq('id', id);

@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import Skeleton from '../components/Skeleton';
+import { useDictionary } from '@/app/context/DictionaryContext';
 
 import { getDictionary } from '@/lib/get-dictionary';
 import { useSitePageContent } from '@/app/[lang]/components/useSitePageContent';
@@ -52,6 +53,9 @@ const CATEGORY_STYLE: Record<string, { badge: string; bar: string }> = {
 };
 const catStyle = (c?: string | null) => CATEGORY_STYLE[c || 'other'] || CATEGORY_STYLE.other;
 
+/** Klíč offline zálohy harmonogramu (čte ho i statická stránka /offline). */
+const SCHEDULE_CACHE_KEY = 'pupen_schedule_cache_v1';
+
 const OTHER_FACULTIES = ['PEF', 'TF', 'FLD', 'FZP', 'FTZ', 'IVP'];
 
 const fill = (tpl: string | undefined, vars: Record<string, string | number>) =>
@@ -73,15 +77,45 @@ export default function HarmonogramPage() {
     };
   }, [lang]);
 
+  const offlineDict = (useDictionary() as unknown as { offlineSchedule: { banner: string; savedAt: string } }).offlineSchedule;
+  // Offline fallback: naposledy načtený harmonogram z localStorage (kampus bez signálu).
+  const [cachedAt, setCachedAt] = React.useState<string | null>(null);
   const { data: schedule = [], isLoading } = useQuery({
     queryKey: ['public_schedule'],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('academic_schedule')
-        .select('*')
-        .eq('is_active', true)
-        .order('start_date', { ascending: true });
-      return (data || []) as ScheduleItem[];
+      const fromCache = () => {
+        try {
+          const raw = window.localStorage.getItem(SCHEDULE_CACHE_KEY);
+          const c = raw ? (JSON.parse(raw) as { savedAt?: string; items?: ScheduleItem[] }) : null;
+          if (c && Array.isArray(c.items)) {
+            setCachedAt(c.savedAt || '');
+            return c.items;
+          }
+        } catch {}
+        return null;
+      };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const c = fromCache();
+        if (c) return c;
+      }
+      try {
+        const { data, error } = await supabase
+          .from('academic_schedule')
+          .select('*')
+          .eq('is_active', true)
+          .order('start_date', { ascending: true });
+        if (error) throw error;
+        const rows = (data || []) as ScheduleItem[];
+        try {
+          window.localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), items: rows }));
+        } catch {}
+        setCachedAt(null);
+        return rows;
+      } catch (e) {
+        const c = fromCache();
+        if (c) return c;
+        throw e;
+      }
     },
   });
 
@@ -90,6 +124,16 @@ export default function HarmonogramPage() {
   const [formFilter, setFormFilter] = React.useState<string>('all');
   const [view, setView] = React.useState<'list' | 'calendar'>('list');
   const [query, setQuery] = React.useState('');
+  // Předvyplnění hledání z odkazu (např. z globálního vyhledávání: /harmonogram?q=…)
+  React.useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q) {
+        setQuery(q.slice(0, 80));
+        setShowPast(true);
+      }
+    } catch {}
+  }, []);
   const [showPast, setShowPast] = React.useState(false);
   const [detail, setDetail] = React.useState<ScheduleItem | null>(null);
   const [month, setMonth] = React.useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }));
@@ -328,6 +372,15 @@ export default function HarmonogramPage() {
           <div className="bg-white border border-stone-100 rounded-[2.5rem] p-8 md:p-10 shadow-sm mb-8">
             {page.title ? <div className="text-2xl md:text-4xl font-black text-stone-900 tracking-tight mb-6">{page.title}</div> : null}
             <div className="prose prose-stone max-w-none" dangerouslySetInnerHTML={{ __html: page.html }} />
+          </div>
+        ) : null}
+        {cachedAt !== null ? (
+          <div role="status" className="mb-6 flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
+            <AlertCircle size={16} className="shrink-0" />
+            <span>
+              {offlineDict.banner}
+              {cachedAt ? ` (${offlineDict.savedAt} ${new Date(cachedAt).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ')})` : ''}
+            </span>
           </div>
         ) : null}
         <header className="text-center mb-10">

@@ -15,6 +15,7 @@ import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary } from '@/lib/dictionary-types';
 import type { SearchResponse, SearchResults, SitePageVisibilityConfig } from '@/types/search';
 import { getCachedPublicSiteConfig } from '@/lib/site/public-config-client';
+import { SearchTriggerButton } from '@/app/components/CommandPalette';
 import { SITE_PAGES, buildDefaultPagesConfig } from '@/lib/site/pages-registry';
 
 interface NavbarProps {
@@ -420,6 +421,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
               </Link>
             </div>
 
+            <SearchTriggerButton className={`${utilityButtonClass} gap-2`} />
             <ThemeToggleButton className={utilityButtonClass} />
 
             {isPageEnabled('prihlaska') && (
@@ -434,6 +436,7 @@ export default function Navbar({ lang, dict, initialPages }: NavbarProps) {
 
           {/* MOBILNÍ HAMBURGER */}
           <div className="md:hidden flex items-center gap-3">
+            <SearchTriggerButton compact className={`${utilityButtonClass} p-2`} />
             <ThemeToggleButton className={utilityButtonClass} testId="accessibility-theme-toggle-mobile" />
             <div className={utilityGroupClass}>
               <Link href={getTransliteratedPath('cs')} className={`px-2 py-1 rounded-lg text-[9px] font-black transition focus:ring-2 focus:ring-green-500 focus:outline-none ${lang === 'cs' ? 'bg-green-600 text-white dark:bg-green-500 dark:text-black' : 'text-black hover:text-green-600 dark:text-white dark:hover:text-green-500'}`}>CZ</Link>

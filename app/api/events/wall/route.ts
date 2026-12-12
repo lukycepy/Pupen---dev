@@ -4,6 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { getPublishedEvent } from '@/lib/events/live';
 import { guardPublicPostNoBody } from '@/lib/public-post-guard';
 import { isUuid } from '@/lib/http/route-error';
+import { createNotifications, findUserIdsWithModule } from '@/lib/notifications/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,21 @@ export async function POST(req: Request) {
     const url = sb.storage.from('event_wall').getPublicUrl(path).data.publicUrl;
     const ins = await sb.from('event_wall_photos').insert({ event_id: id, image_url: url, caption: clip(form.get('caption'), 140), author_nick: clip(form.get('nick'), 40), status: 'pending' });
     if (ins.error) throw ins.error;
+    // Moderátorům fotostěny: nanejvýš jedna notifikace za akci a hodinu.
+    try {
+      const hour = new Date().toISOString().slice(0, 13);
+      const moderators = await findUserIdsWithModule('event_live', 'edit');
+      await createNotifications(
+        moderators.map((userId) => ({
+          userId,
+          type: 'moderation' as const,
+          title: `Fotostěna: nové fotky ke schválení`,
+          body: String((ev as { title?: string }).title || ''),
+          linkUrl: '/cs/admin/dashboard#event_live',
+          dedupeKey: `moderation:wall:${id}:${userId}:${hour}`,
+        })),
+      );
+    } catch {}
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: 'UPLOAD_FAILED' }, { status: 500 });
