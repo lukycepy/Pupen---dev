@@ -20,13 +20,15 @@ export async function getEventSections(id: string, wallEnabled: boolean) {
     const r = await sb.from(t).select('id', { count: 'exact', head: true }).eq('event_id', id);
     return r.count || 0;
   };
-  const [schedule, prizes, sponsors, cloak] = await Promise.all([
+  const [schedule, prizes, sponsors, cloak, extra] = await Promise.all([
     cnt('event_schedule_items'),
     cnt('event_raffle_prizes'),
     cnt('event_sponsors'),
     // Samostatný dotaz: chybějící sloupec (neaplikovaná migrace) nesmí rozbít detail akce.
     sb.from('events').select('cloakroom_enabled').eq('id', id).maybeSingle(),
+    sb.from('events').select('questions_enabled, seating_enabled').eq('id', id).maybeSingle(),
   ]);
+  const ex = (extra.error ? null : extra.data) as { questions_enabled?: boolean; seating_enabled?: boolean } | null;
   const cloakroom = !cloak.error && !!(cloak.data as { cloakroom_enabled?: boolean } | null)?.cloakroom_enabled;
-  return { schedule: schedule > 0, raffle: prizes > 0, sponsors: sponsors > 0, wall: wallEnabled, cloakroom };
+  return { schedule: schedule > 0, raffle: prizes > 0, sponsors: sponsors > 0, wall: wallEnabled, cloakroom, questions: !!ex?.questions_enabled, seating: !!ex?.seating_enabled };
 }

@@ -43,6 +43,8 @@ import {
   Landmark,
   CalendarClock,
   Route,
+  Crown,
+  HeartHandshake,
 } from 'lucide-react';
 import type { Dictionary } from '@/lib/dictionary-types';
 
@@ -105,7 +107,9 @@ export function buildAdminMenuGroups(dict: Dictionary, permissions: any): AdminM
         { id: 'wiki', label: dict.admin.tabWiki, icon: BookOpen, visible: canView('wiki') },
         { id: 'canteen', label: dict.admin.tabCanteen, icon: Utensils, visible: canView('canteen') },
         { id: 'tutoring', label: dict.admin.tabTutoring, icon: GraduationCap, visible: canView('tutoring') },
+        { id: 'mentoring', label: dict.admin.tabMentoring, icon: HeartHandshake, visible: canView('mentoring') },
         { id: 'event_live', label: dict.admin.tabEventLive, icon: Megaphone, visible: canView('event_live') },
+        { id: 'ball', label: dict.admin.tabBall, icon: Crown, visible: canView('ball') },
         { id: 'inventory', label: dict.admin.tabInventory, icon: Archive, visible: canView('inventory') },
         { id: 'archive_docs', label: dict.admin.tabArchiveDocs, icon: Archive, visible: canView('archive_docs') },
         { id: 'pr', label: dict.admin.tabPr, icon: Megaphone, visible: canView('pr') },

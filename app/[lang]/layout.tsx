@@ -19,6 +19,7 @@ import ReadOnlyBanner from './components/ReadOnlyBanner'
 import { AuthHashRedirect } from '@/components/AuthHashRedirect';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import GlobalCommandPalette from '@/app/components/CommandPalette';
+import AccessibilityPanel from './components/AccessibilityPanel';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -144,6 +145,7 @@ export default async function RootLayout({
           <PublicChrome><FAQWidget lang={lang} /></PublicChrome>
         </div>
         <GlobalCommandPalette lang={locale} />
+        <AccessibilityPanel lang={locale as Locale} />
     </DictionaryProvider>
   )
 }

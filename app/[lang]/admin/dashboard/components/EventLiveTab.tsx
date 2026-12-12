@@ -9,6 +9,7 @@ import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import SponsorsTab, { type SponsorRow } from './SponsorsTab';
 import CloakroomPanel, { type CloakroomRow } from './CloakroomPanel';
+import EventQuestionsPanel from './EventQuestionsPanel';
 
 type Sch = { id: string; starts_at: string; ends_at: string | null; title_cs: string; title_en: string | null; stage: string | null; description: string | null; sort_order: number };
 type Prize = { id: string; prize_name: string; donor: string | null; winning_ticket_number: string | null; status: string; sort_order: number };
@@ -52,7 +53,7 @@ export default function EventLiveTab({ lang, readOnly }: { lang: string; readOnl
 
   return (
     <div className="space-y-6">
-      <AdminModuleHeader title={tx('Živé akce', 'Live events')} description={tx('Harmonogram, tombola, šatna, sponzoři a fotostěna pro vybranou akci.', 'Schedule, raffle, cloakroom, sponsors and photo wall for the selected event.')} />
+      <AdminModuleHeader title={tx('Živé akce', 'Live events')} description={tx('Harmonogram, dotazy z publika, tombola, šatna, sponzoři a fotostěna pro vybranou akci. Zasedací pořádek a hosty plesu spravuje sekce Ples.', 'Schedule, audience Q&A, raffle, cloakroom, sponsors and photo wall for the selected event. Ball seating and guests live in the Ball section.')} />
       <select className={`${input} w-full`} value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={tx('Akce', 'Event')}>
         <option value="">{tx('— vyberte akci —', '— select event —')}</option>
         {(evs.data?.events || []).map((e) => <option key={e.id} value={e.id}>{e.title} ({new Date(e.date).toLocaleDateString('cs-CZ')})</option>)}
@@ -82,6 +83,11 @@ export default function EventLiveTab({ lang, readOnly }: { lang: string; readOnl
                 <button className={btn} disabled={busy} onClick={() => safe(call({ action: 'schedule_save', ...sch, starts_at: sch.starts_at, ends_at: sch.ends_at }).then(() => setSch(EMPTY_SCH)))}>{sch.id ? tx('Uložit', 'Save') : tx('Přidat', 'Add')}</button>
               </div>
             ) : null}
+          </AdminPanel>
+
+          <AdminPanel className="p-6 space-y-3">
+            <h3 className={h3}>{tx('Dotazy z publika', 'Audience questions')}</h3>
+            <EventQuestionsPanel lang={lang} eventId={eventId} readOnly={readOnly} />
           </AdminPanel>
 
           <AdminPanel className="p-6 space-y-3">

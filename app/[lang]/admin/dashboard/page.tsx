@@ -36,6 +36,8 @@ const SkillMatrixTab = dynamic<any>(() => import('./components/SkillMatrixTab'),
 const InventoryTab = dynamic<any>(() => import('./components/InventoryTab'), { loading: () => <SkeletonTabContent /> });
 const ArchiveDocsTab = dynamic<any>(() => import('./components/ArchiveDocsTab'), { loading: () => <SkeletonTabContent /> });
 const EventLiveTab = dynamic<any>(() => import('./components/EventLiveTab'), { loading: () => <SkeletonTabContent /> });
+const BallTab = dynamic<any>(() => import('./components/BallTab'), { loading: () => <SkeletonTabContent /> });
+const MentoringTab = dynamic<any>(() => import('./components/MentoringTab'), { loading: () => <SkeletonTabContent /> });
 const PrTab = dynamic<any>(() => import('./components/PrTab'), { loading: () => <SkeletonTabContent /> });
 const CanteenTab = dynamic<any>(() => import('./components/CanteenTab'), { loading: () => <SkeletonTabContent /> });
 const TutoringTab = dynamic<any>(() => import('./components/TutoringTab'), { loading: () => <SkeletonTabContent /> });
@@ -717,6 +719,8 @@ export default function AdminDashboard() {
             {activeTab === 'archive_docs' && canView('archive_docs') && <ArchiveDocsTab lang={lang} readOnly={!canEdit('archive_docs')} scope="admin" />}
             {activeTab === 'reports' && canView('reports') && <ReportsTab lang={lang} />}
             {activeTab === 'event_live' && canView('event_live') && <EventLiveTab lang={lang} readOnly={!canEdit('event_live')} />}
+            {activeTab === 'ball' && canView('ball') && <BallTab lang={lang} readOnly={!canEdit('ball')} />}
+            {activeTab === 'mentoring' && canView('mentoring') && <MentoringTab lang={lang} readOnly={!canEdit('mentoring')} />}
             {activeTab === 'pr' && canView('pr') && <PrTab lang={lang} readOnly={!canEdit('pr')} />}
             {activeTab === 'tutoring' && canView('tutoring') && <TutoringTab lang={lang} readOnly={!canEdit('tutoring')} />}
             {activeTab === 'gdpr' && canView('gdpr') && <GdprTab lang={lang} readOnly={!canEdit('gdpr')} />}

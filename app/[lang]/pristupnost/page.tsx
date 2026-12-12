@@ -7,8 +7,8 @@ export default async function PristupnostPage({ params }: { params: Promise<{ la
   const en = raw === 'en';
   const tx = (cs: string, e: string) => (en ? e : cs);
   const items = en
-    ? ['Skip-to-content link at the top of every page.', 'Full keyboard navigation with visible focus.', 'Text alternatives for informative images.', 'Light and dark mode; respects the system reduced-motion setting.', 'Czech and English versions.']
-    : ['Odkaz „Přeskočit na obsah“ na začátku každé stránky.', 'Plné ovládání klávesnicí s viditelným zvýrazněním fokusu.', 'Textové alternativy k informativním obrázkům.', 'Světlý a tmavý režim; respektujeme systémové omezení animací.', 'Česká a anglická verze.'];
+    ? ['Skip-to-content link at the top of every page.', 'Full keyboard navigation with visible focus.', 'Text alternatives for informative images.', 'Light and dark mode; respects the system reduced-motion setting.', 'Accessibility panel (button in the bottom corner of every page): larger text (112 % / 125 %), high-contrast mode, reduced motion and a dyslexia-friendly font; settings are kept in your browser.', 'Czech and English versions.']
+    : ['Odkaz „Přeskočit na obsah“ na začátku každé stránky.', 'Plné ovládání klávesnicí s viditelným zvýrazněním fokusu.', 'Textové alternativy k informativním obrázkům.', 'Světlý a tmavý režim; respektujeme systémové omezení animací.', 'Přístupnostní panel (tlačítko v dolním rohu každé stránky): větší písmo (112 % / 125 %), režim vysokého kontrastu, omezení animací a písmo pro dyslektiky; nastavení se pamatuje v prohlížeči.', 'Česká a anglická verze.'];
   return (
     <div className="bg-white text-black dark:bg-black dark:text-white px-5 py-12">
       <article className="mx-auto max-w-2xl space-y-6">

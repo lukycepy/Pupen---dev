@@ -8,6 +8,7 @@ import { authJson } from '@/lib/http/auth-fetch';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import PersonPicker from './PersonPicker';
+import ChallengesAdminPanel from './ChallengesAdminPanel';
 
 type Reward = { id: string; title_cs: string; title_en: string | null; description_cs: string; description_en: string | null; cost_points: number; stock: number | null; is_active: boolean; sort_order: number };
 type Red = { id: string; user_name: string; cost_points: number; status: string; created_at: string; rewards_catalog: { title_cs: string } | null };
@@ -51,8 +52,10 @@ export default function GamificationTab({ lang, readOnly }: { lang: string; read
 
   return (
     <div className="space-y-6">
-      <AdminModuleHeader title={tx('Pupen body a odměny', 'Pupen points & rewards')} description={tx('Katalog odměn, žádosti o výměnu, ruční úprava bodů a moderace kudos.', 'Rewards catalog, redemption requests, manual point adjustments and kudos moderation.')}
+      <AdminModuleHeader title={tx('Pupen body a odměny', 'Pupen points & rewards')} description={tx('Semestrální výzvy, katalog odměn, žádosti o výměnu, ruční úprava bodů a moderace kudos.', 'Semester challenges, rewards catalog, redemption requests, manual point adjustments and kudos moderation.')}
         actions={!readOnly ? <button className={primary} onClick={() => setDraft({ ...EMPTY })}><Plus size={14} /> {tx('Nová odměna', 'New reward')}</button> : null} />
+
+      <ChallengesAdminPanel lang={lang} readOnly={readOnly} />
 
       <AdminPanel className="p-6">
         <h3 className="font-black mb-3">{tx('Žádosti o výměnu', 'Redemption requests')}</h3>

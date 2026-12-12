@@ -9,6 +9,7 @@ import {
   resolveTheme,
   THEME_STORAGE_KEY,
 } from './theme';
+import { A11Y_BOOTSTRAP_SCRIPT } from '@/lib/ui/reduced-motion';
 
 const THEME_BOOTSTRAP_SCRIPT = `(function(){try{var k='${THEME_STORAGE_KEY}';var v=localStorage.getItem(k);var p=(v==='dark'||v==='light')?v:'light';var r=(p==='dark')?'dark':'light';var root=document.documentElement;root.dataset.theme=r;root.dataset.themePreference=p;try{root.style.colorScheme=r;}catch(e){}if(r==='dark'){root.classList.add('dark');}else{root.classList.remove('dark');}}catch(e){}})();`;
 
@@ -19,7 +20,7 @@ export default function ThemeSync() {
   // nehlásil "Encountered a script tag while rendering React component"
   // a zároveň nedošlo k probliknutí špatného tématu před hydratací.
   useServerInsertedHTML(() => (
-    <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+    <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT + A11Y_BOOTSTRAP_SCRIPT }} />
   ));
 
   useEffect(() => {

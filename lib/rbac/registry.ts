@@ -59,6 +59,8 @@ export const RBAC_MODULE_IDS = [
   'inventory',
   'archive_docs',
   'reports',
+  'ball',
+  'mentoring',
 ] as const;
 
 export type RbacModuleId = (typeof RBAC_MODULE_IDS)[number];
@@ -109,13 +111,13 @@ export const RBAC_MODULE_CATEGORIES: readonly RbacCategory[] = [
     id: 'community',
     labelCs: 'Členové & spolek',
     labelEn: 'Members & association',
-    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'shifts', 'moderation', 'meetings', 'governance', 'gamification', 'skills', 'wiki'],
+    modules: ['apps', 'messages', 'member_portal', 'polls', 'voting', 'feedback', 'projects', 'shifts', 'moderation', 'meetings', 'governance', 'gamification', 'skills', 'wiki', 'mentoring'],
   },
   {
     id: 'operations',
     labelCs: 'Provoz',
     labelEn: 'Operations',
-    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets', 'canteen', 'tutoring', 'pr', 'event_live', 'inventory', 'archive_docs'],
+    modules: ['guide', 'schedule', 'hours', 'jobs', 'quizzes', 'discounts', 'books', 'map', 'hunts', 'qr', 'assets', 'canteen', 'tutoring', 'pr', 'event_live', 'ball', 'inventory', 'archive_docs'],
   },
   {
     id: 'finance',
@@ -191,7 +193,9 @@ export const RBAC_MODULE_LABELS: Record<RbacModuleId, { cs: string; en: string }
   wiki: { cs: 'Pupen Wiki (znalostní báze)', en: 'Pupen Wiki (knowledge base)' },
   canteen: { cs: 'Menu menzy a bufetů', en: 'Canteen & buffet menu' },
   tutoring: { cs: 'Doučování (moderace)', en: 'Tutoring (moderation)' },
-  event_live: { cs: 'Živé akce (program, tombola, fotostěna)', en: 'Live events (schedule, raffle, photo wall)' },
+  event_live: { cs: 'Živé akce (program, dotazy z publika, tombola, fotostěna)', en: 'Live events (schedule, audience Q&A, raffle, photo wall)' },
+  ball: { cs: 'Ples – zasedací pořádek, rezervace stolů a hosté', en: 'Ball – seating, table bookings & guests' },
+  mentoring: { cs: 'Patroni pro prváky', en: 'Freshman mentors' },
   inventory: { cs: 'Evidence majetku a půjčovna', en: 'Inventory & equipment loans' },
   archive_docs: { cs: 'Archiv zápisů, směrnic a výročních zpráv', en: 'Archive of minutes, bylaws & reports' },
   reports: { cs: 'Přehledy & reporty (výroční zpráva)', en: 'Insights & reports (annual report)' },

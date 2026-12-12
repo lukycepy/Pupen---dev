@@ -646,14 +646,142 @@ select:-webkit-autofill:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:focus-within {
+  html:not([data-motion-preference="allow"]):focus-within {
     scroll-behavior: auto;
   }
-  *, *::before, *::after {
+  html:not([data-motion-preference="allow"]) *,
+  html:not([data-motion-preference="allow"]) *::before,
+  html:not([data-motion-preference="allow"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------------------------------------------------------------
+   Přístupnostní panel (lib/ui/reduced-motion.ts, AccessibilityPanel)
+   --------------------------------------------------------------------- */
+html[data-reduced-motion="true"] {
+  scroll-behavior: auto !important;
+}
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/fonts/OpenDyslexic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+html[data-dyslexic-font="true"] body,
+html[data-dyslexic-font="true"] body :where(*:not(svg):not(svg *):not(code):not(pre):not(kbd)) {
+  font-family: 'OpenDyslexic', var(--font-inter), system-ui, sans-serif !important;
+  letter-spacing: 0.01em;
+  word-spacing: 0.08em;
+}
+
+/* Vysoký kontrast – světlý režim */
+html[data-contrast="high"] {
+  --text-muted-rgb: 0, 0, 0;
+  --text-subtle-rgb: 0, 0, 0;
+  --border-rgb: 0, 0, 0;
+  --border-soft-rgb: 0, 0, 0;
+}
+html[data-contrast="high"] body {
+  background: #fff;
+  color: #000;
+}
+html[data-contrast="high"] :is([class*="text-stone-"], [class*="text-gray-"], [class*="text-slate-"], [class*="text-zinc-"], [class*="text-neutral-"]) {
+  color: #000 !important;
+}
+html[data-contrast="high"] :is([class*="text-green-"], [class*="text-emerald-"]) {
+  color: #14532d !important;
+}
+html[data-contrast="high"] :is([class*="text-red-"]) {
+  color: #7f1d1d !important;
+}
+html[data-contrast="high"] :is(.bg-green-500, .bg-green-600, .bg-green-700, .bg-emerald-600) {
+  background-color: #14532d !important;
+  color: #fff !important;
+}
+html[data-contrast="high"] :is(.border, [class*="border-stone-"], [class*="border-gray-"], [class*="border-slate-"]) {
+  border-color: #000 !important;
+}
+html[data-contrast="high"] :is(input, select, textarea) {
+  border: 2px solid #000 !important;
+  background-color: #fff !important;
+  color: #000 !important;
+}
+html[data-contrast="high"] ::placeholder {
+  color: #333 !important;
+  opacity: 1 !important;
+}
+html[data-contrast="high"] main a:not([class*="bg-"]):not([role="button"]) {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+html[data-contrast="high"] :is(button, [role="button"], a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #000 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px #ffd400 !important;
+}
+html[data-contrast="high"] :is(button, [role="button"]):disabled {
+  opacity: 0.6 !important;
+}
+html[data-contrast="high"] :is([class*="shadow"]) {
+  box-shadow: none;
+}
+html[data-contrast="high"] :is([class*="bg-white/"], [class*="bg-stone-50"], [class*="bg-stone-100"], [class*="backdrop-blur"]) {
+  background-color: #fff !important;
+  backdrop-filter: none !important;
+}
+
+/* Vysoký kontrast – tmavý režim */
+html.dark[data-contrast="high"] {
+  --text-muted-rgb: 255, 255, 255;
+  --text-subtle-rgb: 255, 255, 255;
+  --border-rgb: 255, 255, 255;
+  --border-soft-rgb: 255, 255, 255;
+}
+html.dark[data-contrast="high"] body {
+  background: #000;
+  color: #fff;
+}
+html.dark[data-contrast="high"] :is([class*="text-stone-"], [class*="text-gray-"], [class*="text-slate-"], [class*="text-zinc-"], [class*="text-neutral-"]) {
+  color: #fff !important;
+}
+html.dark[data-contrast="high"] :is([class*="text-green-"], [class*="text-emerald-"]) {
+  color: #86efac !important;
+}
+html.dark[data-contrast="high"] :is([class*="text-red-"]) {
+  color: #fca5a5 !important;
+}
+html.dark[data-contrast="high"] :is(.border, [class*="border-stone-"], [class*="border-gray-"], [class*="border-slate-"]) {
+  border-color: #fff !important;
+}
+html.dark[data-contrast="high"] :is(input, select, textarea) {
+  border-color: #fff !important;
+  background-color: #000 !important;
+  color: #fff !important;
+}
+html.dark[data-contrast="high"] ::placeholder {
+  color: #ddd !important;
+}
+html.dark[data-contrast="high"] :is(button, [role="button"], a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: #fff !important;
+  box-shadow: 0 0 0 6px #ffd400 !important;
+}
+html.dark[data-contrast="high"] :is([class*="bg-white/"], [class*="bg-stone-50"], [class*="bg-stone-100"], [class*="bg-stone-900"], [class*="bg-stone-950"], [class*="backdrop-blur"]) {
+  background-color: #000 !important;
 }
 
 .reduce-motion:focus-within {

@@ -33,6 +33,7 @@ export default async function UchazeciPage({ params }: { params: Promise<{ lang:
         </section>
         <div className="grid sm:grid-cols-2 gap-5">
           <Link href={`/${lang}/pruvodce`} className="bg-green-600 text-white rounded-3xl p-6 font-black text-lg hover:bg-green-700 transition">{tx('Průvodce prváka →', "Freshman's guide →")}</Link>
+          <Link href={`/${lang}/patroni`} className="bg-white border-2 border-green-600 text-green-700 rounded-3xl p-6 font-black text-lg hover:bg-green-50 transition sm:col-span-2">{tx('Patroni pro prváky – starší student ti pomůže se startem →', 'Freshman mentors – an older student helps you get started →')}</Link>
           <a href={C.openDayUrl} target="_blank" rel="noopener noreferrer" className="bg-white border-2 border-green-600 text-green-700 rounded-3xl p-6 font-black text-lg hover:bg-green-50 transition">{tx('Den otevřených dveří →', 'Open day →')}</a>
         </div>
       </div>

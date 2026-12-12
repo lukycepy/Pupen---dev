@@ -6,6 +6,7 @@ import { Award, FileDown, GraduationCap, Heart, Loader2, Star } from 'lucide-rea
 import { useToast } from '@/app/context/ToastContext';
 import { authJson, authDownload } from '@/lib/http/auth-fetch';
 import LeaderboardCard from './LeaderboardCard';
+import SemesterChallengesCard from './SemesterChallengesCard';
 
 type Reward = { id: string; title_cs: string; title_en: string | null; description_cs: string; description_en: string | null; cost_points: number; stock: number | null };
 type Redemption = { id: string; status: string; cost_points: number; created_at: string; rewards_catalog: { title_cs: string; title_en: string | null } | null };
@@ -103,6 +104,8 @@ export default function MemberRewardsTab({ lang }: { lang: string }) {
           </ul>
         ) : null}
       </div>
+
+      <SemesterChallengesCard lang={lang} />
 
       <LeaderboardCard />
 

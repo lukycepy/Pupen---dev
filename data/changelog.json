@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "f5122e2e2c5862ae58cf7f193f06f0cedd946c97",
+    "lastCommit": "09df0d779d94ed8a04b46b875312fa74ade4cc2f",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.22",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Doklepnuti rozpracovanych modulu",
+            "en": "Doklepnuti rozpracovanych modulu"
+          },
+          "commit": "09df0d7"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Satni listek",
+            "en": "Satni listek"
+          },
+          "commit": "09df0d7"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "ICal feed",
+            "en": "ICal feed"
+          },
+          "commit": "09df0d7"
+        },
+        {
+          "type": "changed",
+          "area": "tickets",
+          "access": "public",
+          "text": {
+            "cs": "Offline vstupenky a sladeni roadmapy",
+            "en": "Offline vstupenky a sladeni roadmapy"
+          },
+          "commit": "09df0d7"
+        }
+      ]
+    },
     {
       "version": "v2.4.21",
       "date": "2026-12-12",
