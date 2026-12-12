@@ -1836,7 +1836,13 @@
     "tabTrash": "Koš",
     "tabPdfBranding": "Razítko a podpis",
     "tabAccountSecurity": "Zabezpečení účtu",
-    "tabPi": "Pupen Inteligence"
+    "tabPi": "Pupen Inteligence",
+    "navGroupOverview": "Přehled",
+    "navGroupEvents": "Akce & Kalendář",
+    "navGroupContent": "Obsah & Web",
+    "navGroupMembers": "Členové & Komunita",
+    "navGroupOps": "Provoz, Finance & Sklad",
+    "navGroupSecurity": "Zabezpečení, GDPR & Systém"
   },
   "privacyPage": {
     "backToHome": "Zpět na domovskou stránku",
@@ -2017,7 +2023,15 @@
     "profileUpdated": "Profil byl aktualizován",
     "tabVoting": "Hlasování",
     "tabMembershipFee": "Členský příspěvek",
-    "tabE2eChat": "Šifrovaný chat"
+    "tabE2eChat": "Šifrovaný chat",
+    "navOverviewCard": "Přehled & Kartička",
+    "navEventsTickets": "Moje akce & Vstupenky",
+    "navVotingGroup": "Hlasování",
+    "navChatCommunity": "Šifrovaný chat & Komunita",
+    "navClub": "Spolek & dokumenty",
+    "navAccount": "Účet, soukromí & zabezpečení",
+    "tabPrivacy": "Soukromí & GDPR",
+    "tabSecurity": "Zabezpečení"
   },
   "cookies": {
     "title": "Cookie nastavení",
@@ -3526,7 +3540,7 @@
     "studyYear": "Ročník",
     "maxMentees": "Kolik prváků zvládneš",
     "bio": "Pár slov o sobě (zobrazí se prvákům)",
-    "contact": "Kontakt pro prváky (např. Instagram, Discord) – zobrazí se jen spárovaným",
+    "contact": "Kontakt pro prváky (např. Instagram nebo WhatsApp) – zobrazí se jen spárovaným",
     "helpWith": "S čím potřebuješ poradit?",
     "privacy": "Údaje použijeme jen pro spárování v programu patronů. E-mail se veřejně nezobrazuje.",
     "submit": "Odeslat",
@@ -3847,7 +3861,13 @@
     "reqRejected": "Žádost byla zamítnuta.",
     "err_NOT_PENDING": "Žádost už byla vyřízena.",
     "err_LIST_FULL": "Seznam povolených IP je plný (200 položek).",
-    "err_INVALID_INPUT": "Neplatný požadavek."
+    "err_INVALID_INPUT": "Neplatný požadavek.",
+    "aiKillTitle": "Kill switch umělé inteligence",
+    "aiKillDesc": "Okamžitě vypne všechny AI funkce portálu (Pupen Inteligence, AI asistent v adminu). Žádný dotaz už neodejde do jazykového modelu. Zpět je zapnete v matici modulů níže.",
+    "aiKillButton": "Vypnout všechny AI funkce (Kill switch)",
+    "aiKillConfirm": "Opravdu okamžitě vypnout všechny AI funkce pro všechny uživatele?",
+    "aiKillActive": "Všechny AI funkce jsou vypnuté.",
+    "aiKillEnv": "AI je vypnutá tvrdě proměnnou prostředí AI_KILL_SWITCH – nastavení v adminu ji nepřebije."
   },
   "anonTrustBox": {
     "badge": "Skutečně anonymní",

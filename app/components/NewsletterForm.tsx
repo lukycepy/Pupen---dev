@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Send, CheckCircle, Mail } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import InlinePulse from '@/app/components/InlinePulse';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 
 const CATEGORIES = [
   { id: 'all', label: 'Všechny novinky', labelEn: 'All news' },
@@ -135,6 +136,7 @@ export default function NewsletterForm({ lang }: { lang: string }) {
               )}
             </button>
           </div>
+          <PrivacyNotice lang={lang} className="mt-3" />
         </form>
       </div>
     </div>

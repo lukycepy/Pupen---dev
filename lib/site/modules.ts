@@ -25,7 +25,7 @@ export const SITE_MODULES: SiteModuleDef[] = [
   { id: 'mhd', label: { cs: 'MHD odjezdy', en: 'Public transport' }, pages: ['doprava'], memberTabs: [], fallback: 'public' },
   { id: 'patroni', label: { cs: 'Patroni pro prváky', en: 'Freshman mentors' }, pages: ['patroni'], memberTabs: [], fallback: 'public' },
   { id: 'gamifikace', label: { cs: 'Gamifikace (odznaky, odměny)', en: 'Gamification (badges, rewards)' }, pages: [], memberTabs: ['badges', 'rewards'], fallback: 'public' },
-  { id: 'ai', label: { cs: 'AI asistent (budoucí)', en: 'AI assistant (future)' }, pages: [], memberTabs: [], fallback: 'hidden' },
+  { id: 'ai', label: { cs: 'AI asistent pro psaní textů (admin)', en: 'AI writing assistant (admin)' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'webhooks', label: { cs: 'Odchozí HTTPS webhooky', en: 'Outgoing HTTPS webhooks' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'public_api', label: { cs: 'Veřejné API', en: 'Public API' }, pages: [], memberTabs: [], fallback: 'hidden' },
   { id: 'ticketing_pro', label: { cs: 'Pokročilý ticketing (storno, předání, týmy, připomínky)', en: 'Advanced ticketing (cancel, transfer, teams, reminders)' }, pages: ['vstupenka'], memberTabs: [], fallback: 'hidden' },
@@ -37,6 +37,9 @@ export const SITE_MODULES: SiteModuleDef[] = [
 ];
 
 export const SITE_MODULE_IDS = SITE_MODULES.map((m) => m.id);
+
+/** Moduly, které kill switch AI (AI-053) vypíná najednou. */
+export const AI_MODULE_IDS = ['ai', 'ai_assistant'] as const;
 
 export function normalizeVisibility(v: unknown): ModuleVisibility | null {
   return v === 'public' || v === 'members_only' || v === 'hidden' ? v : null;

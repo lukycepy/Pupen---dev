@@ -26,7 +26,7 @@ async function loadEvent(id: string): Promise<EventRow | null> {
   }
 }
 
-/** Náhled pro sdílení detailu akce (Instagram, Facebook, Discord, WhatsApp). */
+/** Náhled pro sdílení detailu akce (Instagram, Facebook, Messenger, WhatsApp). */
 export default async function Image({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { lang, id } = await params;
   const en = lang === 'en';

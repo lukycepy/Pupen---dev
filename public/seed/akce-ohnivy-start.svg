@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c2d12"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#g)"/>
+  <path d="M992 765 q-60 -120 10 -220 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/><path d="M1112 765 q-60 -120 10 -280 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde047" opacity="0.55"/><path d="M1232 765 q-60 -120 10 -340 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/><path d="M1352 765 q-60 -120 10 -220 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde047" opacity="0.55"/><path d="M1472 765 q-60 -120 10 -280 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/>
+  <g font-family="DejaVu Sans, Noto Sans, Arial, sans-serif" fill="#ffffff">
+    <text x="96" y="180" font-size="36" font-weight="700" letter-spacing="6" opacity="0.85">ARCHIV · PROBĚHLO</text>
+    <text x="96" y="405" font-size="99" font-weight="700">Ohnivý start</text>
+    <text x="96" y="522" font-size="99" font-weight="700">semestru</text>
+    <text x="96" y="630" font-size="41" opacity="0.9">Ohňová show, DJ a grilování před menzou</text>
+    <text x="96" y="810" font-size="32" font-weight="700" opacity="0.8">Kampus ČZU Suchdol</text>
+  </g>
+</svg>

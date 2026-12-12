@@ -1,5 +1,7 @@
 import { getServerSupabase } from '@/lib/supabase-server';
-import { extractKeywords, fold, isAbusiveRequest, scrubPii } from '@/lib/ai/pi-text';
+import { extractKeywords, fold, isAbusiveRequest } from '@/lib/ai/pi-text';
+import { scrubPii } from '@/lib/ai/pii-scrubber';
+import { isAiKillSwitchEnv } from '@/lib/site/modules-server';
 
 /**
  * Pupen Inteligence (PI): konverzační RAG nad veřejnou znalostní bází.
@@ -130,11 +132,11 @@ Dnes je ${today}.`;
 
 async function askLlm(question: string, history: PiHistoryMessage[], rows: Row[], sources: PiSource[], lang: 'cs' | 'en'): Promise<string | null> {
   const cfg = getLlmConfig();
-  if (!cfg.configured) return null;
+  if (!cfg.configured || isAiKillSwitchEnv()) return null;
   const context = sources
     .map((s) => {
       const r = rows.find((x) => x.title === s.title && x.url === s.url);
-      return `[${s.n}] ${s.title} (${s.url})\n${String(r?.content || s.snippet).slice(0, MAX_SOURCE_CHARS)}`;
+      return `[${s.n}] ${s.title} (${s.url})\n${scrubPii(String(r?.content || s.snippet).slice(0, MAX_SOURCE_CHARS))}`;
     })
     .join('\n\n---\n\n');
   const block = lang === 'en' ? 'FOUND WEBSITE SOURCES' : 'NALEZENÉ ZDROJE Z WEBU';

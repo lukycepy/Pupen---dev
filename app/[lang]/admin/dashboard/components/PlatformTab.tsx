@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus, Save, ShieldAlert, ToggleLeft } from 'lucide-react';
+import { Lock, Plus, Power, Save, ShieldAlert, ToggleLeft } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
 import { authJson } from '@/lib/http/auth-fetch';
@@ -20,6 +20,7 @@ type Data = {
   sandbox: boolean;
   whitelist: { enabled: boolean; ips: string[]; envEnabled: boolean; envIps: string[]; schedule: IpSchedule; updated_at: string | null; updated_by: string | null };
   modules: Array<{ id: string; label: { cs: string; en: string }; visibility: ModuleVisibility }>;
+  aiKillSwitch?: { env: boolean; active: boolean };
 };
 
 const input = 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm dark:bg-black dark:border-white/30';
@@ -69,6 +70,26 @@ export default function PlatformTab({ lang }: { lang: string }) {
   return (
     <div className="space-y-6">
       <AdminModuleHeader title={t.title} description={t.description} />
+
+      <AdminPanel className="space-y-3 border-red-200 p-6 dark:border-red-900">
+        <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-red-700 dark:text-red-400"><Power size={14} /> {t.aiKillTitle}</h3>
+        <p className="text-sm text-stone-600 dark:text-stone-300">{t.aiKillDesc}</p>
+        {q.data?.aiKillSwitch?.env ? <p className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">{t.aiKillEnv}</p> : null}
+        {q.data?.aiKillSwitch?.active ? (
+          <p className="text-sm font-bold text-green-700 dark:text-green-400">✓ {t.aiKillActive}</p>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            className={`${btn} bg-red-600 text-white hover:bg-red-700`}
+            onClick={() => {
+              if (window.confirm(t.aiKillConfirm)) void save({ aiKillSwitch: true });
+            }}
+          >
+            <Power size={14} /> {t.aiKillButton}
+          </button>
+        )}
+      </AdminPanel>
 
       <WalletStatusPanel lang={lang === 'en' ? 'en' : 'cs'} />
       <PiAdminPanel />

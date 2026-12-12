@@ -34,11 +34,18 @@ interface RetryResult<TData> {
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Error';
+  // PostgrestError z supabase-js není instance Error – je to plain objekt s `message`.
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message?: unknown }).message || 'Error');
+  }
+  return 'Error';
 }
 
 function isMissingColumn(error: unknown, table: string, column: string) {
+  const code = typeof error === 'object' && error !== null ? String((error as { code?: unknown }).code || '') : '';
   const message = getErrorMessage(error);
+  if ((code === '42703' || code === 'PGRST204') && new RegExp(column, 'i').test(message)) return true;
   return new RegExp(table, 'i').test(message) && new RegExp(column, 'i').test(message) && /(schema cache|column|does not exist)/i.test(message);
 }
 
@@ -53,7 +60,7 @@ async function fetchTopContentWithFallback(
 ) {
   try {
     const res = await withSchemaCacheRetry(supabase, () =>
-      supabase.from(table).select('id, title, views').order('views', { ascending: false }).limit(5),
+      supabase.from(table).select('id, title, views').is('deleted_at', null).order('views', { ascending: false }).limit(5),
     );
     const typedRes = res as RetryResult<AnalyticsContentRow[]>;
     if (typedRes.error) throw typedRes.error;
@@ -64,7 +71,7 @@ async function fetchTopContentWithFallback(
 
     try {
       const fallbackRes = await withSchemaCacheRetry(supabase, () =>
-        supabase.from(table).select('id, title, published_at').order('published_at', { ascending: false }).limit(5),
+        supabase.from(table).select('id, title, published_at').is('deleted_at', null).order('published_at', { ascending: false, nullsFirst: false }).limit(5),
       );
       const typedFallbackRes = fallbackRes as RetryResult<AnalyticsContentRow[]>;
       if (typedFallbackRes.error) throw typedFallbackRes.error;
@@ -180,6 +187,7 @@ export async function GET(req: Request) {
   } catch (error: unknown) {
     const message = getErrorMessage(error);
     const status = message === 'Unauthorized' ? 401 : message === 'Forbidden' ? 403 : 500;
+    if (status === 500) console.error('[admin/analytics]', error);
     return NextResponse.json({ error: message }, { status });
   }
 }

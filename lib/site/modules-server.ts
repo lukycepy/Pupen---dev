@@ -2,11 +2,16 @@ import { NextResponse } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireMember } from '@/lib/server-auth';
-import { defaultModuleMap, normalizeVisibility, visibilityOf, type ModuleVisibility } from '@/lib/site/modules';
+import { AI_MODULE_IDS, defaultModuleMap, normalizeVisibility, visibilityOf, type ModuleVisibility } from '@/lib/site/modules';
 
 type Cache = { map: Record<string, ModuleVisibility>; atMs: number };
 const TTL_MS = 15_000;
 const g = globalThis as unknown as { __PUPEN_MODULES_CACHE__?: Cache | null };
+
+/** Tvrdý kill switch AI z prostředí (AI_KILL_SWITCH=1) – přebije nastavení v DB. */
+export function isAiKillSwitchEnv() {
+  return /^(1|true|on|yes)$/i.test(String(process.env.AI_KILL_SWITCH || '').trim());
+}
 
 export function clearModuleCache() {
   g.__PUPEN_MODULES_CACHE__ = null;
@@ -27,6 +32,7 @@ export async function getModuleVisibilityMap(): Promise<Record<string, ModuleVis
       }
     }
   } catch {}
+  if (isAiKillSwitchEnv()) for (const id of AI_MODULE_IDS) map[id] = 'hidden';
   g.__PUPEN_MODULES_CACHE__ = { map, atMs: now };
   return map;
 }

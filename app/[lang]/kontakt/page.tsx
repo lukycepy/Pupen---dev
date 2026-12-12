@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { contactFormSchema, type ContactFormData } from '@/lib/validations/contact';
 import { useToast } from '@/app/context/ToastContext';
 import { useSitePageContent } from '@/app/[lang]/components/useSitePageContent';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 
 export default function KontaktPage() {
   const params = useParams();
@@ -214,6 +215,7 @@ export default function KontaktPage() {
                   </div>
                 )}
 
+                <PrivacyNotice lang={lang} className="mt-2" />
                 <button 
                   type="submit" 
                   disabled={loading} 

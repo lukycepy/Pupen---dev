@@ -17,6 +17,7 @@ import CopyButton from '@/app/components/CopyButton';
 import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 import { trackAnalyticsEvent } from '@/lib/analytics-client';
 import { normalizeRsvpSharedDraft, readRsvpSharedDraft, writeRsvpSharedDraft, type RsvpSharedDraft } from '@/lib/client-preferences';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 import { pickActivePriceRule, type EventPriceRule, type EventRegistrationField } from '@/lib/rsvp/eventRegistration';
 
 const RSVP_DRAFT_KEY = 'pupen_rsvp_draft_v1';
@@ -433,6 +434,7 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
           promoCode,
           priceRuleId: selectedPriceRuleId || undefined,
           subscribeNewsletter: !!(rsvpForm as any).subscribe_newsletter,
+          photoConsent: !!(rsvpForm as any).photo_consent,
           formAnswers: rsvpForm.formAnswers || {},
           ...(rsvpEventConfig?.ticketing?.teamEnabled && rsvpExtras.teamMode && rsvpExtras.teamName.trim()
             ? {
@@ -1402,6 +1404,20 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
                         <div className="text-xs font-bold text-stone-500 dark:text-stone-400">{lang === 'en' ? 'You can unsubscribe anytime.' : 'Z odběru se můžete kdykoliv odhlásit.'}</div>
                       </div>
                     </label>
+
+                    <label className="flex items-start gap-3 bg-white dark:bg-black border-2 border-black dark:border-white rounded-2xl px-5 py-4">
+                      <input
+                        type="checkbox"
+                        checked={!!(rsvpForm as any).photo_consent}
+                        onChange={(e) => setRsvpFormWithDraft({ ...(rsvpForm as any), photo_consent: e.target.checked }, rsvpOpen)}
+                        className="mt-1"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-black text-black dark:text-white text-sm">{lang === 'en' ? 'I agree to be photographed for promotion (optional)' : 'Souhlasím s focením pro propagaci spolku (volitelné)'}</div>
+                        <div className="text-xs font-bold text-stone-500 dark:text-stone-400">{lang === 'en' ? 'Portraits may appear on our website and social media. You can withdraw consent at gdpr@pupen.org.' : 'Fotky s vámi můžeme zveřejnit na webu a sociálních sítích. Souhlas odvoláte na gdpr@pupen.org.'}</div>
+                      </div>
+                    </label>
+                    <PrivacyNotice lang={lang} />
 
                     <div className="flex gap-3 pt-4">
                       <button

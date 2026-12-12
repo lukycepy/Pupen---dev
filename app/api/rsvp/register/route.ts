@@ -253,6 +253,8 @@ export async function POST(req: Request) {
     const promo = promoCode ? normalizePromoCode(promoCode) : '';
     const userLang = body.lang === 'en' ? 'en' : 'cs';
     const subscribeNewsletter = body.subscribeNewsletter;
+    // EVT-041: volitelný souhlas s focením pro propagaci (bez něj nebudeme účastníka cíleně portrétovat).
+    const photoConsent = body.photoConsent === true;
     const attendees = Array.isArray(body.attendees) ? body.attendees : [];
     const attendeesCount = body.attendeesCount;
     const formAnswersInput = toRecord(body.formAnswers);
@@ -807,12 +809,14 @@ export async function POST(req: Request) {
       team_name: teamName,
       team_members: teamMembers,
       plus_one_name: plusOneName,
+      photo_consent: photoConsent,
+      photo_consent_at: photoConsent ? now.toISOString() : null,
     };
 
     const tryInsert = async (row: RsvpInsertRow) => supabase.from('rsvp').insert([row]).select('id').single();
     let ins = await supabase.from('rsvp').insert([extendedRow]).select('id').single();
     // DB bez nových sloupců → původní řádek.
-    if (ins.error && /(manage_token_hash|audience|team_name|team_members|plus_one_name)/i.test(ins.error.message)) ins = await tryInsert(baseRow);
+    if (ins.error && /(manage_token_hash|audience|team_name|team_members|plus_one_name|photo_consent)/i.test(ins.error.message)) ins = await tryInsert(baseRow);
     if (
       ins?.error &&
       /(qr_code|qr_token|form_answers|price_total|pricing_label|pricing_rule_id|ticket_type|currency|event_order_id|variable_symbol|payment_due_at|paid_at|has_minor_attendee|guardian_consent_required|guardian_consent_status)/i.test(ins.error.message) &&

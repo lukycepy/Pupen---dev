@@ -24,17 +24,8 @@ export function extractKeywords(q: string): string[] {
   return [...new Set(stems)].slice(0, 12);
 }
 
-/** Odstraní osobní údaje z textu od uživatele dřív, než odejde do jazykového modelu. */
-export function scrubPii(text: string): string {
-  return text
-    .replace(/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g, '[token]')
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[e-mail]')
-    .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b/g, '[účet]')
-    .replace(/\b(?:\d[ -]?){13,19}\b/g, '[číslo karty]')
-    .replace(/\b\d{6}\s?\/\s?\d{3,4}\b/g, '[rodné číslo]')
-    .replace(/\b(?:\d{1,6}-)?\d{2,10}\/\d{4}\b/g, '[účet]')
-    .replace(/(?<![\d])(?:(?:\+|00)\d{3}[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{3}(?!\d)/g, '[telefon]');
-}
+/** PII scrubber žije v samostatném modulu (AI-014); re-export kvůli zpětné kompatibilitě. */
+export { scrubPii } from '@/lib/ai/pii-scrubber';
 
 // Malý model (3B) odmítání sám spolehlivě nezvládá, proto zjevné případy zachytíme ještě před ním (AI-056).
 const ABUSE_PATTERNS = [

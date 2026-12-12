@@ -129,8 +129,25 @@ export default function AdminDashboard() {
     site_pages_any: false,
   });
 
+  // Viditelnost modulů (module_settings) – záložky vypnutých modulů se v menu nezobrazují.
+  const [moduleVisibility, setModuleVisibility] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/site-config')
+      .then((r) => r.json())
+      .then((j) => {
+        const m = j?.config?.modules;
+        if (alive && m && typeof m === 'object') setModuleVisibility(m);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const menuPermissions = useMemo(() => ({ ...permissions, module_visibility: moduleVisibility }), [permissions, moduleVisibility]);
+
   const tabLabels = useMemo(() => {
-    const groups = buildAdminMenuGroups(dict, permissions);
+    const groups = buildAdminMenuGroups(dict, menuPermissions);
     const map = new Map<string, string>();
     for (const g of groups) {
       for (const it of g.items) {
@@ -139,7 +156,7 @@ export default function AdminDashboard() {
     }
     map.set('content', dict.admin.tabContent);
     return map;
-  }, [dict, permissions]);
+  }, [dict, menuPermissions]);
 
   const adminUiPrefs = useMemo(() => {
     const ui = userProfile?.ui_prefs;
@@ -177,7 +194,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    const groups = buildAdminMenuGroups(dict, permissions);
+    const groups = buildAdminMenuGroups(dict, menuPermissions);
     const hidden = new Set(adminHiddenTabs.map(String));
     const visible = groups.flatMap((g) => g.items).filter((it) => it.visible && !hidden.has(it.id));
     const visibleIds = new Set(visible.map((it) => it.id));
@@ -199,7 +216,7 @@ export default function AdminDashboard() {
     if (!visibleIds.has(activeTab) && preferred) {
       setActiveTab(preferred);
     }
-  }, [activeTab, adminDefaultTabPref, adminHiddenTabs, dict, permissions]);
+  }, [activeTab, adminDefaultTabPref, adminHiddenTabs, dict, menuPermissions]);
 
   useEffect(() => {
     if (userProfile) {
@@ -473,7 +490,7 @@ export default function AdminDashboard() {
           setIsPaletteOpen(false);
         }}
         dict={dict}
-        permissions={permissions}
+        permissions={menuPermissions}
       />
 
       <TabPersonalizationDialog
@@ -481,7 +498,7 @@ export default function AdminDashboard() {
         onClose={() => setTabsDialogOpen(false)}
         title={dict.common.customizeTabs}
         tabs={
-          buildAdminMenuGroups(dict, permissions)
+          buildAdminMenuGroups(dict, menuPermissions)
             .flatMap((g) => g.items.filter((it) => it.visible).map((it) => ({ id: it.id, label: it.label, group: g.title })))
             .filter((x) => !!x.id)
         }
@@ -511,7 +528,7 @@ export default function AdminDashboard() {
         subtitle={dict.admin.title}
         userProfile={userProfile}
         dict={dict}
-        permissions={permissions}
+        permissions={menuPermissions}
         activeTab={activeTab}
         hiddenTabs={adminHiddenTabs}
         pinnedTabs={adminPinnedTabs}

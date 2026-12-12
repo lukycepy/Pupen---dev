@@ -773,36 +773,35 @@ export default function ClenskaSekcePage() {
 
   const memberTabs = (() => {
     const t = dict.member;
-    const navOverview = t.navOverview;
-    const navContent = t.navContentBenefits;
-    const navCommunity = t.navCommunity;
-    const navProfile = t.navProfile;
+    const g1 = t.navOverviewCard, g2 = t.navEventsTickets, g3 = t.navVotingGroup, g4 = t.navChatCommunity, g5 = t.navClub, g6 = t.navAccount;
     return [
-      { id: 'dashboard', group: navOverview, label: t.tabDashboard },
-      { id: 'notifications', group: navOverview, label: t.tabNotifications },
-      { id: 'events', group: navContent, label: t.tabEvents },
-      { id: 'my_events', group: navContent, label: t.tabMyEvents },
-      { id: 'documents', group: navContent, label: t.tabDocuments },
-      { id: 'card', group: navContent, label: t.tabCard },
-      { id: 'membership_fee', group: navContent, label: t.tabMembershipFee },
-      { id: 'guidelines', group: navContent, label: t.tabGuidelines },
-      { id: 'articles', group: navContent, label: t.tabArticles },
-      { id: 'release_notes', group: navContent, label: t.tabReleaseNotes },
-      { id: 'messages', group: navCommunity, label: t.tabMessages },
-      { id: 'e2e_chat', group: navCommunity, label: t.tabE2eChat },
-      { id: 'directory', group: navCommunity, label: t.tabDirectory },
-      { id: 'projects', group: navCommunity, label: t.tabProjects },
-      { id: 'shifts', group: navCommunity, label: t.tabShifts },
-      { id: 'rewards', group: navCommunity, label: t.tabRewards },
-      { id: 'wiki', group: navCommunity, label: t.tabWiki },
-      { id: 'inventory', group: navCommunity, label: t.tabInventory },
-      { id: 'archive_docs', group: navCommunity, label: t.tabArchiveDocs },
-      { id: 'polls', group: navCommunity, label: t.tabPolls },
-      { id: 'voting', group: navCommunity, label: t.tabVoting },
-      { id: 'badges', group: navCommunity, label: t.tabBadges },
-      { id: 'governance', group: navCommunity, label: t.tabGovernance },
-      { id: 'board', group: navCommunity, label: t.tabBoard },
-      { id: 'settings', group: navProfile, label: t.tabSettings },
+      { id: 'dashboard', group: g1, label: t.tabDashboard },
+      { id: 'card', group: g1, label: t.tabCard },
+      { id: 'notifications', group: g1, label: t.tabNotifications },
+      { id: 'my_events', group: g2, label: t.tabMyEvents },
+      { id: 'events', group: g2, label: t.tabEvents },
+      { id: 'membership_fee', group: g2, label: t.tabMembershipFee },
+      { id: 'voting', group: g3, label: t.tabVoting },
+      { id: 'polls', group: g3, label: t.tabPolls },
+      { id: 'e2e_chat', group: g4, label: t.tabE2eChat },
+      { id: 'messages', group: g4, label: t.tabMessages },
+      { id: 'directory', group: g4, label: t.tabDirectory },
+      { id: 'projects', group: g4, label: t.tabProjects },
+      { id: 'shifts', group: g4, label: t.tabShifts },
+      { id: 'rewards', group: g4, label: t.tabRewards },
+      { id: 'badges', group: g4, label: t.tabBadges },
+      { id: 'inventory', group: g4, label: t.tabInventory },
+      { id: 'documents', group: g5, label: t.tabDocuments },
+      { id: 'guidelines', group: g5, label: t.tabGuidelines },
+      { id: 'articles', group: g5, label: t.tabArticles },
+      { id: 'wiki', group: g5, label: t.tabWiki },
+      { id: 'archive_docs', group: g5, label: t.tabArchiveDocs },
+      { id: 'governance', group: g5, label: t.tabGovernance },
+      { id: 'board', group: g5, label: t.tabBoard },
+      { id: 'release_notes', group: g5, label: t.tabReleaseNotes },
+      { id: 'settings', group: g6, label: t.tabSettings },
+      { id: 'privacy', group: g6, label: t.tabPrivacy },
+      { id: 'security', group: g6, label: t.tabSecurity },
     ].filter((x) => !effectiveHiddenTabs.includes(String(x.id)));
   })();
 
@@ -1630,8 +1629,9 @@ export default function ClenskaSekcePage() {
           )}
 
           {/* SETTINGS TAB */}
-          {activeTab === 'settings' && (
+          {(activeTab === 'settings' || activeTab === 'privacy' || activeTab === 'security') && (
             <div className="max-w-2xl">
+              {activeTab === 'settings' && (<>
               <MemberPanel className="p-10">
                 <h2 className="text-2xl font-black mb-8 flex items-center gap-3 text-stone-900 dark:text-stone-100"><Settings className="text-stone-900 dark:text-stone-100" /> {dict.member.profileSettings}</h2>
                 <form onSubmit={handleUpdateProfile} className="space-y-6">
@@ -1770,7 +1770,9 @@ export default function ClenskaSekcePage() {
                   </button>
                 </div>
               </MemberPanel>
-              <MemberPanel className="p-10 mt-8">
+              </>)}
+              {activeTab === 'security' && (<>
+              <MemberPanel className="p-10">
                 <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
                   <KeyRound className="text-stone-900 dark:text-stone-100" /> {ms.passwordTitle}
                 </h2>
@@ -1861,6 +1863,8 @@ export default function ClenskaSekcePage() {
                 </div>
               </MemberPanel>
               )}
+              </>)}
+              {activeTab === 'settings' && (<>
               <MemberPanel className="p-10 mt-8">
                 <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
                   <Mail className="text-stone-900 dark:text-stone-100" /> {ms.emailPrefsTitle}
@@ -1939,10 +1943,13 @@ export default function ClenskaSekcePage() {
                   </button>
                 </div>
               </MemberPanel>
+              </>)}
 
-              <MemberPanel className="p-10 mt-8">
+              {activeTab === 'privacy' && (<>
+              <MemberPanel className="p-10">
                 <PrivacyPanel lang={lang} />
               </MemberPanel>
+              </>)}
             </div>
           )}
         </div>

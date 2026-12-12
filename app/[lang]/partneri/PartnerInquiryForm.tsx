@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 
 export default function PartnerInquiryForm({ lang }: { lang: 'cs' | 'en' }) {
   const t = useDictionary().partnersPage;
@@ -56,6 +57,7 @@ export default function PartnerInquiryForm({ lang }: { lang: 'cs' | 'en' }) {
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
       </div>
+      <PrivacyNotice lang={lang} className="sm:col-span-2" />
       <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-2xl bg-green-700 text-white px-5 py-3 font-black disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400">
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {t.submit}

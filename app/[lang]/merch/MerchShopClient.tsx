@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, Minus, Plus, ShoppingBag, ShoppingCart, Trash2 }
 import { useDictionary } from '@/app/context/DictionaryContext';
 import PaymentQrCard from '@/app/components/payments/PaymentQrCard';
 import CopyButton from '@/app/components/CopyButton';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 import { supabase } from '@/lib/supabase';
 import { MERCH_CATEGORIES, variantLabel, type MerchCategory } from '@/lib/merch';
 
@@ -362,6 +363,7 @@ export default function MerchShopClient({ lang }: { lang: 'cs' | 'en' }) {
               <input required type="email" maxLength={320} autoComplete="email" placeholder={t.email} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm" />
               <textarea rows={2} maxLength={2000} placeholder={t.note} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm" />
               {error && <p className="text-xs font-bold text-red-600" role="alert">{error}</p>}
+              <PrivacyNotice lang={lang} shop />
               <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-black disabled:opacity-50">
                 {submitting ? <Loader2 className="animate-spin" size={14} /> : null}
                 {submitting ? t.submitting : t.submit}

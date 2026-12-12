@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { 
   LayoutDashboard, FileText, Calendar, Users, BookOpen, Star, 
   Settings, LogOut, ShieldCheck, ChevronRight, X, 
-  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard, CalendarClock, Package, Archive
+  Mail, Bell, QrCode, Ticket, FolderKanban, BarChart3, ScrollText, ChevronDown, Award, Gavel, CreditCard, CalendarClock, Package, Archive, Lock, KeyRound
 } from 'lucide-react';
 import Drawer from '@/app/components/ui/Drawer';
 import { useQuery } from '@tanstack/react-query';
@@ -55,48 +55,64 @@ const SidebarContent = ({
     refetchInterval: 10_000,
   });
   const unreadDm = Number(unreadDmQuery.data || 0);
+  // Pořadí od nejpoužívanějších; záložky vypnutých modulů (module_settings = hidden) odfiltruje `hiddenTabs`.
   const menuGroups = [
     {
-      title: dict.member.navOverview,
+      title: dict.member.navOverviewCard,
       items: [
         { id: 'dashboard', label: dict.member.tabDashboard, icon: LayoutDashboard },
+        { id: 'card', label: dict.member.tabCard, icon: QrCode },
         { id: 'notifications', label: dict.member.tabNotifications, icon: Bell },
       ],
     },
     {
-      title: dict.member.navContentBenefits,
+      title: dict.member.navEventsTickets,
       items: [
-        { id: 'events', label: dict.member.tabEvents, icon: Calendar },
         { id: 'my_events', label: dict.member.tabMyEvents, icon: Ticket },
-        { id: 'documents', label: dict.member.tabDocuments, icon: FileText },
-        { id: 'card', label: dict.member.tabCard, icon: QrCode },
+        { id: 'events', label: dict.member.tabEvents, icon: Calendar },
         { id: 'membership_fee', label: dict.member.tabMembershipFee, icon: CreditCard },
-        { id: 'guidelines', label: dict.member.tabGuidelines, icon: ShieldCheck },
-        { id: 'articles', label: dict.member.tabArticles, icon: BookOpen },
-        { id: 'release_notes', label: dict.member.tabReleaseNotes, icon: ScrollText },
       ],
     },
     {
-      title: dict.member.navCommunity,
+      title: dict.member.navVotingGroup,
       items: [
+        { id: 'voting', label: dict.member.tabVoting, icon: Gavel },
+        { id: 'polls', label: dict.member.tabPolls, icon: BarChart3 },
+      ],
+    },
+    {
+      title: dict.member.navChatCommunity,
+      items: [
+        { id: 'e2e_chat', label: dict.member.tabE2eChat, icon: Lock },
         { id: 'messages', label: dict.member.tabMessages, icon: Mail },
         { id: 'directory', label: dict.member.tabDirectory, icon: Users },
         { id: 'projects', label: dict.member.tabProjects, icon: FolderKanban },
         { id: 'shifts', label: dict.member.tabShifts, icon: CalendarClock },
         { id: 'rewards', label: dict.member.tabRewards, icon: Star },
-        { id: 'wiki', label: dict.member.tabWiki, icon: BookOpen },
-        { id: 'inventory', label: dict.member.tabInventory, icon: Package },
-        { id: 'archive_docs', label: dict.member.tabArchiveDocs, icon: Archive },
-        { id: 'polls', label: dict.member.tabPolls, icon: BarChart3 },
-        { id: 'voting', label: dict.member.tabVoting, icon: Gavel },
         { id: 'badges', label: dict.member.tabBadges, icon: Award },
-        { id: 'governance', label: dict.member.tabGovernance, icon: ScrollText },
-        { id: 'board', label: dict.member.tabBoard, icon: Users },
+        { id: 'inventory', label: dict.member.tabInventory, icon: Package },
       ],
     },
     {
-      title: dict.member.navProfile,
-      items: [{ id: 'settings', label: dict.member.tabSettings, icon: Settings }],
+      title: dict.member.navClub,
+      items: [
+        { id: 'documents', label: dict.member.tabDocuments, icon: FileText },
+        { id: 'guidelines', label: dict.member.tabGuidelines, icon: ShieldCheck },
+        { id: 'articles', label: dict.member.tabArticles, icon: BookOpen },
+        { id: 'wiki', label: dict.member.tabWiki, icon: BookOpen },
+        { id: 'archive_docs', label: dict.member.tabArchiveDocs, icon: Archive },
+        { id: 'governance', label: dict.member.tabGovernance, icon: ScrollText },
+        { id: 'board', label: dict.member.tabBoard, icon: Users },
+        { id: 'release_notes', label: dict.member.tabReleaseNotes, icon: ScrollText },
+      ],
+    },
+    {
+      title: dict.member.navAccount,
+      items: [
+        { id: 'settings', label: dict.member.tabSettings, icon: Settings },
+        { id: 'privacy', label: dict.member.tabPrivacy, icon: ShieldCheck },
+        { id: 'security', label: dict.member.tabSecurity, icon: KeyRound },
+      ],
     },
   ];
   const filteredGroups = menuGroups

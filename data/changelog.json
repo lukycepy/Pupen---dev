@@ -1,11 +1,41 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "745733ba494f93fba265106ceb9420600bc4dd66",
+    "lastCommit": "6a9959efa5c34f0b8f35ba3e63a57701930e8a65",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.33",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "PI: chytre ceske vyhledavani",
+            "en": "PI: chytre ceske vyhledavani"
+          },
+          "commit": "6a9959e"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Konverzacni Ollama rezim a sjednoceni plovouciho tlacitka PI + napoveda",
+            "en": "Konverzacni Ollama rezim a sjednoceni plovouciho tlacitka PI + napoveda"
+          },
+          "commit": "6a9959e"
+        }
+      ]
+    },
     {
       "version": "v2.4.32",
       "date": "2026-12-12",

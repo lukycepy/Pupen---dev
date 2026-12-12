@@ -6,8 +6,8 @@ import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, routeError } from '@/lib/http/route-error';
 import { isSandboxEnv } from '@/lib/env/sandbox';
 import { envWhitelistEnabled, envWhitelistIps, getAccessClientIp, ipMatchesList, isLoopbackIp, normalizeIpSchedule, parseIpList, validateIpSchedule, type IpSchedule } from '@/lib/security/ip-whitelist';
-import { SITE_MODULES, normalizeVisibility } from '@/lib/site/modules';
-import { clearModuleCache, getModuleVisibilityMap } from '@/lib/site/modules-server';
+import { AI_MODULE_IDS, SITE_MODULES, normalizeVisibility } from '@/lib/site/modules';
+import { clearModuleCache, getModuleVisibilityMap, isAiKillSwitchEnv } from '@/lib/site/modules-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,19 +30,20 @@ export async function GET(req: Request) {
       sandbox: isSandboxEnv(new URL(req.url).hostname),
       whitelist: { ...whitelist, envEnabled: envWhitelistEnabled(), envIps: envWhitelistIps() },
       modules: SITE_MODULES.map((m) => ({ id: m.id, label: m.label, visibility: modules[m.id] })),
+      aiKillSwitch: { env: isAiKillSwitchEnv(), active: AI_MODULE_IDS.every((id) => modules[id] === 'hidden') },
     });
   } catch (e) {
     return routeError(e);
   }
 }
 
-/** PUT { whitelist?: { enabled, ips, schedule? }, modules?: Record<id, visibility> } */
+/** PUT { whitelist?: { enabled, ips, schedule? }, modules?: Record<id, visibility>, aiKillSwitch?: true } */
 export async function PUT(req: Request) {
   const blocked = await readOnlyGuardResponse(req);
   if (blocked) return blocked;
   try {
     const { user } = await requireSuperadmin(req);
-    const body = (await req.json().catch(() => ({}))) as { whitelist?: { enabled?: unknown; ips?: unknown; schedule?: unknown }; modules?: Record<string, unknown> };
+    const body = (await req.json().catch(() => ({}))) as { whitelist?: { enabled?: unknown; ips?: unknown; schedule?: unknown }; modules?: Record<string, unknown>; aiKillSwitch?: unknown };
     const sb = getServerSupabase();
     const now = new Date().toISOString();
 
@@ -78,6 +79,15 @@ export async function PUT(req: Request) {
         clearModuleCache();
         await writeAdminAudit({ adminEmail: user.email, action: 'MODULE_VISIBILITY_UPDATE', targetId: 'module_settings', details: Object.fromEntries(rows.map((r) => [r.module_id, r.visibility])) });
       }
+    }
+
+    // AI-053: kill switch – jedním krokem skryje všechny AI moduly (PI chat, AI asistent). Zapnutí zpět jde přes matici modulů.
+    if (body.aiKillSwitch === true) {
+      const rows = AI_MODULE_IDS.map((id) => ({ module_id: id, visibility: 'hidden', updated_at: now, updated_by: user.email || null }));
+      const res = await sb.from('module_settings').upsert(rows, { onConflict: 'module_id' });
+      if (res.error) throw res.error;
+      clearModuleCache();
+      await writeAdminAudit({ adminEmail: user.email, action: 'AI_KILL_SWITCH', targetId: 'module_settings', details: { modules: [...AI_MODULE_IDS] } });
     }
 
     return NextResponse.json({ ok: true });

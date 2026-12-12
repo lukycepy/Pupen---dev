@@ -10,6 +10,7 @@ import Link from 'next/link';
 import InlinePulse from '@/app/components/InlinePulse';
 import PageBlocksRenderer from '@/app/[lang]/components/PageBlocksRenderer';
 import { parsePageBlocks } from '@/lib/site/page-blocks';
+import PrivacyNotice from '@/app/components/PrivacyNotice';
 
 const formFieldClassName =
   'w-full bg-white dark:bg-black border-2 border-black dark:border-white rounded-2xl px-5 py-4 text-black dark:text-white focus:ring-2 focus:ring-green-500 transition font-bold';
@@ -357,6 +358,7 @@ export default function PrihlaskaPage() {
             />
           </div>
 
+          <PrivacyNotice lang={lang} />
           <button 
             type="submit"
             disabled={loading}

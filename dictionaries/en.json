@@ -1772,7 +1772,13 @@
     "tabTrash": "Trash",
     "tabPdfBranding": "Stamp & signature",
     "tabAccountSecurity": "Account security",
-    "tabPi": "Pupen Intelligence"
+    "tabPi": "Pupen Intelligence",
+    "navGroupOverview": "Overview",
+    "navGroupEvents": "Events & Calendar",
+    "navGroupContent": "Content & Web",
+    "navGroupMembers": "Members & Community",
+    "navGroupOps": "Operations, Finance & Stock",
+    "navGroupSecurity": "Security, GDPR & System"
   },
   "privacyPage": {
     "backToHome": "Back to home page",
@@ -2016,7 +2022,15 @@
     "profileUpdated": "Profile updated",
     "tabVoting": "Voting",
     "tabMembershipFee": "Membership fee",
-    "tabE2eChat": "Encrypted chat"
+    "tabE2eChat": "Encrypted chat",
+    "navOverviewCard": "Overview & Card",
+    "navEventsTickets": "My events & Tickets",
+    "navVotingGroup": "Voting",
+    "navChatCommunity": "Encrypted chat & Community",
+    "navClub": "Association & documents",
+    "navAccount": "Account, privacy & security",
+    "tabPrivacy": "Privacy & GDPR",
+    "tabSecurity": "Security"
   },
   "cookies": {
     "title": "Cookie settings",
@@ -3525,7 +3539,7 @@
     "studyYear": "Year of study",
     "maxMentees": "How many freshmen can you take",
     "bio": "A few words about you (shown to freshmen)",
-    "contact": "Contact for freshmen (e.g. Instagram, Discord) – shown only to matched freshmen",
+    "contact": "Contact for freshmen (e.g. Instagram or WhatsApp) – shown only to matched freshmen",
     "helpWith": "What do you need help with?",
     "privacy": "We use your details only for matching in the mentoring programme. Your email is never shown publicly.",
     "submit": "Send",
@@ -3846,7 +3860,13 @@
     "reqRejected": "The request has been rejected.",
     "err_NOT_PENDING": "The request has already been resolved.",
     "err_LIST_FULL": "The allowed IP list is full (200 entries).",
-    "err_INVALID_INPUT": "Invalid request."
+    "err_INVALID_INPUT": "Invalid request.",
+    "aiKillTitle": "Artificial intelligence kill switch",
+    "aiKillDesc": "Immediately turns off all AI features of the portal (Pupen Intelligence, admin AI assistant). No query will reach a language model. Turn them back on in the module matrix below.",
+    "aiKillButton": "Turn off all AI features (Kill switch)",
+    "aiKillConfirm": "Really turn off all AI features for all users right now?",
+    "aiKillActive": "All AI features are turned off.",
+    "aiKillEnv": "AI is hard-disabled by the AI_KILL_SWITCH environment variable – admin settings cannot override it."
   },
   "anonTrustBox": {
     "badge": "Truly anonymous",

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1067" viewBox="0 0 1600 1067">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a3412"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
+  <rect width="1600" height="1067" fill="url(#g)"/>
+  <path d="M992 906.9499999999999 q-60 -120 10 -220 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/><path d="M1112 906.9499999999999 q-60 -120 10 -280 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde047" opacity="0.55"/><path d="M1232 906.9499999999999 q-60 -120 10 -340 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/><path d="M1352 906.9499999999999 q-60 -120 10 -220 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde047" opacity="0.55"/><path d="M1472 906.9499999999999 q-60 -120 10 -280 q20 90 60 110 q30 -60 10 -120 q90 110 30 230 z" fill="#fde68a" opacity="0.35"/>
+  <g font-family="DejaVu Sans, Noto Sans, Arial, sans-serif" fill="#ffffff">
+    <text x="96" y="213.4" font-size="43" font-weight="700" letter-spacing="6" opacity="0.85">OHNIVÝ START SEMESTRU</text>
+    <text x="96" y="480.15000000000003" font-size="117" font-weight="700">Ohňová show</text>
+    
+    <text x="96" y="640.1999999999999" font-size="48" opacity="0.9">Ohňoví žongléři před menzou</text>
+    <text x="96" y="960.3000000000001" font-size="37" font-weight="700" opacity="0.8">Foto: PR tým Pupen</text>
+  </g>
+</svg>

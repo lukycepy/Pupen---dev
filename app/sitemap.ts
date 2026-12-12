@@ -107,6 +107,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/en/cookies',
     '/cs/ochrana-soukromi',
     '/en/ochrana-soukromi',
+    '/cs/obchodni-podminky',
+    '/en/obchodni-podminky',
     '/cs/ztraty-a-nalezy',
     '/en/ztraty-a-nalezy',
     '/cs/ig',
