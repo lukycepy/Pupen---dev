@@ -4,6 +4,8 @@ import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { moduleApiGuard } from '@/lib/site/modules-server';
 import { cleanManageToken } from '@/lib/events/ticketing';
+import { isTicketWalletEligible } from '@/lib/tickets/ticket-lookup';
+import { getWalletAvailability } from '@/lib/wallet/availability';
 import { cancelRegistration, loadByManageToken, manageCapabilities, transferRegistration } from '@/lib/events/manage-registration';
 
 export const runtime = 'nodejs';
@@ -25,9 +27,14 @@ export async function GET(req: Request) {
     const m = await loadByManageToken(getServerSupabase(), token);
     if (!m) return NextResponse.json({ ok: false, error: 'MANAGE_NOT_FOUND' }, { status: 404 });
     const caps = manageCapabilities(m);
+    const available = isTicketWalletEligible(m.rsvp.status) ? await getWalletAvailability({ email: m.rsvp.email }) : null;
+    const lang = new URL(req.url).searchParams.get('lang') === 'en' ? 'en' : 'cs';
+    const walletUrl = (provider: 'apple' | 'google') =>
+      available?.[provider] ? `/api/tickets/${m.rsvp.id}/wallet?provider=${provider}&token=${encodeURIComponent(token)}&lang=${lang}` : null;
     return NextResponse.json(
       {
         ok: true,
+        wallet: { apple: walletUrl('apple'), google: walletUrl('google') },
         registration: {
           name: m.rsvp.name,
           email: m.rsvp.email,

@@ -14,9 +14,9 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const provider = parseProvider(url);
     if (!provider) return NextResponse.json({ ok: false, error: 'BAD_PROVIDER' }, { status: 400 });
-    const unavailable = await providerUnavailable(provider);
-    if (unavailable) return unavailable;
     const { user } = await requireMember(req);
+    const unavailable = await providerUnavailable(provider, { member: true });
+    if (unavailable) return unavailable;
     const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'cs';
     const card = await loadMemberCard(getServerSupabase(), user.id, lang);
     if (!card) return NextResponse.json({ ok: false, error: 'NOT_FOUND' }, { status: 404 });

@@ -21,8 +21,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const url = new URL(req.url);
     const provider = parseProvider(url);
     if (!provider) return NextResponse.json({ ok: false, error: 'BAD_PROVIDER' }, { status: 400 });
-    const unavailable = await providerUnavailable(provider);
-    if (unavailable) return unavailable;
     const rl = await rateLimit({ bucket: 'wallet_ticket', key: getClientIp(req) || 'unknown', windowMs: 60_000, max: 30 });
     if (!rl.ok) return NextResponse.json({ ok: false, error: 'RATE_LIMIT' }, { status: 429 });
 
@@ -46,6 +44,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       owner = (!!r.data.manage_token_hash && manage.length >= 20 && hashManageToken(manage) === r.data.manage_token_hash) || (!!qr && (qr === r.data.qr_token || qr === r.data.qr_code));
     }
     if (!owner) return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
+    const unavailable = await providerUnavailable(provider, { email: r.data.email });
+    if (unavailable) return unavailable;
 
     const bundle = await loadTicketBundle(supabase, r.data.qr_token || r.data.qr_code);
     if (!bundle) return NextResponse.json({ ok: false, error: 'TICKET_NOT_FOUND' }, { status: 404 });

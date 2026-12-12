@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { getDictionary } from '@/lib/get-dictionary';
+import TicketWalletButtons from '@/app/components/WalletButtons';
 import { Clock, ArrowRight, Calendar, CheckCircle, LayoutGrid, CalendarDays, Users, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import Dialog from '@/app/components/ui/Dialog';
@@ -1069,6 +1070,12 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
                       </div>
                     </div>
                   </div>
+
+                  {rsvpResult.qrToken && (rsvpResult.status === 'confirmed' || rsvpResult.status === 'paid') ? (
+                    <div className="pt-4">
+                      <TicketWalletButtons qrToken={rsvpResult.qrToken} lang={lang} />
+                    </div>
+                  ) : null}
 
                   <div className="flex flex-col sm:flex-row gap-3 pt-6">
                     <button

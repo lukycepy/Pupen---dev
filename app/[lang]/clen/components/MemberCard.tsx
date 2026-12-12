@@ -27,8 +27,7 @@ export default function MemberCard({
   const [walletAvail, setWalletAvail] = useState<{ apple: boolean; google: boolean }>({ apple: false, google: false });
   useEffect(() => {
     if (!profile?.is_member) return;
-    fetch('/api/wallet/status', { cache: 'no-store' })
-      .then((r) => r.json())
+    authJson<{ apple?: boolean; google?: boolean }>('/api/wallet/status', { cache: 'no-store' })
       .then((j) => setWalletAvail({ apple: j?.apple === true, google: j?.google === true }))
       .catch(() => {});
   }, [profile?.is_member]);

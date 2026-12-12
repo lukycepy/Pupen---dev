@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     if (ctx instanceof NextResponse) return ctx;
     const { bundle, lang } = ctx;
     const q = `token=${encodeURIComponent(bundle.token)}&lang=${lang}`;
-    const { apple, google } = await getWalletAvailability();
+    const { apple, google } = await getWalletAvailability({ email: bundle.rsvp.email });
     return NextResponse.json(
       {
         ok: true,

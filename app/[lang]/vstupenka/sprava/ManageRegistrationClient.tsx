@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Ticket, XCircle, Send } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import { WalletButtons, type WalletLinks } from '@/app/components/WalletButtons';
 
 type Info = {
   registration: { name: string | null; email: string | null; status: string; checkedIn: boolean; attendees: string[]; teamName: string | null; plusOneName: string | null };
@@ -10,6 +11,7 @@ type Info = {
   deadline: string | null;
   canCancel: boolean;
   canTransfer: boolean;
+  wallet?: WalletLinks;
 };
 
 export default function ManageRegistrationClient({ lang }: { lang: 'cs' | 'en' }) {
@@ -28,7 +30,7 @@ export default function ManageRegistrationClient({ lang }: { lang: 'cs' | 'en' }
   const load = useCallback(async (tk: string) => {
     setLoading(true);
     try {
-      const r = await fetch(`/api/rsvp/manage?t=${encodeURIComponent(tk)}`, { cache: 'no-store' });
+      const r = await fetch(`/api/rsvp/manage?t=${encodeURIComponent(tk)}&lang=${lang}`, { cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'generic');
       setInfo(j as Info);
@@ -97,6 +99,8 @@ export default function ManageRegistrationClient({ lang }: { lang: 'cs' | 'en' }
             </dl>
             {info.deadline ? <p className="mt-4 text-xs font-bold text-stone-600 dark:text-stone-300">{t.deadline}: {dt(info.deadline)}</p> : null}
           </section>
+
+          <WalletButtons links={info.wallet || null} />
 
           {info.canTransfer ? (
             <section className="rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-6 space-y-3">

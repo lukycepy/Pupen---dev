@@ -17,7 +17,7 @@ async function enrichTicketVars(vars: Record<string, unknown>): Promise<Record<s
     const q = `token=${encodeURIComponent(token)}&lang=${lang}`;
     const base = getPublicBaseUrl();
     try {
-      const wallet = await getWalletAvailability();
+      const wallet = await getWalletAvailability({ email: String(vars.email || '') });
       if (!out.walletAppleUrl && wallet.apple) out.walletAppleUrl = `${base}/api/rsvp/wallet/apple?${q}`;
       if (!out.walletGoogleUrl && wallet.google) out.walletGoogleUrl = `${base}/api/rsvp/wallet/google?${q}&redirect=1`;
     } catch {}

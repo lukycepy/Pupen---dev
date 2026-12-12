@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { buildApplePkpass, buildMemberCardPkpass } from './apple';
 import { buildGoogleMemberCardSaveUrl, buildGoogleWalletSaveUrl } from './google';
-import { getWalletAvailability } from './availability';
+import { getWalletAvailability, type WalletViewer } from './availability';
 import type { TicketBundle } from '@/lib/tickets/ticket-lookup';
 import type { MemberCardData } from './member-card';
 
@@ -12,9 +12,9 @@ export function parseProvider(url: URL): WalletProvider | null {
   return p === 'apple' || p === 'google' ? p : null;
 }
 
-/** Vrátí 404, pokud je modul skrytý nebo poskytovatel není nakonfigurovaný (tlačítka se pak ani nezobrazí). */
-export async function providerUnavailable(provider: WalletProvider) {
-  const a = await getWalletAvailability();
+/** Vrátí 404, pokud je modul pro žadatele skrytý, 503 pokud poskytovatel není nakonfigurovaný (tlačítka se pak ani nezobrazí). */
+export async function providerUnavailable(provider: WalletProvider, viewer: WalletViewer) {
+  const a = await getWalletAvailability(viewer);
   if (!a.moduleEnabled) return NextResponse.json({ ok: false, error: 'NOT_FOUND' }, { status: 404 });
   if (!a[provider]) return NextResponse.json({ ok: false, error: 'WALLET_NOT_CONFIGURED', provider }, { status: 503 });
   return null;
@@ -37,7 +37,7 @@ function googleResponse(url: string, req: URL) {
 }
 
 export async function ticketWalletResponse(provider: WalletProvider, bundle: TicketBundle, lang: 'cs' | 'en', url: URL) {
-  if (provider === 'apple') return pkpassResponse(await buildApplePkpass(bundle, lang), `pupen-vstupenka-${bundle.rsvp.id.slice(0, 8)}.pkpass`);
+  if (provider === 'apple') return pkpassResponse(await buildApplePkpass(bundle, lang), 'pupen-ticket.pkpass');
   return googleResponse(buildGoogleWalletSaveUrl(bundle, lang), url);
 }
 

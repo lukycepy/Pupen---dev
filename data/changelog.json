@@ -1,11 +1,51 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "7b7cb4318882d4804938a08d2702eedde183d5d6",
+    "lastCommit": "d1ba47387c7cd778a90ec059db86e1941f19667e",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.30",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "tickets",
+          "access": "public",
+          "text": {
+            "cs": "Dark/Light mode audit",
+            "en": "Dark/Light mode audit"
+          },
+          "commit": "d1ba473"
+        },
+        {
+          "type": "changed",
+          "area": "tickets",
+          "access": "public",
+          "text": {
+            "cs": "Offline QR check-in",
+            "en": "Offline QR check-in"
+          },
+          "commit": "d1ba473"
+        },
+        {
+          "type": "changed",
+          "area": "tickets",
+          "access": "public",
+          "text": {
+            "cs": "Pokrocily ticketing a tajne hlasovani per rollam",
+            "en": "Pokrocily ticketing a tajne hlasovani per rollam"
+          },
+          "commit": "d1ba473"
+        }
+      ]
+    },
     {
       "version": "v2.4.29",
       "date": "2026-12-12",
