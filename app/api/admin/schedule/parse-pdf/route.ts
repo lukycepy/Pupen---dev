@@ -3,6 +3,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { routeError } from '@/lib/http/route-error';
 import { getDocumentProxy } from 'unpdf';
 import { parseScheduleLayout, type LayoutPage } from '@/lib/schedule/pdf-extract';
+import { annotateDuplicates } from '@/lib/schedule/import-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
       page.cleanup();
     }
     const result = parseScheduleLayout(pages, fileName);
+    result.rows = await annotateDuplicates(result.rows);
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     return routeError(e);

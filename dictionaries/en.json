@@ -844,7 +844,15 @@
       "deleteBySource": "Delete all from file…",
       "deleteBySourceConfirm": "Really delete all {count} dates from file “{file}”?",
       "deleteSelectedConfirm": "Really delete {count} selected dates?",
-      "deleted": "Deleted {count} dates"
+      "deleted": "Deleted {count} dates",
+      "newCount": "New",
+      "duplicateCount": "Duplicates",
+      "importMode": "Import mode",
+      "modeSkip": "Skip duplicates",
+      "modeUpdate": "Update existing",
+      "exists": "Already exists",
+      "existsUpdatable": "Exists – can be updated",
+      "importResult": "Added {inserted}, updated {updated}, skipped {skipped} duplicates"
     },
     "viewLabel": "View",
     "viewList": "List",

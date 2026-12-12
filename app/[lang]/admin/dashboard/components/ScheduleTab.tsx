@@ -16,6 +16,7 @@ import {
   type ScheduleExtractResult,
   type ScheduleScope,
 } from '@/lib/schedule/pdf-extract';
+import { buildScheduleFingerprint } from '@/lib/schedule/fingerprint';
 
 type ScheduleRow = {
   id: string;
@@ -66,6 +67,10 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
   const [preview, setPreview] = useState<ScheduleExtractResult | null>(null);
   const [rows, setRows] = useState<ExtractedScheduleRow[]>([]);
   const [parsing, setParsing] = useState(false);
+  const [importMode, setImportMode] = useState<'skip' | 'update'>('skip');
+  // otisky z okamžiku vytěžení: po úpravě názvu/data už štítek duplicity neplatí
+  const [parsedKeys, setParsedKeys] = useState<Record<string, string>>({});
+  const importingRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalConfig, setModalConfig] = useState<{ title: string; message: string; onConfirm: () => void }>({ title: '', message: '', onConfirm: () => {} });
@@ -190,10 +195,11 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
       return n;
     });
 
+  const isDup = (r: ExtractedScheduleRow) => !!r.isDuplicate && parsedKeys[r.key] === buildScheduleFingerprint(r);
+
   const importMutation = useMutation({
     mutationFn: async () => {
       const selected = rows.filter((r) => r.selected && r.title && r.start_date);
-      if (!selected.length) return 0;
       const payload = selected.map((r) => ({
         title: r.title,
         title_en: r.title_en || null,
@@ -206,20 +212,44 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
         source_document: preview?.source_document || null,
         location: r.location?.trim() || null,
       }));
-      for (let i = 0; i < payload.length; i += 200) {
-        const { error } = await supabase.from('academic_schedule').insert(payload.slice(i, i + 200));
-        if (error) throw error;
-      }
-      return payload.length;
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/schedule/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {}) },
+        body: JSON.stringify({ rows: payload, mode: importMode }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) throw new Error(json?.error || `HTTP ${res.status}`);
+      const unchecked = rows.filter((r) => !r.selected && isDup(r)).length;
+      return { inserted: Number(json.inserted), updated: Number(json.updated), skipped: Number(json.skipped) + unchecked };
     },
-    onSuccess: (count) => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['admin_schedule'] });
-      showToast(String(t.imported || 'Uloženo {count} termínů').replace('{count}', String(count)), 'success');
+      const msg = String(t.importResult || 'Přidáno {inserted}, aktualizováno {updated}, přeskočeno {skipped} duplicit')
+        .replace('{inserted}', String(result.inserted))
+        .replace('{updated}', String(result.updated))
+        .replace('{skipped}', String(result.skipped));
+      showToast(msg, 'success');
       setPreview(null);
       setRows([]);
     },
     onError: (err: any) => showToast(err.message, 'error'),
+    onSettled: () => {
+      importingRef.current = false;
+    },
   });
+
+  const runImport = () => {
+    if (importingRef.current) return;
+    importingRef.current = true;
+    importMutation.mutate();
+  };
+
+  // v režimu aktualizace předzaškrtne duplicity se změnou, v režimu přeskočení všechny duplicity odškrtne
+  const changeImportMode = (mode: 'skip' | 'update') => {
+    setImportMode(mode);
+    setRows((rs) => rs.map((r) => (isDup(r) ? { ...r, selected: mode === 'update' && !!r.hasDiff } : r)));
+  };
 
   const onPickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -240,6 +270,8 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
       const result = json as ScheduleExtractResult;
       setPreview(result);
       setRows(result.rows);
+      setImportMode('skip');
+      setParsedKeys(Object.fromEntries(result.rows.map((r) => [r.key, buildScheduleFingerprint(r)])));
       if (!result.rows.length) showToast(t.noRows || 'Žádné termíny', 'error');
     } catch (err: any) {
       showToast(`${t.parseError || 'PDF error'}: ${err?.message || ''}`, 'error');
@@ -250,6 +282,9 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
 
   const updateRow = (key: string, patch: Partial<ExtractedScheduleRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const selectedCount = rows.filter((r) => r.selected).length;
+  const dupCount = rows.filter(isDup).length;
+  // hromadné zaškrtnutí nechá duplicity v režimu přeskočení odškrtnuté
+  const selectable = (r: ExtractedScheduleRow) => !isDup(r) || (importMode === 'update' && !!r.hasDiff);
 
   const deleteItem = (id: string) => {
     setModalConfig({ title: 'Smazat termín?', message: 'Opravdu chcete tento termín z harmonogramu smazat?', onConfirm: () => deleteMutation.mutate(id) });
@@ -306,6 +341,33 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
           {rows.length === 0 ? (
             <div className="p-10 text-center text-stone-400 font-bold border border-dashed rounded-2xl">{t.noRows}</div>
           ) : (
+            <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm font-black text-stone-700">
+                <span className="text-green-700">{t.newCount || 'Nové'}: {rows.length - dupCount}</span>
+                <span className="text-stone-300 mx-2">·</span>
+                <span className="text-amber-700">{t.duplicateCount || 'Duplicity'}: {dupCount}</span>
+              </div>
+              <div role="group" aria-label={t.importMode || 'Režim importu'} className="inline-flex rounded-full border border-stone-200 bg-stone-50 p-0.5">
+                {(
+                  [
+                    ['skip', t.modeSkip || 'Přeskočit duplicity'],
+                    ['update', t.modeUpdate || 'Aktualizovat existující'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={importMode === mode}
+                    disabled={importMutation.isPending}
+                    onClick={() => changeImportMode(mode)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-black transition ${importMode === mode ? 'bg-stone-900 text-white' : 'text-stone-500 hover:text-green-700'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="overflow-x-auto border border-stone-100 rounded-2xl">
               <table className="w-full text-left text-xs">
                 <thead className="bg-green-50/60">
@@ -313,8 +375,8 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                     <th className="p-2 w-8">
                       <input
                         type="checkbox"
-                        checked={selectedCount === rows.length}
-                        onChange={(e) => setRows((rs) => rs.map((r) => ({ ...r, selected: e.target.checked })))}
+                        checked={selectedCount > 0 && rows.filter(selectable).every((r) => r.selected)}
+                        onChange={(e) => setRows((rs) => rs.map((r) => ({ ...r, selected: e.target.checked && selectable(r) })))}
                         aria-label={t.selectAll}
                       />
                     </th>
@@ -336,6 +398,11 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                         <input type="date" className={cellInput} value={r.end_date || ''} onChange={(e) => updateRow(r.key, { end_date: e.target.value || null })} />
                       </td>
                       <td className="p-2 align-top min-w-[260px]">
+                        {isDup(r) && (
+                          <span className={`inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-black ${r.hasDiff ? 'bg-amber-100 text-amber-800' : 'bg-stone-200 text-stone-600'}`}>
+                            {r.hasDiff ? t.existsUpdatable || 'Existuje – lze aktualizovat' : t.exists || 'Již existuje'}
+                          </span>
+                        )}
                         <input className={cellInput} value={r.title} onChange={(e) => updateRow(r.key, { title: e.target.value })} />
                         <input
                           className={`${cellInput} mt-1 font-normal italic`}
@@ -381,6 +448,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           <div className="flex flex-wrap justify-end gap-2">
@@ -388,7 +456,7 @@ export default function ScheduleTab({ dict, readOnly = false }: { dict: any; rea
               {t.discard}
             </button>
             <button
-              onClick={() => importMutation.mutate()}
+              onClick={runImport}
               disabled={!selectedCount || importMutation.isPending}
               className="bg-green-600 text-white px-6 py-3 rounded-2xl font-black flex items-center gap-2 hover:bg-green-500 disabled:opacity-50 transition shadow-lg shadow-green-900/20"
             >

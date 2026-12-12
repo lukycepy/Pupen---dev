@@ -3,6 +3,8 @@
  * Souřadnicové parsování: vstupem jsou textové položky s pozicí X/Y (pdf.js getTextContent).
  */
 
+import { buildScheduleFingerprint } from './fingerprint';
+
 export const SCHEDULE_SCOPES = ['CZU', 'FAPPZ', 'PEF', 'TF', 'FLD', 'FZP', 'FTZ', 'IVP', 'OTHER'] as const;
 export type ScheduleScope = (typeof SCHEDULE_SCOPES)[number];
 export const STUDY_FORMS = ['all', 'full_time', 'combined'] as const;
@@ -50,6 +52,10 @@ export type ExtractedScheduleRow = {
   location: string | null;
   page: number;
   raw: string;
+  /** Doplňuje endpoint parse-pdf porovnáním s DB. */
+  isDuplicate?: boolean;
+  existingId?: string;
+  hasDiff?: boolean;
 };
 
 export type ScheduleExtractResult = {
@@ -697,19 +703,24 @@ export function parseScheduleLayout(pages: LayoutPage[], fileName: string): Sche
     }
   }
 
-  const seen = new Set<string>();
+  const seen = new Map<string, ExtractedScheduleRow>();
   const rows: ExtractedScheduleRow[] = [];
   for (const d of c.rows) {
     const title = cleanLabel(`${d.base}${d.suffix}`).slice(0, 240);
     if (!isSaneTitle(title) || !isSaneTitle(d.base)) continue;
-    const k = `${title.toLowerCase()}|${d.start_date}|${d.end_date}|${d.scope}|${d.study_form}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
+    const k = buildScheduleFingerprint({ ...d, title });
+    const dup = seen.get(k);
+    if (dup) {
+      dup.location = dup.location || d.location;
+      continue;
+    }
     const { base: _b, suffix: _s, colKey: _k, ...rest } = d;
     void _b;
     void _s;
     void _k;
-    rows.push({ ...rest, title, key: `${d.page}-${rows.length}`, selected: true });
+    const row: ExtractedScheduleRow = { ...rest, title, key: `${d.page}-${rows.length}`, selected: true };
+    seen.set(k, row);
+    rows.push(row);
   }
   rows.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.scope.localeCompare(b.scope));
 

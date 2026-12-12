@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "4a83a6e09f583183273cc75a3651733de9e19490",
+    "lastCommit": "68f1fe55ce80d080860837a69b1f7877055ab012",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.17",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Vytezovani mistnosti v PDF harmonogramu a jejich zobrazeni v detailu i ICS",
+            "en": "Vytezovani mistnosti v PDF harmonogramu a jejich zobrazeni v detailu i ICS"
+          },
+          "commit": "68f1fe5"
+        }
+      ]
+    },
     {
       "version": "v2.4.16",
       "date": "2026-12-12",

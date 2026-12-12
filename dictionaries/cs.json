@@ -844,7 +844,15 @@
       "deleteBySource": "Smazat vše ze souboru…",
       "deleteBySourceConfirm": "Opravdu smazat všech {count} termínů ze souboru „{file}“?",
       "deleteSelectedConfirm": "Opravdu smazat {count} vybraných termínů?",
-      "deleted": "Smazáno {count} termínů"
+      "deleted": "Smazáno {count} termínů",
+      "newCount": "Nové",
+      "duplicateCount": "Duplicity",
+      "importMode": "Režim importu",
+      "modeSkip": "Přeskočit duplicity",
+      "modeUpdate": "Aktualizovat existující",
+      "exists": "Již existuje",
+      "existsUpdatable": "Existuje – lze aktualizovat",
+      "importResult": "Přidáno {inserted}, aktualizováno {updated}, přeskočeno {skipped} duplicit"
     },
     "viewLabel": "Zobrazení",
     "viewList": "Seznam",
