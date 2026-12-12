@@ -10,6 +10,7 @@ import { ipMatchesList, isLoopbackIp, parseIpList, type IpSchedule } from '@/lib
 import { MODULE_VISIBILITIES, type ModuleVisibility } from '@/lib/site/modules';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
+import IpRequestsPanel from './IpRequestsPanel';
 import IpScheduleFields, { DEFAULT_SCHEDULE_DRAFT, draftToSchedule, scheduleToDraft } from './IpScheduleFields';
 
 type Data = {
@@ -99,6 +100,7 @@ export default function PlatformTab({ lang }: { lang: string }) {
         <button type="button" disabled={busy || (enabled && !canEnable)} className={`${btn} bg-green-600 text-white`} onClick={() => void save({ whitelist: { enabled, ips, schedule: draftToSchedule(schedule) } })}>
           <Save size={14} /> {t.save}
         </button>
+        <IpRequestsPanel lang={lang} t={t} />
       </AdminPanel>
 
       <AdminPanel className="space-y-4 p-6">

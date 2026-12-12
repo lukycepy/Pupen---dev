@@ -125,6 +125,35 @@ function untilSentence(end: Date, now: Date, cs: boolean) {
   return `The restriction lasts until ${when}`;
 }
 
+/** Formulář žádosti o povolení IP. IP je jen pro zobrazení – server si ji zjišťuje sám. */
+function ipRequestForm(cs: boolean, ip: string) {
+  const t = (c: string, e: string) => (cs ? c : e);
+  const messages = {
+    CREATED: t('Žádost byla odeslána. Po schválení stránku obnovte.', 'Your request has been sent. Reload the page once it is approved.'),
+    PENDING: t('Pro tuto IP už jedna žádost čeká na schválení.', 'A request for this IP is already waiting for approval.'),
+    ALREADY_ALLOWED: t('Tato IP už je povolená. Obnovte prosím stránku za chvíli.', 'This IP is already allowed. Please reload the page in a moment.'),
+    RATE_LIMITED: t('Příliš mnoho žádostí, zkuste to za hodinu.', 'Too many requests, try again in an hour.'),
+    INVALID_NAME: t('Vyplňte jméno (2–100 znaků).', 'Enter your name (2–100 characters).'),
+    INVALID_EMAIL: t('E-mail nemá platný tvar.', 'The e-mail address is not valid.'),
+    INVALID_REASON: t('Důvod může mít nejvýše 300 znaků.', 'The reason can have at most 300 characters.'),
+    ERROR: t('Žádost se nepodařilo odeslat. Zkuste to později.', 'The request could not be sent. Please try again later.'),
+  };
+  const form = `<details><summary>${t('Požádat o přidání této IP do whitelistu', 'Request adding this IP to the whitelist')}</summary>
+<form id="f" novalidate><label>${t('Vaše IP adresa', 'Your IP address')}<input readonly value="${ip}"></label>
+<label>${t('Jméno', 'Name')} *<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
+<label>${t('E-mail (nepovinný, pošleme potvrzení o schválení)', 'E-mail (optional, we will confirm the approval)')}<input name="email" type="email" maxlength="200" autocomplete="email"></label>
+<label>${t('Důvod / poznámka', 'Reason / note')}<textarea name="reason" rows="2" maxlength="300" placeholder="${t('např. práce z domova', 'e.g. working from home')}"></textarea></label>
+<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button type="submit">${t('Odeslat žádost', 'Send request')}</button><p id="m" role="status"></p></form></details>`;
+  const script = `<script>(function(){var f=document.getElementById('f'),m=document.getElementById('m'),b=f.querySelector('button'),M=${JSON.stringify(messages)};
+f.addEventListener('submit',function(e){e.preventDefault();b.disabled=true;m.textContent='…';
+var v=function(n){return f.elements.namedItem(n).value};
+fetch('/api/security/ip-whitelist-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:v('name'),email:v('email'),reason:v('reason'),website:v('website')})})
+.then(function(r){return r.json()}).then(function(d){m.textContent=M[d.code]||M.ERROR;b.disabled=d.code==='CREATED'||d.code==='PENDING'||d.code==='ALREADY_ALLOWED'})
+.catch(function(){m.textContent=M.ERROR;b.disabled=false})})})();</script>`;
+  return { form, script };
+}
+
 /** endsAt = známý konec aktivního okna; null = omezení do odvolání. */
 export function ipBlockedHtml(lang: 'cs' | 'en', ip: string | null, endsAt: Date | null = null, now: Date = new Date()) {
   const cs = lang !== 'en';
@@ -148,11 +177,17 @@ document.getElementById('l').textContent=${JSON.stringify(cs ? 'Omezení skonči
 document.getElementById('a').hidden=false;setTimeout(function(){location.reload()},3000)}
 var i=setInterval(tick,1000);tick()})();</script>`
     : '';
+  const { form: requestForm, script: requestScript } = ip ? ipRequestForm(cs, ip.replace(/[^0-9a-f:.]/gi, '')) : { form: '', script: '' };
   return `<!DOCTYPE html><html lang="${cs ? 'cs' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · Pupen</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafaf9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917}
 .c{max-width:440px;margin:24px;background:#fff;border:2px solid #000;border-radius:28px;padding:40px;text-align:center;box-shadow:8px 8px 0 #16a34a}
-.b{display:inline-block;font-weight:900;font-size:22px;letter-spacing:-.02em;color:#16a34a;margin-bottom:18px}h1{font-size:24px;margin:0 0 12px;font-weight:900}
+h1{font-size:24px;margin:0 0 12px;font-weight:900}
 p{margin:0 0 16px;line-height:1.55;color:#44403c;font-weight:600}small{color:#78716c}code{background:#f5f5f4;padding:2px 6px;border-radius:6px}
-.t{background:#f0fdf4;border-radius:16px;padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:6px;line-height:1.5}.t a{color:#16a34a;font-weight:800}</style></head>
-<body><main class="c"><div class="b">Pupen</div><h1>${title}</h1><p>${msg}</p>${window}<small>${ipLine}</small></main>${script}</body></html>`;
+.t{background:#f0fdf4;border-radius:16px;padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:6px;line-height:1.5}.t a{color:#16a34a;font-weight:800}
+details{margin:0 0 16px;text-align:left;border:1px solid #e7e5e4;border-radius:16px;padding:12px 14px}summary{cursor:pointer;font-weight:800;text-align:center}
+form{display:flex;flex-direction:column;gap:10px;margin-top:12px}label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+input,textarea{font:inherit;padding:8px 10px;border:1px solid #d6d3d1;border-radius:10px;width:100%;box-sizing:border-box}input[readonly]{background:#f5f5f4}
+button{font:inherit;font-weight:900;padding:10px;border:0;border-radius:12px;background:#000;color:#fff;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.hp{position:absolute;left:-9999px}#m{margin:0;font-size:14px;text-align:center}</style></head>
+<body><main class="c"><h1>${title}</h1><p>${msg}</p>${window}${requestForm}<small>${ipLine}</small></main>${script}${requestScript}</body></html>`;
 }

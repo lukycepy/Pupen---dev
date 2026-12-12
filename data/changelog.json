@@ -1,11 +1,41 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "c7c1a4447290d4b2e4f03d1fa1d62b7f5d0f2950",
+    "lastCommit": "f350f836657d3a84b4c4f9ac3d8a357e1289f3d5",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.27",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "IP whitelist: casovac (jednorazove i opakovane)",
+            "en": "IP whitelist: casovac (jednorazove i opakovane)"
+          },
+          "commit": "f350f83"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "Zobrazeni zbyvajici doby na 403 strance a pojistka statickych assetu",
+            "en": "Zobrazeni zbyvajici doby na 403 strance a pojistka statickych assetu"
+          },
+          "commit": "f350f83"
+        }
+      ]
+    },
     {
       "version": "v2.4.26",
       "date": "2026-12-12",

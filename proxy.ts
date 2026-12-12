@@ -147,6 +147,8 @@ async function getIpWhitelistConfig(): Promise<IpWhitelistCacheEntry> {
 async function ipWhitelistResponse(req: NextRequest): Promise<NextResponse | null> {
   const { pathname } = req.nextUrl;
   if (isWhitelistExemptPath(pathname)) return null;
+  // Zablokovaná IP musí mít možnost podat žádost o povolení (jen tento endpoint, jen POST).
+  if (pathname === '/api/security/ip-whitelist-request' && req.method === 'POST') return null;
   if (!isSandboxEnv(req.nextUrl.hostname)) return null;
   if (isDirectLocalRequest(req.headers)) return null;
   const ip = getAccessClientIp(req.headers);

@@ -3749,6 +3749,22 @@
     "err_ONCE_ORDER": "Konec musí být později než začátek.",
     "err_DAYS_REQUIRED": "Vyberte aspoň jeden den.",
     "err_TIME_INVALID": "Zadejte platné časy ve formátu HH:MM.",
-    "err_TIME_EQUAL": "Začátek a konec se nesmí shodovat."
+    "err_TIME_EQUAL": "Začátek a konec se nesmí shodovat.",
+    "reqTitle": "Žádosti o povolení IP",
+    "reqPending": "Čeká",
+    "reqEmpty": "Žádná žádost nečeká.",
+    "reqLoadError": "Žádosti se nepodařilo načíst.",
+    "reqApprove": "Schválit",
+    "reqReject": "Zamítnout",
+    "reqNote": "Poznámka k zamítnutí (nepovinná)",
+    "reqHistory": "Vyřízené žádosti",
+    "reqStatusApproved": "Schváleno",
+    "reqStatusRejected": "Zamítnuto",
+    "reqApproved": "IP byla přidána do whitelistu.",
+    "reqApprovedMailFailed": "IP je povolená, ale potvrzovací e-mail se nepodařilo odeslat.",
+    "reqRejected": "Žádost byla zamítnuta.",
+    "err_NOT_PENDING": "Žádost už byla vyřízena.",
+    "err_LIST_FULL": "Seznam povolených IP je plný (200 položek).",
+    "err_INVALID_INPUT": "Neplatný požadavek."
   }
 }

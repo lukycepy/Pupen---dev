@@ -3748,6 +3748,22 @@
     "err_ONCE_ORDER": "The end must be later than the start.",
     "err_DAYS_REQUIRED": "Select at least one day.",
     "err_TIME_INVALID": "Enter valid HH:MM times.",
-    "err_TIME_EQUAL": "Start and end must differ."
+    "err_TIME_EQUAL": "Start and end must differ.",
+    "reqTitle": "IP access requests",
+    "reqPending": "Pending",
+    "reqEmpty": "No pending requests.",
+    "reqLoadError": "Could not load the requests.",
+    "reqApprove": "Approve",
+    "reqReject": "Reject",
+    "reqNote": "Rejection note (optional)",
+    "reqHistory": "Resolved requests",
+    "reqStatusApproved": "Approved",
+    "reqStatusRejected": "Rejected",
+    "reqApproved": "The IP has been added to the whitelist.",
+    "reqApprovedMailFailed": "The IP is allowed, but the confirmation e-mail could not be sent.",
+    "reqRejected": "The request has been rejected.",
+    "err_NOT_PENDING": "The request has already been resolved.",
+    "err_LIST_FULL": "The allowed IP list is full (200 entries).",
+    "err_INVALID_INPUT": "Invalid request."
   }
 }
