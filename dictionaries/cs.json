@@ -468,7 +468,10 @@
       "waitlist": "Čekací listina",
       "cancelled": "Zrušeno",
       "pending": "Čeká"
-    }
+    },
+    "icalSubscribe": "Odběr iCal",
+    "icalAddToCalendar": "Přidat do kalendáře",
+    "icalHint": "Odkaz vložte do Google nebo Apple Kalendáře jako odebíraný kalendář – nové akce se doplní samy."
   },
   "adminLogin": {
     "title": "Admin Pupen",
@@ -3197,5 +3200,122 @@
       "qty": "Kusů",
       "month": "Měsíc"
     }
+  },
+  "statusHistory": {
+    "title": "Historie dostupnosti",
+    "subtitle": "Posledních 30 dní podle pravidelných automatických kontrol.",
+    "uptime": "Dostupnost",
+    "avgLatency": "Průměrná odezva",
+    "ok": "V provozu",
+    "degraded": "Omezený provoz",
+    "down": "Výpadek",
+    "noData": "Bez dat",
+    "checks": "kontrol",
+    "daysAgo": "Před 30 dny",
+    "today": "Dnes",
+    "empty": "Historie zatím není k dispozici – první kontroly se objeví po spuštění pravidelného měření."
+  },
+  "cloakroom": {
+    "title": "Digitální šatní lístek",
+    "intro": "Vyzvedněte si číslo šatny do telefonu. U šatny ukažte QR kód, při odchodu stejný kód nebo číslo.",
+    "nameLabel": "Jméno (nepovinné)",
+    "issue": "Získat šatní lístek",
+    "issuing": "Vydávám…",
+    "number": "Číslo šatny",
+    "qrAlt": "QR kód šatního lístku",
+    "howTo": "Lístek zůstává uložený v tomto zařízení a otevře se i bez signálu.",
+    "offline": "Jste offline – zobrazuje se uložený lístek",
+    "statusIssued": "Vydán – odevzdejte věci u šatny",
+    "statusStored": "Věci v šatně",
+    "statusReturned": "Vydáno zpět",
+    "statusCancelled": "Zrušeno",
+    "disabled": "Digitální šatna u této akce není zapnutá.",
+    "error": "Lístek se nepodařilo vydat, zkuste to znovu.",
+    "errorTooMany": "Příliš mnoho pokusů, zkuste to za chvíli.",
+    "admin": {
+      "counts": "V šatně: {stored} · vydáno zpět: {returned} · čeká na odevzdání: {issued}",
+      "enable": "Zapnout digitální šatnu",
+      "disable": "Vypnout digitální šatnu",
+      "publicPage": "Stránka pro návštěvníky",
+      "scanPlaceholder": "Naskenujte QR nebo zadejte číslo",
+      "accept": "Přijmout",
+      "handOut": "Vydat",
+      "undo": "Vrátit do šatny",
+      "holderPlaceholder": "Jméno (lístek vydaný u pultu)",
+      "issueAtDesk": "Vydat lístek u pultu",
+      "issuedAtDesk": "Vydán lístek",
+      "done": "Hotovo",
+      "notFound": "Lístek nenalezen.",
+      "stored": "V šatně",
+      "returned": "Vydáno",
+      "issued": "Neodevzdáno",
+      "cancelled": "Zrušeno",
+      "filterStored": "Jen v šatně",
+      "filterAll": "Vše",
+      "empty": "Žádné lístky."
+    }
+  },
+  "offlineTickets": {
+    "savedOnDevice": "Uloženo v zařízení – otevře se i bez internetu",
+    "remove": "Odebrat ze zařízení",
+    "offlineShowingSaved": "Jste offline – zobrazuje se vstupenka uložená v zařízení.",
+    "offlineNotSaved": "Jste offline a tato vstupenka zatím není uložená v zařízení.",
+    "pageTitle": "Vstupenky uložené v zařízení",
+    "pageHint": "Ukažte QR kód u vstupu – funguje i bez signálu.",
+    "savedAt": "Uloženo"
+  },
+  "webPush": {
+    "title": "Push notifikace",
+    "description": "Upozornění na směny a důležité novinky přímo do tohoto zařízení.",
+    "enabledHint": "Push notifikace jsou v tomto zařízení zapnuté.",
+    "enable": "Zapnout",
+    "disable": "Vypnout",
+    "unsupported": "Tento prohlížeč push notifikace nepodporuje.",
+    "notConfigured": "Push notifikace zatím nejsou na serveru nastavené.",
+    "denied": "Notifikace jsou v prohlížeči zablokované – povolte je v nastavení webu.",
+    "error": "Nastavení notifikací se nepovedlo, zkuste to znovu."
+  },
+  "leaderboard": {
+    "title": "Žebříček",
+    "subtitle": "Kdo letos nasbíral nejvíc bodů za aktivitu ve spolku.",
+    "periods": {
+      "semester": "Semestr",
+      "year": "Akademický rok",
+      "all": "Celkem"
+    },
+    "you": "vy",
+    "points": "b.",
+    "empty": "Zatím nikdo nezískal žádné body.",
+    "participants": "Bodující členové: {count}",
+    "loadFailed": "Žebříček se nepodařilo načíst."
+  },
+  "attendanceStats": {
+    "title": "Statistiky docházky",
+    "subtitle": "Registrace vs. skutečné odbavení u vstupu za zvolené období (jen proběhlé akce).",
+    "events": "Akce",
+    "registered": "Registrováno",
+    "checkedIn": "Odbaveno",
+    "noShowRate": "Neúčast",
+    "avgCheckedIn": "Ø odbaveno na akci",
+    "noShowHint": "Neúčast se počítá jen u akcí, kde se odbavovalo skenerem.",
+    "byCategory": "Podle kategorie",
+    "category": "Kategorie",
+    "byWeekday": "Podle dne v týdnu",
+    "weekday": "Den",
+    "avgPerEvent": "Ø na akci",
+    "perEvent": "Jednotlivé akce",
+    "event": "Akce",
+    "fillRate": "Naplnění kapacity",
+    "empty": "V tomto období neproběhla žádná akce.",
+    "loadFailed": "Statistiky se nepodařilo načíst.",
+    "weekdays": [
+      "Neděle",
+      "Pondělí",
+      "Úterý",
+      "Středa",
+      "Čtvrtek",
+      "Pátek",
+      "Sobota"
+    ]
   }
 }

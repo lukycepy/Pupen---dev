@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { CloudOff, Download, ShieldCheck, X } from 'lucide-react';
 import CopyButton from '@/app/components/CopyButton';
 import Image from 'next/image';
 import Dialog from '@/app/components/ui/Dialog';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { buildTicketPdfUrl } from '@/lib/tickets/urls';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { getOfflineTicket, removeOfflineTicket, saveOfflineTicket } from '@/lib/tickets/offline-store';
 
 export default function TicketModal({
   open,
@@ -44,6 +45,30 @@ export default function TicketModal({
   const [wallet, setWallet] = useState<{ apple: string | null; google: string | null }>({ apple: null, google: null });
   const payload = signedPayload || fallbackPayload;
   const [qrUrl, setQrUrl] = useState('');
+  const [signedReady, setSignedReady] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [savedOffline, setSavedOffline] = useState(false);
+  const to = dict.offlineTickets;
+
+  useEffect(() => {
+    if (!open) return;
+    setOnline(navigator.onLine);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    // Bez signálu ukážeme rovnou uloženou kopii (podepsaný QR z dřívějška).
+    const cached = qrToken ? getOfflineTicket(qrToken) : null;
+    setSavedOffline(!!cached);
+    if (cached && !navigator.onLine) {
+      setSignedPayload(cached.payload);
+      setQrUrl(cached.qrDataUrl);
+    }
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, [open, qrToken]);
 
   // Podepsaný obsah QR (HMAC) a odkazy do Apple/Google Wallet – podpis umí jen server.
   useEffect(() => {
@@ -54,7 +79,10 @@ export default function TicketModal({
         const resp = await fetch(`/api/rsvp/wallet?token=${encodeURIComponent(qrToken)}&lang=${locale}`, { cache: 'no-store' });
         const json = await resp.json().catch(() => ({}));
         if (!mounted) return;
-        if (resp.ok && json?.validateUrl) setSignedPayload(String(json.validateUrl));
+        if (resp.ok && json?.validateUrl) {
+          setSignedPayload(String(json.validateUrl));
+          setSignedReady(true);
+        }
         setWallet({
           apple: json?.apple?.available && json.apple.url ? String(json.apple.url) : null,
           google: json?.google?.available && json.google.url ? String(json.google.url) : null,
@@ -75,13 +103,20 @@ export default function TicketModal({
         const u = await QRCode.toDataURL(payload, { margin: 1, width: 640 });
         if (mounted) setQrUrl(u);
       } catch {
-        if (mounted) setQrUrl('');
+        // Offline se nemusí načíst chunk knihovny – ponecháme uložený QR z offline úložiště.
+        if (mounted) setQrUrl((prev) => prev);
       }
     })();
     return () => {
       mounted = false;
     };
   }, [open, payload]);
+
+  // Uložení do zařízení až s podepsaným QR (ten u vstupu projde validací i offline u člena).
+  useEffect(() => {
+    if (!open || !qrToken || !qrUrl || !signedReady || !signedPayload) return;
+    setSavedOffline(saveOfflineTicket({ token: qrToken, title, status, expiresAt, payload: signedPayload, qrDataUrl: qrUrl }));
+  }, [open, qrToken, qrUrl, signedReady, signedPayload, title, status, expiresAt]);
 
   if (!open) return null;
 
@@ -119,6 +154,12 @@ export default function TicketModal({
           </div>
 
           <div className="p-8 space-y-6">
+            {!online ? (
+              <div role="status" className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+                <CloudOff size={16} />
+                {savedOffline ? to.offlineShowingSaved : to.offlineNotSaved}
+              </div>
+            ) : null}
             <div className="bg-stone-50 border border-stone-100 rounded-[2rem] p-6 flex items-center justify-center shadow-inner">
               {qrUrl ? (
                 <Image
@@ -162,6 +203,25 @@ export default function TicketModal({
                 )}
               </div>
             </div>
+
+            {savedOffline ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-green-100 bg-green-50 px-4 py-3">
+                <span className="flex items-center gap-2 text-xs font-bold text-green-800">
+                  <ShieldCheck size={16} />
+                  {to.savedOnDevice}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeOfflineTicket(qrToken);
+                    setSavedOffline(false);
+                  }}
+                  className="text-[10px] font-black uppercase tracking-widest text-green-800 underline"
+                >
+                  {to.remove}
+                </button>
+              </div>
+            ) : null}
 
             {wallet.apple || wallet.google ? (
               <div className="grid gap-2 sm:grid-cols-2">

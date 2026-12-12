@@ -751,10 +751,17 @@ export default function AkcePageClient({ lang }: AkcePageClientProps) {
               </div>
               )}
               <a
-                href={`/api/ical/events?lang=${lang}`}
+                href={`/api/events/ical?lang=${lang}`}
+                title={dict.icalHint}
                 className="inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border-2 border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:bg-green-50 dark:hover:bg-green-950 transition"
               >
-                {lang === 'en' ? 'iCal feed' : 'Odběr iCal'}
+                {dict.icalSubscribe}
+              </a>
+              <a
+                href={`webcal://${typeof window !== 'undefined' ? window.location.host : 'pupen.org'}/api/events/ical?lang=${lang}`}
+                className="inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border-2 border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:bg-green-50 dark:hover:bg-green-950 transition"
+              >
+                {dict.icalAddToCalendar}
               </a>
               <div className="flex bg-white dark:bg-black p-1.5 rounded-2xl border-2 border-black dark:border-white">
                 <button 

@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 import InlinePulse from '@/app/components/InlinePulse';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import PushNotificationsToggle from './PushNotificationsToggle';
 
 type Prefs = {
   categories: Record<string, boolean>;
@@ -212,6 +213,7 @@ export default function NotificationsTab({
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      <PushNotificationsToggle />
       <div className="bg-white p-8 rounded-[3rem] border border-stone-100 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div>

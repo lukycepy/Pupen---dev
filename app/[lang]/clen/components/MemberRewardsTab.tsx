@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, FileDown, GraduationCap, Heart, Loader2, Star } from 'lucide-react';
 import { useToast } from '@/app/context/ToastContext';
 import { authJson, authDownload } from '@/lib/http/auth-fetch';
+import LeaderboardCard from './LeaderboardCard';
 
 type Reward = { id: string; title_cs: string; title_en: string | null; description_cs: string; description_en: string | null; cost_points: number; stock: number | null };
 type Redemption = { id: string; status: string; cost_points: number; created_at: string; rewards_catalog: { title_cs: string; title_en: string | null } | null };
@@ -102,6 +103,8 @@ export default function MemberRewardsTab({ lang }: { lang: string }) {
           </ul>
         ) : null}
       </div>
+
+      <LeaderboardCard />
 
       <div className={card}>
         <h3 className="text-lg font-black flex items-center gap-2 text-stone-900 dark:text-white"><Award size={18} /> {tx('Katalog odměn', 'Rewards catalog')}</h3>

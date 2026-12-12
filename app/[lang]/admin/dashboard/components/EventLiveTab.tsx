@@ -8,11 +8,12 @@ import { authJson } from '@/lib/http/auth-fetch';
 import AdminModuleHeader from './ui/AdminModuleHeader';
 import AdminPanel from './ui/AdminPanel';
 import SponsorsTab, { type SponsorRow } from './SponsorsTab';
+import CloakroomPanel, { type CloakroomRow } from './CloakroomPanel';
 
 type Sch = { id: string; starts_at: string; ends_at: string | null; title_cs: string; title_en: string | null; stage: string | null; description: string | null; sort_order: number };
 type Prize = { id: string; prize_name: string; donor: string | null; winning_ticket_number: string | null; status: string; sort_order: number };
 type Photo = { id: string; image_url: string; caption: string | null; author_nick: string | null; status: string };
-type Data = { wall_enabled: boolean; schedule: Sch[]; prizes: Prize[]; sponsors: SponsorRow[]; photos: Photo[] };
+type Data = { wall_enabled: boolean; schedule: Sch[]; prizes: Prize[]; sponsors: SponsorRow[]; photos: Photo[]; cloakroom_enabled?: boolean; cloakroom?: CloakroomRow[] };
 
 const btn = 'inline-flex items-center rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-widest border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 disabled:opacity-50';
 const input = 'bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm font-bold text-stone-800 outline-none focus:ring-2 focus:ring-green-500';
@@ -35,8 +36,9 @@ export default function EventLiveTab({ lang, readOnly }: { lang: string; readOnl
   const call = async (payload: Record<string, unknown>) => {
     setBusy(true);
     try {
-      await authJson('/api/admin/event-live', { method: 'POST', json: { event_id: eventId, ...payload } });
+      const res = await authJson<Record<string, unknown>>('/api/admin/event-live', { method: 'POST', json: { event_id: eventId, ...payload } });
       await qc.invalidateQueries({ queryKey: ['admin_event_live', eventId] });
+      return res;
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Error', 'error');
       throw e;
@@ -44,13 +46,13 @@ export default function EventLiveTab({ lang, readOnly }: { lang: string; readOnl
       setBusy(false);
     }
   };
-  const safe = (p: Promise<void>) => p.catch(() => {});
+  const safe = (p: Promise<unknown>) => p.then(() => {}, () => {});
   const h3 = 'text-xs font-black uppercase tracking-widest';
   const pending = (d?.photos || []).filter((p) => p.status === 'pending');
 
   return (
     <div className="space-y-6">
-      <AdminModuleHeader title={tx('Živé akce', 'Live events')} description={tx('Harmonogram, tombola, sponzoři a fotostěna pro vybranou akci.', 'Schedule, raffle, sponsors and photo wall for the selected event.')} />
+      <AdminModuleHeader title={tx('Živé akce', 'Live events')} description={tx('Harmonogram, tombola, šatna, sponzoři a fotostěna pro vybranou akci.', 'Schedule, raffle, cloakroom, sponsors and photo wall for the selected event.')} />
       <select className={`${input} w-full`} value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label={tx('Akce', 'Event')}>
         <option value="">{tx('— vyberte akci —', '— select event —')}</option>
         {(evs.data?.events || []).map((e) => <option key={e.id} value={e.id}>{e.title} ({new Date(e.date).toLocaleDateString('cs-CZ')})</option>)}
@@ -110,6 +112,11 @@ export default function EventLiveTab({ lang, readOnly }: { lang: string; readOnl
                 <button className={btn} disabled={busy} onClick={() => safe(call({ action: 'prize_save', ...prize }).then(() => setPrize(EMPTY_PRIZE)))}>{prize.id ? tx('Uložit', 'Save') : tx('Přidat', 'Add')}</button>
               </div>
             ) : null}
+          </AdminPanel>
+
+          <AdminPanel className="p-6 space-y-3">
+            <h3 className={h3}>{tx('Šatna', 'Cloakroom')}</h3>
+            <CloakroomPanel lang={lang} eventId={eventId} enabled={!!d.cloakroom_enabled} rows={d.cloakroom || []} readOnly={readOnly} busy={busy} call={call} />
           </AdminPanel>
 
           <AdminPanel className="p-6 space-y-3">

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Calendar, Clock, Download, FileText, Link2, Package, RefreshCw, Users, Wallet } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import AttendanceStatsPanel from './AttendanceStatsPanel';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { SkeletonTabContent } from '@/app/[lang]/components/Skeleton';
 import type { AnnualReportData, ReportMonth } from '@/lib/reports/annual-report';
@@ -382,6 +383,7 @@ export default function ReportsTab({ lang }: { lang: string }) {
           </div>
         </>
       )}
+      <AttendanceStatsPanel lang={lang} qs={qs} enabled={period !== 'custom' || (!!from && !!to)} />
     </div>
   );
 }

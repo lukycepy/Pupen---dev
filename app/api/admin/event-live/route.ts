@@ -5,6 +5,7 @@ import { readOnlyGuardResponse } from '@/lib/security/read-only';
 import { writeAdminAudit } from '@/lib/admin-audit';
 import { badRequest, isUuid, routeError } from '@/lib/http/route-error';
 import { SPONSOR_TIERS } from '@/lib/events/live';
+import { CLOAKROOM_STATUSES, cloakroomStatusPatch, issueCloakroomTicket, parseCloakroomScan, type CloakroomStatus } from '@/lib/events/cloakroom';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,7 +55,16 @@ export async function GET(req: Request) {
       sb.from('event_wall_photos').select('*').eq('event_id', id).order('created_at', { ascending: false }).limit(200),
     ]);
     for (const x of [ev, sch, pr, sp, ph]) if (x.error) throw x.error;
-    return NextResponse.json({ ok: true, wall_enabled: !!ev.data?.wall_enabled, schedule: sch.data || [], prizes: pr.data || [], sponsors: sp.data || [], photos: ph.data || [] });
+    // Šatna: chybějící migrace nesmí shodit ostatní sekce.
+    const [cf, ck] = await Promise.all([
+      sb.from('events').select('cloakroom_enabled').eq('id', id).maybeSingle(),
+      sb.from('event_cloakroom_tickets').select('id, ticket_number, holder_name, status, created_at, checked_in_at, returned_at').eq('event_id', id).order('ticket_number', { ascending: false }).limit(2000),
+    ]);
+    return NextResponse.json({
+      ok: true, wall_enabled: !!ev.data?.wall_enabled, schedule: sch.data || [], prizes: pr.data || [], sponsors: sp.data || [], photos: ph.data || [],
+      cloakroom_enabled: !cf.error && !!(cf.data as { cloakroom_enabled?: boolean } | null)?.cloakroom_enabled,
+      cloakroom: ck.error ? [] : ck.data || [],
+    });
   } catch (e) {
     return routeError(e);
   }
@@ -101,6 +111,40 @@ export async function POST(req: Request) {
       if (r.error) throw r.error;
       await audit(status);
       return NextResponse.json({ ok: true });
+    }
+    if (action === 'cloakroom_toggle') {
+      if (!eventId) return badRequest('INVALID_ID');
+      const r = await sb.from('events').update({ cloakroom_enabled: !!b.enabled }).eq('id', eventId);
+      if (r.error) throw r.error;
+      await audit(b.enabled ? 'on' : 'off');
+      return NextResponse.json({ ok: true });
+    }
+    if (action === 'cloakroom_issue') {
+      if (!eventId) return badRequest('INVALID_ID');
+      const t = await issueCloakroomTicket(eventId, clip(b.holder_name, 80));
+      const r = await sb.from('event_cloakroom_tickets').update(cloakroomStatusPatch('stored', user.email || null)).eq('id', t.id);
+      if (r.error) throw r.error;
+      await audit(String(t.ticket_number));
+      return NextResponse.json({ ok: true, ticket_number: t.ticket_number });
+    }
+    if (action === 'cloakroom_set') {
+      const status = String(b.status || '') as CloakroomStatus;
+      if (!(CLOAKROOM_STATUSES as readonly string[]).includes(status)) return badRequest('INVALID_INPUT');
+      let q = sb.from('event_cloakroom_tickets').select('id, ticket_number, status, event_id');
+      const scanned = parseCloakroomScan(b.scan);
+      const num = Number(String(b.scan ?? b.number ?? '').trim());
+      if (id) q = q.eq('id', id);
+      else if (scanned) q = q.eq('token', scanned);
+      else if (eventId && Number.isInteger(num) && num > 0) q = q.eq('event_id', eventId).eq('ticket_number', num);
+      else return badRequest('INVALID_INPUT');
+      const found = await q.maybeSingle();
+      if (found.error) throw found.error;
+      const row = found.data as { id: string; ticket_number: number; status: string; event_id: string } | null;
+      if (!row || (eventId && row.event_id !== eventId)) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+      const r = await sb.from('event_cloakroom_tickets').update(cloakroomStatusPatch(status, user.email || null)).eq('id', row.id);
+      if (r.error) throw r.error;
+      await writeAdminAudit({ adminEmail: user.email, action: `EVENT_LIVE:cloakroom_${status}`, targetId: row.id });
+      return NextResponse.json({ ok: true, ticket_number: row.ticket_number, previous_status: row.status, status });
     }
     if (!id && !eventId) return badRequest('INVALID_ID');
     if (action === 'schedule_save') {

@@ -1,11 +1,61 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "131ca67dec536ab8f200090211acbdd674611d11",
+    "lastCommit": "f5122e2e2c5862ae58cf7f193f06f0cedd946c97",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.21",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "security",
+          "access": "public",
+          "text": {
+            "cs": "Predprodukcni audit: RBAC a bezpecnost API",
+            "en": "Predprodukcni audit: RBAC a bezpecnost API"
+          },
+          "commit": "f5122e2"
+        },
+        {
+          "type": "changed",
+          "area": "system",
+          "access": "public",
+          "text": {
+            "cs": "DB indexy a RLS",
+            "en": "DB indexy a RLS"
+          },
+          "commit": "f5122e2"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "Error boundaries",
+            "en": "Error boundaries"
+          },
+          "commit": "f5122e2"
+        },
+        {
+          "type": "changed",
+          "area": "events",
+          "access": "public",
+          "text": {
+            "cs": "I18n parita a healthcheck",
+            "en": "I18n parita a healthcheck"
+          },
+          "commit": "f5122e2"
+        }
+      ]
+    },
     {
       "version": "v2.4.20",
       "date": "2026-12-12",

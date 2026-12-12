@@ -468,7 +468,10 @@
       "waitlist": "Waitlist",
       "cancelled": "Cancelled",
       "pending": "Pending"
-    }
+    },
+    "icalSubscribe": "iCal feed",
+    "icalAddToCalendar": "Add to calendar",
+    "icalHint": "Add this link to Google or Apple Calendar as a subscribed calendar – new events appear automatically."
   },
   "adminLogin": {
     "title": "Admin Pupen",
@@ -3196,5 +3199,122 @@
       "qty": "Units",
       "month": "Month"
     }
+  },
+  "statusHistory": {
+    "title": "Availability history",
+    "subtitle": "The last 30 days based on regular automated checks.",
+    "uptime": "Uptime",
+    "avgLatency": "Average response",
+    "ok": "Operational",
+    "degraded": "Degraded",
+    "down": "Outage",
+    "noData": "No data",
+    "checks": "checks",
+    "daysAgo": "30 days ago",
+    "today": "Today",
+    "empty": "No history yet – the first checks will appear once regular monitoring runs."
+  },
+  "cloakroom": {
+    "title": "Digital cloakroom ticket",
+    "intro": "Get your cloakroom number on your phone. Show the QR code at the cloakroom, and the same code or number when you leave.",
+    "nameLabel": "Name (optional)",
+    "issue": "Get a cloakroom ticket",
+    "issuing": "Issuing…",
+    "number": "Cloakroom number",
+    "qrAlt": "Cloakroom ticket QR code",
+    "howTo": "The ticket stays saved on this device and opens even without signal.",
+    "offline": "You are offline – showing the saved ticket",
+    "statusIssued": "Issued – hand in your items at the cloakroom",
+    "statusStored": "Items in the cloakroom",
+    "statusReturned": "Returned",
+    "statusCancelled": "Cancelled",
+    "disabled": "The digital cloakroom is not enabled for this event.",
+    "error": "Could not issue the ticket, please try again.",
+    "errorTooMany": "Too many attempts, please try again shortly.",
+    "admin": {
+      "counts": "In cloakroom: {stored} · returned: {returned} · not handed in: {issued}",
+      "enable": "Enable digital cloakroom",
+      "disable": "Disable digital cloakroom",
+      "publicPage": "Visitor page",
+      "scanPlaceholder": "Scan the QR code or enter the number",
+      "accept": "Accept",
+      "handOut": "Hand out",
+      "undo": "Back to cloakroom",
+      "holderPlaceholder": "Name (ticket issued at the desk)",
+      "issueAtDesk": "Issue ticket at the desk",
+      "issuedAtDesk": "Ticket issued",
+      "done": "Done",
+      "notFound": "Ticket not found.",
+      "stored": "In cloakroom",
+      "returned": "Returned",
+      "issued": "Not handed in",
+      "cancelled": "Cancelled",
+      "filterStored": "In cloakroom only",
+      "filterAll": "All",
+      "empty": "No tickets."
+    }
+  },
+  "offlineTickets": {
+    "savedOnDevice": "Saved on this device – opens even without internet",
+    "remove": "Remove from device",
+    "offlineShowingSaved": "You are offline – showing the ticket saved on this device.",
+    "offlineNotSaved": "You are offline and this ticket is not saved on this device yet.",
+    "pageTitle": "Tickets saved on this device",
+    "pageHint": "Show the QR code at the entrance – works without signal.",
+    "savedAt": "Saved"
+  },
+  "webPush": {
+    "title": "Push notifications",
+    "description": "Shift reminders and important news straight to this device.",
+    "enabledHint": "Push notifications are enabled on this device.",
+    "enable": "Enable",
+    "disable": "Disable",
+    "unsupported": "This browser does not support push notifications.",
+    "notConfigured": "Push notifications are not configured on the server yet.",
+    "denied": "Notifications are blocked in your browser – allow them in the site settings.",
+    "error": "Could not update notification settings, please try again."
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "subtitle": "Who collected the most points for activity in the association.",
+    "periods": {
+      "semester": "Semester",
+      "year": "Academic year",
+      "all": "All time"
+    },
+    "you": "you",
+    "points": "pts",
+    "empty": "Nobody has earned any points yet.",
+    "participants": "Members with points: {count}",
+    "loadFailed": "Could not load the leaderboard."
+  },
+  "attendanceStats": {
+    "title": "Attendance statistics",
+    "subtitle": "Registrations vs. actual check-ins at the entrance for the selected period (past events only).",
+    "events": "Events",
+    "registered": "Registered",
+    "checkedIn": "Checked in",
+    "noShowRate": "No-show",
+    "avgCheckedIn": "Avg. checked in per event",
+    "noShowHint": "No-show is only counted for events where tickets were scanned.",
+    "byCategory": "By category",
+    "category": "Category",
+    "byWeekday": "By weekday",
+    "weekday": "Day",
+    "avgPerEvent": "Avg. per event",
+    "perEvent": "Events",
+    "event": "Event",
+    "fillRate": "Capacity filled",
+    "empty": "No events took place in this period.",
+    "loadFailed": "Could not load the statistics.",
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ]
   }
 }

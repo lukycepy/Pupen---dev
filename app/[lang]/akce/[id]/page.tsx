@@ -356,13 +356,14 @@ export default async function EventDetailPage({ params }: { params: Promise<{ la
                 </div>
               </section>
 
-              {sections.schedule || sections.raffle || sections.wall || sections.sponsors ? (
+              {sections.schedule || sections.raffle || sections.wall || sections.sponsors || sections.cloakroom ? (
                 <section className="bg-white border border-stone-100 rounded-[2.5rem] p-8 shadow-sm space-y-5">
                   <div className="flex flex-wrap gap-2">
                     {([
                       [sections.schedule, 'program', lang === 'en' ? 'Programme' : 'Program'],
                       [sections.raffle, 'tombola', lang === 'en' ? 'Raffle' : 'Tombola'],
                       [sections.wall, 'fotostena', lang === 'en' ? 'Photo wall' : 'Fotostěna'],
+                      [sections.cloakroom, 'satna', lang === 'en' ? 'Cloakroom ticket' : 'Šatní lístek'],
                     ] as const).filter(([on]) => on).map(([, slug, label]) => (
                       <Link key={slug} href={`/${lang}/akce/${id}/${slug}`} className="rounded-xl border-2 border-black px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-black hover:text-white transition">{label}</Link>
                     ))}
