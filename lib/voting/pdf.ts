@@ -1,5 +1,4 @@
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import { getPdfFonts } from '@/lib/pdf/fonts';
+import { BRAND, BrandDocument } from '@/lib/pdf/brandLayout';
 import { formatDateTimePrague } from '@/lib/time/prague';
 import { BODY_LABELS, THRESHOLD_LABELS, type FormalVoteRow, type VoteTally } from '@/lib/voting/votes';
 
@@ -13,96 +12,64 @@ export type VotePdfInput = {
   generatedBy: string;
 };
 
-const A4: [number, number] = [595.28, 841.89];
-const MARGIN = 48;
-
 /** PDF protokol o výsledku hlasování (výsledek, kvórum, jmenovitý seznam hlasů, plné moci, otisk). */
 export async function buildVoteResultPdf(input: VotePdfInput) {
-  const doc = await PDFDocument.create();
-  const { font, fontBold } = await getPdfFonts(doc);
-  const black = rgb(0, 0, 0);
-  const gray = rgb(0.4, 0.4, 0.4);
-  const green = rgb(0.08, 0.6, 0.26);
-  const red = rgb(0.75, 0.1, 0.1);
-
-  let page: PDFPage = doc.addPage(A4);
-  let y = A4[1] - MARGIN;
-  const maxW = A4[0] - MARGIN * 2;
-
-  const safe = (f: PDFFont, s: string) => {
-    try {
-      f.widthOfTextAtSize(s, 10);
-      return s;
-    } catch {
-      return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7E]/g, '?');
-    }
-  };
-  const wrap = (f: PDFFont, text: string, size: number, width: number) => {
-    const out: string[] = [];
-    for (const para of String(text || '').split(/\n/)) {
-      let line = '';
-      for (const w of para.split(/\s+/).filter(Boolean)) {
-        const next = line ? `${line} ${w}` : w;
-        if (f.widthOfTextAtSize(safe(f, next), size) > width && line) {
-          out.push(line);
-          line = w;
-        } else line = next;
-      }
-      out.push(line);
-    }
-    return out;
-  };
-  const ensure = (h: number) => {
-    if (y - h < MARGIN + 20) {
-      page = doc.addPage(A4);
-      y = A4[1] - MARGIN;
-    }
-  };
-  const text = (s: string, opts: { size?: number; bold?: boolean; color?: ReturnType<typeof rgb>; x?: number; width?: number } = {}) => {
-    const size = opts.size ?? 10;
-    const f = opts.bold ? fontBold : font;
-    for (const line of wrap(f, s, size, opts.width ?? maxW)) {
-      ensure(size + 4);
-      page.drawText(safe(f, line), { x: opts.x ?? MARGIN, y, size, font: f, color: opts.color ?? black });
-      y -= size + 4;
-    }
-  };
-  const gap = (h = 8) => {
-    y -= h;
-  };
-
   const v = input.vote;
   const t = input.tally;
   const dt = (s: string | null | undefined) => (s ? formatDateTimePrague(s, 'cs') : '—');
   const optLabel = (key: string) => v.options.find((o) => o.key === key)?.label || key;
+  const b = await BrandDocument.create({ title: `Protokol o výsledku hlasování – ${v.title}`, subject: 'Protokol o výsledku hlasování' });
+  const code = `HL-${input.fingerprint.slice(0, 4).toUpperCase()}-${input.fingerprint.slice(4, 8).toUpperCase()}`;
+  const issuedAt = new Date();
+  const status =
+    v.status === 'closed' ? 'uzavřeno' : v.status === 'cancelled' ? 'zrušeno' : v.status === 'published' ? 'probíhá / průběžný výsledek' : 'koncept';
 
-  page.drawRectangle({ x: 0, y: A4[1] - 6, width: A4[0], height: 6, color: green });
-  text('Studentský spolek Pupen, z.s.', { size: 9, color: gray });
-  text('Protokol o výsledku hlasování', { size: 18, bold: true });
-  gap(4);
-  text(v.title, { size: 14, bold: true });
-  if (v.description) text(v.description, { size: 10, color: gray });
-  gap();
-
-  text(`Orgán / forma: ${BODY_LABELS[v.body]?.cs || v.body}`);
-  text(`Hlasování: ${dt(v.starts_at)} – ${dt(v.ends_at)}`);
-  text(`Stav: ${v.status === 'closed' ? 'uzavřeno' : v.status === 'cancelled' ? 'zrušeno' : v.status === 'published' ? 'probíhá / průběžný výsledek' : 'koncept'}${v.closed_at ? ` (${dt(v.closed_at)})` : ''}`);
-  text(
-    `Kvórum: ${v.quorum_type === 'percent' ? `${v.quorum_value} % oprávněných` : v.quorum_type === 'absolute' ? `${v.quorum_value} hlasů` : 'bez kvóra'} · Pravidlo přijetí: ${THRESHOLD_LABELS[v.approval_threshold]?.cs || v.approval_threshold}`,
+  b.title({ eyebrow: 'Protokol o hlasování', title: v.title, subtitle: v.description || undefined });
+  b.metaBox(
+    [
+      { label: 'Kód protokolu', value: code },
+      { label: 'Orgán / forma', value: BODY_LABELS[v.body]?.cs || v.body },
+      { label: 'Stav', value: `${status}${v.closed_at ? ` (${dt(v.closed_at)})` : ''}` },
+      { label: 'Zahájení', value: dt(v.starts_at) },
+      { label: 'Ukončení', value: dt(v.ends_at) },
+      { label: 'Vygeneroval', value: input.generatedBy },
+    ],
+    3,
   );
-  text(`Zastupování: ${v.allow_proxy ? `povoleno (plnou moc lze udělit nejpozději ${input.proxyRules.deadlineHours} h před začátkem, max. ${input.proxyRules.maxProxies} zastoupených na zmocněnce)` : 'nepovoleno'}`);
-  gap();
 
-  text('Výsledek', { size: 13, bold: true, color: green });
-  text(`Oprávněných voličů: ${t.eligible} · Odevzdaných hlasovacích lístků: ${t.ballots} · Hlasů celkem (vč. zastoupených): ${t.participation}`);
-  text(`Potřebné kvórum: ${t.quorum_required} · Usnášeníschopnost: ${t.quorum_met ? 'ANO' : 'NE'}`, { bold: true, color: t.quorum_met ? green : red });
-  gap(4);
-  for (const o of v.options) {
-    const n = Number(t.counts?.[o.key] || 0);
-    const pct = t.participation ? ((n / t.participation) * 100).toFixed(1) : '0.0';
-    text(`• ${o.label}: ${n} (${pct} %)`, { x: MARGIN + 10 });
-  }
-  gap(4);
+  b.cards([
+    { label: 'Oprávnění voliči', value: String(t.eligible), hint: `potřebné kvórum ${t.quorum_required}`, tone: 'neutral' },
+    { label: 'Hlasy celkem', value: String(t.participation), hint: `${t.ballots} odevzdaných lístků`, tone: 'wheat' },
+    { label: 'Usnášeníschopnost', value: t.quorum_met ? 'ANO' : 'NE', hint: 'kvórum splněno' + (t.quorum_met ? '' : ' nebylo'), tone: t.quorum_met ? 'green' : 'neutral' },
+  ]);
+
+  b.section('Pravidla hlasování');
+  b.keyValues([
+    {
+      label: 'Kvórum',
+      value: v.quorum_type === 'percent' ? `${v.quorum_value} % oprávněných` : v.quorum_type === 'absolute' ? `${v.quorum_value} hlasů` : 'bez kvóra',
+    },
+    { label: 'Pravidlo přijetí', value: THRESHOLD_LABELS[v.approval_threshold]?.cs || v.approval_threshold },
+    {
+      label: 'Zastupování',
+      value: v.allow_proxy
+        ? `povoleno (plnou moc lze udělit nejpozději ${input.proxyRules.deadlineHours} h před začátkem, max. ${input.proxyRules.maxProxies} zastoupených na zmocněnce)`
+        : 'nepovoleno',
+    },
+  ]);
+
+  b.section('Výsledek');
+  b.table(
+    [
+      { header: 'Možnost', width: 3, bold: true },
+      { header: 'Hlasy', width: 1, align: 'right' },
+      { header: 'Podíl', width: 1, align: 'right' },
+    ],
+    v.options.map((o) => {
+      const n = Number(t.counts?.[o.key] || 0);
+      return [o.label, String(n), `${t.participation ? ((n / t.participation) * 100).toFixed(1) : '0.0'} %`];
+    }),
+  );
   const verdict =
     v.approval_threshold === 'plurality'
       ? t.passed && t.leader
@@ -111,29 +78,44 @@ export async function buildVoteResultPdf(input: VotePdfInput) {
       : t.passed
         ? `Návrh byl PŘIJAT (${optLabel(v.approval_option_key || 'yes')}).`
         : 'Návrh NEBYL přijat.';
-  text(verdict, { size: 12, bold: true, color: t.passed ? green : red });
-  gap();
+  b.callout(verdict, t.passed ? 'green' : 'red');
 
-  text('Jmenovitý záznam hlasů', { size: 13, bold: true, color: green });
-  if (!input.ballots.length) text('Žádné hlasy.', { color: gray });
-  for (const b of input.ballots) {
-    const repr = b.representedNames.length ? ` – zastupuje: ${b.representedNames.join(', ')}` : '';
-    text(`${dt(b.castAt)} · ${b.voterName} · ${b.option} · váha ${b.weight}${repr}`, { size: 9 });
-  }
-  gap();
+  b.section('Jmenovitý záznam hlasů', input.ballots.length ? `${input.ballots.length} lístků` : undefined);
+  b.table(
+    [
+      { header: 'Čas', width: 1.3 },
+      { header: 'Volič', width: 1.6, bold: true },
+      { header: 'Volba', width: 1.2 },
+      { header: 'Váha', width: 0.5, align: 'right' },
+      { header: 'Zastupuje', width: 1.6 },
+    ],
+    input.ballots.map((x) => [dt(x.castAt), x.voterName, x.option, String(x.weight), x.representedNames.join(', ') || '–']),
+    { emptyTitle: 'Žádné odevzdané hlasy', size: 8.5 },
+  );
 
-  text('Plné moci', { size: 13, bold: true, color: green });
-  if (!input.proxies.length) text('Žádné plné moci.', { color: gray });
-  for (const p of input.proxies) {
-    text(`${p.grantorName} → ${p.proxyName} (udělena ${dt(p.createdAt)}${p.revokedAt ? `, odvolána ${dt(p.revokedAt)}` : ''})`, { size: 9 });
-  }
-  gap();
+  b.section('Plné moci');
+  b.table(
+    [
+      { header: 'Zmocnitel', width: 1.5, bold: true },
+      { header: 'Zmocněnec', width: 1.5 },
+      { header: 'Udělena', width: 1.2 },
+      { header: 'Odvolána', width: 1.2 },
+    ],
+    input.proxies.map((p) => [p.grantorName, p.proxyName, dt(p.createdAt), p.revokedAt ? dt(p.revokedAt) : '–']),
+    { emptyTitle: 'Žádné plné moci', size: 8.5 },
+  );
 
-  text(`Otisk hlasů (SHA-256): ${input.fingerprint}`, { size: 8, color: gray });
-  text(`Vygenerováno ${dt(new Date().toISOString())} · ${input.generatedBy} · systém Pupen`, { size: 8, color: gray });
+  b.section('Otisk hlasů');
+  b.paragraph(`SHA-256: ${input.fingerprint}`, { size: 8, color: BRAND.muted });
+  b.gap(6);
+  b.signatureBlock({
+    code,
+    issuedAt,
+    leftLabel: 'Ověření protokolu',
+    rightLabel: 'Podpis předsedajícího / zapisovatele',
+    signer: 'Předsedající · Zapisovatel',
+    note: 'Otisk SHA-256 umožňuje ověřit, že záznam hlasů nebyl po vygenerování změněn.',
+  });
 
-  const pages = doc.getPages();
-  pages.forEach((p, i) => p.drawText(`${i + 1} / ${pages.length}`, { x: A4[0] - MARGIN - 30, y: 24, size: 8, font, color: gray }));
-
-  return Buffer.from(await doc.save());
+  return Buffer.from(await b.save({ code, issuedAt, statement: 'Protokol byl vygenerován z hlasovacího systému spolku Pupen; jmenovitý záznam odpovídá uvedenému otisku SHA-256.' }));
 }

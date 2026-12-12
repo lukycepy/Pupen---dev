@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "b87bc25226be66b2a0e00473d4d3cbbded509f44",
+    "lastCommit": "8992e9798f76129e00fef233d20d159271c80e03",
     "updatedAt": "2026-12-11",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.14",
+      "date": "2026-12-11",
+      "title": {
+        "cs": "Aktualizace 11. 12. 2026",
+        "en": "Update 2026-12-11"
+      },
+      "items": [
+        {
+          "type": "changed",
+          "area": "admin",
+          "access": "public",
+          "text": {
+            "cs": "Doplneni chybejicich komponent InventoryTab a ArchiveDocsTab",
+            "en": "Doplneni chybejicich komponent InventoryTab a ArchiveDocsTab"
+          },
+          "commit": "8992e97"
+        }
+      ]
+    },
     {
       "version": "v2.4.13",
       "date": "2026-12-11",

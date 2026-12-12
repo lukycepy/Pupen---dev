@@ -1,12 +1,9 @@
 import { NextResponse } from 'next/server';
-import { PDFDocument, PDFFont, PDFPage, rgb } from 'pdf-lib';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { requireTrustBoxAdmin } from '@/lib/server-auth';
-import { getPdfFonts } from '@/lib/pdf/fonts';
+import { BRAND, BrandDocument, MARGIN, documentCode, drawSafeText } from '@/lib/pdf/brandLayout';
 import { logTrustBoxAudit } from '@/lib/trustbox/audit';
-import { getPublicBaseUrl } from '@/lib/public-base-url';
 
-const LOGO_PNG_URL = new URL('../../../../../../../public/logo.png', import.meta.url);
 
 interface TrustBoxThreadExportRow {
   id?: string | number | null;
@@ -45,63 +42,11 @@ function cleanText(input: unknown, fallback = '—') {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-function asciiFallbackText(input: unknown, fallback = '—') {
-  const s = String(input ?? '').trim();
-  if (!s) return fallback;
-  return s
-    .replace(/\u2022/g, '-')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9\s.,@:+\\/-_()]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function wrapLines(font: Pick<PDFFont, 'widthOfTextAtSize'>, text: string, size: number, maxWidth: number) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let current = '';
-  for (const w of words) {
-    const next = current ? `${current} ${w}` : w;
-    let width = 0;
-    try {
-      width = font.widthOfTextAtSize(next, size);
-    } catch {
-      width = font.widthOfTextAtSize(asciiFallbackText(next), size);
-    }
-    if (width <= maxWidth || !current) {
-      current = next;
-      continue;
-    }
-    lines.push(current);
-    current = w;
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [''];
-}
-
 function fmt(value: unknown) {
   try {
     return new Date(String(value)).toLocaleString();
   } catch {
     return '';
-  }
-}
-
-async function loadLogoPngBytes(): Promise<Uint8Array | null> {
-  try {
-    const fs = await import('node:fs/promises');
-    const buf = await fs.readFile(LOGO_PNG_URL);
-    return new Uint8Array(buf);
-  } catch {
-    try {
-      const res = await fetch(`${getPublicBaseUrl()}/logo.png`);
-      if (!res.ok) return null;
-      const buf = await res.arrayBuffer();
-      return new Uint8Array(buf);
-    } catch {
-      return null;
-    }
   }
 }
 
@@ -179,153 +124,57 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (atRes.error) throw atRes.error;
     const attachments: TrustBoxAttachmentExportRow[] = Array.isArray(atRes.data) ? atRes.data : [];
 
-    const pdfDoc = await PDFDocument.create();
-    try {
-      const metaDoc = pdfDoc as PDFDocument & {
-        setTitle?(title: string): void;
-        setAuthor?(author: string): void;
-        setCreator?(creator: string): void;
-        setProducer?(producer: string): void;
-        setSubject?(subject: string): void;
-      };
-      metaDoc.setTitle?.('Schránka duvery - export vlakna');
-      metaDoc.setAuthor?.('System Pupen');
-      metaDoc.setCreator?.('System Pupen');
-      metaDoc.setProducer?.('System Pupen');
-      metaDoc.setSubject?.(String(thread.subject || ''));
-    } catch {}
-    const { font, fontBold } = await getPdfFonts(pdfDoc);
+    const issuedAt = new Date();
+    const code = documentCode('SD', `${String(thread.id)}|${issuedAt.toISOString().slice(0, 10)}`);
+    const b = await BrandDocument.create({ title: 'Schránka důvěry – export vlákna', subject: String(thread.subject || '') });
+    b.title({ eyebrow: 'Schránka důvěry · důvěrné', title: thread.subject ? String(thread.subject) : 'Export vlákna', subtitle: 'Export vlákna podnětu pro interní potřebu spolku.' });
+    b.metaBox(
+      [
+        { label: 'ID vlákna', value: String(thread.id) },
+        { label: 'Kategorie', value: mapTrustBoxCategory(thread.category) },
+        { label: 'Stav', value: mapTrustBoxStatus(thread.status) },
+        { label: 'Priorita', value: mapTrustBoxPriority(thread.priority) },
+        { label: 'Vytvořeno', value: fmt(thread.created_at) },
+        { label: 'Poslední aktivita', value: fmt(thread.last_activity_at) },
+      ],
+      3,
+    );
+    b.keyValues(
+      [
+        { label: 'Export vytvořil', value: String(auth.user.email || auth.user.id) },
+        { label: 'Exportováno', value: fmt(issuedAt.toISOString()) },
+        { label: 'Anonymizováno', value: thread.anonymized_at ? fmt(thread.anonymized_at) : '' },
+      ].filter((r) => r.value),
+    );
 
-    const width = 595.28;
-    const margin = 48;
-    const black = rgb(0, 0, 0);
-    const gray = rgb(0.35, 0.35, 0.35);
-    const light = rgb(0.92, 0.92, 0.92);
-    const green = rgb(0.08, 0.6, 0.26);
-    const paper = rgb(0.98, 0.98, 0.97);
-
-    let page: PDFPage = pdfDoc.addPage([width, 841.89]);
-    let y = 800;
-
-    const drawSafe = (
-      text: unknown,
-      opts: { x: number; y: number; size: number; font: PDFFont; color: ReturnType<typeof rgb> },
-    ) => {
-      const primary = cleanText(text, '');
-      if (!primary) return;
-      try {
-        page.drawText(primary, opts);
-      } catch {
-        page.drawText(asciiFallbackText(primary, ''), opts);
-      }
-    };
-
-    const header = async () => {
-      y = 800;
-      page.drawRectangle({ x: 0, y: 835, width, height: 6, color: green });
-      page.drawRectangle({ x: margin, y: 748, width: width - margin * 2, height: 78, color: paper, borderColor: light, borderWidth: 1 });
-      const logoBytes = await loadLogoPngBytes();
-      if (logoBytes) {
-        try {
-          const logo = await pdfDoc.embedPng(logoBytes);
-          const targetH = 44;
-          const maxW = 54;
-          const w = Math.min(maxW, (logo.width / logo.height) * targetH);
-          const headerTop = 748 + 78;
-          const logoY = headerTop - targetH - 12;
-          page.drawImage(logo, { x: margin + 12, y: logoY, width: w, height: targetH });
-        } catch {}
-      }
-      const headerLeft = margin + 78;
-      const labelY = 808;
-      const titleY = 790;
-      const orgY = 772;
-      drawSafe('SCHRÁNKA DŮVĚRY', { x: headerLeft, y: labelY, size: 10, font: fontBold, color: gray });
-      drawSafe('Export vlákna', { x: headerLeft, y: titleY, size: 20, font: fontBold, color: black });
-      drawSafe('Studentský spolek Pupen, z.s.', { x: headerLeft, y: orgY, size: 10, font: fontBold, color: gray });
-      y = 748 + 12;
-      page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: light });
-      y -= 18;
-    };
-
-    const newPage = () => {
-      page = pdfDoc.addPage([width, 841.89]);
-      y = 800;
-      return header();
-    };
-
-    await header();
-
-    const section = async (title: string) => {
-      if (y < 120) await newPage();
-      drawSafe(title, { x: margin, y, size: 11, font: fontBold, color: green });
-      y -= 10;
-      page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: light });
-      y -= 14;
-    };
-
-    const row = async (label: string, value: unknown) => {
-      if (y < 120) await newPage();
-      drawSafe(label, { x: margin, y, size: 9, font: fontBold, color: gray });
-      const valueX = margin + 180;
-      const valueWidth = width - margin - valueX;
-      const rawValue = cleanText(value, '—');
-      const valueLines = wrapLines(font, rawValue, 11, valueWidth);
-      for (let i = 0; i < valueLines.length; i += 1) {
-        drawSafe(valueLines[i], { x: valueX, y: y - i * 14, size: 11, font, color: black });
-      }
-      y -= Math.max(16, valueLines.length * 14);
-    };
-
-    await section('METADATA');
-    await row('ID', String(thread.id));
-    await row('Předmět', thread.subject || '—');
-    await row('Kategorie', mapTrustBoxCategory(thread.category));
-    await row('Stav', mapTrustBoxStatus(thread.status));
-    await row('Priorita', mapTrustBoxPriority(thread.priority));
-    await row('Vytvořeno', fmt(thread.created_at));
-    await row('Poslední aktivita', fmt(thread.last_activity_at));
-    await row('Export vytvořil', String(auth.user.email || auth.user.id));
-    await row('Exportováno', fmt(new Date().toISOString()));
-    if (thread.anonymized_at) await row('Anonymizováno', fmt(thread.anonymized_at));
-
-    await section('ZPRÁVY');
+    b.section('Zprávy', messages.length ? `${messages.length} celkem` : undefined);
+    if (!messages.length) b.emptyState('Vlákno neobsahuje žádné zprávy');
     for (const m of messages) {
-      const body = String(m.body || '').slice(0, 6000);
+      const type = String(m.author_type || '').toLowerCase();
       const who =
-        String(m.author_type || '').toLowerCase() === 'reporter'
-          ? 'nahlašující'
-          : String(m.author_type || '').toLowerCase() === 'internal'
-            ? `interní${m.author_name ? ` (${String(m.author_name)})` : ''}`
-            : `admin${m.author_name ? ` (${String(m.author_name)})` : ''}`;
-
-      const head = `${who} · ${fmt(m.created_at)}`;
-      if (y < 150) await newPage();
-      drawSafe(head, { x: margin, y, size: 9, font: fontBold, color: gray });
-      y -= 14;
-      const lines = wrapLines(font, cleanText(body, '—'), 11, width - margin * 2);
-      for (const line of lines) {
-        if (y < 90) await newPage();
-        drawSafe(line, { x: margin, y, size: 11, font, color: black });
-        y -= 14;
-      }
-      y -= 8;
+        type === 'reporter' ? 'Nahlašující' : type === 'internal' ? `Interní poznámka${m.author_name ? ` (${String(m.author_name)})` : ''}` : `Admin${m.author_name ? ` (${String(m.author_name)})` : ''}`;
+      b.ensure(44);
+      const tone = type === 'reporter' ? BRAND.wheat : type === 'internal' ? BRAND.muted : BRAND.green;
+      b.page.drawRectangle({ x: MARGIN, y: b.y - 3, width: 3, height: 12, color: tone });
+      drawSafeText(b.page, b.fontBold, who, { x: MARGIN + 9, y: b.y, size: 9, color: BRAND.ink });
+      drawSafeText(b.page, b.font, fmt(m.created_at), { x: MARGIN, y: b.y, size: 8.5, color: BRAND.muted, align: 'right', width: b.contentWidth });
+      b.y -= 16;
+      b.paragraph(cleanText(String(m.body || '').slice(0, 6000), '—'), { size: 10, indent: 9 });
+      b.gap(8);
     }
 
-    await section('PŘÍLOHY');
-    if (attachments.length === 0) {
-      await row('—', 'Žádné');
-    } else {
-      for (const a of attachments.slice(0, 60)) {
-        if (y < 120) await newPage();
-        const name = String(a.original_name || '');
-        const ct = String(a.content_type || '');
-        const size = Number(a.size_bytes || 0);
-        await row('Soubor', `${name} · ${ct} · ${size} B`);
-      }
-    }
+    b.section('Přílohy');
+    b.table(
+      [
+        { header: 'Soubor', width: 3, bold: true },
+        { header: 'Typ', width: 1.6 },
+        { header: 'Velikost', width: 0.9, align: 'right' },
+      ],
+      attachments.slice(0, 60).map((a) => [String(a.original_name || ''), String(a.content_type || ''), `${Math.round(Number(a.size_bytes || 0) / 1024)} kB`]),
+      { emptyTitle: 'Bez příloh' },
+    );
 
-    const pdfBytes = await pdfDoc.save();
+    const pdfBytes = await b.save({ code, issuedAt, statement: 'Důvěrný dokument Schránky důvěry spolku Pupen – nešiřte mimo oprávněné osoby.' });
     const date = (() => {
       try {
         return new Date(String(thread.created_at || new Date().toISOString())).toISOString().slice(0, 10);

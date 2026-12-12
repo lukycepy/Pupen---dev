@@ -15,11 +15,26 @@
     "tools": {
       "dropdownTitle": "Tools",
       "dropdownSub": "Everything a FAPPZ student needs.",
-      "transit": { "title": "Live departures", "sub": "Lines 107 and 147" },
-      "canteen": { "title": "Canteen menu", "sub": "Today's menu" },
-      "appsHub": { "title": "Apps Hub", "sub": "Student tools" },
-      "tutoring": { "title": "Tutoring", "sub": "Students for students" },
-      "applicants": { "title": "For applicants", "sub": "Why FAPPZ" },
+      "transit": {
+        "title": "Live departures",
+        "sub": "Lines 107 and 147"
+      },
+      "canteen": {
+        "title": "Canteen menu",
+        "sub": "Today's menu"
+      },
+      "appsHub": {
+        "title": "Apps Hub",
+        "sub": "Student tools"
+      },
+      "tutoring": {
+        "title": "Tutoring",
+        "sub": "Students for students"
+      },
+      "applicants": {
+        "title": "For applicants",
+        "sub": "Why FAPPZ"
+      },
       "lostFound": {
         "title": "Lost & Found",
         "sub": "ISIC, keys, items"
@@ -761,7 +776,71 @@
       "holiday": "Holidays",
       "event": "Events",
       "deadline": "Deadline",
-      "other": "Other"
+      "other": "Other",
+      "teaching": "Teaching",
+      "admission": "Admissions",
+      "state_exam": "State exams",
+      "graduation": "Graduation",
+      "scholarship": "Scholarships",
+      "consultation": "Consultations"
+    },
+    "scopeLabel": "Scope",
+    "studyFormLabel": "Study form",
+    "yearLabel": "Academic year",
+    "scopeFilters": {
+      "default": "CZU + FAFNR",
+      "all": "All",
+      "czu": "CZU only",
+      "fappz": "FAFNR only",
+      "otherFaculties": "Other faculties"
+    },
+    "scopes": {
+      "CZU": "CZU",
+      "FAPPZ": "FAFNR",
+      "PEF": "FEM",
+      "TF": "FE",
+      "FLD": "FFWS",
+      "FZP": "FES",
+      "FTZ": "FTA",
+      "IVP": "IEC",
+      "OTHER": "Other"
+    },
+    "studyForms": {
+      "all": "All forms",
+      "full_time": "Full-time",
+      "combined": "Combined"
+    },
+    "filteredEmpty": "No dates match the selected filters.",
+    "admin": {
+      "addTerm": "Add date",
+      "cancel": "Cancel",
+      "uploadPdf": "Upload PDF (extract dates)",
+      "parsing": "Extracting dates from PDF…",
+      "previewTitle": "Preview of extracted dates",
+      "previewHint": "Review the rows, adjust scope or category and untick unwanted ones. Only ticked rows are saved.",
+      "detectedYear": "Academic year",
+      "detectedScope": "Document scope",
+      "pairedEnglish": "Paired with EN annex",
+      "filteredEnglish": "EN rows without match (unticked)",
+      "saveSelected": "Save selected ({count})",
+      "discard": "Discard preview",
+      "selectAll": "Select all",
+      "selectNone": "Select none",
+      "colFrom": "From",
+      "colTo": "To",
+      "colTitle": "Title",
+      "colCategory": "Category",
+      "colScope": "Scope",
+      "colForm": "Form",
+      "colDate": "Date",
+      "colEvent": "Event",
+      "colActions": "Actions",
+      "englishOnly": "EN annex",
+      "noRows": "No dates could be found in the PDF.",
+      "imported": "Saved {count} dates to the calendar",
+      "parseError": "The PDF could not be processed",
+      "filterAll": "All scopes",
+      "source": "Source"
     }
   },
   "guide": {

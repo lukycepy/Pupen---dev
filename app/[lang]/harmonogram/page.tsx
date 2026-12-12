@@ -38,11 +38,60 @@ export default function HarmonogramPage() {
 
   const categories = {
     exam: { color: 'bg-red-100 text-red-700 border-red-200' },
+    state_exam: { color: 'bg-rose-100 text-rose-700 border-rose-200' },
     holiday: { color: 'bg-blue-100 text-blue-700 border-blue-200' },
     event: { color: 'bg-green-100 text-green-700 border-green-200' },
+    teaching: { color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
     deadline: { color: 'bg-amber-100 text-amber-700 border-amber-200' },
+    admission: { color: 'bg-orange-100 text-orange-700 border-orange-200' },
+    graduation: { color: 'bg-violet-100 text-violet-700 border-violet-200' },
+    scholarship: { color: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
+    consultation: { color: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
     other: { color: 'bg-stone-100 text-stone-700 border-stone-200' }
   };
+
+  const [scopeFilter, setScopeFilter] = React.useState<string>('default');
+  const [formFilter, setFormFilter] = React.useState<string>('all');
+  const facultyScopes = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const it of schedule as any[]) {
+      const sc = it.scope || 'CZU';
+      if (sc !== 'CZU' && sc !== 'FAPPZ') set.add(sc);
+    }
+    return Array.from(set).sort();
+  }, [schedule]);
+  const visible = React.useMemo(
+    () =>
+      (schedule as any[]).filter((it) => {
+        const sc = it.scope || 'CZU';
+        const okScope =
+          scopeFilter === 'all' ? true : scopeFilter === 'default' ? sc === 'CZU' || sc === 'FAPPZ' : sc === scopeFilter;
+        const fm = it.study_form || 'all';
+        const okForm = formFilter === 'all' || fm === 'all' || fm === formFilter;
+        return okScope && okForm;
+      }),
+    [schedule, scopeFilter, formFilter],
+  );
+  const locale = lang === 'cs' ? 'cs-CZ' : 'en-GB';
+  const fmtRange = (start: string, end?: string | null) => {
+    const s = new Date(start);
+    if (!end || end === start) return s.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    const e = new Date(end);
+    const sameYear = s.getFullYear() === e.getFullYear();
+    const sameMonth = sameYear && s.getMonth() === e.getMonth();
+    if (sameMonth && lang === 'cs') return `${s.getDate()}.–${e.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    return `${s.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })} – ${e.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  };
+  const scopeBadge = (sc: string) =>
+    sc === 'CZU'
+      ? 'bg-emerald-600 text-white border-emerald-600'
+      : sc === 'FAPPZ'
+        ? 'bg-lime-100 text-lime-800 border-lime-300'
+        : 'bg-sky-50 text-sky-700 border-sky-200';
+  const chip = (active: boolean) =>
+    `px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider border transition ${
+      active ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-500 border-stone-200 hover:border-green-400 hover:text-green-700'
+    }`;
 
   if (!dict) return null;
 
@@ -63,6 +112,35 @@ export default function HarmonogramPage() {
           <p className="text-stone-500 text-lg font-medium">{dict.subtitle}</p>
         </header>
 
+        <div className="bg-white border border-stone-100 rounded-[2rem] p-5 shadow-sm mb-8 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 mr-2">{dict.scopeLabel}</span>
+            {[
+              ['default', dict.scopeFilters?.default],
+              ['all', dict.scopeFilters?.all],
+              ['CZU', dict.scopeFilters?.czu],
+              ['FAPPZ', dict.scopeFilters?.fappz],
+            ].map(([k, label]) => (
+              <button key={k} type="button" onClick={() => setScopeFilter(k as string)} className={chip(scopeFilter === k)}>
+                {label}
+              </button>
+            ))}
+            {facultyScopes.map((sc) => (
+              <button key={sc} type="button" onClick={() => setScopeFilter(sc)} className={chip(scopeFilter === sc)}>
+                {dict.scopes?.[sc] || sc}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-widest text-stone-400 mr-2">{dict.studyFormLabel}</span>
+            {['all', 'full_time', 'combined'].map((k) => (
+              <button key={k} type="button" onClick={() => setFormFilter(k)} className={chip(formFilter === k)}>
+                {dict.studyForms?.[k] || k}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {isLoading ? (
           <div className="space-y-4">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -81,26 +159,31 @@ export default function HarmonogramPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {schedule.length === 0 ? (
+            {visible.length === 0 ? (
               <div className="bg-white p-20 rounded-[3rem] text-center border border-dashed border-stone-200">
-                <p className="text-stone-400 font-bold uppercase tracking-widest">{dict.empty}</p>
+                <p className="text-stone-400 font-bold uppercase tracking-widest">{schedule.length ? dict.filteredEmpty : dict.empty}</p>
               </div>
             ) : (
-              schedule.map((item: any) => (
+              visible.map((item: any) => (
                 <div key={item.id} className="bg-white p-6 md:p-8 rounded-[2.5rem] shadow-xl border border-stone-100 flex flex-col md:flex-row md:items-center gap-6 group transition hover:shadow-2xl">
-                  <div className="shrink-0 w-32">
+                  <div className="shrink-0 md:w-44">
                     <div className="text-[10px] font-black uppercase tracking-widest text-stone-300 mb-1">{dict.dateLabel}</div>
-                    <div className="font-black text-stone-900 leading-tight">
-                      {new Date(item.start_date).toLocaleDateString(lang === 'cs' ? 'cs-CZ' : 'en-US', { day: 'numeric', month: 'short' })}
-                      {item.end_date && (
-                        <span className="text-stone-300 block text-xs">{dict.to} {new Date(item.end_date).toLocaleDateString(lang === 'cs' ? 'cs-CZ' : 'en-US', { day: 'numeric', month: 'short' })}</span>
-                      )}
-                    </div>
+                    <div className="font-black text-stone-900 leading-tight">{fmtRange(item.start_date, item.end_date)}</div>
                   </div>
                   
                   <div className="flex-grow">
-                    <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border mb-2 ${categories[item.category as keyof typeof categories]?.color || categories.other.color}`}>
-                      {dict.categories[item.category] || dict.categories.other}
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${scopeBadge(item.scope || 'CZU')}`}>
+                        {dict.scopes?.[item.scope || 'CZU'] || item.scope}
+                      </span>
+                      <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${categories[item.category as keyof typeof categories]?.color || categories.other.color}`}>
+                        {dict.categories[item.category] || dict.categories.other}
+                      </span>
+                      {item.study_form && item.study_form !== 'all' && (
+                        <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold border border-stone-200 text-stone-500">
+                          {dict.studyForms?.[item.study_form]}
+                        </span>
+                      )}
                     </div>
                     <h3 className="text-xl font-bold text-stone-900 group-hover:text-green-600 transition">
                       {lang === 'en' && item.title_en ? item.title_en : item.title}

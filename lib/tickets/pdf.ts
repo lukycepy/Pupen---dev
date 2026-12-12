@@ -1,8 +1,7 @@
 import { buildSignedTicketValidateUrl } from './signing';
-import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import QRCode from 'qrcode';
-import { getPdfFonts } from '@/lib/pdf/fonts';
+import { BRAND, BrandDocument, MARGIN, drawRoundedRect, drawSafeText, wrapText } from '@/lib/pdf/brandLayout';
 
 type TicketPdfEvent = {
   id?: string | null;
@@ -73,29 +72,6 @@ function formatMoney(value: unknown, locale: 'cs' | 'en') {
   }
 }
 
-function wrapLines(font: Pick<PDFFont, 'widthOfTextAtSize'>, text: string, size: number, maxWidth: number) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let current = '';
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    let width = 0;
-    try {
-      width = font.widthOfTextAtSize(next, size);
-    } catch {
-      width = font.widthOfTextAtSize(asciiFallbackText(next), size);
-    }
-    if (width <= maxWidth || !current) {
-      current = next;
-      continue;
-    }
-    lines.push(current);
-    current = word;
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [''];
-}
-
 function ticketStatusLabel(status: string, lang: 'cs' | 'en') {
   const s = String(status || '').trim();
   if (s === 'confirmed') return lang === 'en' ? 'Paid / confirmed' : 'Zaplaceno / potvrzeno';
@@ -134,138 +110,85 @@ export async function buildTicketPdfBytes(input: {
   lang?: 'cs' | 'en';
 }) {
   const lang = input.lang === 'en' ? 'en' : 'cs';
-  const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([595.28, 841.89]);
-  const { font, fontBold } = await getPdfFonts(pdfDoc);
-
-  const width = 595.28;
-  const margin = 42;
-  let y = 796;
-  const green = rgb(0.08, 0.6, 0.26);
-  const black = rgb(0.08, 0.08, 0.08);
-  const gray = rgb(0.38, 0.38, 0.38);
-  const light = rgb(0.9, 0.9, 0.9);
-  const card = rgb(0.98, 0.98, 0.97);
-
-  const drawSafe = (
-    text: unknown,
-    opts: { x: number; y: number; size: number; font: PDFFont; color: ReturnType<typeof rgb> },
-  ) => {
-    const value = cleanText(text, '');
-    if (!value) return;
-    try {
-      page.drawText(value, opts);
-    } catch {
-      page.drawText(asciiFallbackText(value), opts);
-    }
-  };
-
-  const labelValue = (label: string, value: string) => {
-    drawSafe(label, { x: margin, y, size: 9, font: fontBold, color: gray });
-    const lines = wrapLines(font, value || '-', 11, width - margin * 2 - 160);
-    lines.forEach((lineText, index) => {
-      drawSafe(lineText || '-', { x: margin + 160, y: y - index * 14, size: 11, font, color: black });
-    });
-    y -= Math.max(18, lines.length * 14 + 4);
-  };
-
-  const title = cleanText(lang === 'en' ? input.event.title_en || input.event.title : input.event.title, 'Pupen');
-  const location = cleanText(lang === 'en' ? input.event.location_en || input.event.location : input.event.location, '-');
+  const en = lang === 'en';
+  const title = cleanText(en ? input.event.title_en || input.event.title : input.event.title, 'Pupen');
+  const location = cleanText(en ? input.event.location_en || input.event.location : input.event.location, '-');
   const token = cleanText(input.rsvp.qr_token || input.rsvp.qr_code, '');
   const attendees = Array.isArray(input.rsvp.attendees) ? input.rsvp.attendees : [];
-  const attendeeNames = attendees
-    .map((attendee) => cleanText((attendee as { name?: string | null })?.name, ''))
-    .filter(Boolean);
+  const attendeeNames = attendees.map((attendee) => cleanText((attendee as { name?: string | null })?.name, '')).filter(Boolean);
   const paymentMethod = cleanText(input.rsvp.payment_method, '');
   const paymentLabel =
-    paymentMethod === 'prevod'
-      ? lang === 'en'
-        ? 'Bank transfer'
-        : 'Bankovni prevod'
-      : paymentMethod === 'hotove'
-        ? lang === 'en'
-          ? 'On-site payment'
-          : 'Platba na miste'
-        : paymentMethod || '-';
+    paymentMethod === 'prevod' ? (en ? 'Bank transfer' : 'Bankovní převod') : paymentMethod === 'hotove' ? (en ? 'On-site payment' : 'Platba na místě') : paymentMethod || '-';
   const validateUrl = buildSignedTicketValidateUrl(token, lang);
+  const pricingLabel = cleanText(en ? input.rsvp.pricing_label_en || input.rsvp.pricing_label : input.rsvp.pricing_label, '');
 
-  page.drawRectangle({ x: 0, y: 835, width, height: 6, color: green });
-  page.drawRectangle({ x: margin, y: 680, width: width - margin * 2, height: 122, borderColor: light, borderWidth: 1, color: card });
-  drawSafe(lang === 'en' ? 'EVENT TICKET' : 'VSTUPENKA', { x: margin, y, size: 12, font: fontBold, color: green });
-  y -= 18;
-  drawSafe('PUPEN', { x: margin, y, size: 26, font: fontBold, color: black });
-  y -= 22;
-  const titleLines = wrapLines(fontBold, title, 18, width - margin * 2 - 200);
-  titleLines.forEach((lineText, index) => {
-    drawSafe(lineText, { x: margin, y: y - index * 21, size: 18, font: fontBold, color: black });
-  });
-  y -= titleLines.length * 21 + 8;
-  drawSafe(formatDateLocale(input.event.date, lang) || '-', { x: margin, y, size: 11, font, color: gray });
-  y -= 16;
-  drawSafe(location, { x: margin, y, size: 11, font, color: gray });
+  const b = await BrandDocument.create({ title: `${en ? 'Ticket' : 'Vstupenka'} – ${title}`, lang });
+  const { page, font, fontBold } = b;
 
+  // Hero karta vstupenky s QR kódem
+  const heroH = 150;
+  const top = b.y + 6;
+  drawRoundedRect(page, { x: MARGIN, y: top - heroH, width: b.contentWidth, height: heroH, radius: 14, color: BRAND.greenTint, borderColor: BRAND.greenSoft });
+  page.drawRectangle({ x: MARGIN, y: top - heroH + 14, width: 4, height: heroH - 28, color: BRAND.green });
+  const textW = b.contentWidth - 170;
+  drawSafeText(page, fontBold, en ? 'EVENT TICKET' : 'VSTUPENKA', { x: MARGIN + 20, y: top - 26, size: 9, color: BRAND.green });
+  let ty = top - 50;
+  for (const line of wrapText(fontBold, title, 19, textW).slice(0, 3)) {
+    drawSafeText(page, fontBold, line, { x: MARGIN + 20, y: ty, size: 19, color: BRAND.ink });
+    ty -= 23;
+  }
+  drawSafeText(page, font, formatDateLocale(input.event.date, lang) || '-', { x: MARGIN + 20, y: ty - 2, size: 10.5, color: BRAND.text });
+  drawSafeText(page, font, wrapText(font, location, 10, textW)[0] || '-', { x: MARGIN + 20, y: ty - 17, size: 10, color: BRAND.muted });
   if (token) {
     try {
-      const qrPng = await QRCode.toDataURL(validateUrl, { margin: 1, width: 640, color: { dark: '#111827', light: '#FFFFFF' } });
-      const bytes = Buffer.from(qrPng.split(',')[1] || '', 'base64');
-      const embedded = await pdfDoc.embedPng(bytes);
-      page.drawImage(embedded, { x: width - margin - 128, y: 690, width: 110, height: 110 });
+      const qrPng = await QRCode.toDataURL(validateUrl, { margin: 1, width: 640, color: { dark: '#14532d', light: '#FFFFFF' } });
+      const embedded = await b.doc.embedPng(Buffer.from(qrPng.split(',')[1] || '', 'base64'));
+      const q = 122;
+      drawRoundedRect(page, { x: MARGIN + b.contentWidth - q - 26, y: top - heroH + 14, width: q + 12, height: q + 12, radius: 8, color: BRAND.white, borderColor: BRAND.line });
+      page.drawImage(embedded, { x: MARGIN + b.contentWidth - q - 20, y: top - heroH + 20, width: q, height: q });
     } catch {}
   }
+  b.y = top - heroH - 18;
 
-  y = 650;
-  labelValue(lang === 'en' ? 'Ticket holder' : 'Drzitel vstupenky', cleanText(input.rsvp.name || input.rsvp.email, '-'));
-  labelValue(lang === 'en' ? 'Contact e-mail' : 'Kontaktni e-mail', cleanText(input.rsvp.email, '-'));
-  labelValue(lang === 'en' ? 'Status' : 'Stav', ticketStatusLabel(cleanText(input.rsvp.status, ''), lang));
-  labelValue(lang === 'en' ? 'Payment method' : 'Zpusob platby', paymentLabel);
-  if (input.rsvp.price_total != null) {
-    labelValue(
-      lang === 'en' ? 'Price' : 'Cena',
-      `${formatMoney(input.rsvp.price_total, lang)}${
-        cleanText(lang === 'en' ? input.rsvp.pricing_label_en || input.rsvp.pricing_label : input.rsvp.pricing_label, '')
-          ? ` • ${cleanText(lang === 'en' ? input.rsvp.pricing_label_en || input.rsvp.pricing_label : input.rsvp.pricing_label, '')}`
-          : ''
-      }`,
-    );
-  }
-  if (cleanText(input.rsvp.variable_symbol, '')) {
-    labelValue('VS', cleanText(input.rsvp.variable_symbol, '-'));
-  }
-  if (cleanText(input.rsvp.expires_at, '')) {
-    labelValue(lang === 'en' ? 'Valid until' : 'Platnost rezervace do', formatDateLocale(input.rsvp.expires_at, lang));
-  }
+  const meta: Array<{ label: string; value: string }> = [
+    { label: en ? 'Ticket holder' : 'Držitel vstupenky', value: cleanText(input.rsvp.name || input.rsvp.email, '-') },
+    { label: en ? 'Contact e-mail' : 'Kontaktní e-mail', value: cleanText(input.rsvp.email, '-') },
+    { label: en ? 'Status' : 'Stav', value: ticketStatusLabel(cleanText(input.rsvp.status, ''), lang) },
+    { label: en ? 'Payment method' : 'Způsob platby', value: paymentLabel },
+  ];
+  if (input.rsvp.price_total != null) meta.push({ label: en ? 'Price' : 'Cena', value: `${formatMoney(input.rsvp.price_total, lang)}${pricingLabel ? ` · ${pricingLabel}` : ''}` });
+  if (cleanText(input.rsvp.variable_symbol, '')) meta.push({ label: en ? 'Variable symbol' : 'Variabilní symbol', value: cleanText(input.rsvp.variable_symbol, '-') });
+  if (cleanText(input.rsvp.expires_at, '')) meta.push({ label: en ? 'Valid until' : 'Platnost rezervace do', value: formatDateLocale(input.rsvp.expires_at, lang) });
+  b.metaBox(meta, 3);
 
-  page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: light });
-  y -= 24;
-  drawSafe(lang === 'en' ? 'Participants' : 'Ucastnici', { x: margin, y, size: 12, font: fontBold, color: green });
-  y -= 18;
+  b.section(en ? 'Participants' : 'Účastníci');
   const list = attendeeNames.length ? attendeeNames : [cleanText(input.rsvp.name || input.rsvp.email, '-')];
-  list.forEach((attendee, index) => {
-    const lines = wrapLines(font, `${index + 1}. ${attendee}`, 11, width - margin * 2);
-    lines.forEach((lineText, lineIndex) => {
-      drawSafe(lineText, { x: margin, y: y - lineIndex * 14, size: 11, font, color: black });
-    });
-    y -= lines.length * 14 + 4;
-  });
-
-  y -= 6;
-  page.drawRectangle({ x: margin, y: y - 72, width: width - margin * 2, height: 72, borderColor: light, borderWidth: 1, color: rgb(1, 1, 1) });
-  drawSafe(lang === 'en' ? 'Ticket token' : 'Token vstupenky', { x: margin + 14, y: y - 20, size: 10, font: fontBold, color: gray });
-  const tokenLines = wrapLines(fontBold, token || '-', 13, width - margin * 2 - 28);
-  tokenLines.forEach((lineText, index) => {
-    drawSafe(lineText, { x: margin + 14, y: y - 40 - index * 15, size: 13, font: fontBold, color: black });
-  });
-
-  drawSafe(
-    lang === 'en'
-      ? 'Show this PDF or the QR code at the entrance. Organizer validation runs against the internal Pupen check-in URL.'
-      : 'Toto PDF nebo QR kod predlozte pri vstupu. Poradatel overi vstupenku proti interni Pupen check-in URL.',
-    { x: margin, y: 86, size: 9, font, color: gray },
+  b.table(
+    [
+      { header: '#', width: 0.4 },
+      { header: en ? 'Name' : 'Jméno', width: 4, bold: true },
+    ],
+    list.map((n, i) => [String(i + 1), n]),
   );
-  drawSafe(validateUrl, { x: margin, y: 66, size: 8, font, color: gray });
 
-  const bytes = await pdfDoc.save();
-  return Buffer.from(bytes);
+  b.signatureBlock({
+    code: token ? token.slice(0, 18) : '-',
+    issuedAt: new Date(),
+    leftLabel: en ? 'Ticket token' : 'Token vstupenky',
+    rightLabel: en ? 'Entrance check' : 'Kontrola u vstupu',
+    signer: en ? 'Organizer' : 'Pořadatel',
+    note: en
+      ? 'Show this PDF or the QR code at the entrance. The organizer validates it against the Pupen check-in system.'
+      : 'Toto PDF nebo QR kód předložte při vstupu. Pořadatel vstupenku ověří v check-in systému spolku Pupen.',
+  });
+  b.paragraph(validateUrl, { size: 7, color: BRAND.muted });
+
+  return Buffer.from(
+    await b.save({
+      code: token ? token.slice(0, 12) : undefined,
+      statement: en ? 'The ticket is personal and valid only together with a valid registration.' : 'Vstupenka je nepřenosná a platí pouze s platnou registrací.',
+    }),
+  );
 }
 
 export async function buildTicketPdfAttachment(input: {

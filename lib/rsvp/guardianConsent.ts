@@ -1,7 +1,6 @@
-import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { getPdfFonts } from '@/lib/pdf/fonts';
+import { BRAND, BrandDocument, MARGIN, documentCode, drawSafeText } from '@/lib/pdf/brandLayout';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 
 export const GUARDIAN_CONSENT_BUCKET = 'guardian_consents';
@@ -65,29 +64,6 @@ function calculateAgeAtDate(birthDate: string, targetDate?: string | null) {
   return age;
 }
 
-function wrapLines(font: Pick<PDFFont, 'widthOfTextAtSize'>, text: string, size: number, maxWidth: number) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let current = '';
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    let width = 0;
-    try {
-      width = font.widthOfTextAtSize(next, size);
-    } catch {
-      width = font.widthOfTextAtSize(asciiFallbackText(next), size);
-    }
-    if (width <= maxWidth || !current) {
-      current = next;
-      continue;
-    }
-    lines.push(current);
-    current = word;
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [''];
-}
-
 export function getMinorAttendees(attendees: unknown, eventDate?: string | null) {
   const items = Array.isArray(attendees) ? (attendees as RsvpAttendee[]) : [];
   return items
@@ -139,93 +115,61 @@ export async function buildGuardianConsentPdfBytes(input: {
   lang?: 'cs' | 'en';
 }) {
   const lang = input.lang === 'en' ? 'en' : 'cs';
-  const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([595.28, 841.89]);
-  const { font, fontBold } = await getPdfFonts(pdfDoc);
+  const en = lang === 'en';
+  const b = await BrandDocument.create({ title: en ? 'Guardian consent' : 'Souhlas zákonného zástupce', lang });
+  const issuedAt = new Date();
+  const code = documentCode('SZ', `${input.rsvp.id || ''}|${input.event.id || ''}`);
 
-  const width = 595.28;
-  const margin = 48;
-  let y = 792;
-  const green = rgb(0.08, 0.6, 0.26);
-  const black = rgb(0, 0, 0);
-  const gray = rgb(0.35, 0.35, 0.35);
-  const line = rgb(0.9, 0.9, 0.9);
-
-  const drawSafe = (text: string, opts: { x: number; y: number; size: number; font: PDFFont; color: ReturnType<typeof rgb> }) => {
-    try {
-      page.drawText(text, opts);
-    } catch {
-      page.drawText(asciiFallbackText(text), opts);
-    }
-  };
-
-  const block = (label: string, value: string) => {
-    drawSafe(label, { x: margin, y, size: 9, font: fontBold, color: gray });
-    const lines = wrapLines(font, value || '-', 11, width - margin * 2 - 160);
-    lines.forEach((lineText, index) => {
-      drawSafe(lineText || '-', { x: margin + 160, y: y - index * 14, size: 11, font, color: black });
-    });
-    y -= Math.max(18, lines.length * 14 + 2);
-  };
-
-  const rule = () => {
-    page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: line });
-    y -= 18;
-  };
-
-  page.drawRectangle({ x: 0, y: 835, width, height: 6, color: green });
-  drawSafe(lang === 'en' ? 'GUARDIAN CONSENT' : 'SOUHLAS ZAKONNEHO ZASTUPCE', { x: margin, y, size: 22, font: fontBold, color: black });
-  y -= 26;
-  drawSafe(
-    lang === 'en'
-      ? 'Consent for participation of a minor in a Pupen event.'
-      : 'Souhlas s ucasti nezletileho ucastnika na akci spolku Pupen.',
-    { x: margin, y, size: 11, font, color: gray },
+  b.title({
+    eyebrow: en ? 'Guardian consent' : 'Souhlas zákonného zástupce',
+    title: en ? 'Consent for participation of a minor' : 'Souhlas s účastí nezletilého',
+    subtitle: en ? 'Consent for participation of a minor in an event of the Pupen student association.' : 'Souhlas s účastí nezletilého účastníka na akci studentského spolku Pupen.',
+  });
+  b.metaBox(
+    [
+      { label: en ? 'Event' : 'Akce', value: cleanText(en ? input.event.title_en || input.event.title : input.event.title, '-') },
+      { label: en ? 'Event date' : 'Datum akce', value: formatDateLocale(input.event.date, lang) || '-' },
+      { label: en ? 'Location' : 'Místo', value: cleanText(input.event.location, '-') },
+      { label: en ? 'Registration contact' : 'Kontakt registrace', value: cleanText(`${input.rsvp.name || ''} ${input.rsvp.email ? `(${input.rsvp.email})` : ''}`, '-') },
+      { label: en ? 'Document code' : 'Kód dokumentu', value: code },
+    ],
+    2,
   );
-  y -= 22;
-  rule();
 
-  block(lang === 'en' ? 'Event' : 'Akce', cleanText(lang === 'en' ? input.event.title_en || input.event.title : input.event.title, '-'));
-  block(lang === 'en' ? 'Event date' : 'Datum akce', formatDateLocale(input.event.date, lang) || '-');
-  block(lang === 'en' ? 'Location' : 'Misto', cleanText(input.event.location, '-'));
-  block(lang === 'en' ? 'Registration contact' : 'Kontakt registrace', cleanText(`${input.rsvp.name || ''} ${input.rsvp.email ? `(${input.rsvp.email})` : ''}`, '-'));
-  rule();
+  b.section(en ? 'Minor participants' : 'Nezletilí účastníci');
+  b.table(
+    [
+      { header: '#', width: 0.4 },
+      { header: en ? 'Name' : 'Jméno a příjmení', width: 2.6, bold: true },
+      { header: en ? 'Date of birth' : 'Datum narození', width: 1.3 },
+      { header: en ? 'Age' : 'Věk', width: 0.8, align: 'right' },
+    ],
+    input.minors.map((m, i) => [String(i + 1), cleanText(m.name, '-'), m.birthDate ? formatDateLocale(m.birthDate, lang) : '-', m.age >= 0 ? String(m.age) : '-']),
+  );
 
-  drawSafe(lang === 'en' ? 'Minor participants' : 'Nezletili ucastnici', { x: margin, y, size: 12, font: fontBold, color: green });
-  y -= 18;
-  input.minors.forEach((minor, index) => {
-    block(
-      `${lang === 'en' ? 'Participant' : 'Ucastnik'} ${index + 1}`,
-      `${cleanText(minor.name, '-')}${minor.birthDate ? `, ${lang === 'en' ? 'born' : 'nar.'} ${formatDateLocale(minor.birthDate, lang)}` : ''}${minor.age >= 0 ? `, ${minor.age} ${lang === 'en' ? 'years' : 'let'}` : ''}`,
-    );
+  b.section(en ? 'Guardian details' : 'Údaje zákonného zástupce');
+  for (const label of en ? ['Guardian name', 'Phone / email', 'Date and place'] : ['Jméno a příjmení', 'Telefon / e-mail', 'Datum a místo']) {
+    b.ensure(30);
+    drawSafeText(b.page, b.fontBold, label, { x: MARGIN, y: b.y, size: 9, color: BRAND.muted });
+    b.page.drawLine({ start: { x: MARGIN + 150, y: b.y - 2 }, end: { x: MARGIN + b.contentWidth, y: b.y - 2 }, thickness: 0.8, color: BRAND.muted, dashArray: [2, 2] });
+    b.y -= 30;
+  }
+  b.gap(4);
+  b.callout(
+    en
+      ? 'I confirm that I am the legal guardian of the minor participant(s) listed above and I agree to their participation in the event.'
+      : 'Potvrzuji, že jsem zákonným zástupcem výše uvedených nezletilých účastníků a souhlasím s jejich účastí na akci.',
+    'wheat',
+  );
+  b.signatureBlock({
+    code,
+    issuedAt,
+    rightLabel: en ? 'Signature of guardian' : 'Podpis zákonného zástupce',
+    signer: en ? 'Legal guardian' : 'Zákonný zástupce',
+    note: en ? 'Please bring the signed form to the event registration desk.' : 'Podepsaný formulář prosím odevzdejte při registraci na akci.',
   });
 
-  rule();
-  drawSafe(lang === 'en' ? 'Guardian details' : 'Udaje zakonneho zastupce', { x: margin, y, size: 12, font: fontBold, color: green });
-  y -= 18;
-
-  const blankLine = (label: string) => {
-    drawSafe(label, { x: margin, y, size: 10, font: fontBold, color: gray });
-    page.drawLine({ start: { x: margin + 165, y: y + 2 }, end: { x: width - margin, y: y + 2 }, thickness: 1, color: gray });
-    y -= 28;
-  };
-
-  blankLine(lang === 'en' ? 'Guardian name' : 'Jmeno a prijmeni');
-  blankLine(lang === 'en' ? 'Phone / email' : 'Telefon / e-mail');
-  blankLine(lang === 'en' ? 'Date and place' : 'Datum a misto');
-
-  drawSafe(
-    lang === 'en'
-      ? 'I confirm that I am the legal guardian of the minor participant(s) listed above and I agree to their participation in the event.'
-      : 'Potvrzuji, ze jsem zakonnym zastupcem vyse uvedenych nezletilych ucastniku a souhlasim s jejich ucasti na akci.',
-    { x: margin, y, size: 10, font, color: black },
-  );
-  y -= 40;
-  page.drawLine({ start: { x: margin, y }, end: { x: width - margin - 250, y }, thickness: 1, color: gray });
-  drawSafe(lang === 'en' ? 'Signature of guardian' : 'Podpis zakonneho zastupce', { x: margin, y: y - 14, size: 9, font, color: gray });
-
-  const pdfBytes = await pdfDoc.save();
-  return Buffer.from(pdfBytes);
+  return Buffer.from(await b.save({ code, issuedAt }));
 }
 
 export async function ensureGuardianConsentPdf(input: {
