@@ -240,11 +240,11 @@ export default function NotFound() {
             </div>
             <nav aria-label={lang === 'en' ? 'Quick links' : 'Rychlé odkazy'} className="pt-4 flex flex-wrap justify-center gap-2">
               {[
-                ['akce', lang === 'en' ? 'Events' : 'Akce'],
-                ['apps', 'Apps Hub'],
-                ['search', lang === 'en' ? 'Search' : 'Hledat'],
+                ['#akce', lang === 'en' ? 'Events' : 'Akce'],
+                ['#novinky', lang === 'en' ? 'News' : 'Novinky'],
+                ['#kontakt', lang === 'en' ? 'Contact' : 'Kontakt'],
               ].map(([h, l]) => (
-                <Link key={h} href={`/${lang}/${h}`} className="border-2 border-black dark:border-white rounded-full px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-green-600 hover:text-white hover:border-green-600 transition">{l}</Link>
+                <Link key={h} href={`/${lang}${h}`} className="border-2 border-black dark:border-white rounded-full px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-green-600 hover:text-white hover:border-green-600 transition">{l}</Link>
               ))}
             </nav>
           </div>

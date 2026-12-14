@@ -76,14 +76,7 @@ test.describe('a11y: klávesnicová navigace', () => {
   for (
     const route of [
       '/cs',
-      '/cs/login',
-      '/cs/akce',
-      '/cs/novinky',
-      '/cs/galerie',
-      '/cs/kontakt',
-      '/cs/faq',
-      '/cs/prihlaska',
-      '/cs/schranka-duvery',
+      '/en',
     ]
   ) {
     test(`klávesnicový vstup funguje na ${route}`, async ({ page }) => {

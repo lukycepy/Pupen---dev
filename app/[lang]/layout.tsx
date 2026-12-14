@@ -7,19 +7,9 @@ import { DictionaryProvider } from '@/app/context/DictionaryContext';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 
 
-// Import komponent
-import Navbar from './components/Navbar'
-import { getPublicSitePages } from '@/lib/site/public-config-server'
-import Footer from './components/Footer' 
-import CookieBanner from './components/CookieBanner'
-import Banner from './components/Banner'
-import PublicChrome from './components/PublicChrome'
-import ReadOnlyBanner from './components/ReadOnlyBanner'
-import { AuthHashRedirect } from '@/components/AuthHashRedirect';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
-import GlobalCommandPalette from '@/app/components/CommandPalette';
-import AccessibilityPanel from './components/AccessibilityPanel';
-import SupportWidget from '@/app/components/support/SupportWidget';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -82,9 +72,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-// Konfigurace webu se čte při SSR; stránku přegenerujeme nejpozději po 30 s (ISR).
-export const revalidate = 30;
-
 export async function generateStaticParams() {
   return [{ lang: 'cs' }, { lang: 'en' }]
 }
@@ -110,42 +97,18 @@ export default async function RootLayout({
   } catch {
     dict = await getDictionary('cs');
   }
-  const sitePages = await getPublicSitePages();
 
   return (
-    // Providers (React Query, toasty, RouteLoadingBar, ScrollToTop) obaluje už kořenový app/layout.tsx.
-    // Druhá vrstva tady zdvojovala indikátor načítání i scroll na začátek stránky.
+    // Providers (React Query, toasty, RouteLoadingBar) obaluje už kořenový app/layout.tsx.
     <DictionaryProvider lang={locale as Locale} dict={dict}>
-        <AuthHashRedirect lang={locale} />
-        <SkipLink label={dict.common.skipToContent} />
-        <div data-pupen-read-only>
-          <ReadOnlyBanner lang={lang} dict={dict.readOnlyMode} />
-        </div>
-        <div data-pupen-banner>
-          <PublicChrome><Banner lang={lang} dict={dict.homePage} /></PublicChrome>
-        </div>
-        <div data-pupen-navbar>
-          <PublicChrome><Navbar lang={lang} dict={dict.nav || {}} initialPages={sitePages} /></PublicChrome>
-        </div>
-
-        <div className="flex flex-col min-h-screen">
-          <main id="main-content" className="flex-grow">
-            {children}
-          </main>
-
-          <div data-pupen-footer>
-            <PublicChrome><Footer lang={lang} dict={dict.footer} /></PublicChrome>
-          </div>
-        </div>
-
-        <div data-pupen-cookie>
-          <PublicChrome><CookieBanner lang={lang} dict={dict} /></PublicChrome>
-        </div>
-        <div data-pupen-faq>
-          <PublicChrome><SupportWidget lang={locale} /></PublicChrome>
-        </div>
-        <GlobalCommandPalette lang={locale} />
-        <AccessibilityPanel lang={locale as Locale} />
+      <SkipLink label={dict.common.skipToContent} />
+      <Navbar lang={locale} dict={dict.nav} />
+      <div className="flex flex-col min-h-screen">
+        <main id="main-content" className="flex-grow">
+          {children}
+        </main>
+        <Footer lang={locale} nav={dict.nav} dict={dict.footer} />
+      </div>
     </DictionaryProvider>
-  )
+  );
 }

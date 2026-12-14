@@ -2,11 +2,7 @@ import './globals.css'
 import { Inter, Montserrat } from 'next/font/google'
 import type { Viewport } from 'next'
 import Providers from './providers'
-import ServiceWorker from './components/ServiceWorker'
 import ThemeSync from './components/ThemeSync'
-import { ErrorReporter } from '@/components/ErrorReporter';
-import { WebVitalsReporter } from '@/components/WebVitalsReporter';
-import SelfHostedAnalytics from './components/SelfHostedAnalytics';
 
 const inter = Inter({ 
   subsets: ['latin'],
@@ -41,11 +37,7 @@ export default function RootLayout({
       <body className={`${inter.className} text-stone-900 antialiased font-sans`} suppressHydrationWarning>
         <Providers>
           <ThemeSync />
-          <ErrorReporter />
-          <WebVitalsReporter />
-          <SelfHostedAnalytics />
           {children}
-          <ServiceWorker />
         </Providers>
       </body>
     </html>

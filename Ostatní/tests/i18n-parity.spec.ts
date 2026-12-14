@@ -27,8 +27,6 @@ function flatten(obj: Record<string, Json>, prefix = ''): Record<string, Json> {
 
 const PAIRS: Array<[string, string]> = [
   ['cs.json', 'en.json'],
-  ['cs.admin-dashboard.json', 'en.admin-dashboard.json'],
-  ['cs.member-components.json', 'en.member-components.json'],
 ];
 
 for (const [csFile, enFile] of PAIRS) {

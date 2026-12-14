@@ -8,9 +8,13 @@ import { applyThemeToDom, readStoredTheme, resolveTheme, writeStoredTheme } from
 export default function ThemeToggleButton({
   className,
   testId = 'accessibility-theme-toggle',
+  labelToLight = 'Přepnout na světlý režim',
+  labelToDark = 'Přepnout na tmavý režim',
 }: {
   className?: string;
   testId?: string;
+  labelToLight?: string;
+  labelToDark?: string;
 }) {
   const [, setPreference] = React.useState<AppTheme>('light');
   const [resolved, setResolved] = React.useState<ResolvedTheme>('light');
@@ -38,7 +42,7 @@ export default function ThemeToggleButton({
   };
 
   const icon = resolved === 'dark' ? <Sun size={18} /> : <Moon size={18} />;
-  const title = resolved === 'dark' ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim';
+  const title = resolved === 'dark' ? labelToLight : labelToDark;
 
   return (
     <button
