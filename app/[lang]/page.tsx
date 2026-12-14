@@ -1,12 +1,21 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Calendar, Leaf, Mail, Newspaper, Users } from 'lucide-react';
+import QRCode from 'qrcode';
+import { ArrowRight, Calendar, ExternalLink, HeartHandshake, Leaf, Mail, Newspaper, Users } from 'lucide-react';
+import ArticleCard from '@/app/components/content/ArticleCard';
+import EventCard from '@/app/components/content/EventCard';
+import { pick, type SupportContent } from '@/lib/content';
+import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
+import { getContent, getReadableModules, getReaderSupabase, listArticles, listEvents } from '@/lib/public-content';
+import { buildSpayd, isValidIban } from '@/lib/spayd';
+
+export const dynamic = 'force-dynamic';
 
 /**
- * Homepage Design Shellu. Čistě statická (jen slovník), žádné dotazy do DB.
- * Sekce #akce a #novinky jsou připravené pro moduly Akce / Novinky: až modul vznikne
- * (za feature flagem v `module_settings`), nahradí prázdný stav skutečným výpisem.
+ * Homepage (WEB-001, WEB-049): hero, nejbližší akce a nejnovější aktuality (jen když je modul pro návštěvníka
+ * viditelný), podpora spolku (vlastní přepínač, výchozí vypnutý). Urgentní banner (WEB-022) vykresluje layout.
+ * Bez DB (build, výpadek) se sekce modulů nezobrazí, stránka nepadá.
  */
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: rawLang } = await params;
@@ -14,6 +23,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const dict = await getDictionary(lang);
   const t = dict.homePage;
   const contactEmail = dict.footer.contactEmail;
+
+  const supabase = await getReaderSupabase();
+  const readable = await getReadableModules(['events', 'news', 'contact'], supabase);
+  const [events, articles, support] = await Promise.all([
+    readable.has('events') ? listEvents({ scope: 'upcoming', limit: 3, client: supabase }) : Promise.resolve([]),
+    readable.has('news') ? listArticles({ limit: 3, client: supabase }) : Promise.resolve([]),
+    getContent('support', supabase),
+  ]);
+  const showEvents = readable.has('events');
+  const showNews = readable.has('news');
 
   const features = [
     { Icon: Users, title: t.feat1Title, text: t.feat1Text },
@@ -85,13 +104,35 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </div>
       </section>
 
-      {/* --- AKCE + NOVINKY (připravené sekce, zatím prázdný stav) --- */}
-      <section className="py-20 sm:py-28 px-6 max-w-6xl mx-auto">
-        <div className="grid lg:grid-cols-2 gap-8">
-          <EmptySection id="akce" badge={t.eventsBadge} title={t.eventsTitle} text={t.eventsEmpty} Icon={Calendar} />
-          <EmptySection id="novinky" badge={t.newsBadge} title={t.newsTitle} text={t.newsEmpty} Icon={Newspaper} />
-        </div>
-      </section>
+      {/* --- AKCE + AKTUALITY (jen viditelné moduly) --- */}
+      {showEvents ? (
+        <HomeSection id="akce" badge={t.eventsBadge} title={t.eventsTitle} moreHref={`/${lang}/akce`} moreLabel={dict.homeSections.allEvents}>
+          {events.length ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {events.map((e) => (
+                <EventCard key={e.id} event={e} lang={lang} dict={dict} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState text={t.eventsEmpty} Icon={Calendar} />
+          )}
+        </HomeSection>
+      ) : null}
+      {showNews ? (
+        <HomeSection id="novinky" badge={t.newsBadge} title={t.newsTitle} moreHref={`/${lang}/aktuality`} moreLabel={dict.homeSections.allNews}>
+          {articles.length ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {articles.map((a) => (
+                <ArticleCard key={a.id} article={a} lang={lang} dict={dict} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState text={t.newsEmpty} Icon={Newspaper} />
+          )}
+        </HomeSection>
+      ) : null}
+
+      {support ? <SupportSection support={support} lang={lang} dict={dict} /> : null}
 
       {/* --- CTA / KONTAKT --- */}
       <section
@@ -105,18 +146,20 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           <p className="text-stone-500 dark:text-stone-400 text-base sm:text-xl mb-12 leading-relaxed max-w-2xl mx-auto px-4 font-light">{t.ctaSub}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-6">
             <a
-              href={`mailto:${contactEmail}`}
+              href={readable.has('contact') ? `/${lang}/kontakt` : `mailto:${contactEmail}`}
               className="bg-green-600 text-white px-10 py-4 rounded-xl font-bold hover:bg-green-700 transition-all flex items-center justify-center gap-2 group hover:scale-105 active:scale-95 w-full sm:w-auto border-2 border-green-600 hover:border-green-700"
             >
               <Mail size={20} aria-hidden="true" /> {t.ctaBtnJoin}
               <ArrowRight className="group-hover:translate-x-1 transition-transform" size={20} aria-hidden="true" />
             </a>
-            <Link
-              href={`/${lang}#akce`}
-              className="bg-white dark:bg-black border-2 border-black dark:border-white text-black dark:text-white px-10 py-4 rounded-xl font-bold hover:border-green-600 dark:hover:border-green-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-950 transition-all flex items-center justify-center hover:scale-105 active:scale-95 w-full sm:w-auto"
-            >
-              {t.ctaBtnEvents}
-            </Link>
+            {showEvents ? (
+              <Link
+                href={`/${lang}/akce`}
+                className="bg-white dark:bg-black border-2 border-black dark:border-white text-black dark:text-white px-10 py-4 rounded-xl font-bold hover:border-green-600 dark:hover:border-green-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-950 transition-all flex items-center justify-center hover:scale-105 active:scale-95 w-full sm:w-auto"
+              >
+                {t.ctaBtnEvents}
+              </Link>
+            ) : null}
           </div>
         </div>
       </section>
@@ -124,27 +167,111 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   );
 }
 
-function EmptySection({
+function HomeSection({
   id,
   badge,
   title,
-  text,
-  Icon,
+  moreHref,
+  moreLabel,
+  children,
 }: {
   id: string;
   badge: string;
   title: string;
-  text: string;
-  Icon: typeof Calendar;
+  moreHref: string;
+  moreLabel: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div id={id} className="scroll-mt-20">
-      <span className="text-green-600 dark:text-green-400 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">{badge}</span>
-      <h2 className="text-3xl sm:text-4xl font-black text-black dark:text-white tracking-tighter leading-none mb-8">{title}</h2>
-      <div className="rounded-[2.5rem] border-2 border-dashed border-black/30 dark:border-white/30 px-6 py-12 text-center">
-        <Icon className="mx-auto mb-4 text-green-600 dark:text-green-400" size={32} aria-hidden="true" />
-        <p className="font-medium text-stone-500 dark:text-stone-400">{text}</p>
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 py-14 sm:py-20 px-6 max-w-6xl mx-auto">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="text-green-700 dark:text-green-400 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">{badge}</span>
+          <h2 id={`${id}-title`} className="text-3xl sm:text-4xl font-black text-black dark:text-white tracking-tighter leading-none">
+            {title}
+          </h2>
+        </div>
+        <Link
+          href={moreHref}
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-black hover:text-green-700 dark:text-white dark:hover:text-green-400"
+        >
+          {moreLabel}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
+      {children}
+    </section>
+  );
+}
+
+function EmptyState({ text, Icon }: { text: string; Icon: typeof Calendar }) {
+  return (
+    <div className="rounded-[2.5rem] border-2 border-dashed border-black/30 dark:border-white/30 px-6 py-12 text-center">
+      <Icon className="mx-auto mb-4 text-green-600 dark:text-green-400" size={32} aria-hidden="true" />
+      <p className="font-medium text-stone-600 dark:text-stone-300">{text}</p>
     </div>
+  );
+}
+
+/** Podpora spolku (WEB-049): číslo účtu, odkaz na transparentní účet a QR platba (SPAYD) bez pevné částky. */
+async function SupportSection({ support, lang, dict }: { support: SupportContent; lang: Locale; dict: Dictionary }) {
+  const t = dict.support;
+  const note = pick(support, 'note', lang);
+  let qr: string | null = null;
+  if (support.show_qr && isValidIban(support.iban)) {
+    try {
+      qr = await QRCode.toString(buildSpayd(support.iban, t.qrMessage), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+    } catch {
+      qr = null;
+    }
+  }
+  return (
+    <section id="podpora" aria-labelledby="podpora-title" className="scroll-mt-20 py-14 sm:py-20 px-6 max-w-6xl mx-auto">
+      <div className="grid gap-8 rounded-[2.5rem] border-2 border-black bg-white p-8 sm:p-12 lg:grid-cols-[1fr_auto] dark:border-white dark:bg-black">
+        <div>
+          <span className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-green-700 sm:text-sm dark:text-green-400">
+            <HeartHandshake size={18} aria-hidden="true" />
+            {t.badge}
+          </span>
+          <h2 id="podpora-title" className="text-3xl font-black tracking-tighter text-black sm:text-4xl dark:text-white">
+            {t.title}
+          </h2>
+          <p className="mt-4 max-w-2xl font-medium text-stone-700 dark:text-stone-300">{note || t.text}</p>
+          <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+            {support.account_number ? (
+              <div>
+                <dt className="text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">{t.account}</dt>
+                <dd className="font-mono text-lg font-bold text-black dark:text-white">{support.account_number}</dd>
+              </div>
+            ) : null}
+            {support.iban ? (
+              <div>
+                <dt className="text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">{t.iban}</dt>
+                <dd className="break-all font-mono text-lg font-bold text-black dark:text-white">{support.iban.replace(/(.{4})/g, '$1 ').trim()}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {support.transparent_url ? (
+            <a
+              href={support.transparent_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex items-center gap-2 rounded-2xl border-2 border-black px-5 py-3 text-xs font-black uppercase tracking-[0.12em] text-black transition hover:border-green-600 hover:bg-green-600 hover:text-white dark:border-white dark:text-white dark:hover:border-green-500 dark:hover:bg-green-500 dark:hover:text-black"
+            >
+              {t.transparent}
+              <ExternalLink size={14} aria-hidden="true" />
+              <span className="sr-only">{dict.common.externalLink}</span>
+            </a>
+          ) : null}
+        </div>
+        {qr ? (
+          <figure className="mx-auto w-48 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- QR je lokálně vygenerované SVG (data URI) */}
+            <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt={t.qrAlt} width={192} height={192} className="rounded-xl border-2 border-black bg-white p-2 dark:border-white" />
+            <figcaption className="mt-2 text-xs font-medium text-stone-600 dark:text-stone-400">{t.qrHint}</figcaption>
+          </figure>
+        ) : null}
+      </div>
+    </section>
   );
 }

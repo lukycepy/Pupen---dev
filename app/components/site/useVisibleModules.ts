@@ -1,0 +1,49 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/app/context/AuthContext';
+import type { ContentModule } from '@/lib/content';
+import type { Dictionary, Locale } from '@/lib/dictionary-types';
+
+/**
+ * Moduly Modulu 2 viditelné pro aktuálního návštěvníka (/api/site/modules). Dokud se nenačtou, je seznam prázdný,
+ * takže se odkaz na skrytý modul nikdy neukáže (CUST-001). Klíč query obsahuje uživatele: po přihlášení
+ * se objeví i moduly „jen pro členy“.
+ */
+export function useVisibleModules() {
+  const { status, user } = useAuth();
+  const query = useQuery<{ modules: ContentModule[] }>({
+    queryKey: ['site-modules', status === 'authenticated' ? user?.id ?? 'user' : 'anon'],
+    queryFn: async () => {
+      const res = await fetch('/api/site/modules', { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    enabled: status !== 'loading',
+    staleTime: 60_000,
+  });
+  return new Set(query.data?.modules ?? []);
+}
+
+export type NavItem = { key: string; href: string; label: string; primary: boolean };
+
+/** Položky navigace: Domů + viditelné moduly. O spolku a Kontakt bez modulu vedou na sekce homepage. */
+export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Set<ContentModule>): NavItem[] {
+  const items: (NavItem | null)[] = [
+    { key: 'home', href: `/${lang}`, label: dict.home, primary: true },
+    visible.has('events') ? { key: 'events', href: `/${lang}/akce`, label: dict.events, primary: true } : null,
+    visible.has('news') ? { key: 'news', href: `/${lang}/aktuality`, label: dict.news, primary: true } : null,
+    { key: 'about', href: visible.has('about') ? `/${lang}/o-spolku` : `/${lang}#o-nas`, label: dict.about, primary: true },
+    visible.has('documents') ? { key: 'documents', href: `/${lang}/dokumenty`, label: dict.documents, primary: false } : null,
+    visible.has('faq') ? { key: 'faq', href: `/${lang}/faq`, label: dict.faq, primary: false } : null,
+    visible.has('clubroom') ? { key: 'clubroom', href: `/${lang}/klubovna`, label: dict.clubroom, primary: false } : null,
+    { key: 'contact', href: visible.has('contact') ? `/${lang}/kontakt` : `/${lang}#kontakt`, label: dict.contact, primary: true },
+  ];
+  return items.filter((i): i is NavItem => i !== null);
+}
+
+export function isActiveNav(item: NavItem, pathname: string, lang: Locale) {
+  if (item.key === 'home') return pathname === `/${lang}`;
+  if (item.href.includes('#')) return false;
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}

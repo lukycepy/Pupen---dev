@@ -10,6 +10,7 @@ import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { NavbarAuthDesktop, NavbarAuthMobile } from './NavbarAuth';
 import { SiteName } from '@/app/components/site/SiteText';
+import { buildNavItems, isActiveNav, useVisibleModules } from '@/app/components/site/useVisibleModules';
 
 interface NavbarProps {
   lang: Locale;
@@ -29,16 +30,8 @@ export default function Navbar({ lang, dict }: NavbarProps) {
     setIsMenuOpen(false);
   }, [pathname]);
 
-  // Sekce Akce / Novinky / O nás / Kontakt zatím žijí na homepage (kotvy). Až vznikne
-  // samostatný modul, odkaz se přesměruje na jeho stránku.
-  const items = [
-    { key: 'home', href: `/${lang}`, label: dict.home },
-    { key: 'events', href: `/${lang}#akce`, label: dict.events },
-    { key: 'news', href: `/${lang}#novinky`, label: dict.news },
-    { key: 'about', href: `/${lang}#o-nas`, label: dict.about },
-    { key: 'contact', href: `/${lang}#kontakt`, label: dict.contact },
-  ];
-  const isHome = pathname === `/${lang}`;
+  // Odkazy jen na moduly, které nejsou skryté (WEB-053). Desktop ukazuje hlavní položky, mobilní menu všechny.
+  const items = buildNavItems(lang, dict, useVisibleModules());
 
   const switchLangHref = (next: Locale) => {
     const segments = pathname.split('/');
@@ -66,7 +59,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   );
 
   return (
-    <nav className="sticky top-0 z-[10001] w-full bg-white dark:bg-black border-b-2 border-black dark:border-white">
+    <nav aria-label={dict.mainLabel} className="sticky top-0 z-[10001] w-full bg-white dark:bg-black border-b-2 border-black dark:border-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-center h-16">
           {/* LOGO */}
@@ -81,8 +74,8 @@ export default function Navbar({ lang, dict }: NavbarProps) {
 
           {/* DESKTOP MENU */}
           <div className="hidden xl:flex items-center gap-5">
-            {items.map((item) => {
-              const active = item.key === 'home' && isHome;
+            {items.filter((item) => item.primary).map((item) => {
+              const active = isActiveNav(item, pathname, lang);
               return (
                 <Link
                   key={item.key}
@@ -164,11 +157,12 @@ export default function Navbar({ lang, dict }: NavbarProps) {
         >
           <div className="flex flex-col p-5 sm:p-8 space-y-5 text-black dark:text-white pb-[max(2rem,env(safe-area-inset-bottom))]">
             {items.map((item) => {
-              const active = item.key === 'home' && isHome;
+              const active = isActiveNav(item, pathname, lang);
               return (
                 <Link
                   key={item.key}
                   href={item.href}
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => setIsMenuOpen(false)}
                   className={`flex items-center gap-4 text-base font-black uppercase tracking-[0.12em] ${
                     active ? 'text-green-600 dark:text-green-400' : 'text-black dark:text-white hover:text-green-600 dark:hover:text-green-400'

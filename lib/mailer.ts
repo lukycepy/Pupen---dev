@@ -28,6 +28,8 @@ type MailOptions = {
   /** Povolí doručení bez SMTP účtu; jen pro jednoho příjemce. */
   allowDirect?: boolean;
   attachments?: { filename: string; content: string; contentType: string }[];
+  /** Adresa pro odpověď (např. odesílatel kontaktního formuláře). */
+  replyTo?: string;
 };
 
 async function createTransport(options: MailOptions) {
@@ -68,6 +70,7 @@ export async function sendMail(options: MailOptions) {
     text: options.text,
     html: options.html,
     attachments: options.attachments,
+    replyTo: options.replyTo,
   };
   try {
     await transport.sendMail({ ...message, from: options.from ?? fallbackFrom });

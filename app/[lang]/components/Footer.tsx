@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Instagram, Facebook, Mail, MapPin } from 'lucide-react';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { SiteContactEmailLink, SiteName } from '@/app/components/site/SiteText';
+import FooterMenu from './FooterMenu';
 
 interface FooterProps {
   lang: Locale;
@@ -16,14 +17,6 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer({ lang, nav, dict }: FooterProps) {
-  const menu = [
-    { href: `/${lang}`, label: nav.home },
-    { href: `/${lang}#akce`, label: nav.events },
-    { href: `/${lang}#novinky`, label: nav.news },
-    { href: `/${lang}#o-nas`, label: nav.about },
-    { href: `/${lang}#kontakt`, label: nav.contact },
-  ];
-
   return (
     <footer className="bg-black text-white pt-16 pb-16 border-t-2 border-white font-sans">
       <div className="max-w-7xl mx-auto px-6">
@@ -44,15 +37,7 @@ export default function Footer({ lang, nav, dict }: FooterProps) {
           {/* Menu */}
           <div>
             <h3 className="text-white font-bold mb-6 text-sm uppercase tracking-wider">{dict.menuTitle}</h3>
-            <ul className="space-y-3 text-sm">
-              {menu.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className="text-white hover:text-green-500 transition duration-300">
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <FooterMenu lang={lang} nav={nav} />
           </div>
 
           {/* Kontakt */}

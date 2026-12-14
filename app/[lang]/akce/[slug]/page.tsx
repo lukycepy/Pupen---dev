@@ -1,0 +1,202 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { AlertTriangle, ArrowLeft, CalendarDays, CalendarPlus, ExternalLink, Lock, MapPin, Navigation, Users } from 'lucide-react';
+import Cover from '@/app/components/content/Cover';
+import EventCard, { EventStatusBadge, eventWhen } from '@/app/components/content/EventCard';
+import { PageShell } from '@/app/components/content/PageIntro';
+import RichText from '@/app/components/content/RichText';
+import Notice from '@/app/components/ui/Notice';
+import { SLUG_RE, buildMapLinks, pick } from '@/lib/content';
+import { fmt } from '@/lib/format';
+import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
+import { ensureModuleVisible } from '@/lib/module-page';
+import { getEvent, relatedEvents } from '@/lib/public-content';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ lang: string; slug: string }>; searchParams: Promise<{ token?: string | string[] }> };
+
+async function load({ params, searchParams }: Props) {
+  const { lang: rawLang, slug } = await params;
+  const lang = normalizeLocale(rawLang);
+  const { token: rawToken } = await searchParams;
+  const token = typeof rawToken === 'string' ? rawToken : null;
+  const event = SLUG_RE.test(slug) ? await getEvent(slug, token) : null;
+  return { lang, slug, token, event };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { lang, slug, event } = await load(props);
+  if (!event) return { title: (await getDictionary(lang)).eventsPage.metaTitle };
+  const title = pick(event, 'title', lang);
+  const description = pick(event, 'description', lang).slice(0, 200);
+  // Neveřejné akce a akce pro členy nepatří do vyhledávačů.
+  const indexable = event.visibility === 'public';
+  return {
+    title,
+    description,
+    robots: indexable ? undefined : { index: false, follow: false },
+    alternates: indexable ? { canonical: `/${lang}/akce/${slug}`, languages: { cs: `/cs/akce/${slug}`, en: `/en/akce/${slug}` } } : undefined,
+    openGraph: indexable ? { title, description, images: event.cover_image_url ? [{ url: event.cover_image_url }] : undefined } : undefined,
+  };
+}
+
+/** Detail akce (EVT-042, EVT-035, EVT-037, EVT-045): mapová karta bez vložených map třetích stran, .ics, spolupořadatelé. */
+export default async function EventPage(props: Props) {
+  const { lang: rawLang, slug } = await props.params;
+  const lang = normalizeLocale(rawLang);
+  await ensureModuleVisible('events', lang, `/${lang}/akce/${slug}`);
+  const { token, event } = await load(props);
+  if (!event) notFound();
+  const dict = await getDictionary(lang);
+  const t = dict.eventsPage;
+  const maps = buildMapLinks(event);
+  const related = await relatedEvents(event);
+  const instructions = pick(event, 'location_instructions', lang);
+  const icsHref = `/api/events/${event.slug}/ics?lang=${lang}${event.visibility === 'private_link' && token ? `&token=${encodeURIComponent(token)}` : ''}`;
+  const mapButton =
+    'inline-flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.1em] text-black transition hover:border-green-600 hover:bg-green-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-500 dark:hover:text-black';
+
+  return (
+    <PageShell>
+      <Link href={`/${lang}/akce`} className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-black hover:text-green-700 dark:text-white dark:hover:text-green-400">
+        <ArrowLeft size={14} aria-hidden="true" />
+        {t.back}
+      </Link>
+
+      {event.visibility === 'private_link' ? <Notice tone="info">{t.privateNotice}</Notice> : null}
+      {event.visibility === 'members_only' ? <Notice tone="info">{t.membersNotice}</Notice> : null}
+      {event.status === 'cancelled' ? <Notice tone="error">{t.cancelledNotice}</Notice> : null}
+
+      <article className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+        <div className="space-y-8">
+          <header className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em]">
+              <span className="text-green-700 dark:text-green-400">{dict.taxonomy.eventTypes[event.event_type]}</span>
+              <EventStatusBadge event={event} dict={dict} />
+              {event.visibility !== 'public' ? (
+                <span className="inline-flex items-center gap-1 text-stone-600 dark:text-stone-400">
+                  <Lock size={12} aria-hidden="true" />
+                  {dict.taxonomy.eventVisibilities[event.visibility]}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-5xl dark:text-white">{pick(event, 'title', lang)}</h1>
+          </header>
+          {event.cover_image_url ? <Cover src={event.cover_image_url} className="w-full rounded-[2rem] border-2 border-black dark:border-white" /> : null}
+          <RichText text={pick(event, 'description', lang)} />
+
+          {event.co_organizers.length ? (
+            <section aria-labelledby="co-organizers" className="rounded-[2rem] border-2 border-black p-6 dark:border-white">
+              <h2 id="co-organizers" className="mb-4 text-lg font-extrabold tracking-tight text-black dark:text-white">
+                {t.coOrganizers}
+              </h2>
+              <ul className="flex flex-wrap gap-3">
+                {event.co_organizers.map((c) => (
+                  <li key={c.name}>
+                    {c.url ? (
+                      <a href={c.url} target="_blank" rel="noopener noreferrer" className={mapButton}>
+                        {c.name}
+                        <ExternalLink size={12} aria-hidden="true" />
+                        <span className="sr-only">{dict.common.externalLink}</span>
+                      </a>
+                    ) : (
+                      <span className="inline-flex rounded-xl border-2 border-black px-4 py-2 text-xs font-black uppercase tracking-[0.1em] text-black dark:border-white dark:text-white">{c.name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+
+        <aside className="space-y-6">
+          <div className="space-y-5 rounded-[2rem] border-2 border-black p-6 dark:border-white">
+            <div>
+              <h2 className="mb-1 flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">
+                <CalendarDays size={14} className="text-green-600 dark:text-green-400" aria-hidden="true" />
+                {t.when}
+              </h2>
+              <p className="font-bold text-black dark:text-white">
+                <time dateTime={event.starts_at}>{eventWhen(event, lang)}</time>
+              </p>
+            </div>
+            {event.capacity ? (
+              <p className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
+                <Users size={16} className="text-green-600 dark:text-green-400" aria-hidden="true" />
+                {fmt(t.capacity, { count: event.capacity })}
+              </p>
+            ) : null}
+            <div>
+              <a href={icsHref} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-green-600 bg-green-600 px-5 py-3 text-xs font-black uppercase tracking-[0.12em] text-white transition hover:border-green-500 hover:bg-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 dark:border-green-500 dark:bg-green-500 dark:text-black dark:hover:bg-green-400 dark:focus-visible:ring-offset-black" download>
+                <CalendarPlus size={16} aria-hidden="true" />
+                {t.addToCalendar}
+              </a>
+              <p className="mt-2 text-xs font-medium text-stone-600 dark:text-stone-400">{t.calendarHint}</p>
+            </div>
+          </div>
+
+          {event.location_name || event.location_address || maps ? (
+            <section aria-labelledby="event-place" className="space-y-4 rounded-[2rem] border-2 border-black p-6 dark:border-white">
+              <h2 id="event-place" className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">
+                <MapPin size={14} className="text-green-600 dark:text-green-400" aria-hidden="true" />
+                {t.where}
+              </h2>
+              <address className="not-italic">
+                {event.location_name ? <p className="font-bold text-black dark:text-white">{event.location_name}</p> : null}
+                {event.location_address ? <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{event.location_address}</p> : null}
+                {maps?.hasGps ? <p className="mt-1 font-mono text-xs text-stone-600 dark:text-stone-400">{fmt(t.gps, { lat: maps.lat ?? '', lng: maps.lng ?? '' })}</p> : null}
+              </address>
+              {instructions ? (
+                <div>
+                  <h3 className="mb-1 flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">
+                    <Navigation size={14} className="text-green-600 dark:text-green-400" aria-hidden="true" />
+                    {t.howToGetThere}
+                  </h3>
+                  <p className="whitespace-pre-line text-sm font-medium text-stone-700 dark:text-stone-300">{instructions}</p>
+                </div>
+              ) : null}
+              {maps ? (
+                <div>
+                  <ul className="flex flex-wrap gap-2" aria-label={t.mapTitle}>
+                    {[
+                      [maps.mapy_cz, t.openMapy],
+                      [maps.google_maps, t.openGoogle],
+                      [maps.osm, t.openOsm],
+                    ].map(([href, label]) => (
+                      <li key={label}>
+                        <a href={href} target="_blank" rel="noopener noreferrer" className={mapButton}>
+                          {label}
+                          <ExternalLink size={12} aria-hidden="true" />
+                          <span className="sr-only">{dict.common.externalLink}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 flex items-start gap-2 text-xs font-medium text-stone-600 dark:text-stone-400">
+                    <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    {t.mapHint}
+                  </p>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </aside>
+      </article>
+
+      {related.length ? (
+        <section aria-labelledby="related-events" className="space-y-6 pt-6">
+          <h2 id="related-events" className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+            {t.related}
+          </h2>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((e) => (
+              <EventCard key={e.id} event={e} lang={lang} dict={dict} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </PageShell>
+  );
+}

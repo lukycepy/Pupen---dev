@@ -169,14 +169,12 @@ function SiteSection({ data, editable }: { data: SettingsResponse; editable: boo
   const mutation = useSettingsMutation();
   const [name, setName] = useState(data.site.name ?? '');
   const [email, setEmail] = useState(data.site.contact_email ?? '');
-  const [banner, setBanner] = useState(data.site.banner);
   const [emailError, setEmailError] = useState<string | null>(null);
 
   useEffect(() => {
     setName(data.site.name ?? '');
     setEmail(data.site.contact_email ?? '');
-    setBanner(data.site.banner);
-  }, [data.site.name, data.site.contact_email, data.site.banner]);
+  }, [data.site.name, data.site.contact_email]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,7 +183,8 @@ function SiteSection({ data, editable }: { data: SettingsResponse; editable: boo
       return;
     }
     setEmailError(null);
-    mutation.mutate({ site: { name: name.trim(), contact_email: email.trim(), banner } });
+    // Banner se edituje v záložce Obsah & zprávy (BannerSection), tady se posílá beze změny.
+    mutation.mutate({ site: { name: name.trim(), contact_email: email.trim(), banner: data.site.banner } });
   };
 
   return (
@@ -195,29 +194,61 @@ function SiteSection({ data, editable }: { data: SettingsResponse; editable: boo
           <FormField label={t.siteName} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required disabled={!editable} />
           <FormField label={t.contactEmail} type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={emailError} required disabled={!editable} />
         </div>
-        <fieldset className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
-          <legend className="px-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.bannerTitle}</legend>
-          <Toggle label={t.bannerEnabled} checked={banner.enabled} disabled={!editable} onChange={(enabled) => setBanner((b) => ({ ...b, enabled }))} />
-          <div className="grid gap-5 md:grid-cols-2">
-            {(['text_cs', 'text_en'] as const).map((field) => (
-              <div key={field}>
-                <label htmlFor={`banner-${field}`} className={labelClass}>
-                  {field === 'text_cs' ? t.bannerTextCs : t.bannerTextEn}
-                </label>
-                <textarea
-                  id={`banner-${field}`}
-                  rows={3}
-                  maxLength={BANNER_MAX_LENGTH}
-                  value={banner[field]}
-                  disabled={!editable}
-                  onChange={(e) => setBanner((b) => ({ ...b, [field]: e.target.value }))}
-                  className={inputClass}
-                />
-              </div>
-            ))}
-          </div>
-          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{fmt(t.bannerHint, { max: BANNER_MAX_LENGTH })}</p>
-        </fieldset>
+        {editable ? <SaveButton busy={mutation.isPending} /> : null}
+      </form>
+    </Section>
+  );
+}
+
+/**
+ * Urgentní banner nahoře na webu (WEB-022, výchozí vypnutý). Vykresluje ho záložka Obsah & zprávy,
+ * ukládá se přes /api/admin/settings, takže vyžaduje oprávnění k modulu settings.
+ */
+export function BannerSection() {
+  const t = useDictionary().admin;
+  const errorMessage = useAdminErrorMessage();
+  const query = useQuery({ queryKey: QUERY_KEY, queryFn: () => authFetch<SettingsResponse>('/api/admin/settings') });
+  const mutation = useSettingsMutation();
+  const [banner, setBanner] = useState<AdminSiteSettings['banner'] | null>(null);
+
+  useEffect(() => {
+    if (query.data) setBanner(query.data.site.banner);
+  }, [query.data]);
+
+  if (query.isPending || !banner) return <Loading />;
+  if (query.isError) return <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
+  const data = query.data;
+  const editable = data.canEdit;
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate({ site: { name: data.site.name ?? '', contact_email: data.site.contact_email ?? '', banner } });
+  };
+
+  return (
+    <Section title={t.settings.bannerTitle} hint={t.content.banner.hint}>
+      {!editable ? <Notice tone="info">{t.states.readOnly}</Notice> : null}
+      <form onSubmit={onSubmit} className="mt-4 space-y-5">
+        <Toggle label={t.settings.bannerEnabled} checked={banner.enabled} disabled={!editable} onChange={(enabled) => setBanner((b) => (b ? { ...b, enabled } : b))} />
+        <div className="grid gap-5 md:grid-cols-2">
+          {(['text_cs', 'text_en'] as const).map((field) => (
+            <div key={field}>
+              <label htmlFor={`banner-${field}`} className={labelClass}>
+                {field === 'text_cs' ? t.settings.bannerTextCs : t.settings.bannerTextEn}
+              </label>
+              <textarea
+                id={`banner-${field}`}
+                rows={3}
+                maxLength={BANNER_MAX_LENGTH}
+                value={banner[field]}
+                disabled={!editable}
+                onChange={(e) => setBanner((b) => (b ? { ...b, [field]: e.target.value } : b))}
+                className={inputClass}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{fmt(t.settings.bannerHint, { max: BANNER_MAX_LENGTH })}</p>
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>
     </Section>

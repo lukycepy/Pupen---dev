@@ -1,18 +1,30 @@
 'use client';
 
 import React, { useState } from 'react';
-import { LayoutDashboard, Settings, ShieldCheck, Users } from 'lucide-react';
+import { CalendarDays, FolderOpen, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
-import type { AdminModuleKey, ModuleAccess, Role } from '@/lib/rbac';
+import type { ModuleAccess, Role } from '@/lib/rbac';
+import ContentTab from './tabs/ContentTab';
 import DashboardTab from './tabs/DashboardTab';
+import EventsTab from './tabs/EventsTab';
+import NewsTab from './tabs/NewsTab';
 import UsersTab from './tabs/UsersTab';
 import SettingsTab from './tabs/SettingsTab';
 
 export type AdminViewer = { id: string; name: string; role: Role };
 
-const ICONS: Record<AdminModuleKey, typeof Users> = {
+/** Záložky administrace v pořadí zobrazení. Viditelnost určují modulová oprávnění (page.tsx). */
+export const ADMIN_TABS = ['dashboard', 'news', 'events', 'content', 'users', 'settings'] as const;
+export type AdminTabKey = (typeof ADMIN_TABS)[number];
+/** Efektivní oprávnění podle klíče modulu (dashboard, users, settings, news, events, documents, faq…). */
+export type AdminAccess = Record<string, ModuleAccess | null>;
+
+const ICONS: Record<AdminTabKey, typeof Users> = {
   dashboard: LayoutDashboard,
+  news: Newspaper,
+  events: CalendarDays,
+  content: FolderOpen,
   users: Users,
   settings: Settings,
 };
@@ -23,15 +35,15 @@ export default function AdminShell({
   initialTab,
   viewer,
 }: {
-  tabs: AdminModuleKey[];
-  access: Record<AdminModuleKey, ModuleAccess | null>;
-  initialTab: AdminModuleKey;
+  tabs: AdminTabKey[];
+  access: AdminAccess;
+  initialTab: AdminTabKey;
   viewer: AdminViewer;
 }) {
   const t = useDictionary().admin;
-  const [active, setActive] = useState<AdminModuleKey>(initialTab);
+  const [active, setActive] = useState<AdminTabKey>(initialTab);
 
-  const select = (key: AdminModuleKey) => {
+  const select = (key: AdminTabKey) => {
     setActive(key);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', key);
@@ -95,6 +107,9 @@ export default function AdminShell({
           {active === 'dashboard' ? <DashboardTab /> : null}
           {active === 'users' ? <UsersTab viewer={viewer} canEdit={access.users === 'edit'} /> : null}
           {active === 'settings' ? <SettingsTab canEdit={access.settings === 'edit'} /> : null}
+          {active === 'news' ? <NewsTab /> : null}
+          {active === 'events' ? <EventsTab /> : null}
+          {active === 'content' ? <ContentTab access={access} /> : null}
         </section>
       </div>
     </div>

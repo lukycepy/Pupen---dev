@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getSessionUser, type AuthContext } from '@/lib/auth';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
-import { ADMIN_MODULE_KEYS, effectiveAccess, type AdminModuleKey, type ModuleAccess } from '@/lib/rbac';
-import AdminShell from './AdminShell';
+import { CONTENT_TAB_MODULES } from '@/lib/content';
+import { ADMIN_MODULE_KEYS, effectiveAccess } from '@/lib/rbac';
+import AdminShell, { ADMIN_TABS, type AdminAccess, type AdminTabKey } from './AdminShell';
 import AdminState from './AdminState';
 
 export const dynamic = 'force-dynamic';
@@ -40,11 +41,19 @@ export default async function AdminPage({
   if (!session) redirect(`/${lang}/prihlaseni?next=${encodeURIComponent(`/${lang}/admin`)}`);
   if (!session.profile.is_active) return <AdminState kind="inactive" />;
 
-  const access = Object.fromEntries(ADMIN_MODULE_KEYS.map((key) => [key, effectiveAccess(session.profile, key)])) as Record<
-    AdminModuleKey,
-    ModuleAccess | null
-  >;
-  const tabs = ADMIN_MODULE_KEYS.filter((key) => access[key] !== null);
+  // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2).
+  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', ...CONTENT_TAB_MODULES];
+  const access = Object.fromEntries(keys.map((key) => [key, effectiveAccess(session.profile, key)])) as AdminAccess;
+  const visible: Record<AdminTabKey, boolean> = {
+    dashboard: access.dashboard !== null,
+    users: access.users !== null,
+    settings: access.settings !== null,
+    news: access.news !== null,
+    events: access.events !== null,
+    // Obsah & zprávy: kterýkoli modul obsahu, nebo nastavení (urgentní banner).
+    content: CONTENT_TAB_MODULES.some((key) => access[key] !== null) || access.settings !== null,
+  };
+  const tabs = ADMIN_TABS.filter((key) => visible[key]);
   if (!tabs.length) return <AdminState kind="forbidden" />;
 
   const requested = typeof tab === 'string' ? tab : undefined;
