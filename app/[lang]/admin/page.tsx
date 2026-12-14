@@ -4,7 +4,8 @@ import { getSessionUser, type AuthContext } from '@/lib/auth';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { CONTENT_TAB_MODULES } from '@/lib/content';
 import { ADMIN_MODULE_KEYS, effectiveAccess } from '@/lib/rbac';
-import AdminShell, { ADMIN_TABS, type AdminAccess, type AdminTabKey } from './AdminShell';
+import { ADMIN_TABS, type AdminTabKey } from '@/lib/admin-tabs';
+import AdminShell, { type AdminAccess } from './AdminShell';
 import AdminState from './AdminState';
 
 export const dynamic = 'force-dynamic';

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CalendarDays, FolderOpen, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
+import type { AdminTabKey } from '@/lib/admin-tabs';
 import type { ModuleAccess, Role } from '@/lib/rbac';
 import ContentTab from './tabs/ContentTab';
 import DashboardTab from './tabs/DashboardTab';
@@ -14,9 +15,7 @@ import SettingsTab from './tabs/SettingsTab';
 
 export type AdminViewer = { id: string; name: string; role: Role };
 
-/** Záložky administrace v pořadí zobrazení. Viditelnost určují modulová oprávnění (page.tsx). */
-export const ADMIN_TABS = ['dashboard', 'news', 'events', 'content', 'users', 'settings'] as const;
-export type AdminTabKey = (typeof ADMIN_TABS)[number];
+export type { AdminTabKey };
 /** Efektivní oprávnění podle klíče modulu (dashboard, users, settings, news, events, documents, faq…). */
 export type AdminAccess = Record<string, ModuleAccess | null>;
 
