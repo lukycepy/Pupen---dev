@@ -68,7 +68,25 @@
     "backBtn": "Back to home page"
   },
   "sandbox": {
-    "ipBlocked": "Your IP address is not on the allow list, please contact the site administrator"
+    "ipBlocked": "Your IP address is not on the allow list, please contact the site administrator",
+    "yourIp": "Your IP address",
+    "copy": "Copy",
+    "copied": "Copied",
+    "request": {
+      "summary": "Request access for this IP address",
+      "ip": "Your IP address",
+      "name": "Name / nickname",
+      "contact": "Contact (e-mail / Messenger), optional",
+      "reason": "Reason, optional",
+      "submit": "Send request",
+      "gdpr": "Your IP address, browser details and what you enter are sent once by e-mail to the site administrator, only to handle the access request.",
+      "sending": "Sending…",
+      "success": "Your request was sent to the site administrator. Reload the page once it is approved.",
+      "errorRate": "Too many requests from this address. Try again in an hour at the earliest.",
+      "errorInvalid": "Check the name (at least 2 characters) and field lengths.",
+      "errorDisabled": "Access requests are currently disabled.",
+      "errorGeneric": "The request could not be sent. Please contact the administrator another way."
+    }
   },
   "auth": {
     "common": {
@@ -288,7 +306,9 @@
       "module_visibility_changed": "Module visibility changed",
       "site_setting_updated": "Website setting changed",
       "audit_retention_exported": "Audit log exported",
-      "audit_retention_purged": "Audit log purged"
+      "audit_retention_purged": "Audit log purged",
+      "site_setting_image_uploaded": "Image upload",
+      "sandbox_ip_access_requested": "IP access request"
     },
     "users": {
       "searchLabel": "Search users",
@@ -358,7 +378,57 @@
       "saving": "Saving…",
       "saved": "Settings saved.",
       "invalidEmail": "Please enter a valid email.",
-      "invalidIp": "Invalid IP address or range: {value}"
+      "invalidIp": "Invalid IP address or range: {value}",
+      "blockPage": {
+        "title": "Block page (403)",
+        "hint": "What a blocked visitor sees in the browser. Saved changes take effect within 30 seconds.",
+        "showIp": "Show visitors their IP address",
+        "languageCs": "Czech",
+        "languageEn": "English",
+        "badge": "Badge",
+        "headline": "Heading",
+        "message": "Message",
+        "fallbackHint": "An empty badge is hidden, an empty heading shows “403” and an empty message means the default text. An empty English badge or heading falls back to Czech.",
+        "imageTitle": "Image",
+        "imageUpload": "Upload image",
+        "imageUploading": "Uploading…",
+        "imageUrl": "Or image URL (https://)",
+        "imageRemove": "Remove image",
+        "imageHint": "JPEG, PNG or WebP, up to 5 MB. The image is publicly accessible.",
+        "imageAltCs": "Image description (Czech)",
+        "imageAltEn": "Image description (English)",
+        "buttonsTitle": "Buttons",
+        "buttonsEmpty": "No buttons yet.",
+        "buttonAdd": "Add button",
+        "buttonNumber": "Button {number}",
+        "buttonLabelCs": "Label (Czech)",
+        "buttonLabelEn": "Label (English)",
+        "buttonUrl": "Link",
+        "buttonUrlHint": "https://, mailto:, tel: or /. A blocked visitor cannot open links to this site.",
+        "buttonStyle": "Style",
+        "buttonPrimary": "Primary",
+        "buttonSecondary": "Secondary",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "remove": "Delete button",
+        "previewTitle": "Preview",
+        "previewLanguage": "Preview language",
+        "previewTheme": "Preview theme",
+        "previewLight": "Light",
+        "previewDark": "Dark",
+        "labelRequired": "Fill in the Czech label.",
+        "invalidUrl": "Only addresses starting with https://, mailto:, tel: or / are allowed.",
+        "invalidImageUrl": "The image address must start with https://.",
+        "requestTitle": "IP access requests",
+        "allowRequest": "Allow the IP request form on the 403 page",
+        "requestHint": "Blocked visitors can send a request by e-mail (at most 2 per hour from one IP). You add the requester to the IP list yourself.",
+        "recipient": "Recipient e-mail",
+        "sender": "Sender",
+        "invalidEmail": "Enter a single valid e-mail address.",
+        "mailNotConfigured": "Both SMTP_HOST and EMAIL_FROM are missing, requests would not be sent.",
+        "senderHint": "Leave empty to use EMAIL_FROM. Mailcow only allows sending from an address owned by the SMTP account.",
+        "mailDirect": "No SMTP account is configured, requests are delivered straight to the recipient mail server. A spam filter may catch them and the sender must exist there (otherwise EMAIL_FROM is used)."
+      }
     },
     "errors": {
       "last_superadmin": "The last active superadmin cannot be removed or deactivated.",
@@ -373,7 +443,10 @@
       "no_auth_method": "At least one sign-in method must stay enabled.",
       "method_not_available": "This sign-in method cannot be enabled yet.",
       "ip_lockout": "Your current IP address is not on the list. Add it, otherwise you would lock yourself out.",
-      "server_error": "Server error. Please try again."
+      "server_error": "Server error. Please try again.",
+      "invalid_image": "The file is not a valid JPEG, PNG or WebP image.",
+      "file_too_large": "The file is larger than 5 MB.",
+      "rate_limited": "Too many requests. Try again in a moment."
     }
   }
 }

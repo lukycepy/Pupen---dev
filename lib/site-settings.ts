@@ -1,3 +1,5 @@
+import { parseBlockPage, type BlockPageSettings } from '@/lib/block-page';
+
 /**
  * Klíče a tvary hodnot v `public.site_settings` pro Modul 1. Čisté funkce bez DB, sdílí je server i klient.
  * Výchozí hodnoty odpovídají migraci 002_auth_rbac.sql (CUST-001: vše volitelné je vypnuté).
@@ -11,6 +13,7 @@ export const SITE_KEYS = {
   admin2fa: 'auth.admin_2fa_required',
   auditExport: 'audit.retention_export',
   sandboxIpWhitelist: 'sandbox.ip_whitelist',
+  sandboxBlockPage: 'sandbox_ip_block_page',
 } as const;
 
 /** Veřejně čitelné klíče (is_public = true). */
@@ -51,6 +54,7 @@ export type AdminSiteSettings = PublicSiteSettings & {
   admin_2fa_required: boolean;
   audit_export: AuditExportSettings;
   sandbox_ip_whitelist: IpWhitelistSettings;
+  sandbox_ip_block_page: BlockPageSettings;
 };
 
 export const AUDIT_RETENTION_DAYS = 90;
@@ -111,6 +115,7 @@ export function parseAdminSettings(rows: Row[]): AdminSiteSettings {
     admin_2fa_required: map.get(SITE_KEYS.admin2fa) === true,
     audit_export: { enabled: audit.enabled === true, recipients: asStringList(audit.recipients) },
     sandbox_ip_whitelist: { enabled: sandbox.enabled === true, ips: asStringList(sandbox.ips) },
+    sandbox_ip_block_page: parseBlockPage(map.get(SITE_KEYS.sandboxBlockPage)),
   };
 }
 

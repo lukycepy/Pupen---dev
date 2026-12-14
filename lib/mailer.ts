@@ -1,33 +1,79 @@
+import { resolveMx } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
+import { getPublicHost } from '@/lib/public-base-url';
 
 /**
- * Minimální SMTP odesílání pro systémové e-maily (export audit logu).
+ * Minimální SMTP odesílání pro systémové e-maily (export audit logu, žádost o přidání IP).
  * Konfigurace: SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, EMAIL_FROM (viz .env.example).
+ *
+ * Bez SMTP_HOST může volající povolit `allowDirect`: zpráva se předá přímo poštovnímu serveru
+ * příjemce (MX, port 25, bez přihlášení), u pupen.org tedy Mailcow.
  */
 export function isMailerConfigured(): boolean {
   return !!process.env.SMTP_HOST && !!(process.env.EMAIL_FROM || process.env.SMTP_USER);
 }
 
-export async function sendMail(options: {
+export function mailMode(): 'smtp' | 'direct' | 'none' {
+  if (isMailerConfigured()) return 'smtp';
+  return !process.env.SMTP_HOST && process.env.EMAIL_FROM ? 'direct' : 'none';
+}
+
+type MailOptions = {
   to: string[];
   subject: string;
   text: string;
+  html?: string;
+  /** Jiný odesílatel než EMAIL_FROM. Když ho server odmítne, zpráva odejde z EMAIL_FROM. */
+  from?: { name: string; address: string };
+  /** Povolí doručení bez SMTP účtu; jen pro jednoho příjemce. */
+  allowDirect?: boolean;
   attachments?: { filename: string; content: string; contentType: string }[];
-}) {
-  if (!isMailerConfigured()) throw new Error('SMTP není nakonfigurované');
-  const port = Number(process.env.SMTP_PORT) || 465;
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
-    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' } : undefined,
-    tls: { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== 'false' },
-  });
-  await transport.sendMail({
-    from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+};
+
+async function createTransport(options: MailOptions) {
+  const timeouts = { connectionTimeout: 10_000, socketTimeout: 20_000 };
+  const tls = { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== 'false' };
+
+  if (isMailerConfigured()) {
+    const port = Number(process.env.SMTP_PORT) || 465;
+    return nodemailer.createTransport({
+      ...timeouts,
+      host: process.env.SMTP_HOST,
+      port,
+      secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' } : undefined,
+      tls,
+    });
+  }
+
+  if (!options.allowDirect || mailMode() !== 'direct' || options.to.length !== 1) throw new Error('SMTP není nakonfigurované');
+  const records = await resolveMx(options.to[0].split('@')[1]);
+  const [mx] = records.sort((a, b) => a.priority - b.priority);
+  if (!mx) throw new Error('Doména příjemce nemá MX záznam');
+  return nodemailer.createTransport({ ...timeouts, host: mx.exchange, port: 25, secure: false, name: process.env.SMTP_EHLO_NAME || getPublicHost(), tls });
+}
+
+/** Odmítnutí obálky (typicky adresa odesílatele, která účtu nepatří nebo neexistuje). */
+function isRejectedEnvelope(error: unknown) {
+  const { code, responseCode } = (error ?? {}) as { code?: string; responseCode?: number };
+  return code === 'EENVELOPE' || responseCode === 550 || responseCode === 553;
+}
+
+export async function sendMail(options: MailOptions) {
+  const transport = await createTransport(options);
+  const fallbackFrom = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const message = {
     to: options.to.join(', '),
     subject: options.subject,
     text: options.text,
+    html: options.html,
     attachments: options.attachments,
-  });
+  };
+  try {
+    await transport.sendMail({ ...message, from: options.from ?? fallbackFrom });
+  } catch (error) {
+    if (!options.from || !fallbackFrom || !isRejectedEnvelope(error)) throw error;
+    console.warn('[mailer] Odesílatel byl odmítnut, posílá se z EMAIL_FROM.');
+    await transport.sendMail({ ...message, from: fallbackFrom });
+  }
 }

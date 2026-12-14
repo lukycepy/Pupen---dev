@@ -68,7 +68,25 @@
     "backBtn": "Zpět na hlavní stránku"
   },
   "sandbox": {
-    "ipBlocked": "Vaše IP není v seznamu povolených, kontaktujte prosím správce webu"
+    "ipBlocked": "Vaše IP není v seznamu povolených, kontaktujte prosím správce webu",
+    "yourIp": "Vaše IP adresa",
+    "copy": "Kopírovat",
+    "copied": "Zkopírováno",
+    "request": {
+      "summary": "Požádat o povolení přístupu pro tuto IP",
+      "ip": "Vaše IP adresa",
+      "name": "Jméno / přezdívka",
+      "contact": "Kontakt (e-mail / Messenger), nepovinné",
+      "reason": "Důvod, nepovinné",
+      "submit": "Odeslat žádost",
+      "gdpr": "Vaše IP adresa, údaje o prohlížeči a to, co vyplníte, se jednorázově odešlou e-mailem správci webu, jen pro vyřízení přístupu.",
+      "sending": "Odesílám…",
+      "success": "Žádost odešla správci webu. Po schválení stránku obnovte.",
+      "errorRate": "Z této adresy už přišlo příliš mnoho žádostí. Zkuste to nejdřív za hodinu.",
+      "errorInvalid": "Zkontrolujte jméno (alespoň 2 znaky) a délku polí.",
+      "errorDisabled": "Odesílání žádostí je teď vypnuté.",
+      "errorGeneric": "Žádost se nepodařilo odeslat. Kontaktujte prosím správce jinou cestou."
+    }
   },
   "auth": {
     "common": {
@@ -288,7 +306,9 @@
       "module_visibility_changed": "Změna viditelnosti modulu",
       "site_setting_updated": "Změna nastavení webu",
       "audit_retention_exported": "Export audit logu",
-      "audit_retention_purged": "Promazání audit logu"
+      "audit_retention_purged": "Promazání audit logu",
+      "site_setting_image_uploaded": "Nahrání obrázku",
+      "sandbox_ip_access_requested": "Žádost o přidání IP"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -358,7 +378,57 @@
       "saving": "Ukládám…",
       "saved": "Nastavení je uložené.",
       "invalidEmail": "Zadej prosím platný e-mail.",
-      "invalidIp": "Neplatná IP adresa nebo rozsah: {value}"
+      "invalidIp": "Neplatná IP adresa nebo rozsah: {value}",
+      "blockPage": {
+        "title": "Stránka blokace (403)",
+        "hint": "Co uvidí zablokovaný návštěvník v prohlížeči. Uložené změny se projeví do 30 sekund.",
+        "showIp": "Zobrazit návštěvníkovi jeho IP adresu",
+        "languageCs": "Čeština",
+        "languageEn": "Angličtina",
+        "badge": "Štítek",
+        "headline": "Nadpis",
+        "message": "Text zprávy",
+        "fallbackHint": "Prázdný štítek se nezobrazí, prázdný nadpis je „403“ a prázdná zpráva znamená výchozí text. Prázdné anglické pole štítku nebo nadpisu převezme český text.",
+        "imageTitle": "Obrázek",
+        "imageUpload": "Nahrát obrázek",
+        "imageUploading": "Nahrávám…",
+        "imageUrl": "Nebo URL obrázku (https://)",
+        "imageRemove": "Odstranit obrázek",
+        "imageHint": "JPEG, PNG nebo WebP, nejvýše 5 MB. Obrázek je veřejně dostupný.",
+        "imageAltCs": "Popis obrázku (čeština)",
+        "imageAltEn": "Popis obrázku (angličtina)",
+        "buttonsTitle": "Tlačítka",
+        "buttonsEmpty": "Zatím žádná tlačítka.",
+        "buttonAdd": "Přidat tlačítko",
+        "buttonNumber": "Tlačítko {number}",
+        "buttonLabelCs": "Popisek (čeština)",
+        "buttonLabelEn": "Popisek (angličtina)",
+        "buttonUrl": "Odkaz",
+        "buttonUrlHint": "https://, mailto:, tel: nebo /. Odkazy na tento web zablokovaný návštěvník neotevře.",
+        "buttonStyle": "Styl",
+        "buttonPrimary": "Primární",
+        "buttonSecondary": "Sekundární",
+        "moveUp": "Posunout nahoru",
+        "moveDown": "Posunout dolů",
+        "remove": "Smazat tlačítko",
+        "previewTitle": "Náhled",
+        "previewLanguage": "Jazyk náhledu",
+        "previewTheme": "Režim náhledu",
+        "previewLight": "Světlý",
+        "previewDark": "Tmavý",
+        "labelRequired": "Vyplň český popisek.",
+        "invalidUrl": "Povolené jsou jen adresy začínající https://, mailto:, tel: nebo /.",
+        "invalidImageUrl": "Adresa obrázku musí začínat https://.",
+        "requestTitle": "Žádost o přidání IP",
+        "allowRequest": "Povolit formulář žádosti o přidání IP na 403 stránce",
+        "requestHint": "Zablokovaný návštěvník může poslat žádost e-mailem (nejvýše 2 za hodinu z jedné IP). Žadatele pak přidáte do seznamu IP ručně.",
+        "recipient": "Cílový e-mail",
+        "sender": "Odesílatel",
+        "invalidEmail": "Zadejte jednu platnou e-mailovou adresu.",
+        "mailNotConfigured": "Chybí SMTP_HOST i EMAIL_FROM, žádosti by se neodeslaly.",
+        "senderHint": "Prázdné pole znamená adresu z EMAIL_FROM. Mailcow dovolí odesílat jen z adresy, která patří SMTP účtu.",
+        "mailDirect": "SMTP účet není nastavený, žádosti se doručují přímo na poštovní server příjemce. Může je zachytit filtr spamu a odesílatel musí na serveru existovat (jinak se použije EMAIL_FROM)."
+      }
     },
     "errors": {
       "last_superadmin": "Posledního aktivního superadmina nelze odebrat ani deaktivovat.",
@@ -373,7 +443,10 @@
       "no_auth_method": "Alespoň jedna přihlašovací metoda musí zůstat zapnutá.",
       "method_not_available": "Tuto přihlašovací metodu zatím nelze zapnout.",
       "ip_lockout": "Tvoje aktuální IP adresa není v seznamu. Přidej ji, jinak by ses zablokoval(a).",
-      "server_error": "Chyba serveru. Zkus to prosím znovu."
+      "server_error": "Chyba serveru. Zkus to prosím znovu.",
+      "invalid_image": "Soubor není platný obrázek JPEG, PNG nebo WebP.",
+      "file_too_large": "Soubor je větší než 5 MB.",
+      "rate_limited": "Příliš mnoho požadavků. Zkus to za chvíli."
     }
   }
 }

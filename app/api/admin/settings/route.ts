@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission, type AuthContext } from '@/lib/auth';
+import { BLOCK_PAGE_LIMITS, isEmailAddress, isSafeButtonUrl, isSafeImageUrl, parseBlockPage } from '@/lib/block-page';
+import { cleanupBlockPageImages } from '@/lib/block-page-storage';
 import { getClientIp, ipMatchesList, isValidIpOrCidr } from '@/lib/client-ip';
+import { mailMode } from '@/lib/mailer';
 import { effectiveAccess, MODULE_VISIBILITIES } from '@/lib/rbac';
 import {
   AUTH_METHOD_KEYS,
@@ -20,6 +23,41 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const emailSchema = z.string().trim().max(254).regex(EMAIL_RE);
+
+const L = BLOCK_PAGE_LIMITS;
+const shortText = (max: number) => z.string().trim().max(max);
+
+const blockPageSchema = z
+  .object({
+    badge_cs: shortText(L.badge),
+    badge_en: shortText(L.badge),
+    title_cs: shortText(L.title),
+    title_en: shortText(L.title),
+    message_cs: shortText(L.message),
+    message_en: shortText(L.message),
+    image_url: z.string().trim().refine(isSafeImageUrl).nullable(),
+    image_alt_cs: shortText(L.alt),
+    image_alt_en: shortText(L.alt),
+    show_client_ip: z.boolean(),
+    allow_ip_request: z.boolean(),
+    request_from_email: z.string().trim().refine((v) => v === '' || isEmailAddress(v)),
+    request_recipient_email: z.string().trim().refine(isEmailAddress),
+    buttons: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/),
+            label_cs: shortText(L.label).min(1),
+            label_en: shortText(L.label),
+            url: z.string().trim().refine(isSafeButtonUrl),
+            variant: z.enum(['primary', 'secondary']),
+          })
+          .strict(),
+      )
+      .max(L.buttons)
+      .refine((list) => new Set(list.map((b) => b.id)).size === list.length),
+  })
+  .strict();
 
 const Body = z
   .object({
@@ -41,6 +79,7 @@ const Body = z
     auth_methods: z.record(z.enum(AUTH_METHOD_KEYS), z.boolean()).optional(),
     audit_export: z.object({ enabled: z.boolean(), recipients: z.array(emailSchema).max(10) }).strict().optional(),
     sandbox_ip_whitelist: z.object({ enabled: z.boolean(), ips: z.array(z.string().trim().max(64)).max(100) }).strict().optional(),
+    sandbox_ip_block_page: blockPageSchema.optional(),
   })
   .strict();
 
@@ -67,6 +106,7 @@ async function buildState(req: Request, ctx: AuthContext) {
     site,
     implementedAuthMethods: IMPLEMENTED_AUTH_METHODS,
     clientIp: getClientIp(req.headers),
+    mailMode: mailMode(),
     canEdit: effectiveAccess(ctx.profile, 'settings') === 'edit',
   };
 }
@@ -155,6 +195,11 @@ export async function PATCH(req: Request) {
       queue(SITE_KEYS.sandboxIpWhitelist, current.sandbox_ip_whitelist, { enabled: body.sandbox_ip_whitelist.enabled, ips });
     }
 
+    if (body.sandbox_ip_block_page) {
+      // Stejná normalizace jako při čtení (prázdná zpráva = výchozí text), ať sedí porovnání i audit.
+      queue(SITE_KEYS.sandboxBlockPage, current.sandbox_ip_block_page, parseBlockPage(body.sandbox_ip_block_page));
+    }
+
     if (changes.length) {
       const publicKeys = new Set<string>(PUBLIC_SITE_KEYS);
       const { error } = await supabase.from('site_settings').upsert(
@@ -170,6 +215,9 @@ export async function PATCH(req: Request) {
           oldValue: change.oldValue,
           newValue: change.newValue,
         });
+      }
+      if (changes.some((c) => c.key === SITE_KEYS.sandboxBlockPage) && body.sandbox_ip_block_page) {
+        await cleanupBlockPageImages(current.sandbox_ip_block_page.image_url, body.sandbox_ip_block_page.image_url);
       }
     }
 

@@ -20,7 +20,8 @@ export async function authFetch<T>(path: string, init: RequestInit = {}): Promis
     token = null;
   }
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  // U FormData nastaví Content-Type (s boundary) prohlížeč sám.
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   const res = await fetch(path, { ...init, headers, cache: 'no-store' });

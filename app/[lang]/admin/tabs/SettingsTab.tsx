@@ -15,6 +15,7 @@ import { fmt } from '@/lib/format';
 import { MODULE_VISIBILITIES, type ModuleVisibility } from '@/lib/rbac';
 import { AUDIT_RETENTION_DAYS, BANNER_MAX_LENGTH, EMAIL_RE, type AdminSiteSettings, type AuthMethodKey, type AuthMethods } from '@/lib/site-settings';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
+import BlockPageEditor from './BlockPageEditor';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { LoadError, Loading, cardClass, cardTitleClass, useModuleName } from './shared';
 
@@ -23,6 +24,7 @@ type SettingsResponse = {
   site: AdminSiteSettings;
   implementedAuthMethods: AuthMethodKey[];
   clientIp: string | null;
+  mailMode: 'smtp' | 'direct' | 'none';
   canEdit: boolean;
 };
 
@@ -32,6 +34,7 @@ type Patch = Partial<{
   auth_methods: Partial<AuthMethods>;
   audit_export: AdminSiteSettings['audit_export'];
   sandbox_ip_whitelist: AdminSiteSettings['sandbox_ip_whitelist'];
+  sandbox_ip_block_page: AdminSiteSettings['sandbox_ip_block_page'];
 }>;
 
 const QUERY_KEY = ['admin', 'settings'] as const;
@@ -355,6 +358,22 @@ function SandboxSection({ data, editable }: { data: SettingsResponse; editable: 
         </div>
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>
+      <BlockPageSection data={data} editable={editable} />
     </Section>
+  );
+}
+
+/** Editor stránky 403 má vlastní mutaci, aby se ukládal nezávisle na seznamu IP adres. */
+function BlockPageSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
+  const mutation = useSettingsMutation();
+  return (
+    <BlockPageEditor
+      saved={data.site.sandbox_ip_block_page}
+      clientIp={data.clientIp}
+      mailMode={data.mailMode}
+      editable={editable}
+      saving={mutation.isPending}
+      onSave={(sandbox_ip_block_page) => mutation.mutate({ sandbox_ip_block_page })}
+    />
   );
 }

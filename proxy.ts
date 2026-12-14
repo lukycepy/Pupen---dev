@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getClientIp } from '@/lib/client-ip';
+import { DEFAULT_BLOCK_PAGE, renderBlockPage, type BlockPageSettings } from '@/lib/block-page';
+import { loadBlockPageConfig } from '@/lib/block-page-server';
+import { getClientIp, isValidIpOrCidr } from '@/lib/client-ip';
 import cs from '@/dictionaries/cs.json';
-import en from '@/dictionaries/en.json';
 
 /**
  * Next 16 proxy (middleware):
  * 1. IP whitelist sandboxu (CUST-003): jen na sandbox nasazení a jen když je whitelist zapnutý v adminu
  *    (`site_settings.sandbox.ip_whitelist`). Seznam adres se nečte přímo: proxy volá DB funkci
  *    `check_sandbox_ip`, která vrací jen ano/ne. Výsledek se na 30 s cachuje po IP.
+ *    Zablokovaný prohlížeč dostane HTML stránku (obsah v `site_settings.sandbox_ip_block_page`), ostatní JSON.
  * 2. Jazykové přesměrování podle cookie NEXT_LOCALE (výchozí `cs`).
  * `/api`, `/auth`, `/_next` a statické soubory jazykové přesměrování nemění.
  */
@@ -65,21 +67,39 @@ async function isIpAllowed(ip: string | null): Promise<boolean> {
   }
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+let blockPageCache: { settings: BlockPageSettings; at: number } | null = null;
+
+/** Obsah stránky blokace. Při výpadku DB nebo chybějícím řádku se použije výchozí základní hláška. */
+async function loadBlockPage(): Promise<BlockPageSettings> {
+  if (blockPageCache && Date.now() - blockPageCache.at < IP_CACHE_TTL_MS) return blockPageCache.settings;
+  try {
+    const settings = await loadBlockPageConfig();
+    blockPageCache = { settings, at: Date.now() };
+    return settings;
+  } catch (error) {
+    console.error('[proxy] Načtení stránky blokace selhalo, použije se výchozí:', error instanceof Error ? error.message : error);
+    return DEFAULT_BLOCK_PAGE;
+  }
 }
 
-function ipBlockedResponse(req: NextRequest) {
-  const headers = { 'Cache-Control': 'no-store' };
-  if (req.nextUrl.pathname.startsWith('/api')) {
+/** Jediná výjimka z whitelistu: odeslání žádosti o přidání IP, pokud je v adminu povolená. */
+async function isAllowedIpRequest(req: NextRequest) {
+  return req.method === 'POST' && req.nextUrl.pathname === '/api/public/ip-request' && (await loadBlockPage()).allow_ip_request;
+}
+
+async function ipBlockedResponse(req: NextRequest, ip: string | null) {
+  const headers = { 'Cache-Control': 'no-store', Vary: 'Accept' };
+  const { pathname } = req.nextUrl;
+  const wantsHtml = (req.headers.get('accept') || '').includes('text/html');
+  if (pathname === '/api' || pathname.startsWith('/api/') || !wantsHtml) {
     return NextResponse.json({ error: 'ip_not_allowed', message: cs.sandbox.ipBlocked }, { status: 403, headers });
   }
-  const html = `<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>403</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;background:#fff;color:#000}
-main{max-width:36rem;margin:1rem;padding:2.5rem;border:2px solid #000;border-radius:2.5rem;text-align:center}
-h1{margin:0 0 1rem;color:#16a34a;font-size:3rem;font-weight:900}p{margin:.5rem 0;font-weight:700}p.en{font-weight:500;color:#57534e}
-@media (prefers-color-scheme:dark){body{background:#000;color:#fff}main{border-color:#fff}h1{color:#22c55e}p.en{color:#a8a29e}}</style></head>
-<body><main><h1>403</h1><p>${escapeHtml(cs.sandbox.ipBlocked)}</p><p class="en" lang="en">${escapeHtml(en.sandbox.ipBlocked)}</p></main></body></html>`;
+  const html = renderBlockPage({
+    settings: await loadBlockPage(),
+    lang: pathname.split('/')[1] === 'en' ? 'en' : 'cs',
+    // Hlavičku s IP může podvrhnout klient, zobrazíme jen hodnotu ve tvaru adresy.
+    clientIp: ip && !ip.includes('/') && isValidIpOrCidr(ip) ? ip : null,
+  });
   return new NextResponse(html, { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
@@ -89,8 +109,8 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname !== '/api/health' && isSandboxDeployment(req)) {
-    const allowed = await isIpAllowed(getClientIp(req.headers));
-    if (!allowed) return ipBlockedResponse(req);
+    const ip = getClientIp(req.headers);
+    if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);
   }
 
   const isPublicFile = /\.[^/]+$/.test(pathname);
