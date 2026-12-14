@@ -1,11 +1,31 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "lastCommit": "1492d6fbcabc878bffed28a76df01621f2bfbd39",
+    "lastCommit": "5b0deabdc92595281e41e5f4a1e9fccdea53f136",
     "updatedAt": "2026-12-12",
     "note": "Ručně kurátorovaná vydání. Nové commity doplňuje skript scripts/sync-changelog.mjs (npm run changelog:sync)."
   },
   "releases": [
+    {
+      "version": "v2.4.37",
+      "date": "2026-12-12",
+      "title": {
+        "cs": "Aktualizace 12. 12. 2026",
+        "en": "Update 2026-12-12"
+      },
+      "items": [
+        {
+          "type": "fixed",
+          "area": "web",
+          "access": "public",
+          "text": {
+            "cs": "Razeni changelogu podle verze misto data",
+            "en": "Razeni changelogu podle verze misto data"
+          },
+          "commit": "5b0deab"
+        }
+      ]
+    },
     {
       "version": "v2.4.36",
       "date": "2026-12-12",
