@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Instagram, Facebook, Mail, MapPin } from 'lucide-react';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
+import { SiteContactEmailLink, SiteName } from '@/app/components/site/SiteText';
 
 interface FooterProps {
   lang: Locale;
@@ -34,7 +35,7 @@ export default function Footer({ lang, nav, dict }: FooterProps) {
                 <Image src="/logo.png" alt={nav.logoAlt} fill sizes="48px" className="logo-outline-always object-contain" />
               </span>
               <span className="font-black text-lg leading-tight tracking-tight text-white group-hover:text-green-500 transition-colors">
-                Studentský spolek Pupen, z.s.
+                <SiteName fallback="Studentský spolek Pupen, z.s." />
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-white/85">{dict.description}</p>
@@ -64,9 +65,7 @@ export default function Footer({ lang, nav, dict }: FooterProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-green-600 shrink-0" aria-hidden="true" />
-                <a href={`mailto:${dict.contactEmail}`} className="text-white hover:text-green-500 transition">
-                  {dict.contactEmail}
-                </a>
+                <SiteContactEmailLink fallback={dict.contactEmail} className="text-white hover:text-green-500 transition" />
               </li>
             </ul>
           </div>
@@ -91,10 +90,13 @@ export default function Footer({ lang, nav, dict }: FooterProps) {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-white/30 text-xs text-white text-center md:text-left">
-          <p>
-            © {new Date().getFullYear()} Studentský spolek Pupen, z.s. {dict.rights}
+        <div className="pt-8 border-t border-white/30 text-xs text-white flex flex-col items-center gap-3 md:flex-row md:justify-between">
+          <p className="text-center md:text-left">
+            © {new Date().getFullYear()} <SiteName fallback="Studentský spolek Pupen, z.s." /> {dict.rights}
           </p>
+          <Link href={`/${lang}/ochrana-osobnich-udaju`} className="font-bold text-white underline-offset-4 hover:text-green-500 hover:underline transition">
+            {dict.privacy}
+          </Link>
         </div>
       </div>
     </footer>

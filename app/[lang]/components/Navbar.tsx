@@ -8,6 +8,8 @@ import { Menu, X } from 'lucide-react';
 import Drawer from '@/app/components/ui/Drawer';
 import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
+import { NavbarAuthDesktop, NavbarAuthMobile } from './NavbarAuth';
+import { SiteName } from '@/app/components/site/SiteText';
 
 interface NavbarProps {
   lang: Locale;
@@ -72,8 +74,8 @@ export default function Navbar({ lang, dict }: NavbarProps) {
             <div className="relative flex h-8 w-8 items-center justify-center rounded-full transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
               <Image src="/logo.png" alt={dict.logoAlt} fill sizes="36px" className="logo-outline object-contain" />
             </div>
-            <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:max-w-none sm:text-lg dark:text-white">
-              Studentský spolek Pupen, z.s.
+            <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:text-lg md:max-w-[140px] xl:max-w-none dark:text-white">
+              <SiteName fallback="Studentský spolek Pupen, z.s." />
             </span>
           </Link>
 
@@ -105,9 +107,10 @@ export default function Navbar({ lang, dict }: NavbarProps) {
           <div className="hidden md:flex items-center gap-2">
             {renderLangSwitch('md')}
             <ThemeToggleButton className={utilityButtonClass} labelToLight={dict.themeToLight} labelToDark={dict.themeToDark} />
+            <NavbarAuthDesktop lang={lang} dict={dict} />
             <Link
               href={`/${lang}#kontakt`}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-2xl border-2 border-green-600 bg-green-600 px-5 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500"
+              className="hidden lg:inline-flex h-11 items-center justify-center whitespace-nowrap rounded-2xl border-2 border-green-600 bg-green-600 px-5 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500"
             >
               {dict.join}
             </Link>
@@ -175,6 +178,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
                 </Link>
               );
             })}
+            <NavbarAuthMobile lang={lang} dict={dict} onNavigate={() => setIsMenuOpen(false)} />
             <Link
               href={`/${lang}#kontakt`}
               onClick={() => setIsMenuOpen(false)}

@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { DictionaryProvider } from '@/app/context/DictionaryContext';
+import { AuthProvider } from '@/app/context/AuthContext';
+import SiteBanner from '@/app/components/site/SiteBanner';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 
 
@@ -101,14 +103,17 @@ export default async function RootLayout({
   return (
     // Providers (React Query, toasty, RouteLoadingBar) obaluje už kořenový app/layout.tsx.
     <DictionaryProvider lang={locale as Locale} dict={dict}>
-      <SkipLink label={dict.common.skipToContent} />
-      <Navbar lang={locale} dict={dict.nav} />
-      <div className="flex flex-col min-h-screen">
-        <main id="main-content" className="flex-grow">
-          {children}
-        </main>
-        <Footer lang={locale} nav={dict.nav} dict={dict.footer} />
-      </div>
+      <AuthProvider>
+        <SkipLink label={dict.common.skipToContent} />
+        <Navbar lang={locale} dict={dict.nav} />
+        <SiteBanner />
+        <div className="flex flex-col min-h-screen">
+          <main id="main-content" className="flex-grow">
+            {children}
+          </main>
+          <Footer lang={locale} nav={dict.nav} dict={dict.footer} />
+        </div>
+      </AuthProvider>
     </DictionaryProvider>
   );
 }

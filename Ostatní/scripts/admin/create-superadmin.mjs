@@ -56,64 +56,10 @@ const supabase = createClient(url, serviceKey, {
   },
 });
 
-const permissions = {
-  is_admin: true,
-  is_member: true,
-  can_manage_admins: true,
-  can_view_events: true,
-  can_edit_events: true,
-  can_view_news: true,
-  can_edit_news: true,
-  can_view_faq: true,
-  can_edit_faq: true,
-  can_view_partners: true,
-  can_edit_partners: true,
-  can_view_apps: true,
-  can_edit_apps: true,
-  can_view_documents: true,
-  can_edit_documents: true,
-  can_view_gallery: true,
-  can_edit_gallery: true,
-  can_view_map: true,
-  can_edit_map: true,
-  can_view_hunts: true,
-  can_edit_hunts: true,
-  can_view_budget: true,
-  can_edit_budget: true,
-  can_view_logs: true,
-  can_edit_logs: true,
-  can_view_messages: true,
-  can_edit_messages: true,
-  can_view_meetings: true,
-  can_edit_meetings: true,
-  can_view_polls: true,
-  can_edit_polls: true,
-  can_view_quizzes: true,
-  can_edit_quizzes: true,
-  can_view_jobs: true,
-  can_edit_jobs: true,
-  can_view_schedule: true,
-  can_edit_schedule: true,
-  can_view_guide: true,
-  can_edit_guide: true,
-  can_view_hours: true,
-  can_edit_hours: true,
-  can_view_discounts: true,
-  can_edit_discounts: true,
-  can_view_feedback: true,
-  can_edit_feedback: true,
-  can_view_qr: true,
-  can_edit_qr: true,
-  can_view_assets: true,
-  can_edit_assets: true,
-  can_view_archive: true,
-  can_edit_archive: true,
-  can_view_books: true,
-  can_edit_books: true,
-  can_view_blog_mod: true,
-  can_edit_blog_mod: true,
-  can_view_reviews: true,
-  can_edit_reviews: true,
+// v3 (migrace 002_auth_rbac): roli určuje sloupec `role`, superadmin má přístup ke všem modulům automaticky.
+const superadminProfile = {
+  role: 'superadmin',
+  is_active: true,
 };
 
 async function findUserIdByEmail(targetEmail) {
@@ -133,7 +79,7 @@ async function ensureSuperadminProfile(userId) {
     .from('profiles')
     .update({
       email,
-      ...permissions,
+      ...superadminProfile,
     })
     .eq('id', userId);
   if (error) throw error;

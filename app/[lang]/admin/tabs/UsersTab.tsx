@@ -1,0 +1,359 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, KeyRound, Power, Search } from 'lucide-react';
+import Dialog from '@/app/components/ui/Dialog';
+import Notice from '@/app/components/ui/Notice';
+import { useToast } from '@/app/context/ToastContext';
+import { useDictionary } from '@/app/context/DictionaryContext';
+import { checkboxClass, dangerButtonClass, inputClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
+import { authFetch } from '@/lib/auth-fetch';
+import { fmt, initials } from '@/lib/format';
+import { ROLES, accessRank, roleRank, type ModuleAccess, type ModulePermissions, type Profile, type Role } from '@/lib/rbac';
+import type { AdminViewer } from '../AdminShell';
+import { useAdminErrorMessage } from '../useAdminErrorMessage';
+import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
+import { LoadError, Loading, cardClass, useModuleName } from './shared';
+
+type UsersResponse = {
+  users: Profile[];
+  total: number;
+  page: number;
+  pageSize: number;
+  permissionKeys: string[];
+  viewer: { id: string; role: Role; canEdit: boolean; permissions: Record<string, ModuleAccess | null> };
+};
+
+type Patch = { role?: Role; is_active?: boolean; module_permissions?: ModulePermissions };
+
+function useDebounced<T>(value: T, ms: number) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return debounced;
+}
+
+export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; canEdit: boolean }) {
+  const t = useDictionary().admin;
+  const errorMessage = useAdminErrorMessage();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search.trim(), 300);
+  const [editing, setEditing] = useState<Profile | null>(null);
+
+  useEffect(() => setPage(1), [q]);
+
+  const query = useQuery({
+    queryKey: ['admin', 'users', q, page],
+    queryFn: () => authFetch<UsersResponse>(`/api/admin/users?q=${encodeURIComponent(q)}&page=${page}`),
+    placeholderData: keepPreviousData,
+  });
+
+  const mutation = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Patch }) =>
+      authFetch<{ user: Profile }>(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    onSuccess: () => {
+      showToast(t.users.saved, 'success');
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY });
+    },
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+
+  const viewerRank = roleRank(viewer.role);
+  const isSuper = viewer.role === 'superadmin';
+  /** Zrcadlí pravidla API: nikdy sám sebe; ne-superadmin jen uživatele s nižší rolí. */
+  const canManage = (user: Profile) => canEdit && user.id !== viewer.id && (isSuper || roleRank(user.role) < viewerRank);
+  const assignableRoles = ROLES.filter((role) => isSuper || roleRank(role) < viewerRank);
+
+  const displayName = (user: Profile) => user.full_name || user.username || user.email || t.users.noName;
+
+  const toggleActive = (user: Profile) => {
+    if (user.is_active && !window.confirm(fmt(t.users.confirmDeactivate, { name: displayName(user) }))) return;
+    mutation.mutate({ id: user.id, patch: { is_active: !user.is_active } });
+  };
+
+  const data = query.data;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  return (
+    <div className="space-y-6">
+      {!canEdit ? <Notice tone="info">{t.states.readOnly}</Notice> : null}
+
+      <div className={cardClass}>
+        <label htmlFor="admin-user-search" className="sr-only">
+          {t.users.searchLabel}
+        </label>
+        <div className="relative">
+          <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400" aria-hidden="true" />
+          <input
+            id="admin-user-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.users.searchPlaceholder}
+            className={`${inputClass} pl-11`}
+            maxLength={100}
+          />
+        </div>
+        {data ? <p className="mt-3 text-xs font-bold text-stone-500 dark:text-stone-400">{fmt(t.users.total, { count: data.total })}</p> : null}
+      </div>
+
+      {query.isPending ? (
+        <Loading />
+      ) : query.isError ? (
+        <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
+      ) : !data || data.users.length === 0 ? (
+        <div className={`${cardClass} text-center text-sm font-bold text-stone-500 dark:text-stone-400`}>{t.users.empty}</div>
+      ) : (
+        <div className={`${cardClass} overflow-x-auto p-0 sm:p-0`}>
+          <table className="w-full min-w-[46rem] text-left text-sm">
+            <thead>
+              <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
+                <th scope="col" className="px-6 py-4">{t.users.colUser}</th>
+                <th scope="col" className="px-4 py-4">{t.users.colRole}</th>
+                <th scope="col" className="px-4 py-4">{t.users.colStatus}</th>
+                <th scope="col" className="px-6 py-4 text-right">{t.users.colActions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.users.map((user) => {
+                const manageable = canManage(user);
+                const isSelf = user.id === viewer.id;
+                const busy = mutation.isPending && mutation.variables?.id === user.id;
+                return (
+                  <tr key={user.id} className="border-b border-stone-200 last:border-0 dark:border-stone-800">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-600 text-[11px] font-black text-white dark:bg-green-500 dark:text-black" aria-hidden="true">
+                          {initials(user.full_name, user.email)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-black dark:text-white">
+                            {displayName(user)}
+                            {isSelf ? <span className="ml-2 text-xs font-black uppercase text-green-600 dark:text-green-400">({t.users.you})</span> : null}
+                          </p>
+                          <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">
+                            {user.email}
+                            {user.username ? ` · @${user.username}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      {manageable ? (
+                        <select
+                          value={user.role}
+                          disabled={busy}
+                          onChange={(e) => mutation.mutate({ id: user.id, patch: { role: e.target.value as Role } })}
+                          aria-label={fmt(t.users.roleLabel, { name: displayName(user) })}
+                          className={`${inputClass} w-auto py-2 pr-8`}
+                        >
+                          {(assignableRoles.includes(user.role) ? assignableRoles : [user.role, ...assignableRoles]).map((role) => (
+                            <option key={role} value={role}>
+                              {t.roles[role]}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="font-bold text-black dark:text-white" title={isSelf ? t.users.selfHint : undefined}>
+                          {t.roles[user.role]}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex rounded-lg border-2 px-2 py-1 text-[11px] font-black uppercase tracking-[0.08em] ${
+                          user.is_active
+                            ? 'border-green-600 text-green-700 dark:border-green-500 dark:text-green-400'
+                            : 'border-red-600 text-red-700 dark:border-red-500 dark:text-red-400'
+                        }`}
+                      >
+                        {user.is_active ? t.users.active : t.users.inactive}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => setEditing(user)} className={smallButtonClass}>
+                          <KeyRound size={14} aria-hidden="true" />
+                          {t.users.permissions}
+                        </button>
+                        {manageable ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => toggleActive(user)}
+                            className={user.is_active ? dangerButtonClass : smallButtonClass}
+                          >
+                            <Power size={14} aria-hidden="true" />
+                            {user.is_active ? t.users.deactivate : t.users.activate}
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {data && pages > 1 ? (
+        <nav className="flex items-center justify-between gap-3" aria-label={t.users.searchLabel}>
+          <button type="button" className={smallButtonClass} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <ChevronLeft size={14} aria-hidden="true" />
+            {t.users.prev}
+          </button>
+          <span className="text-xs font-bold text-stone-600 dark:text-stone-300">{fmt(t.users.page, { page, pages })}</span>
+          <button type="button" className={smallButtonClass} disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+            {t.users.next}
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        </nav>
+      ) : null}
+
+      {editing && data ? (
+        <PermissionsDialog
+          user={editing}
+          keys={data.permissionKeys}
+          viewerPermissions={data.viewer.permissions}
+          isSuper={isSuper}
+          editable={canManage(editing)}
+          saving={mutation.isPending}
+          onClose={() => setEditing(null)}
+          onSave={(perms) =>
+            mutation.mutate({ id: editing.id, patch: { module_permissions: perms } }, { onSuccess: () => setEditing(null) })
+          }
+          name={displayName(editing)}
+          lockedReason={
+            editing.id === viewer.id ? t.users.selfHint : !canEdit ? t.states.readOnly : !canManage(editing) ? t.errors.role_hierarchy : null
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function PermissionsDialog({
+  user,
+  keys,
+  viewerPermissions,
+  isSuper,
+  editable,
+  saving,
+  onClose,
+  onSave,
+  name,
+  lockedReason,
+}: {
+  user: Profile;
+  keys: string[];
+  viewerPermissions: Record<string, ModuleAccess | null>;
+  isSuper: boolean;
+  editable: boolean;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (perms: ModulePermissions) => void;
+  name: string;
+  /** Proč nelze oprávnění měnit (vlastní účet, jen čtení, vyšší role). */
+  lockedReason: string | null;
+}) {
+  const t = useDictionary().admin;
+  const moduleName = useModuleName();
+  const [perms, setPerms] = useState<ModulePermissions>(user.module_permissions);
+  const titleId = React.useId();
+  const targetIsSuper = user.role === 'superadmin';
+  const canEditMatrix = editable && !targetIsSuper;
+
+  /** Ne-superadmin smí měnit jen klíče do své vlastní úrovně (stejné pravidlo hlídá API). */
+  const levelAllowed = (key: string, level: ModuleAccess) => {
+    if (isSuper) return true;
+    const own = accessRank(viewerPermissions[key]);
+    return accessRank(level) <= own && accessRank(user.module_permissions[key]) <= own;
+  };
+
+  const setLevel = (key: string, level: ModuleAccess, checked: boolean) => {
+    setPerms((prev) => {
+      const next = { ...prev };
+      if (level === 'view') {
+        if (checked) next[key] = next[key] ?? 'view';
+        else delete next[key];
+      } else if (checked) next[key] = 'edit';
+      else if (next[key] === 'edit') next[key] = 'view';
+      return next;
+    });
+  };
+
+  return (
+    <Dialog open onClose={onClose} labelledBy={titleId}>
+      <div className="p-7 sm:p-10">
+        <h2 id={titleId} className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+          {fmt(t.users.permissionsTitle, { name })}
+        </h2>
+        <div className="mt-4 space-y-3">
+          {targetIsSuper ? (
+            <Notice tone="info">{t.users.permissionsSuperadmin}</Notice>
+          ) : user.role === 'member' ? (
+            <Notice tone="info">{t.users.permissionsMember}</Notice>
+          ) : (
+            <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.users.permissionsHint}</p>
+          )}
+          {!editable && lockedReason ? <Notice tone="info">{lockedReason}</Notice> : null}
+        </div>
+
+        <table className="mt-6 w-full text-left text-sm">
+          <thead>
+            <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
+              <th scope="col" className="py-2">{t.users.moduleCol}</th>
+              <th scope="col" className="w-24 py-2 text-center">{t.access.view}</th>
+              <th scope="col" className="w-24 py-2 text-center">{t.access.edit}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {keys.map((key) => {
+              const current = targetIsSuper ? 'edit' : perms[key];
+              return (
+                <tr key={key} className="border-b border-stone-200 last:border-0 dark:border-stone-800">
+                  <th scope="row" className="py-3 font-bold text-black dark:text-white">
+                    {moduleName(key)}
+                    <span className="ml-2 font-mono text-xs font-medium text-stone-500 dark:text-stone-400">{key}</span>
+                  </th>
+                  {(['view', 'edit'] as const).map((level) => (
+                    <td key={level} className="py-3 text-center">
+                      <input
+                        type="checkbox"
+                        className={checkboxClass}
+                        checked={accessRank(current) >= accessRank(level)}
+                        disabled={!canEditMatrix || !levelAllowed(key, level)}
+                        onChange={(e) => setLevel(key, level, e.target.checked)}
+                        aria-label={`${moduleName(key)}: ${t.access[level]}`}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>
+            {t.users.cancel}
+          </button>
+          {canEditMatrix ? (
+            <button type="button" disabled={saving} onClick={() => onSave(perms)} className={primaryButtonClass}>
+              {saving ? t.users.saving : t.users.save}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
