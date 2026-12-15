@@ -12,11 +12,14 @@ import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { EMAIL_RE, formatDate, type PublicEvent } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import {
+  CODE_RE,
   PHONE_RE,
   REGISTRATION_HONEYPOT,
   REGISTRATION_LIMITS as L,
   customFieldLabel,
+  emailDomainAllowed,
   formatCzk,
+  memberEarlyAccess,
   ticketPath,
   type CustomAnswers,
   type RegistrationStatus,
@@ -26,7 +29,7 @@ import {
 type Props = {
   event: Pick<
     PublicEvent,
-    'slug' | 'capacity' | 'price_czk' | 'price_member_czk' | 'waitlist_enabled' | 'custom_fields' | 'registration_opens_at' | 'registration_closes_at' | 'registration_retention_days' | 'status'
+    'slug' | 'capacity' | 'price_czk' | 'price_member_czk' | 'waitlist_enabled' | 'custom_fields' | 'registration_opens_at' | 'registration_closes_at' | 'registration_retention_days' | 'status' | 'registration_rules'
   >;
   window: RegistrationWindow;
   stats: { taken: number; waitlist: number } | null;
@@ -51,6 +54,10 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
   const [phone, setPhone] = useState('');
   const [answers, setAnswers] = useState<CustomAnswers>({});
   const [consent, setConsent] = useState(false);
+  const [guests, setGuests] = useState(0);
+  const [guestNames, setGuestNames] = useState('');
+  const [photoConsent, setPhotoConsent] = useState(false);
+  const [code, setCode] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -70,12 +77,17 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
   }, [authStatus, profile, user, prefilled]);
 
   const signedIn = authStatus === 'authenticated';
+  const rules = event.registration_rules;
+  const early = memberEarlyAccess(event, signedIn);
+  const effectiveWindow: RegistrationWindow = regWindow === 'not_yet' && early ? 'open' : regWindow;
+  const maxGuests = rules.max_guests ?? 0;
+  const seatsWanted = 1 + guests;
   const hasMemberPrice = event.price_member_czk !== null && event.price_member_czk !== event.price_czk;
   const myPrice = signedIn && event.price_member_czk !== null ? event.price_member_czk : event.price_czk;
   const free = event.price_czk === 0 && (event.price_member_czk === null || event.price_member_czk === 0);
   const spotsLeft = event.capacity && stats ? Math.max(0, event.capacity - stats.taken) : null;
   const isFull = event.status === 'sold_out' || spotsLeft === 0;
-  const canRegister = regWindow === 'open' && (!isFull || event.waitlist_enabled);
+  const canRegister = effectiveWindow === 'open' && (!isFull || event.waitlist_enabled);
 
   const validate = () => {
     const next: Record<string, string> = {};
@@ -86,6 +98,10 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
       const v = answers[f.id];
       if (f.required && (f.type === 'checkbox' ? v !== true : !(typeof v === 'string' && v.trim()))) next[`f:${f.id}`] = t.required;
     }
+    if (!emailDomainAllowed(email, rules.email_domains)) next.email = fmt(t.domainError, { domains: (rules.email_domains ?? []).join(', ') });
+    if (rules.require_code && !CODE_RE.test(code.trim().toUpperCase())) next.code = t.codeRequired;
+    if (code.trim() && !CODE_RE.test(code.trim().toUpperCase())) next.code = t.codeInvalid;
+    if (rules.require_photo_consent && !photoConsent) next.photo = t.photoRequired;
     if (!consent) next.consent = t.consentError;
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -115,6 +131,10 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
           custom_answers: custom,
           gdpr_consent: true,
           lang,
+          guests,
+          ...(guests > 0 && guestNames.trim() ? { guest_names: guestNames.trim() } : {}),
+          ...(rules.require_photo_consent ? { photo_consent: photoConsent } : {}),
+          ...(code.trim() ? { code: code.trim().toUpperCase() } : {}),
           ...(privateToken ? { token: privateToken } : {}),
           [REGISTRATION_HONEYPOT]: honeypot,
         }),
@@ -129,6 +149,10 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
         registration_closed: t.errorClosed,
         registration_not_open: t.errorNotOpen,
         rate_limited: t.errorRateLimited,
+        email_domain_not_allowed: fmt(t.domainError, { domains: (rules.email_domains ?? []).join(', ') }),
+        too_many_guests: t.errorGuests,
+        code_invalid: t.codeInvalid,
+        code_required: t.codeRequired,
       };
       setServerError(messages[code] ?? t.errorServer);
     } finally {
@@ -186,9 +210,9 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
 
       {capacityInfo}
 
-      {regWindow === 'not_yet' && event.registration_opens_at ? <Notice tone="info">{fmt(t.notYet, { date: formatDate(event.registration_opens_at, lang) })}</Notice> : null}
-      {regWindow === 'closed' || (regWindow === 'open' && !canRegister) ? <Notice tone="info">{t.closed}</Notice> : null}
-      {regWindow === 'open' && event.registration_closes_at ? (
+      {effectiveWindow === 'not_yet' && event.registration_opens_at ? <Notice tone="info">{fmt(t.notYet, { date: formatDate(event.registration_opens_at, lang) })}</Notice> : null}
+      {effectiveWindow === 'closed' || (effectiveWindow === 'open' && !canRegister) ? <Notice tone="info">{t.closed}</Notice> : null}
+      {effectiveWindow === 'open' && event.registration_closes_at ? (
         <p className="text-xs font-medium text-stone-600 dark:text-stone-400">{fmt(t.closesAt, { date: formatDate(event.registration_closes_at, lang) })}</p>
       ) : null}
 
@@ -208,6 +232,23 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
           <FormField label={t.fullName} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={L.name} required error={errors.name} />
           <FormField label={t.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={L.email} required error={errors.email} />
           <FormField label={t.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={L.phone} error={errors.phone} />
+
+          {rules.email_domains?.length ? <p className="text-xs font-medium text-stone-600 dark:text-stone-400">{fmt(t.domainHint, { domains: rules.email_domains.join(', ') })}</p> : null}
+          {maxGuests > 0 ? (
+            <div className="space-y-3">
+              <SelectAnswer
+                label={t.guests}
+                options={Array.from({ length: maxGuests + 1 }, (_, i) => String(i))}
+                placeholder={t.guestsNone}
+                value={String(guests)}
+                onChange={(v) => setGuests(Number(v) || 0)}
+              />
+              {guests > 0 ? <FormField label={t.guestNames} value={guestNames} onChange={(e) => setGuestNames(e.target.value)} maxLength={500} hint={fmt(t.guestsSeats, { count: seatsWanted })} /> : null}
+            </div>
+          ) : null}
+          {(rules.require_code || event.price_czk > 0 || event.price_member_czk) ? (
+            <FormField label={rules.require_code ? `${t.code} *` : t.code} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={32} autoComplete="off" hint={t.codeHint} error={errors.code} className="font-mono" />
+          ) : null}
 
           {event.custom_fields.map((f) => {
             const label = `${customFieldLabel(f, lang)}${f.required ? ' *' : ''}`;
@@ -262,6 +303,15 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
               </Link>
             </p>
           </div>
+          {rules.require_photo_consent ? (
+            <div>
+              <label className="flex items-start gap-3 text-sm font-bold text-black dark:text-white">
+                <input type="checkbox" className={`${checkboxClass} mt-0.5`} checked={photoConsent} aria-invalid={errors.photo ? true : undefined} onChange={(e) => setPhotoConsent(e.target.checked)} />
+                <span>{t.photoConsent}</span>
+              </label>
+              {errors.photo ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{errors.photo}</p> : null}
+            </div>
+          ) : null}
           <div>
             <label htmlFor={ids.consent} className="flex items-start gap-3 text-sm font-bold text-black dark:text-white">
               <input

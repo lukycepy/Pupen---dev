@@ -36,7 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const rows = (data ?? []) as AdminRegistration[];
     const fields = normalizeCustomFields(event.custom_fields);
 
-    const header = ['Jméno', 'E-mail', 'Telefon', 'Stav', 'Platba', 'Částka (Kč)', 'VS', 'Registrace', 'Zaplaceno', 'Odbaveno', 'Souhlas GDPR', ...fields.map((f) => customFieldLabel(f, 'cs'))];
+    const header = ['Jméno', 'E-mail', 'Telefon', 'Stav', 'Platba', 'Částka (Kč)', 'VS', 'Registrace', 'Zaplaceno', 'Odbaveno', 'Souhlas GDPR', 'Míst', 'Doprovod', 'Souhlas s focením', 'Sleva (Kč)', 'K vrácení (Kč)', ...fields.map((f) => customFieldLabel(f, 'cs'))];
     const lines = [header.map(cell).join(';')];
     for (const r of rows) {
       lines.push(
@@ -52,6 +52,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           r.paid_at,
           r.checked_in_at,
           r.gdpr_consent_at,
+          r.seats,
+          r.guest_names,
+          r.photo_consent,
+          Number(r.discount_czk).toFixed(2),
+          r.refund_due_czk === null ? '' : Number(r.refund_due_czk).toFixed(2),
           ...fields.map((f) => (r.custom_answers ?? {})[f.id]),
         ]
           .map(cell)

@@ -16,7 +16,9 @@ import {
   CUSTOM_FIELD_TYPES,
   DEFAULT_RETENTION_DAYS,
   EVENT_NOTICE_AUDIENCES,
+  DOMAIN_RE,
   EVENT_NOTICE_LIMITS,
+  GUESTS_MAX,
   PAYMENT_DUE_DAYS_MAX,
   PHONE_RE,
   REGISTRATION_LIMITS as L,
@@ -29,6 +31,7 @@ import {
   type CustomFieldType,
   type EventNoticeAudience,
   type RegistrationCounts,
+  type RegistrationRules,
   type RegistrationStatus,
 } from '@/lib/registrations';
 import { isValidIban } from '@/lib/spayd';
@@ -55,6 +58,18 @@ export type RegForm = {
   reminders_enabled: boolean;
   /** EVT-017: storno nezaplacené registrace po X dnech; prázdné = vypnuto. */
   payment_due_days: string;
+  /** Pravidla registrace (migrace 019), vše prázdné = vypnuto. */
+  early_hours: string;
+  email_domains: string;
+  max_guests: string;
+  photo_consent: boolean;
+  require_code: boolean;
+  confirm_hours: string;
+  refund_full_hours: string;
+  refund_partial_hours: string;
+  refund_partial_percent: string;
+  online: boolean;
+  online_url: string;
 };
 
 type RegSource = {
@@ -70,6 +85,8 @@ type RegSource = {
   custom_fields: CustomField[];
   reminders_enabled?: boolean;
   payment_due_days?: number | null;
+  registration_rules?: RegistrationRules;
+  online_url?: string | null;
 };
 
 export function toRegForm(e: RegSource | null): RegForm {
@@ -86,7 +103,44 @@ export function toRegForm(e: RegSource | null): RegForm {
     custom_fields: (e?.custom_fields ?? []).map((f) => ({ ...f, optionsText: f.options.join('\n') })),
     reminders_enabled: e?.reminders_enabled ?? false,
     payment_due_days: e?.payment_due_days ? String(e.payment_due_days) : '',
+    early_hours: e?.registration_rules?.early_access_hours ? String(e.registration_rules.early_access_hours) : '',
+    email_domains: (e?.registration_rules?.email_domains ?? []).join(', '),
+    max_guests: e?.registration_rules?.max_guests ? String(e.registration_rules.max_guests) : '',
+    photo_consent: e?.registration_rules?.require_photo_consent ?? false,
+    require_code: e?.registration_rules?.require_code ?? false,
+    confirm_hours: e?.registration_rules?.confirm_hours ? String(e.registration_rules.confirm_hours) : '',
+    refund_full_hours: e?.registration_rules?.refund?.full_hours !== undefined ? String(e.registration_rules.refund.full_hours) : '',
+    refund_partial_hours: e?.registration_rules?.refund?.partial_hours !== undefined ? String(e.registration_rules.refund.partial_hours) : '',
+    refund_partial_percent: e?.registration_rules?.refund?.partial_percent ? String(e.registration_rules.refund.partial_percent) : '',
+    online: e?.registration_rules?.online ?? false,
+    online_url: e?.online_url ?? '',
   };
+}
+
+/** Seznam domén oddělený čárkou / mezerou; null = neplatná doména. */
+function parseDomains(text: string): string[] | null {
+  const list = text.split(/[\s,;]+/).map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
+  return list.every((d) => DOMAIN_RE.test(d)) && list.length <= 20 ? Array.from(new Set(list)) : null;
+}
+
+function buildRules(r: RegForm): RegistrationRules {
+  const rules: RegistrationRules = {};
+  if (r.early_hours.trim()) rules.early_access_hours = Number(r.early_hours);
+  const domains = parseDomains(r.email_domains) ?? [];
+  if (domains.length) rules.email_domains = domains;
+  if (r.max_guests.trim()) rules.max_guests = Number(r.max_guests);
+  if (r.photo_consent) rules.require_photo_consent = true;
+  if (r.require_code) rules.require_code = true;
+  if (r.confirm_hours.trim()) rules.confirm_hours = Number(r.confirm_hours);
+  const refund: NonNullable<RegistrationRules['refund']> = {};
+  if (r.refund_full_hours.trim()) refund.full_hours = Number(r.refund_full_hours);
+  if (r.refund_partial_hours.trim() && r.refund_partial_percent.trim()) {
+    refund.partial_hours = Number(r.refund_partial_hours);
+    refund.partial_percent = Number(r.refund_partial_percent);
+  }
+  if (Object.keys(refund).length) rules.refund = refund;
+  if (r.online) rules.online = true;
+  return rules;
 }
 
 function parsePrice(value: string): number | null {
@@ -110,6 +164,19 @@ export function validateRegForm(r: RegForm, t: { invalid: string; iban: string; 
   if (r.registration_opens_at && r.registration_closes_at && Date.parse(r.registration_closes_at) < Date.parse(r.registration_opens_at)) errors.reg_dates = t.invalid;
   const due = r.payment_due_days.trim();
   if (due && (!/^\d+$/.test(due) || Number(due) < 1 || Number(due) > PAYMENT_DUE_DAYS_MAX)) errors.reg_due = t.invalid;
+  const intIn = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
+  if (r.early_hours.trim() && !intIn(r.early_hours, 1, 720)) errors.reg_early = t.invalid;
+  if (r.max_guests.trim() && !intIn(r.max_guests, 1, GUESTS_MAX)) errors.reg_guests = t.invalid;
+  if (r.confirm_hours.trim() && !intIn(r.confirm_hours, 1, 720)) errors.reg_confirm = t.invalid;
+  const domains = parseDomains(r.email_domains);
+  if (domains === null) errors.reg_domains = t.invalid;
+  const rf = [r.refund_full_hours, r.refund_partial_hours, r.refund_partial_percent];
+  if (rf[0].trim() && !intIn(rf[0], 0, 8760)) errors.reg_refund = t.invalid;
+  if (rf[1].trim() || rf[2].trim()) {
+    if (!intIn(rf[1], 0, 8760) || !intIn(rf[2], 1, 99)) errors.reg_refund = t.invalid;
+  }
+  if (r.online_url.trim() && !/^https:\/\/[^\s]{4,500}$/.test(r.online_url.trim())) errors.reg_online = t.invalid;
+  if (r.online && !r.online_url.trim()) errors.reg_online = t.invalid;
   if (r.custom_fields.some((f) => !f.label_cs.trim() || (f.type === 'select' && !f.optionsText.split('\n').some((o) => o.trim())))) errors.reg_fields = t.fields;
   return errors;
 }
@@ -128,6 +195,8 @@ export function regFields(r: RegForm) {
     registration_retention_days: Number(r.retention_days),
     reminders_enabled: r.reminders_enabled,
     payment_due_days: r.payment_due_days.trim() ? Number(r.payment_due_days) : null,
+    registration_rules: buildRules(r),
+    online_url: r.online_url.trim() || null,
     custom_fields: r.custom_fields.map((f) => ({
       id: f.id,
       label_cs: f.label_cs.trim(),
@@ -191,6 +260,28 @@ export function RegistrationSettings({ value, onChange, disabled, errors }: { va
           error={errors.reg_due}
         />
       </div>
+
+      <fieldset className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
+        <legend className="px-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.rulesTitle}</legend>
+        <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.rulesHint}</p>
+        <div className="grid gap-5 md:grid-cols-2">
+          <FormField label={t.earlyAccess} type="number" min={1} max={720} value={value.early_hours} onChange={(e) => set('early_hours', e.target.value)} disabled={disabled} hint={t.earlyAccessHint} error={errors.reg_early} />
+          <FormField label={t.maxGuests} type="number" min={1} max={GUESTS_MAX} value={value.max_guests} onChange={(e) => set('max_guests', e.target.value)} disabled={disabled} hint={t.maxGuestsHint} error={errors.reg_guests} />
+          <FormField label={t.confirmHours} type="number" min={1} max={720} value={value.confirm_hours} onChange={(e) => set('confirm_hours', e.target.value)} disabled={disabled} hint={t.confirmHoursHint} error={errors.reg_confirm} />
+          <FormField label={t.emailDomains} value={value.email_domains} onChange={(e) => set('email_domains', e.target.value)} disabled={disabled} hint={t.emailDomainsHint} error={errors.reg_domains} />
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          <FormField label={t.refundFull} type="number" min={0} value={value.refund_full_hours} onChange={(e) => set('refund_full_hours', e.target.value)} disabled={disabled} hint={t.refundHint} error={errors.reg_refund} />
+          <FormField label={t.refundPartial} type="number" min={0} value={value.refund_partial_hours} onChange={(e) => set('refund_partial_hours', e.target.value)} disabled={disabled} />
+          <FormField label={t.refundPercent} type="number" min={1} max={99} value={value.refund_partial_percent} onChange={(e) => set('refund_partial_percent', e.target.value)} disabled={disabled} />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <CheckboxField label={t.photoConsent} checked={value.photo_consent} onChange={(v) => set('photo_consent', v)} disabled={disabled} />
+          <CheckboxField label={t.requireCode} checked={value.require_code} onChange={(v) => set('require_code', v)} disabled={disabled} />
+          <CheckboxField label={t.online} checked={value.online} onChange={(v) => set('online', v)} disabled={disabled} />
+        </div>
+        <FormField label={t.onlineUrl} value={value.online_url} onChange={(e) => set('online_url', e.target.value)} disabled={disabled} hint={t.onlineUrlHint} error={errors.reg_online} />
+      </fieldset>
 
       <fieldset className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
         <legend className="px-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.fieldsTitle}</legend>
@@ -374,7 +465,7 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
         {stat(t.countPending, counts.pending_payment)}
         {stat(t.countWaitlist, counts.waitlist)}
         {stat(t.countCheckedIn, `${counts.checked_in} / ${counts.confirmed}`)}
-        {stat(t.countCapacity, event.capacity ? `${counts.confirmed + counts.pending_payment} / ${event.capacity}` : '∞')}
+        {stat(t.countCapacity, event.capacity ? `${counts.seats} / ${event.capacity}` : '∞')}
       </div>
 
       <div className="grid gap-3 md:grid-cols-[16rem_1fr]">
@@ -421,6 +512,11 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
                         {fmt(t.registeredAt, { date: formatDateTime(r.created_at, lang) })}
                         {r.variable_symbol ? ` · VS ${r.variable_symbol}` : ''}
                       </p>
+                      {r.seats > 1 ? <p className="text-xs font-bold text-stone-700 dark:text-stone-300">{fmt(t.seatsInfo, { count: r.seats })}{r.guest_names ? `: ${r.guest_names}` : ''}</p> : null}
+                      {r.photo_consent !== null ? <p className="text-xs text-stone-500 dark:text-stone-400">{r.photo_consent ? t.photoYes : t.photoNo}</p> : null}
+                      {Number(r.discount_czk) > 0 ? <p className="text-xs text-stone-500 dark:text-stone-400">{fmt(t.discountInfo, { amount: formatCzk(Number(r.discount_czk), lang) })}</p> : null}
+                      {r.confirm_by && !r.confirmed_at && r.status !== 'cancelled' ? <p className="text-xs font-bold text-amber-700 dark:text-amber-400">{fmt(t.confirmByInfo, { date: formatDateTime(r.confirm_by, lang) })}</p> : null}
+                      {r.status === 'cancelled' && r.refund_due_czk !== null && r.payment_status === 'paid' ? <p className="text-xs font-bold text-red-700 dark:text-red-400">{fmt(t.refundDueInfo, { amount: formatCzk(Number(r.refund_due_czk), lang) })}</p> : null}
                       {answers.length ? (
                         <details className="mt-1 text-xs text-stone-700 dark:text-stone-300">
                           <summary className="cursor-pointer font-bold">{t.answers}</summary>
@@ -455,7 +551,7 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
                               {t.markPaid}
                             </button>
                           ) : null}
-                          {r.payment_status === 'paid' ? (
+                          {r.payment_status === 'paid' && (r.status !== 'cancelled' || (r.refund_due_czk ?? 1) > 0) ? (
                             <button type="button" className={dangerButtonClass} disabled={busy} onClick={() => run(r.id, 'mark_refunded', t.confirmRefunded)}>
                               <RotateCcw size={14} aria-hidden="true" />
                               {t.markRefunded}
@@ -490,6 +586,7 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
         </div>
       )}
 
+      {canEdit ? <EventCodes eventId={eventId} /> : null}
       {canEdit ? <AddParticipant eventId={eventId} hasMemberPrice={event.price_member_czk !== null} /> : null}
       {canEdit ? <NoticeComposer eventId={eventId} /> : null}
     </EditorCard>
@@ -622,6 +719,99 @@ function NoticeComposer({ eventId }: { eventId: string }) {
       >
         <Mail size={14} aria-hidden="true" />
         {mutation.isPending ? t.noticeSending : t.noticeSend}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Slevové a zvací kódy (EVT-019)
+// ---------------------------------------------------------------------------
+type CodeItem = { id: string; code: string; kind: 'percent' | 'fixed' | 'free'; value: number; max_uses: number | null; expires_at: string | null; note: string; is_active: boolean; used: number };
+const CODE_KINDS = ['percent', 'fixed', 'free'] as const;
+
+function EventCodes({ eventId }: { eventId: string }) {
+  const dict = useDictionary();
+  const lang = useLang();
+  const t = dict.admin.registrations;
+  const errorMessage = useAdminErrorMessage();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const key = ['admin', 'event-codes', eventId];
+  const query = useQuery({ queryKey: key, queryFn: () => authFetch<{ items: CodeItem[] }>(`/api/admin/events/${eventId}/codes`) });
+  const [code, setCode] = useState('');
+  const [kind, setKind] = useState<(typeof CODE_KINDS)[number]>('percent');
+  const [value, setValue] = useState('10');
+  const [maxUses, setMaxUses] = useState('');
+  const [note, setNote] = useState('');
+  const num = Number(value.replace(',', '.'));
+  const valid = kind === 'free' || (Number.isFinite(num) && (kind === 'percent' ? num >= 1 && num <= 100 : num > 0)) ? (!code.trim() || /^[A-Za-z0-9-]{3,32}$/.test(code.trim())) && (!maxUses.trim() || /^[1-9]\d{0,5}$/.test(maxUses.trim())) : false;
+
+  const create = useMutation({
+    mutationFn: () =>
+      authFetch(`/api/admin/events/${eventId}/codes`, {
+        method: 'POST',
+        body: JSON.stringify({ ...(code.trim() ? { code: code.trim() } : {}), kind, value: kind === 'free' ? 0 : num, max_uses: maxUses.trim() ? Number(maxUses) : null, note: note.trim() }),
+      }),
+    onSuccess: () => {
+      showToast(t.codeCreated, 'success');
+      setCode('');
+      setNote('');
+      setMaxUses('');
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+  const toggle = useMutation({
+    mutationFn: (c: CodeItem) => authFetch(`/api/admin/events/${eventId}/codes/${c.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: !c.is_active }) }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+  const remove = useMutation({
+    mutationFn: (c: CodeItem) => authFetch(`/api/admin/events/${eventId}/codes/${c.id}`, { method: 'DELETE' }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+  const label = (c: CodeItem) => (c.kind === 'percent' ? `−${c.value} %` : c.kind === 'fixed' ? `−${formatCzk(c.value, lang)}` : t.codeFree);
+
+  return (
+    <div className="space-y-4 rounded-2xl border-2 border-dashed border-black/40 p-4 dark:border-white/40">
+      <p className="text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.codesTitle}</p>
+      <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.codesHint}</p>
+      {query.isPending ? <Loading /> : query.isError ? <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : query.data.items.length === 0 ? (
+        <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{t.codesEmpty}</p>
+      ) : (
+        <ul className="space-y-2">
+          {query.data.items.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-black p-3 dark:border-white">
+              <code className="font-mono text-sm font-extrabold text-black dark:text-white">{c.code}</code>
+              <StatusPill tone={c.is_active ? 'green' : 'neutral'}>{c.is_active ? t.codeActive : t.codeInactive}</StatusPill>
+              <span className="text-sm font-bold text-black dark:text-white">{label(c)}</span>
+              <span className="text-xs text-stone-600 dark:text-stone-400">{fmt(t.codeUses, { used: c.used, max: c.max_uses ?? '∞' })}</span>
+              {c.note ? <span className="text-xs text-stone-500 dark:text-stone-400">{c.note}</span> : null}
+              <span className="ml-auto flex gap-1.5">
+                <button type="button" className={smallButtonClass} disabled={toggle.isPending} onClick={() => toggle.mutate(c)}>
+                  {c.is_active ? t.codeDisable : t.codeEnable}
+                </button>
+                <button type="button" className={dangerButtonClass} disabled={remove.isPending} onClick={() => { if (window.confirm(t.codeConfirmDelete)) remove.mutate(c); }}>
+                  <Trash2 size={14} aria-hidden="true" />
+                  {dict.admin.editor.remove}
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid gap-3 md:grid-cols-4">
+        <FormField label={t.codeValue} value={code} maxLength={32} onChange={(e) => setCode(e.target.value.toUpperCase())} hint={t.codeAutoHint} className="font-mono" />
+        <SelectField<(typeof CODE_KINDS)[number]> label={t.codeKind} value={kind} onChange={setKind} options={CODE_KINDS.map((k) => ({ value: k, label: t.codeKinds[k] }))} />
+        {kind !== 'free' ? <FormField label={kind === 'percent' ? t.codePercent : t.codeAmount} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} /> : <div />}
+        <FormField label={t.codeMaxUses} type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} hint={t.codeMaxUsesHint} />
+      </div>
+      <FormField label={t.codeNote} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+      <button type="button" className={smallButtonClass} disabled={!valid || create.isPending} onClick={() => create.mutate()}>
+        <Plus size={14} aria-hidden="true" />
+        {t.codeAdd}
       </button>
     </div>
   );

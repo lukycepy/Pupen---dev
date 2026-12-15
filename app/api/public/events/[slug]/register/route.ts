@@ -5,7 +5,7 @@ import { getClientIp } from '@/lib/client-ip';
 import { EMAIL_RE, SLUG_RE } from '@/lib/content';
 import { getEvent, getModuleAccess } from '@/lib/public-content';
 import { rateLimit } from '@/lib/rate-limit';
-import { PHONE_RE, REGISTRATION_HONEYPOT, REGISTRATION_LIMITS as L, registrationWindow, validateCustomAnswers, type RegistrationStatus } from '@/lib/registrations';
+import { CODE_RE, GUESTS_MAX, PHONE_RE, REGISTRATION_HONEYPOT, REGISTRATION_LIMITS as L, emailDomainAllowed, memberEarlyAccess, registrationWindow, validateCustomAnswers, type RegistrationStatus } from '@/lib/registrations';
 import { loadTicketEvent, optionalUser, sendTicketMail } from '@/lib/registrations-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -24,6 +24,11 @@ const Body = z
     /** Potvrzení informace o zpracování osobních údajů (čl. 13 GDPR, CUST-002). */
     gdpr_consent: z.literal(true),
     lang: z.enum(['cs', 'en']),
+    /** EVT-040 doprovod, EVT-041 souhlas s focením, EVT-019 kód. */
+    guests: z.number().int().min(0).max(GUESTS_MAX).default(0),
+    guest_names: z.string().trim().max(500).optional(),
+    photo_consent: z.boolean().optional(),
+    code: z.string().trim().toUpperCase().regex(CODE_RE).optional().or(z.literal('')),
     /** Tajný token neveřejné akce (EVT-037). */
     token: z.string().max(64).optional(),
     [REGISTRATION_HONEYPOT]: z.string().optional(),
@@ -76,16 +81,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   try {
     const event = await getEvent(slug, body.token ?? null);
     if (!event) return jsonError('not_found', 404);
-    const window = registrationWindow(event);
+    // Členská cena a přednostní registrace (EVT-003, EVT-004) pro přihlášený aktivní účet; účet se k registraci připojí (EVT-039).
+    const viewer = await optionalUser(req);
+    const rules = event.registration_rules;
+    const early = memberEarlyAccess(event, !!viewer);
+    const window = registrationWindow(event, Date.now(), early);
     if (window === 'disabled') return jsonError('not_found', 404);
     if (window === 'not_yet') return jsonError('registration_not_open', 409);
     if (window === 'closed') return jsonError('registration_closed', 409);
+    if (!emailDomainAllowed(body.email, rules.email_domains)) return jsonError('email_domain_not_allowed', 409);
+    if (body.guests > (rules.max_guests ?? 0)) return jsonError('too_many_guests', 409);
+    if (rules.require_photo_consent && body.photo_consent !== true) return jsonError('invalid_input', 400);
+    if (rules.require_code && !body.code) return jsonError('code_required', 409);
 
     const answers = validateCustomAnswers(event.custom_fields, body.custom_answers);
     if (!answers) return jsonError('invalid_input', 400);
 
-    // Členská cena (EVT-003) pro přihlášený aktivní účet; registrace se k účtu připojí (EVT-039).
-    const viewer = await optionalUser(req);
     const perEmail = rateLimit(`register:email:${body.email.toLowerCase()}`, 5, 60 * MINUTE);
     if (!perEmail.ok) return tooMany(perEmail.retryAfterSec);
 
@@ -100,6 +111,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       p_is_member: !!viewer,
       p_lang: body.lang,
       p_bypass_window: false,
+      p_guests: body.guests,
+      p_photo_consent: rules.require_photo_consent || body.photo_consent !== undefined ? (body.photo_consent ?? null) : null,
+      p_code: body.code || null,
+      p_guest_names: body.guests > 0 ? body.guest_names || null : null,
     });
     if (error) throw error;
     const result = (data ?? {}) as RpcResult;

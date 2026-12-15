@@ -3,7 +3,7 @@ import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
 import { getModuleAccess } from '@/lib/public-content';
 import { rateLimit } from '@/lib/rate-limit';
-import { TICKET_TOKEN_RE } from '@/lib/registrations';
+import { TICKET_TOKEN_RE, refundDue } from '@/lib/registrations';
 import { getTicketByToken, notifyPromotions, sendTicketMail } from '@/lib/registrations-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -34,11 +34,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     const supabase = getServerSupabase();
     const { data, error } = await supabase
       .from('event_registrations')
-      .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), notify_promotion: false })
+      .update({
+        status: 'cancelled',
+        cancelled_at: new Date().toISOString(),
+        notify_promotion: false,
+        // EVT-018: u zaplacené registrace se podle pravidel akce spočítá vratka (vrací ji organizátor ručně).
+        refund_due_czk: ticket.payment_status === 'paid' ? refundDue(ticket.event.registration_rules, ticket.amount_czk, ticket.event.starts_at) : null,
+      })
       .eq('id', ticket.id)
       .neq('status', 'cancelled')
       .is('checked_in_at', null)
-      .select('full_name, email, status, payment_status, amount_czk, variable_symbol, lang, custom_answers, ticket_token')
+      .select('full_name, email, status, payment_status, amount_czk, variable_symbol, lang, custom_answers, ticket_token, refund_due_czk')
       .maybeSingle();
     if (error) throw error;
     if (!data) return jsonError('already_cancelled', 409);
@@ -49,9 +55,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       action: 'event_registration.self_cancelled',
       targetType: 'event',
       targetId: ticket.event.id,
-      details: { registration_id: ticket.id, previous_status: ticket.status, payment_status: ticket.payment_status, promoted },
+      details: { registration_id: ticket.id, previous_status: ticket.status, payment_status: ticket.payment_status, promoted, refund_due_czk: data.refund_due_czk },
     });
-    return NextResponse.json({ ok: true, promoted }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ ok: true, promoted, refund_due_czk: data.refund_due_czk }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('[tickets/cancel]', error instanceof Error ? error.message : error);
     return jsonError('server_error', 500);

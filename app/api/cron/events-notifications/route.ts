@@ -18,6 +18,7 @@ const HOUR = 3600_000;
  *     účastníci). Časové razítko se nastaví atomicky před odesláním, nikdo nedostane připomínku dvakrát.
  *  2. EVT-017 / AUT-009: zrušení nezaplacených registrací starších než payment_due_days (null = vypnuto).
  *     Uvolněné místo dostane první náhradník (DB trigger) a e-mail mu pošle notifyPromotions().
+ *  2b. EVT-006: propadnutí místa náhradníkovi, který ho nepotvrdil v `confirm_hours`.
  *  3. AUT-007: akce, která skončila (ends_at, jinak starts_at + 1 den), se přepne na 'finished';
  *     tím se zavřou i registrace. Koncepty a zrušené akce se nemění.
  */
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
   const supabase = getServerSupabase();
   const now = Date.now();
-  const result = { reminders_24h: 0, reminders_2h: 0, expired: 0, promoted: 0, finished: 0 };
+  const result = { reminders_24h: 0, reminders_2h: 0, expired: 0, unconfirmed: 0, promoted: 0, finished: 0 };
   const events = new Map<string, TicketEvent | null>();
   const eventOf = async (id: string) => {
     if (!events.has(id)) events.set(id, await loadTicketEvent(id));
@@ -80,6 +81,28 @@ export async function POST(req: Request) {
       if (event) await inBatches(regs as Reg[], 10, 1000, (r) => sendTicketMail('expired', r, event));
       result.promoted += await notifyPromotions(ev.id as string);
       await logSystemAction({ action: 'event_registration.auto_cancelled_unpaid', targetType: 'event', targetId: ev.id as string, details: { count: regs.length, due_days: ev.payment_due_days } });
+    }
+
+    // 2b) EVT-006: náhradník, který nepotvrdil uvolněné místo včas (a nezaplatil), o ně přijde; místo dostane další.
+    const { data: lapsed, error: lapsedError } = await supabase
+      .from('event_registrations')
+      .update({ status: 'cancelled', cancelled_at: new Date(now).toISOString(), notify_promotion: false })
+      .in('status', ['confirmed', 'pending_payment'])
+      .neq('payment_status', 'paid')
+      .is('confirmed_at', null)
+      .is('checked_in_at', null)
+      .not('confirm_by', 'is', null)
+      .lt('confirm_by', new Date(now).toISOString())
+      .select(`${REG_COLUMNS}, event_id`);
+    if (lapsedError) throw lapsedError;
+    const lapsedByEvent = new Map<string, Reg[]>();
+    for (const r of (lapsed ?? []) as (Reg & { event_id: string })[]) lapsedByEvent.set(r.event_id, [...(lapsedByEvent.get(r.event_id) ?? []), r]);
+    for (const [eventId, regs] of lapsedByEvent) {
+      result.unconfirmed += regs.length;
+      const event = await eventOf(eventId);
+      if (event) await inBatches(regs, 10, 1000, (r) => sendTicketMail('expired', r, event));
+      result.promoted += await notifyPromotions(eventId);
+      await logSystemAction({ action: 'event_registration.auto_cancelled_unconfirmed', targetType: 'event', targetId: eventId, details: { count: regs.length } });
     }
 
     // 3) Proběhlé akce → finished

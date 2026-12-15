@@ -90,6 +90,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           waitlist_enabled: event.waitlist_enabled,
           custom_fields: event.custom_fields,
           registration_retention_days: event.registration_retention_days,
+          registration_rules: event.registration_rules,
+          online_url: event.online_url,
           series_id: seriesId,
           created_by: ctx.user.id,
         })

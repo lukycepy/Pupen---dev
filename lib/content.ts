@@ -4,7 +4,7 @@
  */
 
 import type { MemberModule } from '@/lib/members';
-import { normalizeCustomFields, type CustomField } from '@/lib/registrations';
+import { normalizeCustomFields, normalizeRules, type CustomField, type RegistrationRules } from '@/lib/registrations';
 
 export type Lang = 'cs' | 'en';
 
@@ -115,12 +115,14 @@ export type PublicEvent = {
   waitlist_enabled: boolean;
   custom_fields: CustomField[];
   registration_retention_days: number;
+  registration_rules: RegistrationRules;
 };
 
 export type AdminEvent = PublicEvent & {
   private_token: string | null;
   payment_iban: string | null;
   payment_vs_prefix: string | null;
+  online_url: string | null;
   lessons_learned: string;
   deleted_at: string | null;
   created_by: string | null;
@@ -131,7 +133,7 @@ export type OrganizerShift = { id: string; event_id: string; role: string; perso
 
 /** Sloupce, které smí anon/authenticated číst (práva na sloupce v migraci 005). */
 export const EVENT_PUBLIC_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, waitlist_enabled, custom_fields, registration_retention_days';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, waitlist_enabled, custom_fields, registration_retention_days, registration_rules';
 
 // ---------------------------------------------------------------------------
 // Dokumenty, FAQ, kontakt
@@ -425,6 +427,7 @@ export function normalizeEvent<T extends Record<string, unknown>>(row: T): T & P
     waitlist_enabled: row.waitlist_enabled !== false,
     custom_fields: normalizeCustomFields(row.custom_fields),
     registration_retention_days: Number(row.registration_retention_days) || 90,
+    registration_rules: normalizeRules(row.registration_rules),
   } as T & PublicEvent;
 }
 

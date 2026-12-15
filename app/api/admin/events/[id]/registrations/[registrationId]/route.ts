@@ -24,20 +24,21 @@ function transition(action: Action, r: Row): Record<string, unknown> | null {
     case 'mark_paid':
       // Zaplaceno (FIN-018 ruční párování): aktivuje vstupenku.
       if (r.payment_status !== 'unpaid' || r.status !== 'pending_payment') return null;
-      return { status: 'confirmed', payment_status: 'paid', paid_at: now };
+      return { status: 'confirmed', payment_status: 'paid', paid_at: now, confirmed_at: now };
     case 'mark_refunded':
       // Vráceno (FIN-030): registrace se ruší, uvolněné místo dostane náhradník.
       if (r.payment_status !== 'paid') return null;
-      return { status: 'cancelled', payment_status: 'refunded', cancelled_at: r.cancelled_at ?? now, notify_promotion: false };
+      return { status: 'cancelled', payment_status: 'refunded', cancelled_at: r.cancelled_at ?? now, notify_promotion: false, refund_due_czk: null };
     case 'cancel':
       if (r.status === 'cancelled' || r.checked_in_at) return null;
-      return { status: 'cancelled', cancelled_at: now, notify_promotion: false };
+      // Zrušení organizátorem u zaplacené registrace = k vrácení celá částka (EVT-018).
+      return { status: 'cancelled', cancelled_at: now, notify_promotion: false, refund_due_czk: r.payment_status === 'paid' ? Number(r.amount_czk) : null };
     case 'promote':
       // Ruční posun z waitlistu i nad kapacitu (rozhodnutí organizátora).
       if (r.status !== 'waitlist') return null;
       return Number(r.amount_czk) > 0
-        ? { status: 'pending_payment', payment_status: 'unpaid', promoted_at: now }
-        : { status: 'confirmed', payment_status: 'not_required', promoted_at: now };
+        ? { status: 'pending_payment', payment_status: 'unpaid', promoted_at: now, confirmed_at: now }
+        : { status: 'confirmed', payment_status: 'not_required', promoted_at: now, confirmed_at: now };
     case 'undo_check_in':
       if (!r.checked_in_at) return null;
       return { checked_in_at: null, checked_in_by: null };

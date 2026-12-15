@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { CalendarDays, CheckCircle2, Clock, CreditCard, MapPin, Ticket as TicketIcon, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, CreditCard, ExternalLink, MapPin, Video, Ticket as TicketIcon, XCircle } from 'lucide-react';
 import { PageShell } from '@/app/components/content/PageIntro';
 import Notice from '@/app/components/ui/Notice';
 import { formatDate, isFuture, pick } from '@/lib/content';
@@ -15,6 +15,7 @@ import { TICKET_TOKEN_RE, formatCzk, ticketPath } from '@/lib/registrations';
 import { getTicketByToken, type Ticket } from '@/lib/registrations-server';
 import { buildPaymentSpayd, formatIban, isValidIban } from '@/lib/spayd';
 import CancelTicketButton from './CancelTicketButton';
+import ConfirmSeatButton from './ConfirmSeatButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +58,7 @@ export default async function TicketPage({ params }: Props) {
   const started = !isFuture(event.starts_at);
   const valid = ticket.status === 'confirmed';
   const needsPayment = ticket.status === 'pending_payment' && ticket.amount_czk > 0;
+  const mustConfirm = !!ticket.confirm_by && !ticket.confirmed_at && ticket.status !== 'cancelled' && ticket.status !== 'waitlist' && ticket.payment_status !== 'paid' && isFuture(ticket.confirm_by);
   const iban = event.payment_iban && isValidIban(event.payment_iban) ? event.payment_iban : null;
 
   const qrOptions = { width: 640, margin: 2, errorCorrectionLevel: 'M' as const, color: { dark: '#000000', light: '#ffffff' } };
@@ -111,6 +113,15 @@ export default async function TicketPage({ params }: Props) {
                 {ticket.amount_czk > 0 ? ` · ${formatCzk(ticket.amount_czk, lang)}` : ''}
               </dd>
             </div>
+            {ticket.seats > 1 ? (
+              <div>
+                <dt className={label}>{t.seats}</dt>
+                <dd className="font-bold text-black dark:text-white">
+                  {ticket.seats}
+                  {ticket.guest_names ? ` · ${ticket.guest_names}` : ''}
+                </dd>
+              </div>
+            ) : null}
           </dl>
           {event.visibility === 'public' && event.status !== 'draft' ? (
             <Link href={`/${lang}/akce/${event.slug}`} className="inline-block text-xs font-black uppercase tracking-[0.12em] text-green-700 hover:underline dark:text-green-400">
@@ -120,6 +131,28 @@ export default async function TicketPage({ params }: Props) {
         </section>
 
         {ticket.promoted_at && ticket.status !== 'cancelled' ? <Notice tone="success">{t.promoted}</Notice> : null}
+
+        {mustConfirm && ticket.confirm_by ? (
+          <section className="space-y-3 rounded-[2rem] border-2 border-amber-600 p-6 dark:border-amber-400">
+            <h2 className="text-xl font-extrabold text-black dark:text-white">{t.confirmTitle}</h2>
+            <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{fmt(t.confirmHint, { date: formatDate(ticket.confirm_by, lang, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+            <ConfirmSeatButton token={ticket.ticket_token} />
+          </section>
+        ) : null}
+
+        {valid && event.registration_rules.online && event.online_url ? (
+          <section className="space-y-3 rounded-[2rem] border-2 border-black p-6 dark:border-white">
+            <h2 className="flex items-center gap-2 text-xl font-extrabold text-black dark:text-white">
+              <Video size={22} className="text-green-600 dark:text-green-400" aria-hidden="true" />
+              {t.onlineTitle}
+            </h2>
+            <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.onlineHint}</p>
+            <a href={event.online_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 rounded-xl border-2 border-black bg-green-600 px-5 py-3 text-sm font-extrabold text-white hover:bg-green-700 dark:border-white dark:bg-green-500 dark:text-black dark:hover:bg-green-400">
+              <ExternalLink size={16} aria-hidden="true" />
+              {t.onlineOpen}
+            </a>
+          </section>
+        ) : null}
 
         {valid ? (
           <section aria-labelledby="ticket-qr" className="space-y-4 rounded-[2rem] border-2 border-green-600 p-6 text-center dark:border-green-500">
@@ -187,7 +220,11 @@ export default async function TicketPage({ params }: Props) {
               {t.cancelledTitle}
             </h2>
             <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.cancelledHint}</p>
-            {ticket.payment_status === 'paid' ? <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.refundHint}</p> : null}
+            {ticket.payment_status === 'paid' ? (
+              <p className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                {ticket.refund_due_czk === null ? t.refundHint : ticket.refund_due_czk > 0 ? fmt(t.refundAmount, { amount: formatCzk(Number(ticket.refund_due_czk), lang) }) : t.refundNone}
+              </p>
+            ) : null}
           </section>
         ) : null}
 

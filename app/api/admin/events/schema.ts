@@ -2,10 +2,32 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { EVENT_STATUSES, EVENT_TYPES, EVENT_VISIBILITIES } from '@/lib/content';
 import { httpsUrlOrNull, slugSchema } from '@/lib/admin-content-server';
-import { CUSTOM_FIELD_TYPES, DEFAULT_RETENTION_DAYS, PAYMENT_DUE_DAYS_MAX, REGISTRATION_LIMITS as RL, VS_PREFIX_RE } from '@/lib/registrations';
+import { CUSTOM_FIELD_TYPES, DEFAULT_RETENTION_DAYS, DOMAIN_RE, GUESTS_MAX, PAYMENT_DUE_DAYS_MAX, REGISTRATION_LIMITS as RL, VS_PREFIX_RE } from '@/lib/registrations';
 import { isValidIban } from '@/lib/spayd';
 
 const httpsOrEmpty = z.string().trim().max(500).regex(/^(https:\/\/[^\s]+)?$/);
+/** Pravidla registrace (migrace 019): vše volitelné, prázdný objekt = žádná pravidla. */
+export const registrationRulesSchema = z
+  .object({
+    early_access_hours: z.number().int().min(1).max(720).optional(),
+    email_domains: z.array(z.string().trim().toLowerCase().regex(DOMAIN_RE)).max(20).optional(),
+    max_guests: z.number().int().min(1).max(GUESTS_MAX).optional(),
+    require_photo_consent: z.literal(true).optional(),
+    require_code: z.literal(true).optional(),
+    confirm_hours: z.number().int().min(1).max(720).optional(),
+    refund: z
+      .object({
+        full_hours: z.number().int().min(0).max(8760).optional(),
+        partial_hours: z.number().int().min(0).max(8760).optional(),
+        partial_percent: z.number().int().min(1).max(99).optional(),
+      })
+      .strict()
+      .refine((r) => (r.partial_hours === undefined) === (r.partial_percent === undefined))
+      .optional(),
+    online: z.literal(true).optional(),
+  })
+  .strict();
+
 const price = z.number().min(0).max(RL.price).multipleOf(0.01);
 
 /** Vlastní pole přihlášky (EVT-008). */
@@ -79,6 +101,9 @@ export const eventFieldsSchema = z
     // EVT-030: e-mailové připomínky 24 h a 2 h předem; EVT-017: storno nezaplacených po X dnech. Obojí výchozí vypnuto.
     reminders_enabled: z.boolean().default(false),
     payment_due_days: z.number().int().min(1).max(PAYMENT_DUE_DAYS_MAX).nullable().default(null),
+    registration_rules: registrationRulesSchema.default({}),
+    // EVT-060: odkaz na online akci, vidí ho jen potvrzený účastník na vstupence.
+    online_url: httpsUrlOrNull.default(null),
   })
   .strict()
   .refine((e) => !e.ends_at || Date.parse(e.ends_at) >= Date.parse(e.starts_at), { path: ['ends_at'] })
@@ -96,7 +121,7 @@ export function eventFieldsErrorCode(error: z.ZodError): string {
 }
 
 export const EVENT_ADMIN_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days, reminders_enabled, payment_due_days';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days, reminders_enabled, payment_due_days, registration_rules, online_url';
 
 /** Tajný token neveřejné akce (EVT-037): 32 bajtů, base64url. */
 export function newPrivateToken() {

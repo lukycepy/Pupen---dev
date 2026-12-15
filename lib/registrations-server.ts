@@ -10,7 +10,9 @@ import {
   describeAnswers,
   formatCzk,
   normalizeCustomFields,
+  normalizeRules,
   ticketPath,
+  type RegistrationRules,
   type AdminRegistration,
   type CustomAnswers,
   type CustomField,
@@ -41,9 +43,11 @@ export type TicketEvent = {
   payment_iban: string | null;
   custom_fields: CustomField[];
   deleted_at: string | null;
+  online_url: string | null;
+  registration_rules: RegistrationRules;
 };
 
-const TICKET_EVENT_COLUMNS = 'id, slug, title_cs, title_en, starts_at, ends_at, location_name, location_address, status, visibility, payment_iban, custom_fields, deleted_at';
+const TICKET_EVENT_COLUMNS = 'id, slug, title_cs, title_en, starts_at, ends_at, location_name, location_address, status, visibility, payment_iban, custom_fields, deleted_at, online_url, registration_rules';
 
 /** Vstupenka podle tajného tokenu: jen bezpečná pole (bez e-mailu, telefonu a interních údajů). */
 export type Ticket = {
@@ -58,18 +62,23 @@ export type Ticket = {
   checked_in_at: string | null;
   promoted_at: string | null;
   created_at: string;
+  seats: number;
+  guest_names: string | null;
+  confirm_by: string | null;
+  confirmed_at: string | null;
+  refund_due_czk: number | null;
   event: TicketEvent;
 };
 
 function toTicketEvent(raw: Record<string, unknown>): TicketEvent {
-  return { ...(raw as unknown as TicketEvent), custom_fields: normalizeCustomFields(raw.custom_fields) };
+  return { ...(raw as unknown as TicketEvent), custom_fields: normalizeCustomFields(raw.custom_fields), registration_rules: normalizeRules(raw.registration_rules) };
 }
 
 export async function getTicketByToken(token: string): Promise<Ticket | null> {
   if (!TICKET_TOKEN_RE.test(token)) return null;
   const { data, error } = await getServerSupabase()
     .from('event_registrations')
-    .select(`id, full_name, status, payment_status, amount_czk, variable_symbol, ticket_token, lang, checked_in_at, promoted_at, created_at, anonymized_at, event:events!inner(${TICKET_EVENT_COLUMNS})`)
+    .select(`id, full_name, status, payment_status, amount_czk, variable_symbol, ticket_token, lang, checked_in_at, promoted_at, created_at, seats, guest_names, confirm_by, confirmed_at, refund_due_czk, anonymized_at, event:events!inner(${TICKET_EVENT_COLUMNS})`)
     .eq('ticket_token', token)
     .is('anonymized_at', null)
     .maybeSingle();

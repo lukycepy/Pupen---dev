@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `018_article_feedback.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `019_event_registration_rules.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `018_article_feedback.sql` (moduly Kalendář, S
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 173 |
-| `[TODO-1]` | 76 |
+| `[DONE]` | 181 |
+| `[TODO-1]` | 68 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -60,9 +60,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-001** (Akce, přihlášky & ticketing) Kompletní správa akcí (název, popis, místo, čas, obrázek, kapacita) — Správa akcí v adminu.
 - `[DONE]` **EVT-002** (Akce, přihlášky & ticketing) Online registrace na akce přímo na webu (bez Google Forms) — Online registrace (Modul 3).
 - `[DONE]` **EVT-003** (Akce, přihlášky & ticketing) Oddělená kapacita a cena pro členy Pupenu vs. ostatní studenty/veřejnost — Členská vs. běžná cena.
-- `[TODO-1]` **EVT-004** (Akce, přihlášky & ticketing) Přednostní registrace (Early access) pro členy X hodin před otevřením veřejnosti — Přednostní registrace členů X hodin před veřejností.
+- `[DONE]` **EVT-004** (Akce, přihlášky & ticketing) Přednostní registrace (Early access) pro členy X hodin před otevřením veřejnosti — Přednostní registrace členů X hodin před otevřením (`registration_rules.early_access_hours`, migrace 019, hlídá i DB funkce).
 - `[DONE]` **EVT-005** (Akce, přihlášky & ticketing) Automatický waitlist (seznam náhradníků) po naplnění kapacity — Automatický waitlist.
-- `[TODO-1]` **EVT-006** (Akce, přihlášky & ticketing) Časový limit pro potvrzení místa z waitlistu (např. 12 hodin, pak jde dál) — Lhůta na potvrzení místa z waitlistu, pak další v pořadí.
+- `[DONE]` **EVT-006** (Akce, přihlášky & ticketing) Časový limit pro potvrzení místa z waitlistu (např. 12 hodin, pak jde dál) — Lhůta na potvrzení místa náhradníkem (`confirm_hours`): tlačítko na vstupence, cron `events-notifications` po lhůtě místo zruší a posune dalšího.
 - `[DONE]` **EVT-007** (Akce, přihlášky & ticketing) Samoobslužné zrušení registrace účastníkem přes unikátní odkaz v e-mailu — Zrušení přes tajný odkaz vstupenky.
 - `[DONE]` **EVT-008** (Akce, přihlášky & ticketing) Vlastní dynamická pole v přihlášce pro každou akci (alergeny, velikost trička, název týmu) — Vlastní pole přihlášky.
 - `[TODO-1]` **EVT-009** (Akce, přihlášky & ticketing) Týmové přihlášky na akce (např. pub kvíz, turnaj, Karaoke dvojice) — Týmové přihlášky.
@@ -74,8 +74,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **EVT-015** (Akce, přihlášky & ticketing) Automatické přidání do Apple Wallet / Google Wallet (.pkpass) — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
 - `[TODO-2]` **EVT-016** (Akce, přihlášky & ticketing) Podpora placených akcí s QR platbou (SPAYD) a automatickým spárováním — SPAYD QR je hotové; automatické párování plateb patří do modulu Finance (FIN-004).
 - `[DONE]` **EVT-017** (Akce, přihlášky & ticketing) Automatické zrušení nezaplacené rezervace po X dnech — **Nově (migrace 012):** `events.payment_due_days` (null = vypnuto), cron zruší nezaplacené, pošle e-mail a posune waitlist.
-- `[TODO-1]` **EVT-018** (Akce, přihlášky & ticketing) Storno pravidla a automatický výpočet vratky při odhlášení před deadline — Storno pravidla a výpočet vratky.
-- `[TODO-1]` **EVT-019** (Akce, přihlášky & ticketing) Slevové / zvací kódy na akce (pro hosty, VIP, partnery, výherce soutěží) — Slevové / zvací kódy.
+- `[DONE]` **EVT-018** (Akce, přihlášky & ticketing) Storno pravidla a automatický výpočet vratky při odhlášení před deadline — Storno pravidla (plná / částečná vratka podle hodin do začátku), při zrušení se uloží `refund_due_czk`, vratku vyřizuje organizátor ručně; zobrazí se na vstupence i v adminu.
+- `[DONE]` **EVT-019** (Akce, přihlášky & ticketing) Slevové / zvací kódy na akce (pro hosty, VIP, partnery, výherce soutěží) — Slevové a zvací kódy (procenta / pevná částka / zdarma, limit použití, platnost; tabulka `event_codes`, správa v editoru akce, ověření v DB funkci pod zámkem akce).
 - `[DONE]` **EVT-020** (Akce, přihlášky & ticketing) Šablony akcí (duplikování minulé akce jedním klikem) — Duplikace akce.
 - `[DONE]` **EVT-021** (Akce, přihlášky & ticketing) Opakované / sériové akce (např. pravidelné schůzky každou středu) — Série akcí.
 - `[TODO-1]` **EVT-022** (Akce, přihlášky & ticketing) Vícedenní akce s podrobným programem (harmonogram po hodinách/dnech) — Vícedenní program a přihlášky na bloky.
@@ -96,8 +96,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-037** (Akce, přihlášky & ticketing) Soukromé / neveřejné akce přístupné jen přes tajný odkaz nebo pro vybranou roli — Tajný odkaz `private_link`.
 - `[DONE]` **EVT-038** (Akce, přihlášky & ticketing) Registrace hostů bez nutnosti zakládat si účet na pupen.org — Registrace bez účtu.
 - `[DONE]` **EVT-039** (Akce, přihlášky & ticketing) Předvyplnění údajů v přihlášce pro přihlášené členy jedním klikem — Předvyplnění pro přihlášené.
-- `[TODO-1]` **EVT-040** (Akce, přihlášky & ticketing) Možnost přihlásit +1 doprovod v rámci jedné registrace — +1 doprovod v registraci.
-- `[TODO-1]` **EVT-041** (Akce, přihlášky & ticketing) Evidence souhlasu s focením/natáčením na akci přímo v přihlášce — Souhlas s focením v přihlášce.
+- `[DONE]` **EVT-040** (Akce, přihlášky & ticketing) Možnost přihlásit +1 doprovod v rámci jedné registrace — Doprovod až +5 osob v jedné registraci; kapacita se počítá v místech, na waitlistu se pořadí neobchází.
+- `[DONE]` **EVT-041** (Akce, přihlášky & ticketing) Evidence souhlasu s focením/natáčením na akci přímo v přihlášce — Povinný nebo evidovaný souhlas s focením v přihlášce (`photo_consent`), v adminu a CSV exportu.
 - `[DONE]` **EVT-042** (Akce, přihlášky & ticketing) Zobrazení mapky a instrukcí 'Jak se tam dostat' (např. MHD na Suchdol, budova) — Mapa a instrukce k místu.
 - `[TODO-2]` **EVT-043** (Akce, přihlášky & ticketing) Interaktivní hlasování o písničkách / fronta na Karaoke Night přímo v modulu akce — Karaoke fronta / Spotify: samostatný modul Live akce.
 - `[TODO-1]` **EVT-044** (Akce, přihlášky & ticketing) Sběr dotazů pro hosta předem (např. pro 'Na jedno se studenty' s kvestorem/děkankou) — Sběr dotazů pro hosta předem.
@@ -113,7 +113,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-1]` **EVT-056** (Akce, přihlášky & ticketing) Zobrazení počasí pro venkovní akce na detailu akce (pár dní předem) — Počasí z Open-Meteo u venkovních akcí.
 - `[TODO-1]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — Statistika účastí v profilu člena.
 - `[DONE]` **EVT-058** (Akce, přihlášky & ticketing) Poznámky organizátorů po akci ('Lessons learned' pro příští ročník) — Poznámky po akci (`lessons_learned`).
-- `[TODO-1]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz na schůzku jen pro registrované.
+- `[DONE]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz (`online_url`, https) není ve veřejných sloupcích, ukáže se jen potvrzenému účastníkovi na vstupence.
 - `[DONE]` **CAL-001** (Kalendář & PDF harmonogramy) Interaktivní kalendář spolku (měsíční, týdenní, seznamový/agenda pohled) — Modul Kalendář (migrace 013): `/kalendar` s pohledy měsíc / týden / seznam, totéž v Admin → Kalendář.
 - `[DONE]` **CAL-002** (Kalendář & PDF harmonogramy) Kompaktní vyhledávatelný kalendář s okamžitým filtrováním fulltextem — Fulltextové filtrování bez diakritiky (název, popis, místo, štítky) okamžitě na klientu.
 - `[DONE]` **CAL-003** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle fakulty / působnosti (celá ČZU, FAPPZ, jen Pupen) — Filtr působnosti Pupen / FAPPZ / celá ČZU (`calendar_entries.scope`).
@@ -299,7 +299,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **WEB-045** (Veřejný web, obsah & UX) Stránka 'Spolkový slovníček' pro prváky (UIS, FAPPZ, Katedry, KaM, Kolej JIH, Klub B) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[DONE]` **WEB-046** (Veřejný web, obsah & UX) Automatická generace sitemapy (sitemap.xml) a strukturovaných dat (JSON-LD Event) — JSON-LD `Article` a `Event` (bezpečně serializované) na detailech; sitemap už existovala.
 - `[TODO-2]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-1]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na @studenti.czu.cz / @czu.cz (volitelně u akce).
+- `[DONE]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na e-mailové domény (včetně poddomén) u akce, kontrola v API i v DB funkci.
 - `[TODO-2]` **CAL-032** (Kalendář & PDF harmonogramy) Kalendář výpůjček techniky ze skladu A51 jako vrstva v kalendáři — Vazba na Sklad & půjčovnu.
 - `[DONE]` **CAL-036** (Kalendář & PDF harmonogramy) Zobrazení 'Dnes na FAPPZ / Tento týden' jako mini-widget na homepage — Widget Tento týden na homepage, když je modul viditelný.
 - `[TODO-2]` **CAL-037** (Kalendář & PDF harmonogramy) Připomenutí výročí spolku a narozenin členů (opt-in) v interním kalendáři — Nový modul Kalendář & import harmonogramů.
