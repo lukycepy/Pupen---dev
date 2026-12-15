@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { EyeOff, Lock, Maximize, Minimize, Radio, Users, WifiOff } from 'lucide-react';
+import { Ban, EyeOff, Lock, Maximize, Minimize, PauseCircle, Radio, Users, WifiOff } from 'lucide-react';
 import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { pick } from '@/lib/content';
@@ -14,13 +14,15 @@ import ResultBars, { verdictTone } from '../../../components/voting/ResultBars';
  * na největší 16:9 obdélník v okně a písmo je v jednotkách kontejneru (cqw), takže vypadá stejně na
  * projektoru i ve sdílené kartě. Data: polling každé 3 s (CUST-005), průběžné výsledky se nikdy nezobrazují.
  */
-export default function ProjectionScreen({ token, initial }: { token: string; initial: ProjectionPayload }) {
+export default function ProjectionScreen({ token, initial }: { token: string; initial: ProjectionPayload | null }) {
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.projection;
-  const [data, setData] = useState<ProjectionPayload>(initial);
+  const [data, setData] = useState<ProjectionPayload | null>(initial);
   const [offline, setOffline] = useState(false);
   const [gone, setGone] = useState(false);
+  // Modul voting je skrytý (CUST-001): token platí, ale projekce se nezobrazuje. Po zviditelnění modulu se sama načte.
+  const [hidden, setHidden] = useState(initial === null);
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -31,11 +33,17 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
         const res = await fetch(`/api/public/voting/projection/${encodeURIComponent(token)}`, { cache: 'no-store' });
         if (cancelled) return;
         if (res.status === 404) {
-          setGone(true);
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          if (cancelled) return;
+          setOffline(false);
+          if (body?.error === 'module_hidden') setHidden(true);
+          else setGone(true);
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         setData((await res.json()) as ProjectionPayload);
+        setHidden(false);
+        setGone(false);
         setOffline(false);
       } catch {
         if (!cancelled) setOffline(true);
@@ -59,12 +67,12 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }, []);
 
-  const q = data.question;
-  const quorum = data.session.quorum_required;
+  const q = data?.question ?? null;
+  const quorum = data?.session.quorum_required ?? 0;
   const participants = q?.participants ?? 0;
   const missing = Math.max(0, quorum - participants);
-  const sessionTitle = pick(data.session as unknown as Record<string, unknown>, 'title', lang);
-  const qIndex = q ? data.agenda.findIndex((a) => a.id === q.id) + 1 : 0;
+  const sessionTitle = data ? pick(data.session as unknown as Record<string, unknown>, 'title', lang) : '';
+  const qIndex = data && q ? data.agenda.findIndex((a) => a.id === q.id) + 1 : 0;
   const btn =
     'inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white text-black transition hover:border-green-600 hover:bg-green-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-500 dark:hover:text-black';
 
@@ -99,6 +107,22 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
 
         {gone ? (
           <Centered title={t.unavailableTitle} text={t.unavailableText} />
+        ) : hidden || !data ? (
+          <Centered title={t.hiddenTitle} text={t.hiddenText} />
+        ) : data.session.status === 'paused' ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-[2cqw] px-[4cqw] text-center" role="status">
+            <PauseCircle className="h-[9cqw] w-[9cqw] text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <p className="font-[family-name:var(--font-montserrat)] text-[6cqw] font-extrabold uppercase leading-none tracking-tight text-amber-700 dark:text-amber-300">{t.pausedTitle}</p>
+            {data.session.pause_reason ? <p className="max-w-[80cqw] text-[2.6cqw] font-bold text-black dark:text-white">{data.session.pause_reason}</p> : null}
+            <p className="text-[1.6cqw] font-bold text-stone-600 dark:text-stone-300">{t.pausedText}</p>
+          </div>
+        ) : q && q.status === 'annulled' ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-[2cqw] px-[4cqw] text-center" role="status">
+            <Ban className="h-[8cqw] w-[8cqw] text-red-600 dark:text-red-400" aria-hidden="true" />
+            <p className="font-[family-name:var(--font-montserrat)] text-[5.4cqw] font-extrabold uppercase leading-none tracking-tight text-red-700 dark:text-red-300">{dict.voting.annulledTitle}</p>
+            <p className="max-w-[80cqw] text-[2.6cqw] font-bold text-black dark:text-white">{pick(q as unknown as Record<string, unknown>, 'title', lang)}</p>
+            {q.annulled_reason ? <p className="max-w-[80cqw] text-[2.2cqw] font-bold text-stone-700 dark:text-stone-300">{fmt(dict.voting.reasonLine, { reason: q.annulled_reason })}</p> : null}
+          </div>
         ) : !q ? (
           <Centered
             title={t.waitingTitle}
@@ -117,6 +141,12 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
                   {q.is_secret ? <Lock className="h-[1.1cqw] w-[1.1cqw]" aria-hidden="true" /> : <Users className="h-[1.1cqw] w-[1.1cqw]" aria-hidden="true" />}
                   {q.is_secret ? dict.voting.secret : dict.voting.public}
                 </span>
+                {q.round_number > 1 ? (
+                  <span className="rounded-full border-[0.2cqw] border-green-600 px-[1.2cqw] py-[0.3cqw] text-[1.1cqw] font-black uppercase tracking-[0.12em] text-green-700 dark:border-green-400 dark:text-green-300">
+                    {fmt(dict.voting.roundLabel, { n: q.round_number })}
+                  </span>
+                ) : null}
+                {q.proposer_name ? <span className="text-[1.2cqw] font-bold text-stone-600 dark:text-stone-300">{fmt(dict.voting.proposedBy, { name: q.proposer_name })}</span> : null}
               </div>
               <h1 className="mt-[1.4cqw] line-clamp-3 font-[family-name:var(--font-montserrat)] text-[3.6cqw] font-extrabold leading-tight tracking-tight">
                 {pick(q as unknown as Record<string, unknown>, 'title', lang)}

@@ -4,11 +4,11 @@
  */
 import type { Lang } from '@/lib/content';
 
-export const VOTING_SESSION_STATUSES = ['draft', 'active', 'closed', 'archived'] as const;
+export const VOTING_SESSION_STATUSES = ['draft', 'active', 'paused', 'closed', 'archived'] as const;
 export type VotingSessionStatus = (typeof VOTING_SESSION_STATUSES)[number];
 export const QUESTION_TYPES = ['yes_no_abstain', 'single_choice', 'multiple_choice'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
-export const QUESTION_STATUSES = ['pending', 'open', 'closed'] as const;
+export const QUESTION_STATUSES = ['pending', 'open', 'closed', 'annulled'] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
 
 /** Pevné volby. „Zdržel se“ je samostatná volba u všech typů otázek (VOT-040). */
@@ -20,7 +20,9 @@ export const RESERVED_OPTION_IDS = [YES, NO, ABSTAIN] as const;
 export const VERDICTS = ['approved', 'rejected', 'inquorate', 'decided', 'tie', 'no_votes'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
-export const VOTING_LIMITS = { title: 300, sessionTitle: 200, description: 5000, options: 20, optionLabel: 200, quorumMax: 100000 } as const;
+export const VOTING_LIMITS = { title: 300, sessionTitle: 200, description: 5000, options: 20, optionLabel: 200, pauseReason: 200, annulReason: 500, quorumMax: 100000 } as const;
+/** Nejvýš tolik nevyřízených členských návrhů na člena a schůzi. */
+export const PROPOSAL_MAX_PENDING = 5;
 export const OPTION_ID_RE = /^[a-z0-9]{4,16}$/;
 export const PROJECTION_TOKEN_RE = /^[A-Za-z0-9_-]{32,80}$/;
 /** Interval automatické aktualizace hlasování a projekce (CUST-005: polling místo placených služeb). */
@@ -38,6 +40,10 @@ export type VotingSession = {
   description_en: string;
   starts_at: string | null;
   status: VotingSessionStatus;
+  /** Důvod přerušení; jen u status = 'paused'. */
+  pause_reason: string | null;
+  /** Smí členové navrhovat body (CUST-001: výchozí false). */
+  allow_member_proposals: boolean;
   quorum_required: number;
   closed_at: string | null;
   created_at: string;
@@ -59,11 +65,19 @@ export type VotingQuestion = {
   status: QuestionStatus;
   opened_at: string | null;
   closed_at: string | null;
+  /** Číslo hlasovacího kola (opakované hlasování = 2+). */
+  round_number: number;
+  parent_question_id: string | null;
+  proposed_by: string | null;
+  /** Jméno navrhovatele z řad členů (doplňuje server). */
+  proposer_name?: string | null;
+  annulled_reason: string | null;
+  annulled_at: string | null;
 };
 
-export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, quorum_required, closed_at, created_at, updated_at';
+export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, quorum_required, closed_at, created_at, updated_at';
 export const QUESTION_COLUMNS =
-  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at';
+  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at';
 
 export type Tally = { participants: number; ballots: number; counts: Record<string, number> };
 export type NamedVote = { name: string; selected: string[] };
@@ -144,7 +158,7 @@ export function majorityQuorum(eligible: number): number {
 
 /** Platí odkaz na projekci? Koncept a probíhající schůze ano, uzavřená ještě 24 h, archivovaná ne. */
 export function projectionIsLive(s: Pick<VotingSession, 'status' | 'closed_at'>, now = Date.now()): boolean {
-  if (s.status === 'draft' || s.status === 'active') return true;
+  if (s.status === 'draft' || s.status === 'active' || s.status === 'paused') return true;
   if (s.status === 'closed') return !!s.closed_at && new Date(s.closed_at).getTime() + PROJECTION_GRACE_MS > now;
   return false;
 }
@@ -186,12 +200,39 @@ export type MemberVotingPayload = {
 export type ProjectionQuestion = Pick<
   VotingQuestion,
   'id' | 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'status'
-> & { participants: number; result: QuestionResult | null };
+> & { participants: number; result: QuestionResult | null; round_number: number; proposer_name: string | null; annulled_reason: string | null };
 
 export type ProjectionPayload = {
-  session: Pick<VotingSession, 'title_cs' | 'title_en' | 'status' | 'quorum_required' | 'starts_at'>;
+  session: Pick<VotingSession, 'title_cs' | 'title_en' | 'status' | 'pause_reason' | 'quorum_required' | 'starts_at'>;
   eligibleCount: number;
   question: ProjectionQuestion | null;
   agenda: { id: string; title_cs: string; title_en: string; status: QuestionStatus }[];
   serverTime: string;
 };
+
+/** Návrh bodu od člena (voting_member_proposals), jak ho vidí člen i správce. */
+export const PROPOSAL_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+export type MemberProposal = {
+  id: string;
+  session_id: string;
+  title_cs: string;
+  description_cs: string | null;
+  question_type: QuestionType;
+  options: VotingOption[];
+  max_choices: number;
+  is_secret: boolean;
+  status: ProposalStatus;
+  rejection_reason: string | null;
+  approved_question_id: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+  /** Jen pro správce. */
+  proposer_name?: string;
+};
+export const PROPOSAL_COLUMNS = 'id, session_id, proposed_by, title_cs, description_cs, question_type, options, max_choices, is_secret, status, rejection_reason, approved_question_id, created_at, reviewed_at';
+
+/** Okamžik, kdy byl bod uzavřen nebo zrušen (pro výběr „posledního“ bodu na projekci). */
+export function concludedAt(q: Pick<VotingQuestion, 'closed_at' | 'annulled_at'>): number {
+  return Math.max(q.closed_at ? Date.parse(q.closed_at) : 0, q.annulled_at ? Date.parse(q.annulled_at) : 0);
+}

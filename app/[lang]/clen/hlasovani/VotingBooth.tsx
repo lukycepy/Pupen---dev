@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, EyeOff, Lock, Radio, Users, Vote } from 'lucide-react';
+import { Ban, CheckCircle2, EyeOff, Lock, PauseCircle, Radio, Users, Vote } from 'lucide-react';
 import { EmptyBox } from '@/app/components/content/PageIntro';
 import Dialog from '@/app/components/ui/Dialog';
 import Notice from '@/app/components/ui/Notice';
@@ -12,6 +12,7 @@ import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { pick } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { ABSTAIN, NO, VOTING_POLL_MS, choiceIds, choiceLabel, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
+import ProposalBox from './ProposalBox';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
 
 const QUERY_KEY = ['member-voting'];
@@ -45,7 +46,8 @@ export default function VotingBooth() {
   });
   const data = query.data;
   const open = data?.questions.find((q) => q.status === 'open') ?? null;
-  const closed = data?.questions.filter((q) => q.status === 'closed') ?? [];
+  const paused = data?.session?.status === 'paused';
+  const closed = data?.questions.filter((q) => q.status === 'closed' || q.status === 'annulled') ?? [];
 
   return (
     <div className="space-y-6">
@@ -75,10 +77,21 @@ export default function VotingBooth() {
             </Notice>
           ) : null}
 
+          {paused ? (
+            <section role="status" className="flex items-start gap-4 rounded-2xl border-2 border-amber-600 bg-amber-50 p-5 dark:border-amber-400 dark:bg-amber-950">
+              <PauseCircle size={32} className="shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+              <div>
+                <h2 className="text-lg font-extrabold text-black dark:text-white">{t.pausedTitle}</h2>
+                {data.session.pause_reason ? <p className="mt-1 font-bold text-black dark:text-white">{data.session.pause_reason}</p> : null}
+                <p className="mt-1 text-sm font-medium text-stone-700 dark:text-stone-300">{t.pausedText}</p>
+              </div>
+            </section>
+          ) : null}
+
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
               {open ? (
-                <OpenQuestion key={open.id} question={open} eligible={data.eligible} eligibleCount={data.eligibleCount} />
+                <OpenQuestion key={open.id} question={open} eligible={data.eligible} eligibleCount={data.eligibleCount} paused={paused} />
               ) : (
                 <section className="rounded-2xl border-2 border-dashed border-black/30 p-6 text-center dark:border-white/30">
                   <h2 className="text-lg font-extrabold text-black dark:text-white">{t.waitingTitle}</h2>
@@ -119,11 +132,29 @@ export default function VotingBooth() {
           </div>
         </>
       )}
+
+      {!query.isPending && data ? <ProposalBox /> : null}
     </div>
   );
 }
 
-function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQuestionView; eligible: boolean; eligibleCount: number }) {
+/** Štítek kola („2. hlasování (opakované)“) a navrhovatel bodu z řad členů. */
+function RoundBadges({ question }: { question: Pick<MemberQuestionView, 'round_number' | 'proposer_name'> }) {
+  const t = useDictionary().voting;
+  if (question.round_number <= 1 && !question.proposer_name) return null;
+  return (
+    <>
+      {question.round_number > 1 ? (
+        <span className="inline-flex rounded-full border-2 border-green-600 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-green-700 dark:border-green-400 dark:text-green-300">
+          {fmt(t.roundLabel, { n: question.round_number })}
+        </span>
+      ) : null}
+      {question.proposer_name ? <span className="text-xs font-bold text-stone-600 dark:text-stone-300">{fmt(t.proposedBy, { name: question.proposer_name })}</span> : null}
+    </>
+  );
+}
+
+function OpenQuestion({ question, eligible, eligibleCount, paused }: { question: MemberQuestionView; eligible: boolean; eligibleCount: number; paused: boolean }) {
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.votingPage;
@@ -147,7 +178,7 @@ function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQ
       setConfirming(false);
       const code = e instanceof ApiError ? e.code : 'server_error';
       setError((t.errors as Record<string, string>)[code] ?? t.errors.server_error);
-      if (code === 'already_voted' || code === 'question_not_open') void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      if (code === 'already_voted' || code === 'question_not_open' || code === 'session_paused') void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
   });
 
@@ -180,6 +211,7 @@ function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQ
           {t.openNow}
         </span>
         <SecrecyBadge secret={question.is_secret} />
+        <RoundBadges question={question} />
       </div>
       <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-black sm:text-2xl dark:text-white">
         {pick(question as unknown as Record<string, unknown>, 'title', lang)}
@@ -205,11 +237,11 @@ function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQ
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (selected.length) setConfirming(true);
+            if (selected.length && !paused) setConfirming(true);
           }}
           className="space-y-5"
         >
-          <fieldset>
+          <fieldset disabled={paused} className={paused ? 'opacity-50' : ''}>
             <legend className="mb-3 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">
               {multiple ? fmt(t.chooseUpTo, { max: question.max_choices }) : t.chooseOne}
             </legend>
@@ -234,7 +266,7 @@ function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQ
             </div>
           </fieldset>
           {error ? <Notice tone="error">{error}</Notice> : null}
-          <button type="submit" disabled={!selected.length || vote.isPending} className={`${primaryButtonClass} w-full py-4 text-sm`}>
+          <button type="submit" disabled={!selected.length || vote.isPending || paused} className={`${primaryButtonClass} w-full py-4 text-sm`}>
             <Vote size={18} aria-hidden="true" />
             {vote.isPending ? t.submitting : t.submit}
           </button>
@@ -268,6 +300,19 @@ function ClosedQuestion({ question }: { question: MemberQuestionView }) {
   const lang = useLang();
   const fixed = { yes: dict.voting.yes, no: dict.voting.no, abstain: dict.voting.abstain };
   const result = question.result;
+  if (question.status === 'annulled') {
+    return (
+      <article className="space-y-3 rounded-2xl border-2 border-red-600 bg-red-50 p-5 dark:border-red-400 dark:bg-red-950">
+        <div className="flex flex-wrap items-center gap-3">
+          <Ban size={22} className="shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />
+          <h3 className="text-lg font-extrabold text-black dark:text-white">{pick(question as unknown as Record<string, unknown>, 'title', lang)}</h3>
+        </div>
+        <p className="text-sm font-black uppercase tracking-[0.12em] text-red-800 dark:text-red-300">{dict.voting.annulledTitle}</p>
+        {question.annulled_reason ? <p className="text-sm font-bold text-black dark:text-white">{fmt(dict.voting.reasonLine, { reason: question.annulled_reason })}</p> : null}
+        <RoundBadges question={question} />
+      </article>
+    );
+  }
   return (
     <article className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
       <div className="flex flex-wrap items-center justify-between gap-3">

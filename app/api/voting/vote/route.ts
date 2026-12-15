@@ -21,6 +21,7 @@ const STATUS: Record<string, number> = {
   module_hidden: 404,
   question_not_found: 404,
   question_not_open: 409,
+  session_paused: 409,
   invalid_selection: 400,
   already_voted: 409,
   unauthorized: 401,

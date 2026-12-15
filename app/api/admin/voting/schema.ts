@@ -9,6 +9,7 @@ export const sessionSchema = z
     description_en: z.string().trim().max(VOTING_LIMITS.description),
     starts_at: z.string().datetime({ offset: true }).nullable(),
     quorum_required: z.number().int().min(0).max(VOTING_LIMITS.quorumMax),
+    allow_member_proposals: z.boolean().optional(),
   })
   .strict();
 
@@ -49,7 +50,46 @@ export const questionSchema = z
 /** Povolené přechody stavu schůze. */
 export const SESSION_TRANSITIONS: Record<string, string[]> = {
   draft: ['active'],
+  // Přerušení a obnovení jdou přes /control (action pause / resume), tady jen uzavření.
   active: ['closed'],
+  paused: ['closed'],
   closed: ['active', 'archived'],
   archived: ['closed'],
 };
+
+export const insertPositionSchema = z.enum(['end', 'next']);
+
+/** Úprava návrhu při schválení (vše volitelné; chybějící pole se převezmou z návrhu). */
+export const proposalApproveSchema = z
+  .object({
+    action: z.literal('approve'),
+    position: insertPositionSchema.default('end'),
+    edit: z
+      .object({
+        title_cs: z.string().trim().min(1).max(VOTING_LIMITS.title),
+        title_en: z.string().trim().max(VOTING_LIMITS.title),
+        description_cs: z.string().trim().max(VOTING_LIMITS.description),
+        description_en: z.string().trim().max(VOTING_LIMITS.description),
+        is_secret: z.boolean(),
+      })
+      .partial()
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const proposalRejectSchema = z.object({ action: z.literal('reject'), reason: z.string().trim().max(VOTING_LIMITS.annulReason).optional() }).strict();
+
+/** Členský návrh bodu: možnosti jen jako texty, id generuje server. */
+export const memberProposalSchema = z
+  .object({
+    title_cs: z.string().trim().min(3).max(VOTING_LIMITS.title),
+    description_cs: z.string().trim().max(VOTING_LIMITS.description).default(''),
+    question_type: z.enum(QUESTION_TYPES),
+    options: z.array(z.string().trim().min(1).max(VOTING_LIMITS.optionLabel)).max(VOTING_LIMITS.options),
+    max_choices: z.number().int().min(1).max(VOTING_LIMITS.options).default(1),
+    is_secret: z.boolean(),
+  })
+  .strict()
+  .refine((p) => p.question_type === 'yes_no_abstain' || p.options.length >= 2)
+  .refine((p) => new Set(p.options.map((o) => o.toLowerCase())).size === p.options.length);

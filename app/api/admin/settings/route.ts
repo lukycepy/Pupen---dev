@@ -11,10 +11,14 @@ import {
   BANNER_MAX_LENGTH,
   EMAIL_RE,
   IMPLEMENTED_AUTH_METHODS,
+  IP_LABEL_MAX,
   PRIMARY_AUTH_METHODS,
   PUBLIC_SITE_KEYS,
   SITE_KEYS,
+  activeIpRules,
+  whitelistState,
   type AdminSiteSettings,
+  type IpRule,
 } from '@/lib/site-settings';
 import { loadAdminSiteSettings } from '@/lib/site-settings-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -78,7 +82,25 @@ const Body = z
       .optional(),
     auth_methods: z.record(z.enum(AUTH_METHOD_KEYS), z.boolean()).optional(),
     audit_export: z.object({ enabled: z.boolean(), recipients: z.array(emailSchema).max(10) }).strict().optional(),
-    sandbox_ip_whitelist: z.object({ enabled: z.boolean(), ips: z.array(z.string().trim().max(64)).max(100) }).strict().optional(),
+    sandbox_ip_whitelist: z
+      .object({
+        enabled: z.boolean(),
+        starts_at: z.string().datetime({ offset: true }).nullable(),
+        ends_at: z.string().datetime({ offset: true }).nullable(),
+        ip_rules: z
+          .array(
+            z
+              .object({
+                ip: z.string().trim().max(64),
+                label: z.string().trim().max(IP_LABEL_MAX).optional(),
+                expires_at: z.string().datetime({ offset: true }).nullable().optional(),
+              })
+              .strict(),
+          )
+          .max(100),
+      })
+      .strict()
+      .optional(),
     sandbox_ip_block_page: blockPageSchema.optional(),
   })
   .strict();
@@ -181,18 +203,30 @@ export async function PATCH(req: Request) {
     }
 
     if (body.sandbox_ip_whitelist) {
-      const ips: string[] = [];
-      for (const raw of body.sandbox_ip_whitelist.ips) {
-        if (!raw) continue;
-        if (!isValidIpOrCidr(raw)) return jsonError('invalid_input', 400);
-        const normalized = normalizeIpEntry(raw);
-        if (!ips.includes(normalized)) ips.push(normalized);
+      const input = body.sandbox_ip_whitelist;
+      const starts_at = input.starts_at ? new Date(input.starts_at).toISOString() : null;
+      const ends_at = input.ends_at ? new Date(input.ends_at).toISOString() : null;
+      if (starts_at && ends_at && Date.parse(ends_at) <= Date.parse(starts_at)) return jsonError('invalid_input', 400);
+      const ip_rules: IpRule[] = [];
+      for (const raw of input.ip_rules) {
+        if (!raw.ip) continue;
+        if (!isValidIpOrCidr(raw.ip)) return jsonError('invalid_input', 400);
+        const ip = normalizeIpEntry(raw.ip);
+        if (ip_rules.some((r) => r.ip === ip)) continue;
+        const rule: IpRule = { ip };
+        if (raw.label) rule.label = raw.label;
+        rule.expires_at = raw.expires_at ? new Date(raw.expires_at).toISOString() : null;
+        ip_rules.push(rule);
       }
-      if (body.sandbox_ip_whitelist.enabled) {
+      const activeIps = activeIpRules(ip_rules).map((r) => r.ip);
+      if (input.enabled) {
+        // Pojistka proti sebeblokaci: jen když whitelist platí už teď (ne před startem ani po konci).
+        const state = whitelistState({ enabled: true, starts_at, ends_at });
+        const live = state !== 'scheduled' && state !== 'expired';
         const ip = getClientIp(req.headers);
-        if (!ip || !ipMatchesList(ip, ips)) return jsonError('ip_lockout', 400);
+        if (live && (!ip || !ipMatchesList(ip, activeIps))) return jsonError('ip_lockout', 400);
       }
-      queue(SITE_KEYS.sandboxIpWhitelist, current.sandbox_ip_whitelist, { enabled: body.sandbox_ip_whitelist.enabled, ips });
+      queue(SITE_KEYS.sandboxIpWhitelist, current.sandbox_ip_whitelist, { enabled: input.enabled, ips: activeIps, starts_at, ends_at, ip_rules });
     }
 
     if (body.sandbox_ip_block_page) {

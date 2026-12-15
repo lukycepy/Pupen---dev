@@ -41,7 +41,62 @@ export const DEFAULT_AUTH_METHODS: AuthMethods = {
 
 export type SiteBanner = { enabled: boolean; text_cs: string; text_en: string };
 export type AuditExportSettings = { enabled: boolean; recipients: string[] };
-export type IpWhitelistSettings = { enabled: boolean; ips: string[] };
+export type IpRule = { ip: string; label?: string; expires_at?: string | null };
+export type IpWhitelistSettings = {
+  enabled: boolean;
+  /** Platné IP adresy (bez expirovaných); zpětná kompatibilita se starým tvarem. */
+  ips: string[];
+  starts_at: string | null;
+  ends_at: string | null;
+  ip_rules: IpRule[];
+};
+
+export const IP_LABEL_MAX = 80;
+
+function asIsoOrNull(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/** Aktuálně platná pravidla (expirace vůči UTC času `now`). */
+export function activeIpRules(rules: IpRule[], now = Date.now()): IpRule[] {
+  return rules.filter((r) => !r.expires_at || Date.parse(r.expires_at) > now);
+}
+
+export type WhitelistState = 'off' | 'scheduled' | 'active' | 'active_until' | 'expired';
+
+/** Stav whitelistu v čase `now` (stejná logika jako DB funkce check_sandbox_ip). */
+export function whitelistState(cfg: Pick<IpWhitelistSettings, 'enabled' | 'starts_at' | 'ends_at'>, now = Date.now()): WhitelistState {
+  if (!cfg.enabled) return 'off';
+  if (cfg.starts_at && now < Date.parse(cfg.starts_at)) return 'scheduled';
+  if (cfg.ends_at) return now >= Date.parse(cfg.ends_at) ? 'expired' : 'active_until';
+  return 'active';
+}
+
+export function parseIpWhitelist(value: unknown): IpWhitelistSettings {
+  const o = asObject(value);
+  let rules: IpRule[] = [];
+  if (Array.isArray(o.ip_rules)) {
+    for (const raw of o.ip_rules) {
+      const r = asObject(raw);
+      if (typeof r.ip !== 'string' || !r.ip.trim()) continue;
+      const rule: IpRule = { ip: r.ip.trim() };
+      if (typeof r.label === 'string' && r.label.trim()) rule.label = r.label.trim().slice(0, IP_LABEL_MAX);
+      rule.expires_at = asIsoOrNull(r.expires_at);
+      rules.push(rule);
+    }
+  } else {
+    rules = asStringList(o.ips).map((ip) => ({ ip, expires_at: null }));
+  }
+  return {
+    enabled: o.enabled === true,
+    ips: activeIpRules(rules).map((r) => r.ip),
+    starts_at: asIsoOrNull(o.starts_at),
+    ends_at: asIsoOrNull(o.ends_at),
+    ip_rules: rules,
+  };
+}
 
 export type PublicSiteSettings = {
   name: string | null;
@@ -109,12 +164,11 @@ export function parsePublicSettings(rows: Row[]): PublicSiteSettings {
 export function parseAdminSettings(rows: Row[]): AdminSiteSettings {
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const audit = asObject(map.get(SITE_KEYS.auditExport));
-  const sandbox = asObject(map.get(SITE_KEYS.sandboxIpWhitelist));
   return {
     ...parsePublicSettings(rows),
     admin_2fa_required: map.get(SITE_KEYS.admin2fa) === true,
     audit_export: { enabled: audit.enabled === true, recipients: asStringList(audit.recipients) },
-    sandbox_ip_whitelist: { enabled: sandbox.enabled === true, ips: asStringList(sandbox.ips) },
+    sandbox_ip_whitelist: parseIpWhitelist(map.get(SITE_KEYS.sandboxIpWhitelist)),
     sandbox_ip_block_page: parseBlockPage(map.get(SITE_KEYS.sandboxBlockPage)),
   };
 }

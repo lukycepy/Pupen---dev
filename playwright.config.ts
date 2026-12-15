@@ -2,13 +2,25 @@ import { defineConfig, devices } from '@playwright/test';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= '0';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+import fs from 'fs';
+import path from 'path';
+
+/** Načte CRON_SECRET z .env.local (bez další závislosti); proměnná prostředí má přednost. */
+function readCronSecret(): string | undefined {
+  if (process.env.CRON_SECRET) return process.env.CRON_SECRET;
+  try {
+    const text = fs.readFileSync(path.resolve(__dirname, '.env.local'), 'utf8');
+    const match = text.match(/^\s*CRON_SECRET\s*=\s*(.*)$/m);
+    return match?.[1].trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// CRON_SECRET z .env.local slouží jako hlavička `x-pupen-test-bypass`, aby testy z Claude Code
+// neblokoval IP whitelist sandboxu (viz proxy.ts). Test 403 pošle `x-force-ip-check: 1`.
+const TEST_BYPASS = readCronSecret();
+const BASE_URL = 'http://127.0.0.1:3001';
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -30,7 +42,8 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'http://localhost:3000',
+    baseURL: BASE_URL,
+    extraHTTPHeaders: TEST_BYPASS ? { 'x-pupen-test-bypass': TEST_BYPASS } : {},
     navigationTimeout: 60_000,
     actionTimeout: 15_000,
 
@@ -52,8 +65,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: `"${process.execPath}" node_modules/next/dist/bin/next start -p 3000`,
-    url: 'http://localhost:3000',
+    command: `"${process.execPath}" node_modules/next/dist/bin/next start -p 3001`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
   },

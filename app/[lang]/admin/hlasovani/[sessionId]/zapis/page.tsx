@@ -101,11 +101,18 @@ export default async function MinutesPage({ params }: Props) {
             <h2 className="text-lg font-extrabold">
               {fmt(t.item, { n: i + 1 })}: {pick(q as unknown as Record<string, unknown>, 'title', lang)}
             </h2>
+            {q.round_number > 1 ? <p className="text-sm font-bold">{fmt(dict.voting.roundLabel, { n: q.round_number })}</p> : null}
+            {q.proposer_name ? <p className="text-sm font-bold">{fmt(dict.voting.proposedBy, { name: q.proposer_name })}</p> : null}
             <p className="text-sm">
               <strong>{t.type}:</strong> {dict.taxonomy.questionTypes[q.question_type]} · <strong>{t.mode}:</strong> {q.is_secret ? dict.voting.secret : dict.voting.public} ·{' '}
               <strong>{t.participants}:</strong> {q.participants} / {minutes.eligibleCount}
             </p>
-            {q.result ? (
+            {q.status === 'annulled' ? (
+              <p className="border-2 border-red-700 p-3 text-sm font-black text-red-800 dark:border-red-400 dark:text-red-300 print:border-black print:text-black">
+                {dict.voting.annulledStamp}
+                {q.annulled_reason ? <span className="font-bold">: {q.annulled_reason}</span> : null}
+              </p>
+            ) : q.result ? (
               <>
                 <table className="w-full border-collapse text-sm">
                   <thead>

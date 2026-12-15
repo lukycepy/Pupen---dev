@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { VOTING_LIMITS } from '@/lib/voting';
 import { loadQuestions, loadSession } from '@/lib/voting-server';
 
 export const runtime = 'nodejs';
@@ -10,8 +11,9 @@ export const dynamic = 'force-dynamic';
 
 const Body = z
   .object({
-    action: z.enum(['open', 'close', 'next']),
+    action: z.enum(['open', 'close', 'next', 'pause', 'resume']),
     question_id: z.string().uuid().optional(),
+    reason: z.string().trim().max(VOTING_LIMITS.pauseReason).optional(),
   })
   .strict();
 
@@ -26,14 +28,34 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!uuidSchema.safeParse(id).success) return jsonError('not_found', 404);
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
-    const { action, question_id } = parsed.data;
+    const { action, question_id, reason } = parsed.data;
 
     const session = await loadSession(id);
     if (!session) return jsonError('not_found', 404);
+    const supabase = getServerSupabase();
+
+    // Přerušení a obnovení schůze: otevřený bod zůstává otevřený, jen se v pauze nehlasuje (cast_vote odmítne hlas).
+    if (action === 'pause' || action === 'resume') {
+      const from = action === 'pause' ? 'active' : 'paused';
+      if (session.status !== from) return jsonError('invalid_status', 409);
+      const update = action === 'pause' ? { status: 'paused', pause_reason: reason || null } : { status: 'active', pause_reason: null };
+      const { data, error } = await supabase.from('voting_sessions').update(update).eq('id', id).eq('status', from).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) return jsonError('invalid_status', 409);
+      await logAdminAction(ctx, {
+        action: action === 'pause' ? 'voting_session.paused' : 'voting_session.resumed',
+        targetType: 'voting_session',
+        targetId: id,
+        oldValue: { status: from },
+        newValue: action === 'pause' ? { status: 'paused', pause_reason: reason || null } : { status: 'active' },
+      });
+      return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
+    }
+
+    if (session.status === 'paused') return jsonError('session_paused', 409);
     if (session.status !== 'active') return jsonError('session_not_active', 409);
     const questions = await loadQuestions(id);
     const open = questions.find((q) => q.status === 'open');
-    const supabase = getServerSupabase();
 
     const closeOpen = async () => {
       if (!open) return;

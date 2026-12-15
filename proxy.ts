@@ -10,6 +10,9 @@ import cs from '@/dictionaries/cs.json';
  *    (`site_settings.sandbox.ip_whitelist`). Seznam adres se nečte přímo: proxy volá DB funkci
  *    `check_sandbox_ip`, která vrací jen ano/ne. Výsledek se na 30 s cachuje po IP.
  *    Zablokovaný prohlížeč dostane HTML stránku (obsah v `site_settings.sandbox_ip_block_page`), ostatní JSON.
+ *    Lokální testy: přímý loopback bez hlaviček proxy a hlavička `x-pupen-test-bypass` (= CRON_SECRET)
+ *    whitelist obcházejí; `x-force-ip-check: 1` obejití vypne. Časování (`starts_at`, `ends_at`, expirace IP)
+ *    vyhodnocuje DB funkce `check_sandbox_ip` (migrace 008).
  * 2. Jazykové přesměrování podle cookie NEXT_LOCALE (výchozí `cs`).
  * `/api`, `/auth`, `/_next` a statické soubory jazykové přesměrování nemění.
  */
@@ -104,11 +107,46 @@ async function ipBlockedResponse(req: NextRequest, ip: string | null) {
 }
 
 // ---------------------------------------------------------------------------
+// Obejití whitelistu pro lokální testy (Playwright / curl z Claude Code)
+// ---------------------------------------------------------------------------
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+const FORWARDING_HEADERS = ['x-forwarded-for', 'cf-connecting-ip', 'x-real-ip', 'true-client-ip', 'forwarded', 'x-forwarded-host'];
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Přímý lokální požadavek: hostitel je loopback a nepřišel přes proxy (žádná hlavička s IP klienta).
+ * Požadavek s podvrženou externí IP (X-Forwarded-For: 1.2.3.4) se kontroluje normálně.
+ */
+function isDirectLoopback(req: NextRequest): boolean {
+  if (!LOOPBACK_HOSTS.has(req.nextUrl.hostname)) return false;
+  return FORWARDING_HEADERS.every((name) => !req.headers.get(name));
+}
+
+/** Interní testovací obejití: hlavička `x-pupen-test-bypass` se musí rovnat CRON_SECRET (min. 16 znaků). */
+function hasTestBypass(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET;
+  const given = req.headers.get('x-pupen-test-bypass');
+  return !!secret && secret.length >= 16 && !!given && safeEqual(given, secret);
+}
+
+/** `x-force-ip-check: 1` vypne obě obejití, aby šla otestovat blokace 403. */
+function skipsWhitelist(req: NextRequest): boolean {
+  if (req.headers.get('x-force-ip-check') === '1') return false;
+  return isDirectLoopback(req) || hasTestBypass(req);
+}
+
+// ---------------------------------------------------------------------------
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  if (pathname !== '/api/health' && isSandboxDeployment(req)) {
+  if (pathname !== '/api/health' && isSandboxDeployment(req) && !skipsWhitelist(req)) {
     const ip = getClientIp(req.headers);
     if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);
   }

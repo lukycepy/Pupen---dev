@@ -30,9 +30,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const t = dict.voting;
     const fixed = { yes: t.yes, no: t.no, abstain: t.abstain };
 
-    const lines = [['Bod', 'Název', 'Typ', 'Tajné', 'Stav', 'Hlasovalo', 'Oprávněných', 'Kvórum', 'Volba', 'Počet hlasů', 'Verdikt', 'Jmenovitě'].map(cell).join(';')];
+    const lines = [['Bod', 'Název', 'Kolo', 'Navrhovatel', 'Typ', 'Tajné', 'Stav', 'Hlasovalo', 'Oprávněných', 'Kvórum', 'Volba', 'Počet hlasů', 'Verdikt', 'Jmenovitě'].map(cell).join(';')];
     for (const [index, q] of minutes.questions.entries()) {
-      const common = [index + 1, q.title_cs, dict.taxonomy.questionTypes[q.question_type], q.is_secret ? 'ano' : 'ne', dict.taxonomy.questionStatuses[q.status], q.participants, minutes.eligibleCount, minutes.session.quorum_required];
+      const common = [index + 1, q.title_cs, q.round_number, q.proposer_name ?? '', dict.taxonomy.questionTypes[q.question_type], q.is_secret ? 'ano' : 'ne', dict.taxonomy.questionStatuses[q.status], q.participants, minutes.eligibleCount, minutes.session.quorum_required];
+      if (q.status === 'annulled') {
+        // Zrušený bod zůstává v zápisu jako neplatný, bez výsledku.
+        lines.push([...common, '', '', `${t.annulledStamp}: ${q.annulled_reason ?? ''}`, ''].map(cell).join(';'));
+        continue;
+      }
       if (!q.result) {
         lines.push([...common, '', '', '', ''].map(cell).join(';'));
         continue;

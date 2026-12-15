@@ -5,6 +5,7 @@ import { BLOCK_PAGE_HONEYPOT, BLOCK_PAGE_LIMITS as L, type BlockPageSettings } f
 import { loadBlockPageConfig } from '@/lib/block-page-server';
 import { getClientIp, isValidIpOrCidr } from '@/lib/client-ip';
 import { buildIpRequestMail, maskIp } from '@/lib/ip-request-mail';
+import { saveIpAccessRequest } from '@/lib/ip-requests-server';
 import { mailMode, sendMail } from '@/lib/mailer';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { rateLimit } from '@/lib/rate-limit';
@@ -82,6 +83,13 @@ export async function POST(req: Request) {
   if (!total.ok) return tooMany(total.retryAfterSec);
 
   const { requester_name, requester_contact, reason, lang } = parsed.data;
+  // Žádost se uloží i při selhání e-mailu, aby ji správce našel v Admin → Nastavení.
+  let stored = false;
+  try {
+    stored = await saveIpAccessRequest({ ip, name: requester_name, contact: requester_contact, reason });
+  } catch (error) {
+    console.error('[ip-request] Uložení žádosti selhalo:', error instanceof Error ? error.message : error);
+  }
   let delivered = false;
   try {
     await sendMail({
@@ -108,8 +116,8 @@ export async function POST(req: Request) {
   await logSystemAction({
     action: 'sandbox.ip_access_requested',
     targetType: 'sandbox_ip_whitelist',
-    details: { ip_network: maskIp(ip), lang, has_contact: !!requester_contact, has_reason: !!reason, delivered },
+    details: { ip_network: maskIp(ip), lang, has_contact: !!requester_contact, has_reason: !!reason, delivered, stored },
   });
 
-  return delivered ? ok() : jsonError('unavailable', 502);
+  return delivered || stored ? ok() : jsonError('unavailable', 502);
 }

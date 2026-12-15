@@ -393,6 +393,14 @@
       "voting_session_created": "Nová schůze",
       "voting_session_updated": "Úprava schůze",
       "voting_session_status_changed": "Změna stavu schůze",
+      "voting_session_paused": "Přerušení schůze",
+      "voting_session_resumed": "Obnovení schůze",
+      "ip_request_approved": "Schválení žádosti o přístup (IP)",
+      "ip_request_rejected": "Zamítnutí žádosti o přístup (IP)",
+      "voting_question_annulled": "Zrušení hlasování o bodu",
+      "voting_question_revote": "Opakované hlasování",
+      "voting_proposal_approved": "Schválení návrhu bodu",
+      "voting_proposal_rejected": "Zamítnutí návrhu bodu",
       "voting_session_deleted": "Smazání schůze",
       "voting_session_projection_regenerated": "Nový odkaz na projekci",
       "voting_session_exported": "Export výsledků hlasování",
@@ -475,9 +483,31 @@
       "sandboxTitle": "IP whitelist sandboxu",
       "sandboxHint": "Platí jen na sandbox nasazení. Návštěvník z jiné IP adresy dostane chybu 403.",
       "sandboxEnabled": "Zapnout IP whitelist",
-      "sandboxIps": "Povolené IP adresy nebo rozsahy CIDR (každá na samostatný řádek)",
       "sandboxYourIp": "Tvoje aktuální IP: {ip}",
       "sandboxUnknownIp": "nezjištěna",
+      "sandboxIps": "Povolené IP adresy nebo rozsahy CIDR",
+      "scheduleTitle": "Plánování a časování",
+      "scheduleHint": "Mimo zvolené okno whitelist nikoho neblokuje. Časy zadávej v místním čase prohlížeče.",
+      "stateOff": "Vypnuto",
+      "stateActive": "Aktivní nyní",
+      "stateScheduled": "Naplánováno od {date}",
+      "stateActiveUntil": "Aktivní do {date}",
+      "stateExpired": "Časově vypršelo",
+      "startsAt": "Spustit od",
+      "endsAt": "Automaticky vypnout v",
+      "presetOff1h": "Vypnout za 1 hodinu",
+      "presetOff24h": "Vypnout za 24 hodin",
+      "presetClear": "Vymazat časování",
+      "invalidSchedule": "Konec musí být později než začátek.",
+      "ipRulesEmpty": "Zatím žádná IP adresa.",
+      "ipAdd": "Přidat IP",
+      "ipRemove": "Odebrat",
+      "ipAddress": "IP adresa nebo CIDR",
+      "ipLabel": "Popisek (např. Kolega / Školní Wi-Fi)",
+      "ipValidity": "Platnost",
+      "ipPermanent": "Trvale",
+      "ipUntil": "Do data a času",
+      "ipExpiredBadge": "Vypršelo",
       "save": "Uložit nastavení",
       "saving": "Ukládám…",
       "saved": "Nastavení je uložené.",
@@ -532,6 +562,45 @@
         "mailNotConfigured": "Chybí SMTP_HOST i EMAIL_FROM, žádosti by se neodeslaly.",
         "senderHint": "Prázdné pole znamená adresu z EMAIL_FROM. Mailcow dovolí odesílat jen z adresy, která patří SMTP účtu.",
         "mailDirect": "SMTP účet není nastavený, žádosti se doručují přímo na poštovní server příjemce. Může je zachytit filtr spamu a odesílatel musí na serveru existovat (jinak se použije EMAIL_FROM)."
+      },
+      "scheduleModes": {
+        "unlimited": "Neomezeně (dokud nevypnu)",
+        "duration": "Na počet dnů / hodin",
+        "window": "Vlastní okno Od – Do"
+      },
+      "presets": {
+        "1": "1 den",
+        "3": "3 dny",
+        "7": "7 dní",
+        "14": "14 dní",
+        "30": "30 dní"
+      },
+      "countdownStarts": "Spustí se za: {time}",
+      "countdownEnds": "Zbývá: {time}",
+      "windowEnd": "Do (automaticky vypnout)",
+      "customDuration": "Vlastní počet",
+      "customUnit": "Jednotka",
+      "unitDays": "dní",
+      "unitHours": "hodin",
+      "applyDuration": "Nastavit",
+      "exactEnd": "konec {date}",
+      "systemIps": "Systémové adresy serveru (127.0.0.1, ::1) jsou povoleny automaticky",
+      "ip24h": "24 h",
+      "ip7d": "7 dní",
+      "requests": {
+        "title": "Žádosti o přístup",
+        "pendingCount": "Čeká: {count}",
+        "empty": "Žádné čekající žádosti.",
+        "loadError": "Žádosti se nepodařilo načíst.",
+        "addPermanent": "Přidat trvale",
+        "add24h": "Na 24 h",
+        "add7d": "Na 7 dní",
+        "reject": "Zamítnout",
+        "approved": "IP adresa byla přidána na whitelist.",
+        "rejected": "Žádost byla zamítnuta.",
+        "history": "Naposledy vyřízené",
+        "statusApproved": "schváleno",
+        "statusRejected": "zamítnuto"
       }
     },
     "errors": {
@@ -565,6 +634,9 @@
       "registration_not_open": "Registrace ještě není otevřená.",
       "another_active": "Už běží jiná schůze. Nejdřív ji uzavři.",
       "session_not_active": "Schůze neprobíhá. Nejdřív ji zahaj.",
+      "session_paused": "Schůze je dočasně přerušena.",
+      "proposals_disabled": "Podávání návrhů je u této schůze vypnuté.",
+      "too_many_proposals": "Člen má příliš mnoho nevyřízených návrhů.",
       "question_already_open": "Jiný bod je právě otevřený. Nejdřív ho uzavři.",
       "no_pending": "Žádný další bod k otevření.",
       "question_locked": "Bod už se hlasoval, pravidla hlasování nejde změnit ani bod smazat."
@@ -1029,7 +1101,46 @@
         "exportCsv": "Export CSV",
         "printMinutes": "Tisknutelný zápis",
         "exportError": "Export se nepodařil.",
-        "deleteQuestion": "Smazat bod"
+        "deleteQuestion": "Smazat bod",
+        "pause": "Přerušit schůzi",
+        "resume": "Obnovit schůzi",
+        "pauseReasonLabel": "Důvod přerušení (volitelné)",
+        "pauseReasonPlaceholder": "Např. Technická pauza 10 min",
+        "confirmPause": "Přerušit schůzi? Členové ani projekce během pauzy nemohou hlasovat.",
+        "pausedBanner": "Schůze je přerušena",
+        "pauseReasonLine": "Důvod: {reason}",
+        "pausedHint": "Otevřený bod zůstává otevřený, ale hlasy se nepřijímají. Po obnovení se hlasování bez změny rozběhne dál.",
+        "deleteSession": "Smazat schůzi",
+        "confirmDeleteSession": "Trvale smazat schůzi „{title}“ včetně všech bodů, účasti a hlasů? Tuto akci nelze vrátit.",
+        "allowProposals": "Povolit členům navrhovat body k hlasování",
+        "allowProposalsHint": "Členové pak v hlasovací kabině uvidí formulář „Navrhnout bod k hlasování“. Návrhy zařazuješ ručně. Výchozí stav je vypnuto.",
+        "addQuestionLive": "+ Doplnit bod k hlasování",
+        "position": "Zařazení",
+        "positionNext": "Jako další bod",
+        "positionEnd": "Na konec programu",
+        "annulBtn": "Zrušit hlasování",
+        "annulPrompt": "Důvod zrušení hlasování (povinné, uvidí ho členové i zápis):",
+        "annulled": "Hlasování o bodu bylo zrušeno.",
+        "revoteBtn": "Hlasovat znovu (nové kolo)",
+        "confirmRevote": "Vyhlásit opakované hlasování? Původní hlasování se zneplatní (zůstane v zápisu jako zrušené) a hned za něj se vloží nový bod.",
+        "revoted": "Nové kolo hlasování je připravené.",
+        "proposalsTitle": "Návrhy bodů od členů",
+        "proposalsPending": "Čeká na zařazení: {count}",
+        "proposalsOff": "Členské návrhy jsou u této schůze vypnuté. Nové návrhy se nepřijímají.",
+        "proposalsEmpty": "Zatím žádné návrhy.",
+        "proposalNext": "Zařadit jako další bod",
+        "proposalEnd": "Zařadit na konec",
+        "proposalEdit": "Upravit znění",
+        "proposalEditDone": "Skrýt úpravy",
+        "proposalReject": "Zamítnout",
+        "proposalRejectPrompt": "Důvod zamítnutí (nepovinné):",
+        "proposalApproved": "Návrh byl zařazen na program.",
+        "proposalRejected": "Návrh byl zamítnut.",
+        "proposalStatuses": {
+          "pending": "Čeká",
+          "approved": "Zařazeno",
+          "rejected": "Zamítnuto"
+        }
       }
     },
     "minutes": {
@@ -1167,6 +1278,7 @@
     "votingSessionStatuses": {
       "draft": "Koncept",
       "active": "Probíhá",
+      "paused": "Přerušená",
       "closed": "Uzavřená",
       "archived": "Archiv"
     },
@@ -1178,7 +1290,8 @@
     "questionStatuses": {
       "pending": "Čeká",
       "open": "Hlasuje se",
-      "closed": "Uzavřeno"
+      "closed": "Uzavřeno",
+      "annulled": "Zrušeno"
     }
   },
   "newsPage": {
@@ -1496,7 +1609,12 @@
     "winner": "Vítězná volba",
     "namedVotes": "Jmenovité hlasování",
     "resultsTitle": "Výsledek",
-    "majorityRule": "Schváleno, pokud „Pro“ získá nadpoloviční většinu odevzdaných hlasů."
+    "majorityRule": "Schváleno, pokud „Pro“ získá nadpoloviční většinu odevzdaných hlasů.",
+    "annulledStamp": "ZRUŠENO (neplatné)",
+    "annulledTitle": "HLASOVÁNÍ ZRUŠENO",
+    "roundLabel": "{n}. hlasování (opakované)",
+    "proposedBy": "Navrhl(a): {name}",
+    "reasonLine": "Důvod: {reason}"
   },
   "memberPortal": {
     "metaTitle": "Členská sekce",
@@ -1637,7 +1755,41 @@
       "invalid_selection": "Neplatná volba.",
       "not_member": "Hlasovat mohou jen aktivní členové.",
       "rate_limited": "Příliš mnoho pokusů, chvíli počkej.",
-      "server_error": "Hlas se nepodařilo odeslat. Zkus to znovu."
+      "server_error": "Hlas se nepodařilo odeslat. Zkus to znovu.",
+      "session_paused": "Schůze je dočasně přerušena. Hlasování bude pokračovat po jejím obnovení."
+    },
+    "pausedTitle": "Schůze je dočasně přerušena",
+    "pausedText": "Hlasování se obnoví automaticky, jakmile moderátor schůzi obnoví. Stránku nemusíš obnovovat.",
+    "proposals": {
+      "title": "Navrhnout bod k hlasování",
+      "hint": "Navrhni bod, o kterém má schůze hlasovat. Předsedající ho zařadí na program, případně upraví znění.",
+      "name": "Název bodu",
+      "reason": "Stručné zdůvodnění",
+      "type": "Typ hlasování",
+      "typeYesNo": "Ano / Ne / Zdržel se",
+      "secret": "Tajné hlasování",
+      "options": "Možnosti (každá na nový řádek)",
+      "optionsHint": "Alespoň dvě možnosti. „Zdržel se“ se přidá automaticky.",
+      "maxChoices": "Nejvýše vybraných možností",
+      "submit": "Odeslat návrh",
+      "submitting": "Odesílám…",
+      "sent": "Návrh byl odeslán. Čeká na zařazení.",
+      "limitReached": "Máš {max} nevyřízených návrhů. Počkej na jejich vyřízení.",
+      "membersOnly": "Návrhy mohou podávat jen aktivní členové.",
+      "mine": "Moje návrhy",
+      "statuses": {
+        "pending": "Čeká na zařazení",
+        "approved": "Zařazeno na program",
+        "rejected": "Zamítnuto"
+      },
+      "errors": {
+        "too_many_proposals": "Máš příliš mnoho nevyřízených návrhů.",
+        "proposals_disabled": "Podávání návrhů je u této schůze vypnuté.",
+        "not_member": "Návrhy mohou podávat jen aktivní členové.",
+        "invalid_input": "Zkontroluj prosím vyplněné údaje.",
+        "rate_limited": "Příliš mnoho pokusů, chvíli počkej.",
+        "server_error": "Návrh se nepodařilo odeslat. Zkus to znovu."
+      }
     }
   },
   "projection": {
@@ -1659,6 +1811,10 @@
     "exitFullscreen": "Ukončit celou obrazovku",
     "offline": "Spojení přerušeno, zkouším znovu…",
     "unavailableTitle": "Projekce skončila",
-    "unavailableText": "Odkaz už neplatí. Požádej moderátora o nový."
+    "unavailableText": "Odkaz už neplatí. Požádej moderátora o nový.",
+    "pausedTitle": "Schůze přerušena",
+    "pausedText": "Hlasování bude pokračovat po obnovení schůze.",
+    "hiddenTitle": "Projekce není dostupná",
+    "hiddenText": "Modul hlasování je teď skrytý. Požádej správce, aby ho zviditelnil."
   }
 }

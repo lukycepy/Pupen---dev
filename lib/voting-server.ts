@@ -4,6 +4,7 @@ import {
   QUESTION_COLUMNS,
   SESSION_COLUMNS,
   computeResult,
+  concludedAt,
   normalizeQuestion,
   normalizeTally,
   type MemberQuestionView,
@@ -31,7 +32,7 @@ export async function loadSession(id: string): Promise<VotingSession | null> {
 }
 
 export async function loadActiveSession(): Promise<VotingSession | null> {
-  const { data, error } = await getServerSupabase().from('voting_sessions').select(SESSION_COLUMNS).eq('status', 'active').limit(1).maybeSingle();
+  const { data, error } = await getServerSupabase().from('voting_sessions').select(SESSION_COLUMNS).in('status', ['active', 'paused']).limit(1).maybeSingle();
   if (error) throw error;
   return (data as VotingSession | null) ?? null;
 }
@@ -44,7 +45,20 @@ export async function loadQuestions(sessionId: string): Promise<VotingQuestion[]
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []).map((row) => normalizeQuestion(row as Record<string, unknown>));
+  const items = (data ?? []).map((row) => normalizeQuestion(row as Record<string, unknown>));
+  const names = await loadProfileNames(items.map((q) => q.proposed_by).filter((id): id is string => !!id));
+  return items.map((q) => ({ ...q, proposer_name: q.proposed_by ? (names.get(q.proposed_by) ?? null) : null }));
+}
+
+/** Jména profilů (pro navrhovatele bodů). Chybějící profil = bez jména. */
+export async function loadProfileNames(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(ids)];
+  if (!unique.length) return out;
+  const { data, error } = await getServerSupabase().from('profiles').select('id, full_name, username').in('id', unique);
+  if (error) throw error;
+  for (const p of data ?? []) out.set(p.id as string, (p.full_name as string) || (p.username as string) || '—');
+  return out;
 }
 
 export async function tallyQuestion(questionId: string): Promise<Tally> {
@@ -117,9 +131,10 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
 export async function buildProjectionPayload(session: VotingSession): Promise<ProjectionPayload> {
   const [questions, eligibleCount] = await Promise.all([loadQuestions(session.id), countEligibleVoters()]);
   const open = questions.find((q) => q.status === 'open');
+  // Poslední uzavřený nebo zrušený bod (zrušený se ukáže jako „HLASOVÁNÍ ZRUŠENO“).
   const lastClosed = questions
-    .filter((q) => q.status === 'closed' && q.closed_at)
-    .sort((a, b) => new Date(b.closed_at as string).getTime() - new Date(a.closed_at as string).getTime())[0];
+    .filter((q) => q.status === 'closed' || q.status === 'annulled')
+    .sort((a, b) => concludedAt(b) - concludedAt(a))[0];
   const current = open ?? lastClosed ?? null;
 
   let question: ProjectionPayload['question'] = null;
@@ -138,13 +153,16 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
       is_secret: current.is_secret,
       status: current.status,
       participants: tally.participants,
+      round_number: current.round_number,
+      proposer_name: current.proposer_name ?? null,
+      annulled_reason: current.status === 'annulled' ? current.annulled_reason : null,
       // Průběžné výsledky se během hlasování nikdy neposílají (ani u veřejného hlasování).
       result: current.status === 'closed' ? computeResult(current, tally, session.quorum_required) : null,
     };
   }
 
   return {
-    session: { title_cs: session.title_cs, title_en: session.title_en, status: session.status, quorum_required: session.quorum_required, starts_at: session.starts_at },
+    session: { title_cs: session.title_cs, title_en: session.title_en, status: session.status, pause_reason: session.pause_reason, quorum_required: session.quorum_required, starts_at: session.starts_at },
     eligibleCount,
     question,
     agenda: questions.map((q) => ({ id: q.id, title_cs: q.title_cs, title_en: q.title_en, status: q.status })),
@@ -154,7 +172,33 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
 
 /** Kód chyby z cast_vote() (raise exception '<kód>') → kód pro UI. */
 export function voteErrorCode(message: string | undefined): string {
-  const known = ['not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
+  const known = ['session_paused', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
   const hit = known.find((code) => (message ?? '').includes(code));
   return hit ?? 'server_error';
+}
+
+/** Kde nový bod zařadit: na konec programu, nebo hned za aktuálně otevřený / poslední uzavřený (zrušený) bod. */
+export type InsertPosition = 'end' | 'next';
+
+/** Pořadí (sort_order) pro nový bod. Následující body se posunou o +1, takže pořadí zůstává souvislé a bez kolizí. */
+export async function makeRoomForQuestion(sessionId: string, position: InsertPosition, afterOrder?: number): Promise<number> {
+  const supabase = getServerSupabase();
+  const questions = await loadQuestions(sessionId);
+  let order: number;
+  if (afterOrder !== undefined) {
+    order = afterOrder + 1;
+  } else if (position === 'end' || !questions.length) {
+    return questions.reduce((max, q) => Math.max(max, q.sort_order), -1) + 1;
+  } else {
+    const open = questions.find((q) => q.status === 'open');
+    const concluded = questions.filter((q) => q.status === 'closed' || q.status === 'annulled');
+    const ref = open ? open.sort_order : concluded.length ? Math.max(...concluded.map((q) => q.sort_order)) : -1;
+    order = ref + 1;
+  }
+  const later = questions.filter((q) => q.sort_order >= order).sort((a, b) => b.sort_order - a.sort_order);
+  for (const q of later) {
+    const { error } = await supabase.from('voting_questions').update({ sort_order: q.sort_order + 1 }).eq('id', q.id);
+    if (error) throw error;
+  }
+  return order;
 }

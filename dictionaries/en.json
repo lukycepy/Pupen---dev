@@ -393,6 +393,14 @@
       "voting_session_created": "Meeting created",
       "voting_session_updated": "Meeting updated",
       "voting_session_status_changed": "Meeting status changed",
+      "voting_session_paused": "Meeting paused",
+      "voting_session_resumed": "Meeting resumed",
+      "ip_request_approved": "IP access request approved",
+      "ip_request_rejected": "IP access request rejected",
+      "voting_question_annulled": "Vote on item annulled",
+      "voting_question_revote": "Repeated vote called",
+      "voting_proposal_approved": "Item proposal approved",
+      "voting_proposal_rejected": "Item proposal rejected",
       "voting_session_deleted": "Meeting deleted",
       "voting_session_projection_regenerated": "Projection link regenerated",
       "voting_session_exported": "Voting results exported",
@@ -475,9 +483,31 @@
       "sandboxTitle": "Sandbox IP allow list",
       "sandboxHint": "Applies only to the sandbox deployment. Visitors from other IP addresses get a 403 error.",
       "sandboxEnabled": "Enable the IP allow list",
-      "sandboxIps": "Allowed IP addresses or CIDR ranges (one per line)",
       "sandboxYourIp": "Your current IP: {ip}",
       "sandboxUnknownIp": "unknown",
+      "sandboxIps": "Allowed IP addresses or CIDR ranges",
+      "scheduleTitle": "Scheduling and timing",
+      "scheduleHint": "Outside the chosen window the whitelist blocks nobody. Enter times in your browser's local time.",
+      "stateOff": "Off",
+      "stateActive": "Active now",
+      "stateScheduled": "Scheduled from {date}",
+      "stateActiveUntil": "Active until {date}",
+      "stateExpired": "Expired",
+      "startsAt": "Start at",
+      "endsAt": "Automatically turn off at",
+      "presetOff1h": "Turn off in 1 hour",
+      "presetOff24h": "Turn off in 24 hours",
+      "presetClear": "Clear schedule",
+      "invalidSchedule": "The end must be later than the start.",
+      "ipRulesEmpty": "No IP address yet.",
+      "ipAdd": "Add IP",
+      "ipRemove": "Remove",
+      "ipAddress": "IP address or CIDR",
+      "ipLabel": "Label (e.g. Colleague / School Wi-Fi)",
+      "ipValidity": "Validity",
+      "ipPermanent": "Permanent",
+      "ipUntil": "Until date and time",
+      "ipExpiredBadge": "Expired",
       "save": "Save settings",
       "saving": "Saving…",
       "saved": "Settings saved.",
@@ -532,6 +562,45 @@
         "mailNotConfigured": "Both SMTP_HOST and EMAIL_FROM are missing, requests would not be sent.",
         "senderHint": "Leave empty to use EMAIL_FROM. Mailcow only allows sending from an address owned by the SMTP account.",
         "mailDirect": "No SMTP account is configured, requests are delivered straight to the recipient mail server. A spam filter may catch them and the sender must exist there (otherwise EMAIL_FROM is used)."
+      },
+      "scheduleModes": {
+        "unlimited": "Unlimited (until I turn it off)",
+        "duration": "For a number of days / hours",
+        "window": "Custom From – To window"
+      },
+      "presets": {
+        "1": "1 day",
+        "3": "3 days",
+        "7": "7 days",
+        "14": "14 days",
+        "30": "30 days"
+      },
+      "countdownStarts": "Starts in: {time}",
+      "countdownEnds": "Remaining: {time}",
+      "windowEnd": "Until (switch off automatically)",
+      "customDuration": "Custom amount",
+      "customUnit": "Unit",
+      "unitDays": "days",
+      "unitHours": "hours",
+      "applyDuration": "Apply",
+      "exactEnd": "ends {date}",
+      "systemIps": "Server system addresses (127.0.0.1, ::1) are allowed automatically",
+      "ip24h": "24 h",
+      "ip7d": "7 days",
+      "requests": {
+        "title": "Access requests",
+        "pendingCount": "Pending: {count}",
+        "empty": "No pending requests.",
+        "loadError": "Could not load the requests.",
+        "addPermanent": "Add permanently",
+        "add24h": "For 24 h",
+        "add7d": "For 7 days",
+        "reject": "Reject",
+        "approved": "The IP address was added to the whitelist.",
+        "rejected": "The request was rejected.",
+        "history": "Recently resolved",
+        "statusApproved": "approved",
+        "statusRejected": "rejected"
       }
     },
     "errors": {
@@ -565,6 +634,9 @@
       "registration_not_open": "Registration is not open yet.",
       "another_active": "Another meeting is already in progress. Close it first.",
       "session_not_active": "The meeting is not in progress. Start it first.",
+      "session_paused": "The meeting is temporarily paused.",
+      "proposals_disabled": "Proposals are turned off for this meeting.",
+      "too_many_proposals": "The member has too many unresolved proposals.",
       "question_already_open": "Another item is open. Close it first.",
       "no_pending": "No further item to open.",
       "question_locked": "Voting has started on this item; its rules cannot change and it cannot be deleted."
@@ -1029,7 +1101,46 @@
         "exportCsv": "Export CSV",
         "printMinutes": "Printable minutes",
         "exportError": "Export failed.",
-        "deleteQuestion": "Delete item"
+        "deleteQuestion": "Delete item",
+        "pause": "Pause session",
+        "resume": "Resume session",
+        "pauseReasonLabel": "Reason for the pause (optional)",
+        "pauseReasonPlaceholder": "E.g. Technical break, 10 min",
+        "confirmPause": "Pause the session? Members cannot vote and the projection stops during the pause.",
+        "pausedBanner": "The session is paused",
+        "pauseReasonLine": "Reason: {reason}",
+        "pausedHint": "The open item stays open but votes are not accepted. Voting continues unchanged after resuming.",
+        "deleteSession": "Delete session",
+        "confirmDeleteSession": "Permanently delete the session \"{title}\" including all items, attendance and votes? This cannot be undone.",
+        "allowProposals": "Allow members to propose voting items",
+        "allowProposalsHint": "Members will then see a \"Propose a voting item\" form in the voting booth. You add proposals to the agenda manually. Off by default.",
+        "addQuestionLive": "+ Add a voting item",
+        "position": "Placement",
+        "positionNext": "As the next item",
+        "positionEnd": "At the end of the agenda",
+        "annulBtn": "Annul vote",
+        "annulPrompt": "Reason for annulling the vote (required, shown to members and in the minutes):",
+        "annulled": "The vote on this item was annulled.",
+        "revoteBtn": "Vote again (new round)",
+        "confirmRevote": "Call a repeated vote? The original vote is invalidated (kept in the minutes as annulled) and a new item is inserted right after it.",
+        "revoted": "The new voting round is ready.",
+        "proposalsTitle": "Item proposals from members",
+        "proposalsPending": "Waiting for placement: {count}",
+        "proposalsOff": "Member proposals are turned off for this meeting. New proposals are not accepted.",
+        "proposalsEmpty": "No proposals yet.",
+        "proposalNext": "Add as next item",
+        "proposalEnd": "Add at the end",
+        "proposalEdit": "Edit wording",
+        "proposalEditDone": "Hide editing",
+        "proposalReject": "Reject",
+        "proposalRejectPrompt": "Reason for rejection (optional):",
+        "proposalApproved": "The proposal was added to the agenda.",
+        "proposalRejected": "The proposal was rejected.",
+        "proposalStatuses": {
+          "pending": "Pending",
+          "approved": "Added",
+          "rejected": "Rejected"
+        }
       }
     },
     "minutes": {
@@ -1167,6 +1278,7 @@
     "votingSessionStatuses": {
       "draft": "Draft",
       "active": "In progress",
+      "paused": "Paused",
       "closed": "Closed",
       "archived": "Archived"
     },
@@ -1178,7 +1290,8 @@
     "questionStatuses": {
       "pending": "Pending",
       "open": "Voting open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "annulled": "Annulled"
     }
   },
   "newsPage": {
@@ -1496,7 +1609,12 @@
     "winner": "Winning option",
     "namedVotes": "Named votes",
     "resultsTitle": "Result",
-    "majorityRule": "Approved when “For” gets more than half of the votes cast."
+    "majorityRule": "Approved when “For” gets more than half of the votes cast.",
+    "annulledStamp": "ANNULLED (invalid)",
+    "annulledTitle": "VOTE ANNULLED",
+    "roundLabel": "Vote {n} (repeated)",
+    "proposedBy": "Proposed by: {name}",
+    "reasonLine": "Reason: {reason}"
   },
   "memberPortal": {
     "metaTitle": "Members' area",
@@ -1637,7 +1755,41 @@
       "invalid_selection": "Invalid choice.",
       "not_member": "Only active members can vote.",
       "rate_limited": "Too many attempts, please wait.",
-      "server_error": "The vote could not be sent. Please try again."
+      "server_error": "The vote could not be sent. Please try again.",
+      "session_paused": "The session is temporarily paused. Voting will continue once it is resumed."
+    },
+    "pausedTitle": "The session is temporarily paused",
+    "pausedText": "Voting resumes automatically as soon as the chair resumes the session. No need to refresh the page.",
+    "proposals": {
+      "title": "Propose a voting item",
+      "hint": "Propose an item the meeting should vote on. The chair adds it to the agenda and may edit the wording.",
+      "name": "Item title",
+      "reason": "Short justification",
+      "type": "Voting type",
+      "typeYesNo": "Yes / No / Abstain",
+      "secret": "Secret ballot",
+      "options": "Options (one per line)",
+      "optionsHint": "At least two options. \"Abstain\" is added automatically.",
+      "maxChoices": "Maximum selected options",
+      "submit": "Send proposal",
+      "submitting": "Sending…",
+      "sent": "Proposal sent. It is waiting to be added to the agenda.",
+      "limitReached": "You have {max} unresolved proposals. Please wait until they are resolved.",
+      "membersOnly": "Only active members can submit proposals.",
+      "mine": "My proposals",
+      "statuses": {
+        "pending": "Waiting for placement",
+        "approved": "Added to the agenda",
+        "rejected": "Rejected"
+      },
+      "errors": {
+        "too_many_proposals": "You have too many unresolved proposals.",
+        "proposals_disabled": "Proposals are turned off for this meeting.",
+        "not_member": "Only active members can submit proposals.",
+        "invalid_input": "Please check the entered data.",
+        "rate_limited": "Too many attempts, please wait a moment.",
+        "server_error": "The proposal could not be sent. Please try again."
+      }
     }
   },
   "projection": {
@@ -1659,6 +1811,10 @@
     "exitFullscreen": "Exit fullscreen",
     "offline": "Connection lost, retrying…",
     "unavailableTitle": "Projection ended",
-    "unavailableText": "This link is no longer valid. Ask the moderator for a new one."
+    "unavailableText": "This link is no longer valid. Ask the moderator for a new one.",
+    "pausedTitle": "Session paused",
+    "pausedText": "Voting will continue once the session is resumed.",
+    "hiddenTitle": "Projection unavailable",
+    "hiddenText": "The voting module is currently hidden. Ask an administrator to make it visible."
   }
 }

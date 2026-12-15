@@ -77,6 +77,13 @@ test.describe('API Modulu 4 bez tokenu → 401', () => {
     { method: 'get', path: `/api/admin/voting/sessions/${UUID}/export` },
     { method: 'patch', path: `/api/admin/voting/questions/${UUID}` },
     { method: 'delete', path: `/api/admin/voting/questions/${UUID}` },
+    { method: 'post', path: `/api/admin/voting/questions/${UUID}/annul` },
+    { method: 'post', path: `/api/admin/voting/questions/${UUID}/revote` },
+    { method: 'post', path: `/api/admin/voting/proposals/${UUID}` },
+    { method: 'get', path: '/api/voting/proposals' },
+    { method: 'post', path: '/api/voting/proposals' },
+    { method: 'get', path: '/api/admin/ip-requests' },
+    { method: 'post', path: `/api/admin/ip-requests/${UUID}` },
   ];
   for (const { method, path: url } of endpoints) {
     test(`${method.toUpperCase()} ${url}`, async ({ request }) => {

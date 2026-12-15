@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronRight, Copy, Download, ExternalLink, Lock, Pencil, Play, Plus, Printer, RefreshCw, SkipForward, Square, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Ban, ChevronRight, Copy, Download, ExternalLink, Lightbulb, Lock, Pause, Pencil, Play, Plus, Printer, RefreshCw, Repeat, SkipForward, Square, Trash2, Users } from 'lucide-react';
 import Notice from '@/app/components/ui/Notice';
 import { dangerButtonClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
@@ -25,6 +25,7 @@ import {
   type QuestionType,
   type VotingOption,
   type VotingQuestion,
+  type MemberProposal,
   type VotingSession,
 } from '@/lib/voting';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
@@ -34,9 +35,9 @@ import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 
 type SessionsResponse = { items: VotingSession[]; eligibleCount: number; canEdit: boolean };
 type AdminQuestion = VotingQuestion & { participants: number; result: QuestionResult | null; named_votes: NamedVote[] | null };
-type DetailResponse = { session: VotingSession; questions: AdminQuestion[]; eligibleCount: number; projection: { token: string; live: boolean }; canEdit: boolean };
+type DetailResponse = { session: VotingSession; questions: AdminQuestion[]; eligibleCount: number; projection: { token: string; live: boolean }; canEdit: boolean; canDelete: boolean; proposals: MemberProposal[] };
 
-const STATUS_TONE = { draft: 'neutral', active: 'green', closed: 'amber', archived: 'neutral' } as const;
+const STATUS_TONE = { draft: 'neutral', active: 'green', paused: 'amber', closed: 'amber', archived: 'neutral' } as const;
 
 /** Správa schůzí a hlasování (ADM-014, VOT-001/004/005/012). Všechny akce jdou přes /api/admin/voting/* s auditem. */
 export default function VotingAdmin({ canEdit }: { canEdit: boolean }) {
@@ -44,8 +45,8 @@ export default function VotingAdmin({ canEdit }: { canEdit: boolean }) {
   return selected ? <SessionDetail id={selected} canEdit={canEdit} onBack={() => setSelected(null)} /> : <SessionList canEdit={canEdit} onOpen={setSelected} />;
 }
 
-type SessionForm = { title_cs: string; title_en: string; description_cs: string; description_en: string; starts_at: string | null; quorum_required: number };
-const EMPTY_SESSION: SessionForm = { title_cs: '', title_en: '', description_cs: '', description_en: '', starts_at: null, quorum_required: 0 };
+type SessionForm = { title_cs: string; title_en: string; description_cs: string; description_en: string; starts_at: string | null; quorum_required: number; allow_member_proposals: boolean };
+const EMPTY_SESSION: SessionForm = { title_cs: '', title_en: '', description_cs: '', description_en: '', starts_at: null, quorum_required: 0, allow_member_proposals: false };
 
 function SessionList({ canEdit, onOpen }: { canEdit: boolean; onOpen: (id: string) => void }) {
   const dict = useDictionary();
@@ -195,6 +196,7 @@ function SessionFields({
           </p>
         </div>
       </div>
+      <CheckboxField label={t.allowProposals} hint={t.allowProposalsHint} checked={form.allow_member_proposals} disabled={disabled} onChange={(v) => set('allow_member_proposals', v)} />
       {!disabled ? (
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           {onCancel ? (
@@ -223,13 +225,14 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
     queryKey: key,
     queryFn: () => authFetch<DetailResponse>(`/api/admin/voting/sessions/${id}`),
     // Živé počítadlo hlasujících na pultu moderátora (CUST-005: polling).
-    refetchInterval: (q) => (q.state.data?.session.status === 'active' ? VOTING_POLL_MS : false),
+    refetchInterval: (q) => (q.state.data?.session.status === 'active' || q.state.data?.session.status === 'paused' ? VOTING_POLL_MS : false),
   });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: key });
     void queryClient.invalidateQueries({ queryKey: ['admin', 'voting-sessions'] });
   };
   const onError = (e: unknown) => showToast(errorMessage(e), 'error');
+  const [pauseReason, setPauseReason] = useState('');
 
   const patch = useMutation({
     mutationFn: (body: Record<string, unknown>) => authFetch(`/api/admin/voting/sessions/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
@@ -248,8 +251,40 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
     onError,
   });
   const control = useMutation({
-    mutationFn: (body: { action: 'open' | 'close' | 'next'; question_id?: string }) => authFetch(`/api/admin/voting/sessions/${id}/control`, { method: 'POST', body: JSON.stringify(body) }),
+    mutationFn: (body: { action: 'open' | 'close' | 'next' | 'pause' | 'resume'; question_id?: string; reason?: string }) => authFetch(`/api/admin/voting/sessions/${id}/control`, { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: refresh,
+    onError,
+  });
+  const pauseSession = useMutation({
+    mutationFn: () => authFetch(`/api/admin/voting/sessions/${id}/control`, { method: 'POST', body: JSON.stringify({ action: 'pause', ...(pauseReason.trim() ? { reason: pauseReason.trim() } : {}) }) }),
+    onSuccess: () => {
+      setPauseReason('');
+      refresh();
+    },
+    onError,
+  });
+  const annul = useMutation({
+    mutationFn: (v: { id: string; reason: string }) => authFetch(`/api/admin/voting/questions/${v.id}/annul`, { method: 'POST', body: JSON.stringify({ reason: v.reason }) }),
+    onSuccess: () => {
+      showToast(t.annulled, 'success');
+      refresh();
+    },
+    onError,
+  });
+  const revote = useMutation({
+    mutationFn: (qid: string) => authFetch(`/api/admin/voting/questions/${qid}/revote`, { method: 'POST', body: JSON.stringify({}) }),
+    onSuccess: () => {
+      showToast(t.revoted, 'success');
+      refresh();
+    },
+    onError,
+  });
+  const proposalAction = useMutation({
+    mutationFn: (v: { id: string; body: Record<string, unknown> }) => authFetch(`/api/admin/voting/proposals/${v.id}`, { method: 'POST', body: JSON.stringify(v.body) }),
+    onSuccess: (_d, v) => {
+      showToast(v.body.action === 'approve' ? t.proposalApproved : t.proposalRejected, 'success');
+      refresh();
+    },
     onError,
   });
   const regenerate = useMutation({
@@ -318,7 +353,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
               {t.activate}
             </button>
           ) : null}
-          {editable && session.status === 'active' ? (
+          {editable && (session.status === 'active' || session.status === 'paused') ? (
             <button type="button" className={secondaryButtonClass} disabled={patch.isPending} onClick={() => setStatus('closed')}>
               <Square size={16} aria-hidden="true" />
               {t.close}
@@ -348,17 +383,37 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
             <Printer size={16} aria-hidden="true" />
             {t.printMinutes}
           </Link>
-          {editable && session.status === 'draft' ? (
-            <button type="button" className={dangerButtonClass} disabled={remove.isPending} onClick={() => window.confirm(t.confirmDelete) && remove.mutate()}>
+          {query.data.canDelete ? (
+            <button
+              type="button"
+              className={dangerButtonClass}
+              disabled={remove.isPending}
+              onClick={() => window.confirm(fmt(t.confirmDeleteSession, { title: pick(session as unknown as Record<string, unknown>, 'title', lang) })) && remove.mutate()}
+            >
               <Trash2 size={14} aria-hidden="true" />
-              {t.delete}
+              {t.deleteSession}
             </button>
           ) : null}
         </div>
       </EditorCard>
 
       <EditorCard title={t.consoleTitle} hint={t.consoleHint}>
-        {session.status !== 'active' ? (
+        {session.status === 'paused' ? (
+          <div role="status" className="space-y-3 rounded-2xl border-2 border-amber-600 bg-amber-50 p-5 dark:border-amber-400 dark:bg-amber-950">
+            <p className="flex items-center gap-2 text-lg font-extrabold text-black dark:text-white">
+              <Pause size={20} aria-hidden="true" />
+              {t.pausedBanner}
+            </p>
+            {session.pause_reason ? <p className="font-bold text-black dark:text-white">{fmt(t.pauseReasonLine, { reason: session.pause_reason })}</p> : null}
+            <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.pausedHint}</p>
+            {editable ? (
+              <button type="button" className={primaryButtonClass} disabled={control.isPending} onClick={() => control.mutate({ action: 'resume' })}>
+                <Play size={16} aria-hidden="true" />
+                {t.resume}
+              </button>
+            ) : null}
+          </div>
+        ) : session.status !== 'active' ? (
           <Notice tone="info">{t.consoleInactive}</Notice>
         ) : (
           <div className="space-y-4">
@@ -395,6 +450,32 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                     {t.nextBtn}
                   </button>
                 ) : null}
+              </div>
+            ) : null}
+            {editable ? (
+              <div className="flex flex-wrap items-end gap-2 border-t-2 border-black/10 pt-4 dark:border-white/10">
+                <div className="min-w-0 flex-1 basis-60">
+                  <label htmlFor="pause-reason" className={labelClass}>
+                    {t.pauseReasonLabel}
+                  </label>
+                  <input
+                    id="pause-reason"
+                    value={pauseReason}
+                    maxLength={VOTING_LIMITS.pauseReason}
+                    placeholder={t.pauseReasonPlaceholder}
+                    onChange={(e) => setPauseReason(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={secondaryButtonClass}
+                  disabled={pauseSession.isPending}
+                  onClick={() => window.confirm(t.confirmPause) && pauseSession.mutate()}
+                >
+                  <Pause size={16} aria-hidden="true" />
+                  {t.pause}
+                </button>
               </div>
             ) : null}
           </div>
@@ -434,10 +515,10 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
       <EditorCard
         title={t.questionsTitle}
         actions={
-          editable && session.status !== 'archived' && !editingQuestion ? (
+          editable && session.status !== 'archived' && session.status !== 'closed' && !editingQuestion ? (
             <button type="button" className={primaryButtonClass} onClick={() => setEditingQuestion('new')}>
               <Plus size={16} aria-hidden="true" />
-              {t.addQuestion}
+              {session.status === 'active' || session.status === 'paused' ? t.addQuestionLive : t.addQuestion}
             </button>
           ) : null
         }
@@ -445,6 +526,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
         {editingQuestion ? (
           <QuestionEditor
             sessionId={id}
+            sessionStatus={session.status}
             question={editingQuestion === 'new' ? null : editingQuestion}
             nextOrder={(questions.at(-1)?.sort_order ?? -10) + 10}
             onDone={() => {
@@ -464,6 +546,18 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                     <p className="font-extrabold text-black dark:text-white">
                       {i + 1}. {pick(q as unknown as Record<string, unknown>, 'title', lang)}
                     </p>
+                    {q.round_number > 1 || q.proposer_name || q.status === 'annulled' ? (
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold">
+                        {q.round_number > 1 ? <span className="text-green-700 dark:text-green-400">{fmt(dict.voting.roundLabel, { n: q.round_number })}</span> : null}
+                        {q.proposer_name ? <span className="text-stone-600 dark:text-stone-300">{fmt(dict.voting.proposedBy, { name: q.proposer_name })}</span> : null}
+                        {q.status === 'annulled' ? (
+                          <span className="text-red-700 dark:text-red-400">
+                            {dict.voting.annulledStamp}
+                            {q.annulled_reason ? `: ${q.annulled_reason}` : ''}
+                          </span>
+                        ) : null}
+                      </p>
+                    ) : null}
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-stone-500 dark:text-stone-400">
                       {dict.taxonomy.questionTypes[q.question_type]} ·{' '}
                       {q.is_secret ? (
@@ -481,12 +575,32 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <StatusPill tone={q.status === 'open' ? 'green' : q.status === 'closed' ? 'amber' : 'neutral'}>{dict.taxonomy.questionStatuses[q.status]}</StatusPill>
+                    <StatusPill tone={q.status === 'open' ? 'green' : q.status === 'closed' ? 'amber' : q.status === 'annulled' ? 'red' : 'neutral'}>{dict.taxonomy.questionStatuses[q.status]}</StatusPill>
                     {q.result ? <span className={`inline-flex rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.1em] ${verdictTone[q.result.verdict]}`}>{dict.voting.verdicts[q.result.verdict]}</span> : null}
                     {editable && !editingQuestion ? (
                       <button type="button" className={smallButtonClass} onClick={() => setEditingQuestion(q)}>
                         <Pencil size={14} aria-hidden="true" />
                         {t.editQuestion}
+                      </button>
+                    ) : null}
+                    {editable && session.status !== 'archived' && (q.status === 'open' || q.status === 'closed') ? (
+                      <button
+                        type="button"
+                        className={dangerButtonClass}
+                        disabled={annul.isPending}
+                        onClick={() => {
+                          const reason = window.prompt(t.annulPrompt)?.trim();
+                          if (reason) annul.mutate({ id: q.id, reason });
+                        }}
+                      >
+                        <Ban size={14} aria-hidden="true" />
+                        {t.annulBtn}
+                      </button>
+                    ) : null}
+                    {editable && session.status !== 'archived' && (q.status === 'closed' || q.status === 'annulled') ? (
+                      <button type="button" className={smallButtonClass} disabled={revote.isPending} onClick={() => window.confirm(t.confirmRevote) && revote.mutate(q.id)}>
+                        <Repeat size={14} aria-hidden="true" />
+                        {t.revoteBtn}
                       </button>
                     ) : null}
                     {editable && session.status === 'active' && q.status === 'pending' && !open ? (
@@ -516,6 +630,18 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
         )}
       </EditorCard>
 
+      {session.allow_member_proposals || query.data.proposals.length ? (
+        <EditorCard title={t.proposalsTitle} hint={fmt(t.proposalsPending, { count: query.data.proposals.filter((x) => x.status === 'pending').length })}>
+          {!session.allow_member_proposals ? <Notice tone="info">{t.proposalsOff}</Notice> : null}
+          {!query.data.proposals.length ? <p className="text-sm font-bold text-stone-500 dark:text-stone-400">{t.proposalsEmpty}</p> : null}
+          <ul className="space-y-3">
+            {query.data.proposals.map((p) => (
+              <ProposalRow key={p.id} proposal={p} editable={editable && session.status !== 'closed' && session.status !== 'archived'} busy={proposalAction.isPending} onAction={(body) => proposalAction.mutate({ id: p.id, body })} />
+            ))}
+          </ul>
+        </EditorCard>
+      ) : null}
+
       <EditorCard title={t.settingsTitle}>
         <SessionFields
           key={session.updated_at}
@@ -526,6 +652,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
             description_en: session.description_en,
             starts_at: session.starts_at,
             quorum_required: session.quorum_required,
+            allow_member_proposals: session.allow_member_proposals,
           }}
           eligibleCount={eligibleCount}
           saving={patch.isPending}
@@ -538,9 +665,9 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
   );
 }
 
-type QuestionForm = Omit<VotingQuestion, 'id' | 'session_id' | 'status' | 'opened_at' | 'closed_at'>;
+type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret'>;
 
-function QuestionEditor({ sessionId, question, nextOrder, onDone }: { sessionId: string; question: AdminQuestion | null; nextOrder: number; onDone: () => void }) {
+function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone }: { sessionId: string; sessionStatus: VotingSession['status']; question: AdminQuestion | null; nextOrder: number; onDone: () => void }) {
   const dict = useDictionary();
   const t = dict.admin.members.voting;
   const errorMessage = useAdminErrorMessage();
@@ -561,13 +688,14 @@ function QuestionEditor({ sessionId, question, nextOrder, onDone }: { sessionId:
         }
       : { sort_order: Math.max(0, nextOrder), title_cs: '', title_en: '', description_cs: '', description_en: '', question_type: 'yes_no_abstain', options: [], max_choices: 1, is_secret: true },
   );
+  const [position, setPosition] = useState<'next' | 'end'>(sessionStatus === 'active' || sessionStatus === 'paused' ? 'next' : 'end');
   const id = React.useId();
   const set = <K extends keyof QuestionForm>(k: K, v: QuestionForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setOption = (i: number, patch: Partial<VotingOption>) => set('options', form.options.map((o, idx) => (idx === i ? { ...o, ...patch } : o)));
 
   const save = useMutation({
     mutationFn: () => {
-      const body = JSON.stringify({ ...form, options: form.options.map((o) => ({ ...o, label_cs: o.label_cs.trim(), label_en: o.label_en.trim() })) });
+      const body = JSON.stringify({ ...form, ...(question ? {} : { position }), options: form.options.map((o) => ({ ...o, label_cs: o.label_cs.trim(), label_en: o.label_en.trim() })) });
       return question
         ? authFetch(`/api/admin/voting/questions/${question.id}`, { method: 'PATCH', body })
         : authFetch(`/api/admin/voting/sessions/${sessionId}/questions`, { method: 'POST', body });
@@ -616,12 +744,24 @@ function QuestionEditor({ sessionId, question, nextOrder, onDone }: { sessionId:
           options={QUESTION_TYPES.map((q) => ({ value: q, label: dict.taxonomy.questionTypes[q] }))}
           onChange={(v) => setForm((f) => ({ ...f, question_type: v, options: v !== 'yes_no_abstain' && f.options.length < 2 ? [...f.options, ...Array.from({ length: 2 - f.options.length }, () => ({ id: newOptionId(), label_cs: '', label_en: '' }))] : f.options }))}
         />
-        <div>
-          <label htmlFor={`${id}-order`} className={labelClass}>
-            {t.sortOrder}
-          </label>
-          <input id={`${id}-order`} type="number" min={0} max={10000} value={form.sort_order} onChange={(e) => set('sort_order', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} className={inputClass} />
-        </div>
+        {question ? (
+          <div>
+            <label htmlFor={`${id}-order`} className={labelClass}>
+              {t.sortOrder}
+            </label>
+            <input id={`${id}-order`} type="number" min={0} max={10000} value={form.sort_order} onChange={(e) => set('sort_order', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} className={inputClass} />
+          </div>
+        ) : (
+          <SelectField<'next' | 'end'>
+            label={t.position}
+            value={position}
+            options={[
+              { value: 'next', label: t.positionNext },
+              { value: 'end', label: t.positionEnd },
+            ]}
+            onChange={setPosition}
+          />
+        )}
         {form.question_type === 'multiple_choice' ? (
           <div>
             <label htmlFor={`${id}-max`} className={labelClass}>
@@ -687,5 +827,70 @@ function QuestionEditor({ sessionId, question, nextOrder, onDone }: { sessionId:
         </div>
       </div>
     </form>
+  );
+}
+
+/** Členský návrh bodu: rychlá úprava znění před zařazením, zařazení jako další bod / na konec, zamítnutí. */
+function ProposalRow({ proposal, editable, busy, onAction }: { proposal: MemberProposal; editable: boolean; busy: boolean; onAction: (body: Record<string, unknown>) => void }) {
+  const dict = useDictionary();
+  const t = dict.admin.members.voting;
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(proposal.title_cs);
+  const [description, setDescription] = useState(proposal.description_cs ?? '');
+  const isPending = proposal.status === 'pending';
+  const edit = () => {
+    const out: Record<string, string> = {};
+    if (title.trim() && title.trim() !== proposal.title_cs) out.title_cs = title.trim();
+    if (description.trim() !== (proposal.description_cs ?? '')) out.description_cs = description.trim();
+    return Object.keys(out).length ? { edit: out } : {};
+  };
+  return (
+    <li className="space-y-2 rounded-2xl border-2 border-black p-4 dark:border-white">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-extrabold text-black dark:text-white">{proposal.title_cs}</p>
+          <p className="text-xs font-bold text-stone-500 dark:text-stone-400">
+            {fmt(dict.voting.proposedBy, { name: proposal.proposer_name ?? '—' })} · {dict.taxonomy.questionTypes[proposal.question_type]} · {proposal.is_secret ? dict.voting.secret : dict.voting.public}
+          </p>
+        </div>
+        <StatusPill tone={proposal.status === 'pending' ? 'amber' : proposal.status === 'approved' ? 'green' : 'red'}>{t.proposalStatuses[proposal.status]}</StatusPill>
+      </div>
+      {proposal.description_cs && !editing ? <p className="whitespace-pre-line text-sm font-medium text-stone-700 dark:text-stone-300">{proposal.description_cs}</p> : null}
+      {proposal.status === 'rejected' && proposal.rejection_reason ? <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{fmt(dict.voting.reasonLine, { reason: proposal.rejection_reason })}</p> : null}
+      {isPending && editable ? (
+        <>
+          {editing ? (
+            <div className="space-y-3">
+              <TextArea label={t.qTitleCs} value={title} onChange={setTitle} rows={2} maxLength={VOTING_LIMITS.title} />
+              <TextArea label={t.descCs} value={description} onChange={setDescription} rows={3} maxLength={VOTING_LIMITS.description} />
+            </div>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => onAction({ action: 'approve', position: 'next', ...edit() })}>
+              <Lightbulb size={16} aria-hidden="true" />
+              {t.proposalNext}
+            </button>
+            <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => onAction({ action: 'approve', position: 'end', ...edit() })}>
+              {t.proposalEnd}
+            </button>
+            <button type="button" className={smallButtonClass} onClick={() => setEditing((v) => !v)}>
+              <Pencil size={14} aria-hidden="true" />
+              {editing ? t.proposalEditDone : t.proposalEdit}
+            </button>
+            <button
+              type="button"
+              className={dangerButtonClass}
+              disabled={busy}
+              onClick={() => {
+                const reason = window.prompt(t.proposalRejectPrompt);
+                if (reason !== null) onAction({ action: 'reject', ...(reason.trim() ? { reason: reason.trim() } : {}) });
+              }}
+            >
+              {t.proposalReject}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </li>
   );
 }

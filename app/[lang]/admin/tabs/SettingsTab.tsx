@@ -2,18 +2,18 @@
 
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import Notice from '@/app/components/ui/Notice';
 import FormField from '@/app/components/ui/FormField';
-import { checkboxClass, inputClass, labelClass, primaryButtonClass } from '@/app/components/ui/formStyles';
+import { checkboxClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { PUBLIC_SITE_SETTINGS_QUERY_KEY } from '@/app/components/site/usePublicSiteSettings';
 import { useToast } from '@/app/context/ToastContext';
-import { useDictionary } from '@/app/context/DictionaryContext';
+import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { authFetch } from '@/lib/auth-fetch';
 import { isValidIpOrCidr } from '@/lib/client-ip';
 import { fmt } from '@/lib/format';
 import { MODULE_VISIBILITIES, type ModuleVisibility } from '@/lib/rbac';
-import { AUDIT_RETENTION_DAYS, BANNER_MAX_LENGTH, EMAIL_RE, type AdminSiteSettings, type AuthMethodKey, type AuthMethods } from '@/lib/site-settings';
+import { AUDIT_RETENTION_DAYS, BANNER_MAX_LENGTH, EMAIL_RE, IP_LABEL_MAX, whitelistState, type WhitelistState, type AdminSiteSettings, type AuthMethodKey, type AuthMethods } from '@/lib/site-settings';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import BlockPageEditor from './BlockPageEditor';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
@@ -33,7 +33,9 @@ type Patch = Partial<{
   site: { name: string; contact_email: string; banner: AdminSiteSettings['banner'] };
   auth_methods: Partial<AuthMethods>;
   audit_export: AdminSiteSettings['audit_export'];
-  sandbox_ip_whitelist: AdminSiteSettings['sandbox_ip_whitelist'];
+  sandbox_ip_whitelist: Omit<AdminSiteSettings['sandbox_ip_whitelist'], 'ips' | 'ip_rules'> & {
+    ip_rules: { ip: string; label?: string; expires_at: string | null }[];
+  };
   sandbox_ip_block_page: AdminSiteSettings['sandbox_ip_block_page'];
 }>;
 
@@ -341,56 +343,382 @@ function AuditExportSection({ data, editable }: { data: SettingsResponse; editab
   );
 }
 
+type RuleMode = 'permanent' | '24h' | '7d' | 'until';
+type RuleRow = { key: number; ip: string; label: string; mode: RuleMode; expires: string };
+type ScheduleMode = 'unlimited' | 'duration' | 'window';
+
+/** Loopback adresy proxy pouští automaticky (přímý lokální požadavek), v seznamu se neukazují, ale zůstávají v uložených pravidlech. */
+const SYSTEM_IPS = new Set(['127.0.0.1', '::1']);
+const initialMode = (s: { starts_at: string | null; ends_at: string | null }): ScheduleMode => (s.starts_at ? 'window' : s.ends_at ? 'duration' : 'unlimited');
+const DURATION_PRESETS = [1, 3, 7, 14, 30] as const;
+
+/** ISO UTC → hodnota pro `datetime-local` v místním čase prohlížeče. */
+function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Hodnota `datetime-local` (místní čas) → ISO UTC; prázdná nebo neplatná = null. */
+function fromLocalInput(value: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+let ruleKeySeq = 0;
+type SavedRule = AdminSiteSettings['sandbox_ip_whitelist']['ip_rules'][number];
+const toRows = (rules: SavedRule[]): RuleRow[] =>
+  rules.filter((r) => !SYSTEM_IPS.has(r.ip)).map((r) => ({ key: ++ruleKeySeq, ip: r.ip, label: r.label ?? '', mode: r.expires_at ? 'until' : 'permanent', expires: toLocalInput(r.expires_at) }));
+
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000).toISOString());
+
+const STATE_BADGE: Record<WhitelistState, string> = {
+  off: 'border-stone-400 bg-stone-100 text-stone-700 dark:border-stone-500 dark:bg-stone-900 dark:text-stone-300',
+  active: 'border-green-600 bg-green-50 text-green-700 dark:border-green-500 dark:bg-green-950 dark:text-green-300',
+  active_until: 'border-green-600 bg-green-50 text-green-700 dark:border-green-500 dark:bg-green-950 dark:text-green-300',
+  scheduled: 'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-200',
+  expired: 'border-red-600 bg-red-50 text-red-700 dark:border-red-500 dark:bg-red-950 dark:text-red-300',
+};
+
+/** „2 d 14 h 32 m 10 s“ (nulové vedoucí jednotky se vynechají). */
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [d ? `${d} d` : '', d || h ? `${h} h` : '', d || h || m ? `${m} m` : '', `${s} s`].filter(Boolean).join(' ');
+}
+
 function SandboxSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
   const t = useDictionary().admin.settings;
+  const lang = useLang();
   const mutation = useSettingsMutation();
-  const [enabled, setEnabled] = useState(data.site.sandbox_ip_whitelist.enabled);
-  const [ips, setIps] = useState(data.site.sandbox_ip_whitelist.ips.join('\n'));
+  const saved = data.site.sandbox_ip_whitelist;
+  const [enabled, setEnabled] = useState(saved.enabled);
+  const [mode, setMode] = useState<ScheduleMode>(initialMode(saved));
+  const [startsAt, setStartsAt] = useState(toLocalInput(saved.starts_at));
+  const [endsAt, setEndsAt] = useState(toLocalInput(saved.ends_at));
+  const [customAmount, setCustomAmount] = useState('');
+  const [customUnit, setCustomUnit] = useState<'days' | 'hours'>('days');
+  const [rows, setRows] = useState<RuleRow[]>(() => toRows(saved.ip_rules));
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    setEnabled(data.site.sandbox_ip_whitelist.enabled);
-    setIps(data.site.sandbox_ip_whitelist.ips.join('\n'));
-  }, [data.site.sandbox_ip_whitelist]);
+    setEnabled(saved.enabled);
+    setMode(initialMode(saved));
+    setStartsAt(toLocalInput(saved.starts_at));
+    setEndsAt(toLocalInput(saved.ends_at));
+    setRows(toRows(saved.ip_rules));
+  }, [saved]);
+
+  // Živý odpočet po sekundách (jen když je co odpočítávat).
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const startsIso = mode === 'window' ? fromLocalInput(startsAt) : null;
+  const endsIso = mode === 'unlimited' ? null : fromLocalInput(endsAt);
+  const state = whitelistState({ enabled, starts_at: startsIso, ends_at: endsIso }, now);
+  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' }) : '');
+  const stateLabel = {
+    off: t.stateOff,
+    active: t.stateActive,
+    scheduled: fmt(t.stateScheduled, { date: formatDate(startsIso) }),
+    active_until: fmt(t.stateActiveUntil, { date: formatDate(endsIso) }),
+    expired: t.stateExpired,
+  }[state];
+  const countdown =
+    state === 'scheduled' && startsIso
+      ? fmt(t.countdownStarts, { time: formatRemaining(Date.parse(startsIso) - now) })
+      : state === 'active_until' && endsIso
+        ? fmt(t.countdownEnds, { time: formatRemaining(Date.parse(endsIso) - now) })
+        : null;
+
+  const changeMode = (next: ScheduleMode) => {
+    setMode(next);
+    if (next === 'unlimited') {
+      setStartsAt('');
+      setEndsAt('');
+    } else if (next === 'duration') {
+      setStartsAt('');
+      if (!endsAt) setEndsAt(inHours(24));
+    }
+  };
+  const customHours = Number(customAmount) * (customUnit === 'days' ? 24 : 1);
+  const updateRow = (key: number, patch: Partial<RuleRow>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const changeRuleMode = (key: number, next: RuleMode) =>
+    updateRow(key, { mode: next, expires: next === 'permanent' ? '' : next === '24h' ? inHours(24) : next === '7d' ? inHours(168) : inHours(24) });
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const list = splitLines(ips);
-    const invalid = list.find((ip) => !isValidIpOrCidr(ip));
+    const filled = rows.filter((r) => r.ip.trim());
+    const invalid = filled.find((r) => !isValidIpOrCidr(r.ip.trim()));
     if (invalid) {
-      setError(fmt(t.invalidIp, { value: invalid }));
+      setError(fmt(t.invalidIp, { value: invalid.ip.trim() }));
+      return;
+    }
+    if (mode !== 'unlimited' && !endsIso) {
+      setError(t.invalidSchedule);
+      return;
+    }
+    if (startsIso && endsIso && Date.parse(endsIso) <= Date.parse(startsIso)) {
+      setError(t.invalidSchedule);
       return;
     }
     setError(null);
-    mutation.mutate({ sandbox_ip_whitelist: { enabled, ips: list } });
+    const hidden = saved.ip_rules.filter((r) => SYSTEM_IPS.has(r.ip)).map((r) => ({ ip: r.ip, ...(r.label ? { label: r.label } : {}), expires_at: r.expires_at ?? null }));
+    mutation.mutate({
+      sandbox_ip_whitelist: {
+        enabled,
+        starts_at: startsIso,
+        ends_at: endsIso,
+        ip_rules: [...hidden, ...filled.map((r) => ({ ip: r.ip.trim(), ...(r.label.trim() ? { label: r.label.trim() } : {}), expires_at: r.mode === 'permanent' ? null : fromLocalInput(r.expires) }))],
+      },
+    });
   };
+
+  const modeBtn = (active: boolean) =>
+    `rounded-xl border-2 px-3 py-1.5 text-xs font-black transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+      active ? 'border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500 dark:text-black' : 'border-black bg-white text-black hover:border-green-600 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500'
+    }`;
 
   return (
     <Section title={t.sandboxTitle} hint={t.sandboxHint}>
       <form onSubmit={onSubmit} className="space-y-5">
         <Toggle label={t.sandboxEnabled} checked={enabled} disabled={!editable} onChange={setEnabled} />
+
+        <fieldset className="space-y-3 rounded-2xl border-2 border-black p-4 dark:border-white" disabled={!editable}>
+          <legend className="px-1 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.scheduleTitle}</legend>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.scheduleTitle}>
+              {(['unlimited', 'duration', 'window'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} className={modeBtn(mode === m)} onClick={() => changeMode(m)}>
+                  {t.scheduleModes[m]}
+                </button>
+              ))}
+            </div>
+            <span role="status" className={`rounded-xl border-2 px-3 py-1 text-xs font-black ${STATE_BADGE[state]}`}>
+              {stateLabel}
+            </span>
+          </div>
+
+          {mode === 'duration' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {DURATION_PRESETS.map((days) => (
+                <button key={days} type="button" className={smallButtonClass} onClick={() => setEndsAt(inHours(days * 24))}>
+                  {t.presets[String(days) as keyof typeof t.presets]}
+                </button>
+              ))}
+              <span className="mx-1 text-xs font-bold text-stone-500 dark:text-stone-400">{t.customDuration}</span>
+              <input
+                type="number"
+                min={1}
+                max={3650}
+                inputMode="numeric"
+                aria-label={t.customDuration}
+                value={customAmount}
+                onChange={(e) => setCustomAmount(e.target.value)}
+                className={`${inputClass} !w-20`}
+              />
+              <select aria-label={t.customUnit} value={customUnit} onChange={(e) => setCustomUnit(e.target.value as 'days' | 'hours')} className={`${inputClass} !w-auto`}>
+                <option value="days">{t.unitDays}</option>
+                <option value="hours">{t.unitHours}</option>
+              </select>
+              <button type="button" className={smallButtonClass} disabled={!(customHours >= 1)} onClick={() => setEndsAt(inHours(customHours))}>
+                {t.applyDuration}
+              </button>
+            </div>
+          ) : null}
+
+          {mode !== 'unlimited' ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {mode === 'window' ? (
+                <div>
+                  <label htmlFor="sandbox-starts" className={labelClass}>
+                    {t.startsAt}
+                  </label>
+                  <input id="sandbox-starts" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={inputClass} />
+                </div>
+              ) : null}
+              <div>
+                <label htmlFor="sandbox-ends" className={labelClass}>
+                  {mode === 'window' ? t.windowEnd : t.endsAt}
+                </label>
+                <input id="sandbox-ends" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className={inputClass} />
+              </div>
+            </div>
+          ) : null}
+
+          {countdown ? (
+            <p className="rounded-xl border-2 border-green-600 bg-green-50 px-3 py-2 text-sm font-black tabular-nums text-green-800 dark:border-green-500 dark:bg-green-950 dark:text-green-300" role="timer" aria-live="off">
+              {countdown}
+              {state === 'active_until' && endsIso ? <span className="ml-2 text-xs font-bold text-stone-600 dark:text-stone-300">({fmt(t.exactEnd, { date: formatDate(endsIso) })})</span> : null}
+            </p>
+          ) : null}
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{t.scheduleHint}</p>
+        </fieldset>
+
         <div>
-          <label htmlFor="sandbox-ips" className={labelClass}>
-            {t.sandboxIps}
-          </label>
-          <textarea
-            id="sandbox-ips"
-            rows={4}
-            value={ips}
-            disabled={!editable}
-            onChange={(e) => setIps(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            className={`${inputClass} font-mono`}
-          />
-          {error ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{error}</p> : null}
-          <p className="mt-2 text-xs font-bold text-stone-500 dark:text-stone-400">
-            {fmt(t.sandboxYourIp, { ip: data.clientIp ?? t.sandboxUnknownIp })}
+          <span className={labelClass}>{t.sandboxIps}</span>
+          <p className="mb-2 text-xs font-bold text-stone-500 dark:text-stone-400">
+            <span className="mr-2 rounded-full border-2 border-stone-400 px-2 py-0.5 dark:border-stone-500">{t.systemIps}</span>
           </p>
+          {rows.length === 0 ? <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{t.ipRulesEmpty}</p> : null}
+          <ul className="divide-y-2 divide-black/10 rounded-2xl border-2 border-black dark:divide-white/10 dark:border-white">
+            {rows.map((row, index) => {
+              const expired = row.mode !== 'permanent' && Date.parse(fromLocalInput(row.expires) ?? '') <= now;
+              return (
+                <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-2 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_auto_auto]">
+                  <input
+                    aria-label={`${t.ipAddress} ${index + 1}`}
+                    placeholder={t.ipAddress}
+                    value={row.ip}
+                    disabled={!editable}
+                    onChange={(e) => updateRow(row.key, { ip: e.target.value })}
+                    aria-invalid={error ? true : undefined}
+                    className={`${inputClass} font-mono`}
+                  />
+                  <div className="order-3 col-span-2 md:order-none md:col-span-1">
+                    <input
+                      aria-label={`${t.ipLabel} ${index + 1}`}
+                      placeholder={t.ipLabel}
+                      value={row.label}
+                      maxLength={IP_LABEL_MAX}
+                      disabled={!editable}
+                      onChange={(e) => updateRow(row.key, { label: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="order-4 col-span-2 flex flex-wrap items-center gap-2 md:order-none md:col-span-1">
+                    <select aria-label={t.ipValidity} value={row.mode} disabled={!editable} onChange={(e) => changeRuleMode(row.key, e.target.value as RuleMode)} className={`${inputClass} !w-auto`}>
+                      <option value="permanent">{t.ipPermanent}</option>
+                      <option value="24h">{t.ip24h}</option>
+                      <option value="7d">{t.ip7d}</option>
+                      <option value="until">{t.ipUntil}</option>
+                    </select>
+                    {row.mode !== 'permanent' ? (
+                      <input type="datetime-local" aria-label={t.ipUntil} value={row.expires} disabled={!editable} onChange={(e) => updateRow(row.key, { mode: 'until', expires: e.target.value })} className={`${inputClass} !w-auto`} />
+                    ) : null}
+                    {expired ? <span className="rounded-xl border-2 border-red-600 px-2 py-1 text-xs font-black text-red-700 dark:border-red-500 dark:text-red-300">{t.ipExpiredBadge}</span> : null}
+                  </div>
+                  {editable ? (
+                    <button type="button" className={`${dangerButtonClass} !px-2.5`} onClick={() => setRows((list) => list.filter((r) => r.key !== row.key))} aria-label={`${t.ipRemove} ${index + 1}`} title={t.ipRemove}>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {editable ? (
+            <button type="button" className={`${smallButtonClass} mt-3`} onClick={() => setRows((list) => [...list, { key: ++ruleKeySeq, ip: '', label: '', mode: 'permanent', expires: '' }])}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.ipAdd}
+            </button>
+          ) : null}
+          {error ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{error}</p> : null}
+          <p className="mt-2 text-xs font-bold text-stone-500 dark:text-stone-400">{fmt(t.sandboxYourIp, { ip: data.clientIp ?? t.sandboxUnknownIp })}</p>
         </div>
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>
+      <IpRequestsPanel editable={editable} />
       <BlockPageSection data={data} editable={editable} />
     </Section>
+  );
+}
+
+type IpRequestRow = { id: string; ip_address: string; requester_name: string; requester_contact: string; reason: string | null; status: 'pending' | 'approved' | 'rejected'; resolved_at: string | null; created_at: string };
+const REQUESTS_KEY = ['admin', 'ip-requests'] as const;
+
+/** Žádosti o přístup ze stránky 403: přidat trvale / na 24 h / na 7 dní / zamítnout jedním klikem. */
+function IpRequestsPanel({ editable }: { editable: boolean }) {
+  const t = useDictionary().admin.settings.requests;
+  const lang = useLang();
+  const errorMessage = useAdminErrorMessage();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: REQUESTS_KEY,
+    queryFn: () => authFetch<{ pending: IpRequestRow[]; history: IpRequestRow[] }>('/api/admin/ip-requests'),
+    refetchInterval: 30_000,
+  });
+  const resolve = useMutation({
+    mutationFn: (vars: { id: string; action: 'approve_permanent' | 'approve_temp' | 'reject'; hours?: number }) =>
+      authFetch(`/api/admin/ip-requests/${vars.id}`, { method: 'POST', body: JSON.stringify({ action: vars.action, ...(vars.hours ? { hours: vars.hours } : {}) }) }),
+    onSuccess: (_d, vars) => {
+      showToast(vars.action === 'reject' ? t.rejected : t.approved, 'success');
+      // Schválení mění i seznam IP: obnov oba seznamy.
+      void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (e) => {
+      showToast(errorMessage(e), 'error');
+      void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
+    },
+  });
+  const date = (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'short', timeStyle: 'short' });
+  const pending = query.data?.pending ?? [];
+  const history = query.data?.history ?? [];
+
+  return (
+    <section className="mt-6 space-y-3 rounded-2xl border-2 border-black p-4 dark:border-white" aria-labelledby="ip-requests-title">
+      <h3 id="ip-requests-title" className="flex flex-wrap items-center gap-2 text-sm font-black uppercase tracking-[0.12em] text-black dark:text-white">
+        {t.title}
+        <span className={`rounded-full border-2 px-2 py-0.5 text-[11px] ${pending.length ? 'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-200' : 'border-stone-400 text-stone-600 dark:border-stone-500 dark:text-stone-300'}`}>
+          {fmt(t.pendingCount, { count: pending.length })}
+        </span>
+      </h3>
+      {query.isError ? <p className="text-xs font-bold text-red-600 dark:text-red-400">{t.loadError}</p> : null}
+      {query.data && !pending.length ? <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{t.empty}</p> : null}
+      <ul className="space-y-2">
+        {pending.map((r) => (
+          <li key={r.id} className="space-y-2 rounded-xl border-2 border-black/30 p-3 dark:border-white/30">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+              <code className="font-black text-black dark:text-white">{r.ip_address}</code>
+              <span className="font-bold text-black dark:text-white">{r.requester_name}</span>
+              {r.requester_contact ? <span className="break-all text-stone-600 dark:text-stone-300">{r.requester_contact}</span> : null}
+              <span className="text-xs text-stone-500 dark:text-stone-400">{date(r.created_at)}</span>
+            </div>
+            {r.reason ? <p className="break-words text-sm font-medium text-stone-700 dark:text-stone-300">{r.reason}</p> : null}
+            {editable ? (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={primaryButtonClass} disabled={resolve.isPending} onClick={() => resolve.mutate({ id: r.id, action: 'approve_permanent' })}>
+                  {t.addPermanent}
+                </button>
+                <button type="button" className={smallButtonClass} disabled={resolve.isPending} onClick={() => resolve.mutate({ id: r.id, action: 'approve_temp', hours: 24 })}>
+                  {t.add24h}
+                </button>
+                <button type="button" className={smallButtonClass} disabled={resolve.isPending} onClick={() => resolve.mutate({ id: r.id, action: 'approve_temp', hours: 168 })}>
+                  {t.add7d}
+                </button>
+                <button type="button" className={dangerButtonClass} disabled={resolve.isPending} onClick={() => resolve.mutate({ id: r.id, action: 'reject' })}>
+                  {t.reject}
+                </button>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {history.length ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-300">{t.history}</summary>
+          <ul className="mt-2 space-y-1 font-medium text-stone-700 dark:text-stone-300">
+            {history.map((r) => (
+              <li key={r.id}>
+                <code className="font-black">{r.ip_address}</code> · {r.requester_name} · {r.status === 'approved' ? t.statusApproved : t.statusRejected}
+                {r.resolved_at ? ` · ${date(r.resolved_at)}` : ''}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
   );
 }
 
