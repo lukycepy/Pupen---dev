@@ -36,6 +36,7 @@ export default function ResultBars({
   const xl = size === 'xl';
 
   return (
+    <div className={xl ? 'space-y-[1.2cqw]' : 'space-y-3'}>
     <ul className={xl ? 'space-y-[1.2cqw]' : 'space-y-3'}>
       {ids.map((id) => {
         const n = result.tally.counts[id] ?? 0;
@@ -64,5 +65,7 @@ export default function ResultBars({
         );
       })}
     </ul>
+    {result.chairDecided ? <p className={`font-bold text-stone-700 dark:text-stone-300 ${xl ? 'text-[1.8cqw]' : 'text-sm'}`}>{dict.voting.chairDecided}</p> : null}
+    </div>
   );
 }

@@ -512,7 +512,8 @@
       "member_history_added": "Přidání historie funkce",
       "member_history_deleted": "Smazání historie funkce",
       "member_bulk_updated": "Hromadná úprava členů",
-      "member_exported": "Export evidence členů"
+      "member_exported": "Export evidence členů",
+      "voting_question_tiebreak": "Rozhodnutí předsedy při rovnosti hlasů"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -769,7 +770,8 @@
       "code_required": "Registrace vyžaduje kód.",
       "limit_reached": "Dosažen maximální počet položek.",
       "too_early": "Dotazník je dostupný až po začátku akce.",
-      "already_answered": "Dotazník už byl vyplněn."
+      "already_answered": "Dotazník už byl vyplněn.",
+      "invalid_option": "Tato volba není pro rozhodnutí povolená."
     },
     "editor": {
       "new": "Nový",
@@ -1361,7 +1363,25 @@
         "opensAtHint": "Nepovinné. Bod se otevře sám, pokud schůze běží a žádný jiný bod není otevřený.",
         "closesAt": "Konec hlasování",
         "closesAtHint": "Nepovinné. Po tomto čase se hlasy nepřijímají a bod se automaticky uzavře.",
-        "windowInvalid": "Konec hlasování musí být po automatickém otevření."
+        "windowInvalid": "Konec hlasování musí být po automatickém otevření.",
+        "template": "Šablona bodu",
+        "templateHint": "Předvyplní typ, tajnost a texty podle typické situace. Texty v hranatých závorkách doplňte.",
+        "templateNone": "Bez šablony",
+        "templates": {
+          "accept_member": "Přijetí nového člena",
+          "approve_expense": "Schválení výdaje",
+          "bylaws_change": "Změna stanov",
+          "committee_election": "Volba do výboru"
+        },
+        "templateOverwrite": "Šablona přepíše vyplněné texty bodu. Pokračovat?",
+        "attachments": "Přílohy bodu",
+        "attachmentsHint": "Vyberte interní dokumenty (např. návrh rozpočtu nebo znění změny stanov), které členové uvidí u bodu. Nahrajte je dřív v sekci Dokumenty.",
+        "attachmentsEmpty": "Zatím nejsou nahrané žádné interní dokumenty.",
+        "tiebreakTitle": "Rovnost hlasů",
+        "tiebreakHint": "Hlasy se rovnají. Podle stanov může rozhodnout hlas předsedy; rozhodnutí se zapíše otevřeně, nelze ho změnit a objeví se v zápisu.",
+        "tiebreakConfirm": "Zapsat rozhodnutí předsedy: {choice}? Nelze vzít zpět.",
+        "tiebreakChoose": "Rozhodl předseda: {choice}",
+        "tiebreakSaved": "Rozhodnutí předsedy bylo zapsáno."
       },
       "registry": {
         "title": "Evidence členů",
@@ -2436,7 +2456,8 @@
     "annulledTitle": "HLASOVÁNÍ ZRUŠENO",
     "roundLabel": "{n}. hlasování (opakované)",
     "proposedBy": "Navrhl(a): {name}",
-    "reasonLine": "Důvod: {reason}"
+    "reasonLine": "Důvod: {reason}",
+    "chairDecided": "Při rovnosti hlasů rozhodl hlas předsedy."
   },
   "memberPortal": {
     "metaTitle": "Členská sekce",
@@ -2658,6 +2679,20 @@
       "counted": "Hlas s tímto kódem je započítaný.",
       "missing": "Hlas s tímto kódem nebyl nalezen (při změně hlasu platí jen poslední kód).",
       "error": "Ověření se nepodařilo, zkus to prosím znovu."
+    },
+    "attachments": "Přílohy",
+    "archive": {
+      "link": "Archiv hlasování a usnesení",
+      "metaTitle": "Archiv hlasování",
+      "title": "Archiv hlasování",
+      "subtitle": "Uzavřená hlasování a usnesení spolku, s možností hledání.",
+      "back": "← Zpět na hlasování",
+      "searchLabel": "Hledat v názvu a popisu bodu",
+      "search": "Hledat",
+      "empty": "Zatím nejsou žádná uzavřená hlasování.",
+      "emptySearch": "Hledanému textu neodpovídá žádné uzavřené hlasování.",
+      "membersOnly": "Archiv je dostupný jen řádným členům.",
+      "error": "Archiv se nepodařilo načíst."
     }
   },
   "projection": {

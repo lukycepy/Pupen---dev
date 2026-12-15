@@ -512,7 +512,8 @@
       "member_history_added": "Position history added",
       "member_history_deleted": "Position history deleted",
       "member_bulk_updated": "Members bulk updated",
-      "member_exported": "Member registry exported"
+      "member_exported": "Member registry exported",
+      "voting_question_tiebreak": "Chair decision on a tied vote"
     },
     "users": {
       "searchLabel": "Search users",
@@ -769,7 +770,8 @@
       "code_required": "Registration requires a code.",
       "limit_reached": "The maximum number of items was reached.",
       "too_early": "The questionnaire is available after the event starts.",
-      "already_answered": "The questionnaire was already submitted."
+      "already_answered": "The questionnaire was already submitted.",
+      "invalid_option": "This choice is not allowed for the decision."
     },
     "editor": {
       "new": "New",
@@ -1361,7 +1363,25 @@
         "opensAtHint": "Optional. The item opens by itself if the meeting is running and no other item is open.",
         "closesAt": "Voting ends",
         "closesAtHint": "Optional. After this time no votes are accepted and the item closes automatically.",
-        "windowInvalid": "The end of voting must be after the automatic opening."
+        "windowInvalid": "The end of voting must be after the automatic opening.",
+        "template": "Item template",
+        "templateHint": "Pre-fills the type, secrecy and texts for a typical situation. Fill in the texts in square brackets.",
+        "templateNone": "No template",
+        "templates": {
+          "accept_member": "Admitting a new member",
+          "approve_expense": "Approving an expense",
+          "bylaws_change": "Bylaws amendment",
+          "committee_election": "Committee election"
+        },
+        "templateOverwrite": "The template will overwrite the filled-in texts. Continue?",
+        "attachments": "Item attachments",
+        "attachmentsHint": "Pick internal documents (e.g. a budget proposal or the wording of a bylaws change) that members will see with the item. Upload them in the Documents section first.",
+        "attachmentsEmpty": "No internal documents have been uploaded yet.",
+        "tiebreakTitle": "Tied vote",
+        "tiebreakHint": "The votes are equal. Under the bylaws the chair’s vote may decide; the decision is recorded openly, cannot be changed and appears in the minutes.",
+        "tiebreakConfirm": "Record the chair’s decision: {choice}? This cannot be undone.",
+        "tiebreakChoose": "Chair decided: {choice}",
+        "tiebreakSaved": "The chair’s decision was recorded."
       },
       "registry": {
         "title": "Member registry",
@@ -2436,7 +2456,8 @@
     "annulledTitle": "VOTE ANNULLED",
     "roundLabel": "Vote {n} (repeated)",
     "proposedBy": "Proposed by: {name}",
-    "reasonLine": "Reason: {reason}"
+    "reasonLine": "Reason: {reason}",
+    "chairDecided": "The chair’s vote decided the tie."
   },
   "memberPortal": {
     "metaTitle": "Members' area",
@@ -2658,6 +2679,20 @@
       "counted": "The vote with this code is counted.",
       "missing": "No vote with this code was found (after a vote change only the latest code is valid).",
       "error": "Verification failed, please try again."
+    },
+    "attachments": "Attachments",
+    "archive": {
+      "link": "Archive of votes and resolutions",
+      "metaTitle": "Voting archive",
+      "title": "Voting archive",
+      "subtitle": "Closed votes and resolutions of the association, searchable.",
+      "back": "← Back to voting",
+      "searchLabel": "Search the item title and description",
+      "search": "Search",
+      "empty": "There are no closed votes yet.",
+      "emptySearch": "No closed vote matches the search text.",
+      "membersOnly": "The archive is available to full members only.",
+      "error": "The archive could not be loaded."
     }
   },
   "projection": {

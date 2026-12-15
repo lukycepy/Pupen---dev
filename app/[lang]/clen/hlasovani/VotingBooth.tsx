@@ -10,6 +10,7 @@ import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass, small
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { pick } from '@/lib/content';
+import { memberDocumentDownloadPath } from '@/lib/members';
 import { fmt } from '@/lib/format';
 import { ABSTAIN, NO, RECEIPT_RE, VOTING_POLL_MS, choiceIds, choiceLabel, windowExpired, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
 import ProposalBox from './ProposalBox';
@@ -351,6 +352,20 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         {question.is_secret ? dict.voting.secretHint : dict.voting.publicHint}
       </p>
 
+      {question.attachment_docs.length ? (
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">{t.attachments}</p>
+          <ul className="mt-1 space-y-1">
+            {question.attachment_docs.map((d) => (
+              <li key={d.id}>
+                <a href={memberDocumentDownloadPath(d.id)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-green-700 underline-offset-4 hover:underline dark:text-green-400">
+                  {pick(d as unknown as Record<string, unknown>, 'title', lang)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {question.allow_vote_change && !question.is_secret ? <p className="text-xs font-bold text-stone-600 dark:text-stone-300">{t.changeAllowedHint}</p> : null}
 
       {question.has_voted && !changing ? (

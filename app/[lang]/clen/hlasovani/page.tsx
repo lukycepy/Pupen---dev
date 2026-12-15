@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionUser, type AuthContext } from '@/lib/auth';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
@@ -62,6 +63,11 @@ export default async function VotingPage({ params }: { params: Promise<{ lang: s
       subtitle={dict.votingPage.subtitle}
     >
       <VotingBooth />
+      <p className="pt-4">
+        <Link href={`/${lang}/clen/hlasovani/archiv`} className="text-xs font-black uppercase tracking-[0.12em] text-green-700 hover:underline dark:text-green-400">
+          {dict.votingPage.archive.link}
+        </Link>
+      </p>
     </MemberShell>
   );
 }

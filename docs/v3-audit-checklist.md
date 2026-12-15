@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `021_member_evidence.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `022_voting_tiebreak_attachments.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `021_member_evidence.sql` (moduly Kalendář, Sc
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 201 |
-| `[TODO-1]` | 48 |
+| `[DONE]` | 205 |
+| `[TODO-1]` | 44 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -208,7 +208,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **VOT-011** (Hlasování, ankety & komunita) Ochrana veřejných anket proti vícenásobnému hlasování (rate limit / ČZU e-mail / přihlášení) — Volitelně: hlasování jen přihlášených (1 hlas na účet), nebo anonymně (httpOnly cookie zařízení + limit 5 hlasů / 10 min a 30 / h na IP). V DB je jen HMAC klíč hlasujícího odděleně od volby; atomicky přes `cast_poll_vote()`.
 - `[DONE]` **VOT-012** (Hlasování, ankety & komunita) Live výsledky hlasování v režimu promítání na plátno (pro valnou hromadu nebo akce) — 16:9 projekce.
 - `[TODO-2]` **VOT-013** (Hlasování, ankety & komunita) Integrace nástroje 'Linka od Pupenu' (vyhledávání interních telefonních klapek ČZU) do portálu — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
-- `[TODO-1]` **VOT-024** (Hlasování, ankety & komunita) Možnost přidat k hlasovacímu bodu přílohy (návrh rozpočtu, text změny stanov) — Přílohy k hlasovacímu bodu.
+- `[DONE]` **VOT-024** (Hlasování, ankety & komunita) Možnost přidat k hlasovacímu bodu přílohy (návrh rozpočtu, text změny stanov) — Přílohy bodu hlasování: správce vybere interní dokumenty členů (migrace 022, `voting_questions.attachments`), členové je vidí a stahují u bodu přes podepsaný odkaz.
 - `[TODO-1]` **VOT-025** (Hlasování, ankety & komunita) Diskuzní vlákno přímo pod hlasovacím bodem pro debatu před odevzdáním hlasu — Diskuzní vlákno pod bodem.
 - `[DONE]` **VOT-026** (Hlasování, ankety & komunita) Možnost změnit svůj hlas do doby, než se hlasování uzavře (u netajného hlasování) — **Nově (migrace 012):** `allow_vote_change` (výchozí false, check zakazuje u tajného bodu), cast_vote() nahradí jmenovitý hlas.
 - `[DONE]` **VOT-027** (Hlasování, ankety & komunita) Kryptografické ověření (receipt hash) u tajného hlasování, že můj hlas byl započítán — **Nově (migrace 012):** Potvrzení: cast_vote() vrátí náhodný kód, DB drží jen SHA-256; `/api/voting/receipt` řekne jen „započteno ano/ne“.
@@ -599,9 +599,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **VOT-033** (Hlasování, ankety & komunita) Fotokoutek / fotosoutěž na webu s hlasováním studentů o nejlepší fotku semestru — Typ ankety Fotosoutěž: možnosti s fotkami (upload bez EXIF do `public-assets/content/polls`), hlasování o nejlepší fotku.
 - `[TODO-2]` **VOT-034** (Hlasování, ankety & komunita) Katalog studentských spolků na ČZU (spřátelené spolky a kontakty) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-1]` **VOT-035** (Hlasování, ankety & komunita) Hlasování pomocí QR kódu na fyzické schůzi (rychlé sčítání rukou digitálně) — QR kód na schůzi přímo do hlasovací kabiny.
-- `[TODO-1]` **VOT-036** (Hlasování, ankety & komunita) Archiv všech uzavřených hlasování a usnesení s fulltextovým vyhledáváním — Archiv uzavřených hlasování a usnesení s vyhledáváním.
-- `[TODO-1]` **VOT-037** (Hlasování, ankety & komunita) Váhované hlasování (např. při rovnosti hlasů rozhoduje hlas předsedkyně dle stanov) — Rozhodující hlas předsedy při rovnosti (volitelně).
-- `[TODO-1]` **VOT-038** (Hlasování, ankety & komunita) Šablony hlasování (přijetí člena, schválení výdaje, změna stanov, volba výboru) — Šablony bodů (přijetí člena, výdaj, změna stanov, volba výboru).
+- `[DONE]` **VOT-036** (Hlasování, ankety & komunita) Archiv všech uzavřených hlasování a usnesení s fulltextovým vyhledáváním — Archiv uzavřených hlasování a usnesení `/clen/hlasovani/archiv` s fulltextovým hledáním v názvu a popisu bodu, výsledky jako součty a verdikt.
+- `[DONE]` **VOT-037** (Hlasování, ankety & komunita) Váhované hlasování (např. při rovnosti hlasů rozhoduje hlas předsedkyně dle stanov) — Rozhodující hlas předsedy při rovnosti hlasů (Pro = Proti, shoda vítězů): zapisuje se otevřeně jednou a nezměnitelně (trigger), výsledek a zápis to označují.
+- `[DONE]` **VOT-038** (Hlasování, ankety & komunita) Šablony hlasování (přijetí člena, schválení výdaje, změna stanov, volba výboru) — Šablony bodů hlasování (přijetí člena, schválení výdaje, změna stanov, volba do výboru) předvyplní typ, tajnost a texty v obou jazycích.
 - `[DONE]` **VOT-039** (Hlasování, ankety & komunita) Export výsledků ankety do grafu (PNG/SVG) pro sdílení na Instagram Stories — Export výsledků do SVG a PNG 1080×1920 (Instagram Stories) přímo v prohlížeči, na veřejné stránce i v adminu.
 - `[DONE]` **VOT-040** (Hlasování, ankety & komunita) Možnost 'Zdržet se hlasování' jasně oddělená od 'Nehlasoval' — „Zdržel se“ oddělené od „Nehlasoval“.
 - `[TODO-2]` **VOT-041** (Hlasování, ankety & komunita) Sekce 'Ztráty a nálezy' z akcí Pupenu a klubovny A341 — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).

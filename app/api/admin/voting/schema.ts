@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OPTION_ID_RE, QUESTION_TYPES, RESERVED_OPTION_IDS, VOTING_LIMITS, VOTING_SESSION_STATUSES } from '@/lib/voting';
+import { ATTACHMENTS_MAX, OPTION_ID_RE, QUESTION_TYPES, RESERVED_OPTION_IDS, VOTING_LIMITS, VOTING_SESSION_STATUSES } from '@/lib/voting';
 
 export const sessionSchema = z
   .object({
@@ -44,6 +44,8 @@ export const questionSchema = z
     closes_at: z.string().datetime({ offset: true }).nullable().default(null),
     /** VOT-026: změna hlasu do uzavření, jen u veřejného hlasování (CUST-001: výchozí false). */
     allow_vote_change: z.boolean().default(false),
+    /** VOT-024: přílohy bodu = odkazy na interní dokumenty členů. */
+    attachments: z.array(z.object({ document_id: z.string().uuid() }).strict()).max(ATTACHMENTS_MAX).default([]),
   })
   .strict()
   .refine((q) => !q.opens_at || !q.closes_at || Date.parse(q.closes_at) > Date.parse(q.opens_at))

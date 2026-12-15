@@ -140,7 +140,7 @@ export default async function MinutesPage({ params }: Props) {
                   </tbody>
                 </table>
                 <p className="text-sm">
-                  <strong>{t.verdict}:</strong> <span className="font-black uppercase">{dict.voting.verdicts[q.result.verdict]}</span>
+                  <strong>{t.verdict}:</strong> <span className="font-black uppercase">{dict.voting.verdicts[q.result.verdict]}</span>{q.result.chairDecided ? <span> ({dict.voting.chairDecided})</span> : null}
                 </p>
               </>
             ) : (

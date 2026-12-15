@@ -108,6 +108,13 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
   ]);
   if (mine.error) throw mine.error;
   const voted = new Set((mine.data ?? []).map((r) => r.question_id as string));
+  const docIds = Array.from(new Set(questions.flatMap((q) => q.attachments.map((a) => a.document_id))));
+  const docTitles = new Map<string, { id: string; title_cs: string; title_en: string }>();
+  if (docIds.length) {
+    const { data: docs, error: docsError } = await getServerSupabase().from('member_documents').select('id, title_cs, title_en').in('id', docIds);
+    if (docsError) console.error('[voting] přílohy:', docsError.message);
+    for (const d of docs ?? []) docTitles.set(d.id as string, { id: d.id as string, title_cs: d.title_cs as string, title_en: d.title_en as string });
+  }
 
   const views: MemberQuestionView[] = await Promise.all(
     questions.map(async (q) => {
@@ -117,6 +124,7 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
       void _sessionId;
       return {
         ...rest,
+        attachment_docs: q.attachments.map((a) => docTitles.get(a.document_id)).filter((d): d is { id: string; title_cs: string; title_en: string } => !!d),
         has_voted: voted.has(q.id),
         participants: participants.get(q.id) ?? 0,
         result,
@@ -202,4 +210,60 @@ export async function makeRoomForQuestion(sessionId: string, position: InsertPos
     if (error) throw error;
   }
   return order;
+}
+
+export type ArchiveItem = {
+  session: Pick<VotingSession, 'id' | 'title_cs' | 'title_en' | 'closed_at' | 'starts_at'>;
+  question: Pick<VotingQuestion, 'id' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'is_secret' | 'round_number' | 'tiebreak_option'>;
+  result: ReturnType<typeof computeResult>;
+};
+
+/** Hledaný text bezpečně do PostgREST filtru `or(...)`. */
+function sanitizeArchiveSearch(raw: string): string {
+  return raw.replace(/[,()*%_\\:"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+}
+
+/**
+ * Archiv uzavřených hlasování a usnesení (VOT-036) s fulltextovým hledáním v názvu a popisu bodu i schůze.
+ * Jen uzavřené (ne zrušené) body uzavřených nebo archivních schůzí; výsledky jen jako součty, jmenovité hlasy ne.
+ * Volat až po ověření, že uživatel je člen nebo správce.
+ */
+export async function loadVotingArchive(rawQuery: string, limit = 50): Promise<ArchiveItem[]> {
+  const supabase = getServerSupabase();
+  const { data: sessions, error } = await supabase
+    .from('voting_sessions')
+    .select(SESSION_COLUMNS)
+    .in('status', ['closed', 'archived'])
+    .order('closed_at', { ascending: false, nullsFirst: false })
+    .limit(200);
+  if (error) throw error;
+  const bySession = new Map((sessions ?? []).map((s) => [s.id as string, s as unknown as VotingSession]));
+  if (!bySession.size) return [];
+  const q = sanitizeArchiveSearch(rawQuery);
+  let query = supabase.from('voting_questions').select(QUESTION_COLUMNS).in('session_id', [...bySession.keys()]).eq('status', 'closed');
+  if (q) query = query.or(`title_cs.ilike."*${q}*",title_en.ilike."*${q}*",description_cs.ilike."*${q}*",description_en.ilike."*${q}*"`);
+  const { data, error: qError } = await query.order('closed_at', { ascending: false, nullsFirst: false }).limit(limit);
+  if (qError) throw qError;
+  return Promise.all(
+    (data ?? []).map(async (row) => {
+      const question = normalizeQuestion(row as Record<string, unknown>);
+      const session = bySession.get(question.session_id)!;
+      return {
+        session: { id: session.id, title_cs: session.title_cs, title_en: session.title_en, closed_at: session.closed_at, starts_at: session.starts_at },
+        question: {
+          id: question.id,
+          title_cs: question.title_cs,
+          title_en: question.title_en,
+          description_cs: question.description_cs,
+          description_en: question.description_en,
+          question_type: question.question_type,
+          options: question.options,
+          is_secret: question.is_secret,
+          round_number: question.round_number,
+          tiebreak_option: question.tiebreak_option,
+        },
+        result: computeResult(question, await tallyQuestion(question.id), session.quorum_required),
+      };
+    }),
+  );
 }

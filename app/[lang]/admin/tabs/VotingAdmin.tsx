@@ -18,6 +18,8 @@ import {
   VOTING_POLL_MS,
   choiceLabel,
   majorityQuorum,
+  tiebreakChoices,
+  type VotingAttachment,
   newOptionId,
   projectionPath,
   type NamedVote,
@@ -28,6 +30,8 @@ import {
   type MemberProposal,
   type VotingSession,
 } from '@/lib/voting';
+import { VOTING_TEMPLATE_KEYS, applyVotingTemplate, type VotingTemplateKey } from '@/lib/voting-templates';
+import type { MemberDocument } from '@/lib/members';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, SelectField, StatusPill, TextArea } from './editor';
@@ -268,6 +272,14 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
     mutationFn: (v: { id: string; reason: string }) => authFetch(`/api/admin/voting/questions/${v.id}/annul`, { method: 'POST', body: JSON.stringify({ reason: v.reason }) }),
     onSuccess: () => {
       showToast(t.annulled, 'success');
+      refresh();
+    },
+    onError,
+  });
+  const tiebreak = useMutation({
+    mutationFn: (v: { id: string; option: string }) => authFetch(`/api/admin/voting/questions/${v.id}/tiebreak`, { method: 'POST', body: JSON.stringify({ option: v.option }) }),
+    onSuccess: () => {
+      showToast(t.tiebreakSaved, 'success');
       refresh();
     },
     onError,
@@ -613,6 +625,27 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                   </div>
                 </div>
                 {q.result ? <ResultBars question={q} result={q.result} /> : null}
+                {q.result && !q.tiebreak_option && tiebreakChoices(q, q.result).length ? (
+                  <div className="space-y-2 rounded-xl border-2 border-amber-600 p-3 dark:border-amber-400">
+                    <p className="text-sm font-extrabold text-black dark:text-white">{t.tiebreakTitle}</p>
+                    <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.tiebreakHint}</p>
+                    {editable && session.status !== 'archived' ? (
+                      <div className="flex flex-wrap gap-2">
+                        {tiebreakChoices(q, q.result).map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            className={smallButtonClass}
+                            disabled={tiebreak.isPending}
+                            onClick={() => window.confirm(fmt(t.tiebreakConfirm, { choice: choiceLabel(c, q, lang, fixed) })) && tiebreak.mutate({ id: q.id, option: c })}
+                          >
+                            {fmt(t.tiebreakChoose, { choice: choiceLabel(c, q, lang, fixed) })}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 {q.named_votes && q.named_votes.length ? (
                   <details className="rounded-xl border-2 border-black p-3 dark:border-white">
                     <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{dict.voting.namedVotes}</summary>
@@ -667,7 +700,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
   );
 }
 
-type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'opens_at' | 'closes_at' | 'allow_vote_change'>;
+type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'opens_at' | 'closes_at' | 'allow_vote_change' | 'attachments'>;
 
 function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone }: { sessionId: string; sessionStatus: VotingSession['status']; question: AdminQuestion | null; nextOrder: number; onDone: () => void }) {
   const dict = useDictionary();
@@ -690,6 +723,7 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           opens_at: question.opens_at,
           closes_at: question.closes_at,
           allow_vote_change: question.allow_vote_change,
+          attachments: question.attachments ?? [],
         }
       : {
           sort_order: Math.max(0, nextOrder),
@@ -704,6 +738,7 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           opens_at: null,
           closes_at: null,
           allow_vote_change: false,
+          attachments: [],
         },
   );
   const [position, setPosition] = useState<'next' | 'end'>(sessionStatus === 'active' || sessionStatus === 'paused' ? 'next' : 'end');
@@ -731,6 +766,14 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
   });
 
   const needsOptions = form.question_type !== 'yes_no_abstain';
+  const docs = useQuery({ queryKey: ['admin', 'member-documents'], queryFn: () => authFetch<{ items: MemberDocument[] }>('/api/admin/members/documents'), staleTime: 60_000 });
+  const toggleAttachment = (documentId: string) =>
+    set('attachments', form.attachments.some((a) => a.document_id === documentId) ? form.attachments.filter((a) => a.document_id !== documentId) : [...form.attachments, { document_id: documentId } as VotingAttachment].slice(0, 10));
+  const applyTemplate = (key: VotingTemplateKey | '') => {
+    if (!key) return;
+    if ((form.title_cs.trim() || form.description_cs.trim()) && !window.confirm(t.templateOverwrite)) return;
+    setForm((f) => ({ ...f, ...applyVotingTemplate(key) }));
+  };
 
   return (
     <form
@@ -750,6 +793,15 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
     >
       <p className="text-sm font-extrabold text-black dark:text-white">{question ? t.editQuestion : t.addQuestion}</p>
       {locked ? <Notice tone="info">{t.locked}</Notice> : null}
+      {!question ? (
+        <SelectField<VotingTemplateKey | ''>
+          label={t.template}
+          value=""
+          onChange={applyTemplate}
+          hint={t.templateHint}
+          options={[{ value: '', label: t.templateNone }, ...VOTING_TEMPLATE_KEYS.map((k) => ({ value: k as VotingTemplateKey | '', label: t.templates[k] }))]}
+        />
+      ) : null}
       <Bilingual>
         <TextArea label={t.qTitleCs} value={form.title_cs} onChange={(v) => set('title_cs', v)} rows={2} maxLength={VOTING_LIMITS.title} required />
         <TextArea label={t.qTitleEn} value={form.title_en} onChange={(v) => set('title_en', v)} rows={2} maxLength={VOTING_LIMITS.title} />
@@ -809,6 +861,21 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
         disabled={locked}
         onChange={(v) => setForm((f) => ({ ...f, is_secret: v, allow_vote_change: v ? false : f.allow_vote_change }))}
       />
+      <fieldset disabled={locked} className="space-y-2 rounded-xl border-2 border-black p-4 dark:border-white">
+        <legend className="px-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.attachments}</legend>
+        <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.attachmentsHint}</p>
+        {docs.isPending ? <p className="text-xs text-stone-500">…</p> : (docs.data?.items ?? []).length === 0 ? (
+          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{t.attachmentsEmpty}</p>
+        ) : (
+          <ul className="max-h-48 space-y-1 overflow-y-auto">
+            {(docs.data?.items ?? []).map((d) => (
+              <li key={d.id}>
+                <CheckboxField label={d.title_cs} checked={form.attachments.some((a) => a.document_id === d.id)} onChange={() => toggleAttachment(d.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </fieldset>
       <CheckboxField label={t.allowVoteChange} hint={t.allowVoteChangeHint} checked={form.allow_vote_change && !form.is_secret} disabled={locked || form.is_secret} onChange={(v) => set('allow_vote_change', v)} />
       <div className="grid gap-5 sm:grid-cols-2">
         <DateTimeField label={t.opensAt} hint={t.opensAtHint} value={form.opens_at} onChange={(v) => set('opens_at', v)} disabled={locked} />

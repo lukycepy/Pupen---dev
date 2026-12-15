@@ -84,17 +84,43 @@ export type VotingQuestion = {
   closes_at: string | null;
   /** VOT-026: smí člen změnit hlas do uzavření (jen veřejné hlasování). */
   allow_vote_change: boolean;
+  /** VOT-037: rozhodnutí předsedy při rovnosti hlasů (id volby) a VOT-024: přílohy (odkazy na interní dokumenty). */
+  tiebreak_option: string | null;
+  attachments: VotingAttachment[];
 };
+
+export type VotingAttachment = { document_id: string };
+export const ATTACHMENTS_MAX = 10;
 
 export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, remind_non_voters, quorum_required, closed_at, created_at, updated_at';
 export const QUESTION_COLUMNS =
-  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at, opens_at, closes_at, allow_vote_change';
+  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at, opens_at, closes_at, allow_vote_change, tiebreak_option, attachments';
 
 export type Tally = { participants: number; ballots: number; counts: Record<string, number> };
 export type NamedVote = { name: string; selected: string[] };
 
 /** Výsledek bodu, jak ho vidí členové, projekce a zápis. */
-export type QuestionResult = { tally: Tally; verdict: Verdict; winners: string[]; quorumMet: boolean };
+export type QuestionResult = {
+  tally: Tally;
+  verdict: Verdict;
+  winners: string[];
+  quorumMet: boolean;
+  /** VOT-037: hlasy se rovnají a rozhodnout může předseda (dokud není zapsáno rozhodnutí). */
+  tied?: boolean;
+  /** VOT-037: výsledek určil rozhodující hlas předsedy. */
+  chairDecided?: boolean;
+};
+
+export function normalizeAttachments(raw: unknown): VotingAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: VotingAttachment[] = [];
+  for (const item of raw) {
+    const id = item && typeof item === 'object' ? (item as Record<string, unknown>).document_id : null;
+    if (typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) && !out.some((a) => a.document_id === id)) out.push({ document_id: id });
+    if (out.length >= ATTACHMENTS_MAX) break;
+  }
+  return out;
+}
 
 export function normalizeOptions(raw: unknown): VotingOption[] {
   if (!Array.isArray(raw)) return [];
@@ -116,6 +142,8 @@ export function normalizeQuestion(row: Record<string, unknown>): VotingQuestion 
     opens_at: typeof row.opens_at === 'string' ? row.opens_at : null,
     closes_at: typeof row.closes_at === 'string' ? row.closes_at : null,
     allow_vote_change: row.allow_vote_change === true,
+    tiebreak_option: typeof row.tiebreak_option === 'string' ? row.tiebreak_option : null,
+    attachments: normalizeAttachments(row.attachments),
   };
 }
 
@@ -159,19 +187,39 @@ export function choiceLabel(
  * - Ano/Ne/Zdržel se: schváleno, když „Pro“ získá nadpoloviční většinu odevzdaných hlasů (zdržení se počítá jako „ne-pro“),
  * - volba z možností: vítěz je možnost s nejvíce hlasy, při shodě nerozhodně (u výběru více možností se shoda nehodnotí).
  */
-export function computeResult(q: Pick<VotingQuestion, 'question_type' | 'options'>, tally: Tally, quorumRequired: number): QuestionResult {
+export function computeResult(
+  q: Pick<VotingQuestion, 'question_type' | 'options'> & { tiebreak_option?: string | null },
+  tally: Tally,
+  quorumRequired: number,
+): QuestionResult {
   const quorumMet = tally.participants >= Math.max(0, quorumRequired);
   if (!quorumMet) return { tally, verdict: 'inquorate', winners: [], quorumMet };
+  const tiebreak = q.tiebreak_option ?? null;
   if (q.question_type === 'yes_no_abstain') {
     const yes = tally.counts[YES] ?? 0;
+    const no = tally.counts[NO] ?? 0;
+    // Rovnost Pro a Proti (VOT-037): rozhoduje hlas předsedy, jinak platí běžné pravidlo (nadpoloviční většina).
+    if (yes > 0 && yes === no) {
+      if (tiebreak === YES || tiebreak === NO) return { tally, verdict: tiebreak === YES ? 'approved' : 'rejected', winners: tiebreak === YES ? [YES] : [], quorumMet, chairDecided: true };
+      return { tally, verdict: 'rejected', winners: [], quorumMet, tied: true };
+    }
     return { tally, verdict: yes * 2 > tally.ballots ? 'approved' : 'rejected', winners: yes * 2 > tally.ballots ? [YES] : [], quorumMet };
   }
   const scores = q.options.map((o) => ({ id: o.id, n: tally.counts[o.id] ?? 0 }));
   const max = Math.max(0, ...scores.map((s) => s.n));
   if (max === 0) return { tally, verdict: 'no_votes', winners: [], quorumMet };
   const winners = scores.filter((s) => s.n === max).map((s) => s.id);
-  const verdict: Verdict = winners.length > 1 && q.question_type === 'single_choice' ? 'tie' : 'decided';
-  return { tally, verdict, winners, quorumMet };
+  if (winners.length > 1 && q.question_type === 'single_choice') {
+    if (tiebreak && winners.includes(tiebreak)) return { tally, verdict: 'decided', winners: [tiebreak], quorumMet, chairDecided: true };
+    return { tally, verdict: 'tie', winners, quorumMet, tied: true };
+  }
+  return { tally, verdict: 'decided', winners, quorumMet };
+}
+
+/** Volby, ze kterých smí předseda rozhodnout (VOT-037); prázdné, když se nejedná o rovnost. */
+export function tiebreakChoices(q: Pick<VotingQuestion, 'question_type' | 'options'>, result: QuestionResult | null): string[] {
+  if (!result?.tied) return [];
+  return q.question_type === 'yes_no_abstain' ? [YES, NO] : result.winners;
 }
 
 /** Výchozí kvórum: nadpoloviční většina členů s hlasovacím právem (VOT-004). */
@@ -205,6 +253,8 @@ export function newOptionId(): string {
 
 /** Bod, jak ho vidí člen v hlasovací kabině. Výsledky jen u uzavřeného bodu. */
 export type MemberQuestionView = Omit<VotingQuestion, 'session_id'> & {
+  /** VOT-024: přílohy s názvy dokumentů (stažení přes /api/members/documents/[id]/download). */
+  attachment_docs: { id: string; title_cs: string; title_en: string }[];
   has_voted: boolean;
   participants: number;
   result: QuestionResult | null;
