@@ -10,6 +10,8 @@ export const sessionSchema = z
     starts_at: z.string().datetime({ offset: true }).nullable(),
     quorum_required: z.number().int().min(0).max(VOTING_LIMITS.quorumMax),
     allow_member_proposals: z.boolean().optional(),
+    /** VOT-008: upozornit nehlasující 24 h před koncem okna bodu (CUST-001: výchozí false). */
+    remind_non_voters: z.boolean().optional(),
   })
   .strict();
 
@@ -37,8 +39,15 @@ export const questionSchema = z
     options: z.array(optionSchema).max(VOTING_LIMITS.options),
     max_choices: z.number().int().min(1).max(VOTING_LIMITS.options),
     is_secret: z.boolean(),
+    /** VOT-007: volitelné časové okno (automatické otevření a uzavření řeší cron /api/cron/voting). */
+    opens_at: z.string().datetime({ offset: true }).nullable().default(null),
+    closes_at: z.string().datetime({ offset: true }).nullable().default(null),
+    /** VOT-026: změna hlasu do uzavření, jen u veřejného hlasování (CUST-001: výchozí false). */
+    allow_vote_change: z.boolean().default(false),
   })
   .strict()
+  .refine((q) => !q.opens_at || !q.closes_at || Date.parse(q.closes_at) > Date.parse(q.opens_at))
+  .transform((q) => ({ ...q, allow_vote_change: q.is_secret ? false : q.allow_vote_change }))
   .transform((q) => (q.question_type === 'yes_no_abstain' ? { ...q, options: [], max_choices: 1 } : q))
   .refine((q) => q.question_type === 'yes_no_abstain' || q.options.length >= 2)
   .refine((q) => new Set(q.options.map((o) => o.id)).size === q.options.length)

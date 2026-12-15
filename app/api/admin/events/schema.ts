@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { EVENT_STATUSES, EVENT_TYPES, EVENT_VISIBILITIES } from '@/lib/content';
 import { httpsUrlOrNull, slugSchema } from '@/lib/admin-content-server';
-import { CUSTOM_FIELD_TYPES, DEFAULT_RETENTION_DAYS, REGISTRATION_LIMITS as RL, VS_PREFIX_RE } from '@/lib/registrations';
+import { CUSTOM_FIELD_TYPES, DEFAULT_RETENTION_DAYS, PAYMENT_DUE_DAYS_MAX, REGISTRATION_LIMITS as RL, VS_PREFIX_RE } from '@/lib/registrations';
 import { isValidIban } from '@/lib/spayd';
 
 const httpsOrEmpty = z.string().trim().max(500).regex(/^(https:\/\/[^\s]+)?$/);
@@ -76,6 +76,9 @@ export const eventFieldsSchema = z
       .refine((list) => new Set(list.map((f) => f.id)).size === list.length)
       .default([]),
     registration_retention_days: z.number().int().min(RL.retentionMin).max(RL.retentionMax).default(DEFAULT_RETENTION_DAYS),
+    // EVT-030: e-mailové připomínky 24 h a 2 h předem; EVT-017: storno nezaplacených po X dnech. Obojí výchozí vypnuto.
+    reminders_enabled: z.boolean().default(false),
+    payment_due_days: z.number().int().min(1).max(PAYMENT_DUE_DAYS_MAX).nullable().default(null),
   })
   .strict()
   .refine((e) => !e.ends_at || Date.parse(e.ends_at) >= Date.parse(e.starts_at), { path: ['ends_at'] })
@@ -93,7 +96,7 @@ export function eventFieldsErrorCode(error: z.ZodError): string {
 }
 
 export const EVENT_ADMIN_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days, reminders_enabled, payment_due_days';
 
 /** Tajný token neveřejné akce (EVT-037): 32 bajtů, base64url. */
 export function newPrivateToken() {

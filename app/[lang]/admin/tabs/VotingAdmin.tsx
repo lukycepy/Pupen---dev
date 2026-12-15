@@ -45,8 +45,8 @@ export default function VotingAdmin({ canEdit }: { canEdit: boolean }) {
   return selected ? <SessionDetail id={selected} canEdit={canEdit} onBack={() => setSelected(null)} /> : <SessionList canEdit={canEdit} onOpen={setSelected} />;
 }
 
-type SessionForm = { title_cs: string; title_en: string; description_cs: string; description_en: string; starts_at: string | null; quorum_required: number; allow_member_proposals: boolean };
-const EMPTY_SESSION: SessionForm = { title_cs: '', title_en: '', description_cs: '', description_en: '', starts_at: null, quorum_required: 0, allow_member_proposals: false };
+type SessionForm = { title_cs: string; title_en: string; description_cs: string; description_en: string; starts_at: string | null; quorum_required: number; allow_member_proposals: boolean; remind_non_voters: boolean };
+const EMPTY_SESSION: SessionForm = { title_cs: '', title_en: '', description_cs: '', description_en: '', starts_at: null, quorum_required: 0, allow_member_proposals: false, remind_non_voters: false };
 
 function SessionList({ canEdit, onOpen }: { canEdit: boolean; onOpen: (id: string) => void }) {
   const dict = useDictionary();
@@ -197,6 +197,7 @@ function SessionFields({
         </div>
       </div>
       <CheckboxField label={t.allowProposals} hint={t.allowProposalsHint} checked={form.allow_member_proposals} disabled={disabled} onChange={(v) => set('allow_member_proposals', v)} />
+      <CheckboxField label={t.remindNonVoters} hint={t.remindNonVotersHint} checked={form.remind_non_voters} disabled={disabled} onChange={(v) => set('remind_non_voters', v)} />
       {!disabled ? (
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           {onCancel ? (
@@ -653,6 +654,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
             starts_at: session.starts_at,
             quorum_required: session.quorum_required,
             allow_member_proposals: session.allow_member_proposals,
+            remind_non_voters: session.remind_non_voters,
           }}
           eligibleCount={eligibleCount}
           saving={patch.isPending}
@@ -665,7 +667,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
   );
 }
 
-type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret'>;
+type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'opens_at' | 'closes_at' | 'allow_vote_change'>;
 
 function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone }: { sessionId: string; sessionStatus: VotingSession['status']; question: AdminQuestion | null; nextOrder: number; onDone: () => void }) {
   const dict = useDictionary();
@@ -685,8 +687,24 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           options: question.options,
           max_choices: question.max_choices,
           is_secret: question.is_secret,
+          opens_at: question.opens_at,
+          closes_at: question.closes_at,
+          allow_vote_change: question.allow_vote_change,
         }
-      : { sort_order: Math.max(0, nextOrder), title_cs: '', title_en: '', description_cs: '', description_en: '', question_type: 'yes_no_abstain', options: [], max_choices: 1, is_secret: true },
+      : {
+          sort_order: Math.max(0, nextOrder),
+          title_cs: '',
+          title_en: '',
+          description_cs: '',
+          description_en: '',
+          question_type: 'yes_no_abstain',
+          options: [],
+          max_choices: 1,
+          is_secret: true,
+          opens_at: null,
+          closes_at: null,
+          allow_vote_change: false,
+        },
   );
   const [position, setPosition] = useState<'next' | 'end'>(sessionStatus === 'active' || sessionStatus === 'paused' ? 'next' : 'end');
   const id = React.useId();
@@ -721,6 +739,10 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
         e.preventDefault();
         if (needsOptions && form.options.filter((o) => o.label_cs.trim()).length < 2) {
           showToast(t.optionsMin, 'error');
+          return;
+        }
+        if (form.opens_at && form.closes_at && Date.parse(form.closes_at) <= Date.parse(form.opens_at)) {
+          showToast(t.windowInvalid, 'error');
           return;
         }
         save.mutate();
@@ -780,7 +802,18 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           </div>
         ) : null}
       </div>
-      <CheckboxField label={t.isSecret} hint={t.isSecretHint} checked={form.is_secret} disabled={locked} onChange={(v) => set('is_secret', v)} />
+      <CheckboxField
+        label={t.isSecret}
+        hint={t.isSecretHint}
+        checked={form.is_secret}
+        disabled={locked}
+        onChange={(v) => setForm((f) => ({ ...f, is_secret: v, allow_vote_change: v ? false : f.allow_vote_change }))}
+      />
+      <CheckboxField label={t.allowVoteChange} hint={t.allowVoteChangeHint} checked={form.allow_vote_change && !form.is_secret} disabled={locked || form.is_secret} onChange={(v) => set('allow_vote_change', v)} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <DateTimeField label={t.opensAt} hint={t.opensAtHint} value={form.opens_at} onChange={(v) => set('opens_at', v)} disabled={locked} />
+        <DateTimeField label={t.closesAt} hint={t.closesAtHint} value={form.closes_at} onChange={(v) => set('closes_at', v)} />
+      </div>
       {needsOptions ? (
         <fieldset className="space-y-3 rounded-2xl border-2 border-black p-4 dark:border-white">
           <legend className="px-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.options}</legend>

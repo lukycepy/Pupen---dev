@@ -37,6 +37,7 @@ type Patch = Partial<{
     ip_rules: { ip: string; label?: string; expires_at: string | null }[];
   };
   sandbox_ip_block_page: AdminSiteSettings['sandbox_ip_block_page'];
+  gdpr_self_service: AdminSiteSettings['gdpr_self_service'];
 }>;
 
 const QUERY_KEY = ['admin', 'settings'] as const;
@@ -85,6 +86,7 @@ export default function SettingsTab({ canEdit }: { canEdit: boolean }) {
       <SiteSection data={query.data} editable={editable} />
       <AuthMethodsSection data={query.data} editable={editable} />
       <AuditExportSection data={query.data} editable={editable} />
+      <GdprSelfServiceSection data={query.data} editable={editable} />
       <SandboxSection data={query.data} editable={editable} />
     </div>
   );
@@ -337,6 +339,29 @@ function AuditExportSection({ data, editable }: { data: SettingsResponse; editab
           />
           {error ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{error}</p> : null}
         </div>
+        {editable ? <SaveButton busy={mutation.isPending} /> : null}
+      </form>
+    </Section>
+  );
+}
+
+/** SEC-013 / SEC-014: samoobslužný export dat a výmaz účtu (CUST-001: výchozí vypnuto). */
+function GdprSelfServiceSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
+  const t = useDictionary().admin.settings;
+  const mutation = useSettingsMutation();
+  const [value, setValue] = useState(data.site.gdpr_self_service);
+  useEffect(() => setValue(data.site.gdpr_self_service), [data.site.gdpr_self_service]);
+  return (
+    <Section title={t.gdprTitle} hint={t.gdprHint}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          mutation.mutate({ gdpr_self_service: value });
+        }}
+        className="space-y-5"
+      >
+        <Toggle label={t.gdprExport} hint={t.gdprExportHint} checked={value.export} disabled={!editable} onChange={(v) => setValue({ ...value, export: v })} />
+        <Toggle label={t.gdprErase} hint={t.gdprEraseHint} checked={value.erase} disabled={!editable} onChange={(v) => setValue({ ...value, erase: v })} />
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>
     </Section>

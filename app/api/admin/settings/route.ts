@@ -102,6 +102,7 @@ const Body = z
       .strict()
       .optional(),
     sandbox_ip_block_page: blockPageSchema.optional(),
+    gdpr_self_service: z.object({ export: z.boolean(), erase: z.boolean() }).strict().optional(),
   })
   .strict();
 
@@ -232,6 +233,10 @@ export async function PATCH(req: Request) {
     if (body.sandbox_ip_block_page) {
       // Stejná normalizace jako při čtení (prázdná zpráva = výchozí text), ať sedí porovnání i audit.
       queue(SITE_KEYS.sandboxBlockPage, current.sandbox_ip_block_page, parseBlockPage(body.sandbox_ip_block_page));
+    }
+
+    if (body.gdpr_self_service) {
+      queue(SITE_KEYS.gdprSelfService, current.gdpr_self_service, body.gdpr_self_service);
     }
 
     if (changes.length) {

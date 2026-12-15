@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, Ban, CheckCircle2, Download, Plus, QrCode, RotateCcw, Trash2, Undo2, UserPlus } from 'lucide-react';
+import { ArrowUp, Ban, CheckCircle2, Download, Mail, Plus, QrCode, RotateCcw, Trash2, Undo2, UserPlus } from 'lucide-react';
 import FormField from '@/app/components/ui/FormField';
 import Notice from '@/app/components/ui/Notice';
 import { dangerButtonClass, inputClass, labelClass, smallButtonClass } from '@/app/components/ui/formStyles';
@@ -15,6 +15,9 @@ import { fmt } from '@/lib/format';
 import {
   CUSTOM_FIELD_TYPES,
   DEFAULT_RETENTION_DAYS,
+  EVENT_NOTICE_AUDIENCES,
+  EVENT_NOTICE_LIMITS,
+  PAYMENT_DUE_DAYS_MAX,
   PHONE_RE,
   REGISTRATION_LIMITS as L,
   REGISTRATION_STATUSES,
@@ -24,6 +27,7 @@ import {
   type AdminRegistration,
   type CustomField,
   type CustomFieldType,
+  type EventNoticeAudience,
   type RegistrationCounts,
   type RegistrationStatus,
 } from '@/lib/registrations';
@@ -47,6 +51,10 @@ export type RegForm = {
   waitlist_enabled: boolean;
   retention_days: string;
   custom_fields: (CustomField & { optionsText: string })[];
+  /** EVT-030: připomínky 24 h a 2 h předem (výchozí vypnuto). */
+  reminders_enabled: boolean;
+  /** EVT-017: storno nezaplacené registrace po X dnech; prázdné = vypnuto. */
+  payment_due_days: string;
 };
 
 type RegSource = {
@@ -60,6 +68,8 @@ type RegSource = {
   waitlist_enabled: boolean;
   registration_retention_days: number;
   custom_fields: CustomField[];
+  reminders_enabled?: boolean;
+  payment_due_days?: number | null;
 };
 
 export function toRegForm(e: RegSource | null): RegForm {
@@ -74,6 +84,8 @@ export function toRegForm(e: RegSource | null): RegForm {
     waitlist_enabled: e?.waitlist_enabled ?? true,
     retention_days: String(e?.registration_retention_days ?? DEFAULT_RETENTION_DAYS),
     custom_fields: (e?.custom_fields ?? []).map((f) => ({ ...f, optionsText: f.options.join('\n') })),
+    reminders_enabled: e?.reminders_enabled ?? false,
+    payment_due_days: e?.payment_due_days ? String(e.payment_due_days) : '',
   };
 }
 
@@ -96,6 +108,8 @@ export function validateRegForm(r: RegForm, t: { invalid: string; iban: string; 
   const days = Number(r.retention_days);
   if (!Number.isInteger(days) || days < L.retentionMin || days > L.retentionMax) errors.reg_retention = t.invalid;
   if (r.registration_opens_at && r.registration_closes_at && Date.parse(r.registration_closes_at) < Date.parse(r.registration_opens_at)) errors.reg_dates = t.invalid;
+  const due = r.payment_due_days.trim();
+  if (due && (!/^\d+$/.test(due) || Number(due) < 1 || Number(due) > PAYMENT_DUE_DAYS_MAX)) errors.reg_due = t.invalid;
   if (r.custom_fields.some((f) => !f.label_cs.trim() || (f.type === 'select' && !f.optionsText.split('\n').some((o) => o.trim())))) errors.reg_fields = t.fields;
   return errors;
 }
@@ -112,6 +126,8 @@ export function regFields(r: RegForm) {
     payment_vs_prefix: r.payment_vs_prefix.trim() || null,
     waitlist_enabled: r.waitlist_enabled,
     registration_retention_days: Number(r.retention_days),
+    reminders_enabled: r.reminders_enabled,
+    payment_due_days: r.payment_due_days.trim() ? Number(r.payment_due_days) : null,
     custom_fields: r.custom_fields.map((f) => ({
       id: f.id,
       label_cs: f.label_cs.trim(),
@@ -157,6 +173,23 @@ export function RegistrationSettings({ value, onChange, disabled, errors }: { va
       <div className="grid gap-5 md:grid-cols-2">
         <CheckboxField label={t.waitlist} checked={value.waitlist_enabled} onChange={(v) => set('waitlist_enabled', v)} disabled={disabled} />
         <FormField label={t.retention} type="number" min={L.retentionMin} max={L.retentionMax} value={value.retention_days} onChange={(e) => set('retention_days', e.target.value)} disabled={disabled} hint={t.retentionHint} error={errors.reg_retention} />
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <CheckboxField label={t.reminders} checked={value.reminders_enabled} onChange={(v) => set('reminders_enabled', v)} disabled={disabled} />
+          <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">{t.remindersHint}</p>
+        </div>
+        <FormField
+          label={t.paymentDue}
+          type="number"
+          min={1}
+          max={PAYMENT_DUE_DAYS_MAX}
+          value={value.payment_due_days}
+          onChange={(e) => set('payment_due_days', e.target.value.replace(/\D/g, '').slice(0, 2))}
+          disabled={disabled}
+          hint={t.paymentDueHint}
+          error={errors.reg_due}
+        />
       </div>
 
       <fieldset className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
@@ -458,6 +491,7 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
       )}
 
       {canEdit ? <AddParticipant eventId={eventId} hasMemberPrice={event.price_member_czk !== null} /> : null}
+      {canEdit ? <NoticeComposer eventId={eventId} /> : null}
     </EditorCard>
   );
 }
@@ -510,6 +544,84 @@ function AddParticipant({ eventId, hasMemberPrice }: { eventId: string; hasMembe
       <button type="button" className={smallButtonClass} disabled={!valid || mutation.isPending} onClick={() => mutation.mutate()}>
         <Plus size={14} aria-hidden="true" />
         {t.add}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hromadná zpráva účastníkům (EVT-029) a oznámení o přesunu / zrušení akce (EVT-049)
+// ---------------------------------------------------------------------------
+type NoticeKind = 'custom' | 'changed' | 'cancelled';
+const NOTICE_KINDS: NoticeKind[] = ['custom', 'changed', 'cancelled'];
+
+function NoticeComposer({ eventId }: { eventId: string }) {
+  const dict = useDictionary();
+  const t = dict.admin.registrations;
+  const errorMessage = useAdminErrorMessage();
+  const { showToast } = useToast();
+  const [kind, setKind] = useState<NoticeKind>('custom');
+  const [audience, setAudience] = useState<EventNoticeAudience>('all');
+  const [subjectCs, setSubjectCs] = useState('');
+  const [subjectEn, setSubjectEn] = useState('');
+  const [bodyCs, setBodyCs] = useState('');
+  const [bodyEn, setBodyEn] = useState('');
+  const valid = kind !== 'custom' || (subjectCs.trim().length > 0 && bodyCs.trim().length > 0);
+  const mutation = useMutation({
+    mutationFn: () =>
+      authFetch<{ recipients: number; sent: number }>(`/api/admin/events/${eventId}/notify`, {
+        method: 'POST',
+        body: JSON.stringify({ kind, audience, subject_cs: subjectCs.trim(), subject_en: subjectEn.trim(), body_cs: bodyCs.trim(), body_en: bodyEn.trim() }),
+      }),
+    onSuccess: (res) => {
+      showToast(fmt(t.noticeSent, { sent: res.sent, total: res.recipients }), 'success');
+      setSubjectCs('');
+      setSubjectEn('');
+      setBodyCs('');
+      setBodyEn('');
+    },
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+
+  return (
+    <div className="space-y-4 rounded-2xl border-2 border-dashed border-black/40 p-4 dark:border-white/40">
+      <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">
+        <Mail size={14} aria-hidden="true" />
+        {t.noticeTitle}
+      </p>
+      <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.noticeHint}</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <SelectField<NoticeKind> label={t.noticeKind} value={kind} onChange={setKind} options={NOTICE_KINDS.map((k) => ({ value: k, label: t.noticeKinds[k] }))} />
+        <SelectField<EventNoticeAudience> label={t.noticeAudience} value={audience} onChange={setAudience} options={EVENT_NOTICE_AUDIENCES.map((a) => ({ value: a, label: t.noticeAudiences[a] }))} />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <FormField label={`${t.noticeSubject} (CZ)`} value={subjectCs} maxLength={EVENT_NOTICE_LIMITS.subject} onChange={(e) => setSubjectCs(e.target.value)} hint={kind === 'custom' ? undefined : t.noticeSubjectHint} />
+        <FormField label={`${t.noticeSubject} (EN)`} value={subjectEn} maxLength={EVENT_NOTICE_LIMITS.subject} onChange={(e) => setSubjectEn(e.target.value)} />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div>
+          <label className={labelClass} htmlFor={`notice-cs-${eventId}`}>
+            {t.noticeBody} (CZ)
+          </label>
+          <textarea id={`notice-cs-${eventId}`} rows={5} maxLength={EVENT_NOTICE_LIMITS.body} value={bodyCs} onChange={(e) => setBodyCs(e.target.value)} className={inputClass} />
+        </div>
+        <div>
+          <label className={labelClass} htmlFor={`notice-en-${eventId}`}>
+            {t.noticeBody} (EN)
+          </label>
+          <textarea id={`notice-en-${eventId}`} rows={5} maxLength={EVENT_NOTICE_LIMITS.body} value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} className={inputClass} />
+        </div>
+      </div>
+      <button
+        type="button"
+        className={smallButtonClass}
+        disabled={!valid || mutation.isPending}
+        onClick={() => {
+          if (window.confirm(t.noticeConfirm)) mutation.mutate();
+        }}
+      >
+        <Mail size={14} aria-hidden="true" />
+        {mutation.isPending ? t.noticeSending : t.noticeSend}
       </button>
     </div>
   );

@@ -105,7 +105,7 @@ export async function optionalUser(req: Request): Promise<AuthContext | null> {
 // ---------------------------------------------------------------------------
 // E-maily (Mailcow přes SMTP, bez SMTP přímé doručení na MX příjemce)
 // ---------------------------------------------------------------------------
-export type TicketMailKind = 'registered' | 'promoted' | 'paid' | 'cancelled';
+export type TicketMailKind = 'registered' | 'promoted' | 'paid' | 'cancelled' | 'reminder' | 'expired';
 
 type MailRegistration = Pick<AdminRegistration, 'full_name' | 'email' | 'status' | 'payment_status' | 'amount_czk' | 'variable_symbol' | 'lang' | 'custom_answers'> & {
   ticket_token: string;
@@ -154,7 +154,7 @@ export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration
     for (const a of answers) lines.push(`- ${a.label}: ${a.value}`);
   }
 
-  if (kind !== 'cancelled') lines.push('', t.ticketLink, link, '', t.cancelHint);
+  if (kind !== 'cancelled' && kind !== 'expired') lines.push('', t.ticketLink, link, '', t.cancelHint);
   lines.push('', t.privacy, '', t.signature);
 
   try {
@@ -184,4 +184,40 @@ export async function notifyPromotions(eventId: string): Promise<number> {
   const event = await loadTicketEvent(eventId);
   if (event) await Promise.all(rows.map((r) => sendTicketMail('promoted', r, event)));
   return rows.length;
+}
+
+// ---------------------------------------------------------------------------
+// Hromadná zpráva účastníkům (EVT-029) a oznámení o zrušení / přesunu akce (EVT-049)
+// ---------------------------------------------------------------------------
+export type EventNoticeKind = 'custom' | 'changed' | 'cancelled';
+
+/**
+ * Jedna zpráva jednomu účastníkovi (každý dostane vlastní e-mail, adresy se navzájem nevidí).
+ * Vlastní text píše správce; server k němu přidá hlavičku akce a odkaz na vstupenku.
+ */
+export async function sendEventNotice(
+  kind: EventNoticeKind,
+  reg: Pick<MailRegistration, 'full_name' | 'email' | 'lang' | 'ticket_token' | 'status'>,
+  event: TicketEvent,
+  message: { subject_cs: string; subject_en: string; body_cs: string; body_en: string },
+): Promise<boolean> {
+  if (!canSend() || reg.email === 'anonymized@local') return false;
+  const lang: Lang = reg.lang === 'en' ? 'en' : 'cs';
+  const dict = await getDictionary(lang);
+  const t = dict.ticketEmails;
+  const title = pick(event as unknown as Record<string, unknown>, 'title', lang);
+  const when = formatDate(event.starts_at, lang, { dateStyle: 'full', timeStyle: 'short' });
+  const subject = (lang === 'en' ? message.subject_en || message.subject_cs : message.subject_cs) || fmt(t.noticeSubject[kind], { title });
+  const body = lang === 'en' ? message.body_en || message.body_cs : message.body_cs;
+  const lines = [fmt(t.greeting, { name: reg.full_name }), '', t.noticeIntro[kind], '', `${t.event}: ${title}`, `${t.when}: ${when}`];
+  if (body) lines.push('', body);
+  if (kind !== 'cancelled' && reg.status !== 'cancelled') lines.push('', t.ticketLink, ticketUrl(lang, reg.ticket_token));
+  lines.push('', t.noticeWhy, '', t.signature);
+  try {
+    await sendMail({ to: [reg.email], allowDirect: true, subject, text: lines.join('\n') });
+    return true;
+  } catch (error) {
+    console.error(`[registrations] Oznámení (${kind}) se nepodařilo odeslat:`, error instanceof Error ? error.message : error);
+    return false;
+  }
 }

@@ -188,3 +188,10 @@ export function isValidForEntry(r: Pick<AdminRegistration, 'status' | 'anonymize
 
 export const CHECK_IN_RESULTS = ['ok', 'already', 'unpaid', 'waitlist', 'cancelled', 'invalid'] as const;
 export type CheckInResult = (typeof CHECK_IN_RESULTS)[number];
+
+/** Hromadná zpráva účastníkům (EVT-029 / EVT-049): komu a jak dlouhý text. */
+export const EVENT_NOTICE_AUDIENCES = ['all', 'confirmed', 'waitlist'] as const;
+export type EventNoticeAudience = (typeof EVENT_NOTICE_AUDIENCES)[number];
+export const EVENT_NOTICE_LIMITS = { subject: 200, body: 5000 } as const;
+/** EVT-017: splatnost nezaplacené registrace ve dnech (null = bez automatického storna). */
+export const PAYMENT_DUE_DAYS_MAX = 60;

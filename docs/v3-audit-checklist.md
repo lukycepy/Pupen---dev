@@ -1,0 +1,854 @@
+# v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
+
+Stav k 15. 12. 2026, po migraci `012_audit_todo1_extensions.sql`. Každá z 820 položek auditu je tu jednou.
+
+**Kategorie**
+- `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4 a doplňky z migrace 012).
+- `[EXCLUDED]`: ❌ NE v auditu, nebo v rozporu s pravidly (Discord, ČZU SSO, impersonation `ADM-011`, rezervace a live indikátor kluboven, placené služby `CUST-005`).
+- `[TODO-1]`: chybí, ale rozšiřuje existující Moduly 1–4 (Auth/Admin/GDPR, Obsah, Akce a registrace, Členové a hlasování).
+- `[TODO-2]`: celý nový modul nebo samostatná agenda (kalendář, finance, sklad, e-shop, newsletter, AI, infrastruktura…).
+
+| Stav | Počet |
+|---|---|
+| `[DONE]` | 108 |
+| `[TODO-1]` | 85 |
+| `[TODO-2]` | 592 |
+| `[EXCLUDED]` | 35 |
+| **Celkem** | **820** |
+
+Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
+
+## ✅ ANO – PRIORITA (Must-have) (237)
+
+- `[DONE]` **WEB-001** (Veřejný web, obsah & UX) Moderní veřejná homepage s přehledem nejbližších akcí a aktualit — Homepage s nejbližšími akcemi a aktualitami (`app/[lang]/page.tsx`).
+- `[DONE]` **WEB-002** (Veřejný web, obsah & UX) Plná multijazyčnost webu (CZ / EN) pro zahraniční studenty a Erasmus — CZ/EN přes slovníky, test parity.
+- `[DONE]` **WEB-004** (Veřejný web, obsah & UX) Sekce článků / blogu s kategoriemi a štítky — Články s kategoriemi a štítky (`articles.category`, `tags`).
+- `[DONE]` **WEB-005** (Veřejný web, obsah & UX) Schvalovací workflow pro články před publikací — Workflow draft → pending_review → published.
+- `[DONE]` **WEB-006** (Veřejný web, obsah & UX) Plánované publikování článků a aktualit na konkrétní datum a čas — Plánovaná publikace článků.
+- `[DONE]` **WEB-010** (Veřejný web, obsah & UX) Stránka 'O spolku' s představením výboru, historie a poslání Pupenu — `/o-spolku`.
+- `[DONE]` **WEB-012** (Veřejný web, obsah & UX) Veřejná sekce povinných dokumentů (stanovy, výroční zprávy, etický kodex) — `/dokumenty` (stanovy, výroční zprávy, etický kodex).
+- `[TODO-2]` **WEB-013** (Veřejný web, obsah & UX) Widget transparentního účtu / přehled hospodaření pro veřejnost — Transparentní účet a sbírky (modul Finance).
+- `[TODO-2]` **WEB-014** (Veřejný web, obsah & UX) Fotogalerie z proběhlých akcí přímo na webu (místo jen odkazu na Zoneramu/Drive) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[TODO-2]` **WEB-016** (Veřejný web, obsah & UX) Vodoznak Pupenu automaticky aplikovaný na nahrané fotky v galerii — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[TODO-2]` **WEB-017** (Veřejný web, obsah & UX) Sekce 'Partneři a sponzoři' s logy, úrovněmi partnerství a prokliky — Nový modul Partneři & media kit.
+- `[TODO-2]` **WEB-018** (Veřejný web, obsah & UX) Stránka 'Pro partnery / Spolupráce' s media kitem ke stažení — Nový modul Partneři & media kit.
+- `[DONE]` **WEB-019** (Veřejný web, obsah & UX) Často kladené dotazy (FAQ) s vyhledáváním a kategoriemi — `/faq` s vyhledáváním a kategoriemi.
+- `[TODO-1]` **WEB-020** (Veřejný web, obsah & UX) Dynamické Open Graph (OG) obrázky pro sdílení akcí a článků na sociálních sítích — Dynamické OG obrázky akcí a článků (`next/og`, zdarma).
+- `[DONE]` **WEB-021** (Veřejný web, obsah & UX) RSS / Atom feed pro novinky a akce spolku — `/feed.xml` (RSS).
+- `[DONE]` **WEB-022** (Veřejný web, obsah & UX) Banner pro urgentní oznámení v horní části webu (např. změna místa akce) — Urgentní banner `site.banner`.
+- `[TODO-2]` **WEB-023** (Veřejný web, obsah & UX) Stránka s přehledem studentských projektů a iniciativ pod Pupenem (např. Linka od Pupenu) — Nový modul Projekty a iniciativy.
+- `[TODO-1]` **WEB-024** (Veřejný web, obsah & UX) Archiv minulých akcí s počtem účastníků, fotkami a krátkým shrnutím — Archiv proběhlých akcí s počtem účastníků a shrnutím.
+- `[TODO-2]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Nový modul Chci se zapojit (volné pozice).
+- `[DONE]` **WEB-026** (Veřejný web, obsah & UX) Kontaktní stránka s kontaktním formulářem a mapou sídla na FAPPZ — `/kontakt` s formulářem a mapou (bez iframe).
+- `[DONE]` **WEB-027** (Veřejný web, obsah & UX) Chytré směrování kontaktního formuláře podle tématu (PR, členství, IT, fakturace) — Směrování podle `contact.routing`.
+- `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — Průběžný WCAG 2.1 AA audit (axe v Playwright, kontrast, focus).
+- `[DONE]` **WEB-029** (Veřejný web, obsah & UX) Vlastní 404 a 500 chybové stránky v grafice Pupenu s užitečnými odkazy — Vlastní 404 / 500.
+- `[TODO-2]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Nový modul Status služeb (Uptime Kuma self-hosted).
+- `[TODO-1]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Web zatím nepoužívá analytické cookies; potřeba jen ověřit a uvést v zásadách (lišta až s analytikou).
+- `[DONE]` **WEB-036** (Veřejný web, obsah & UX) Stránka s pravidly a provozním řádem klubovny (A341 / A237) — `/klubovna` (pravidla a provozní řád).
+- `[TODO-2]` **WEB-044** (Veřejný web, obsah & UX) Veřejný formulář 'Navrhni akci nebo nápad pro Pupen' — Nový modul Box nápadů.
+- `[DONE]` **WEB-047** (Veřejný web, obsah & UX) Možnost připnout důležitý článek nebo akci na začátek výpisu (Featured / Pinned) — `is_featured` u akcí a článků.
+- `[TODO-2]` **WEB-048** (Veřejný web, obsah & UX) Katalog videí / záznamů z přednášek a aftermovies (napojení na YouTube) — Nový modul Videa (YouTube).
+- `[DONE]` **WEB-049** (Veřejný web, obsah & UX) Stránka 'Podpořte nás' s QR kódem pro dobrovolný dar spolku — Stránka podpory (`content.support`).
+- `[DONE]` **WEB-050** (Veřejný web, obsah & UX) Přehled kontaktních osob podle agendy (nejen jména, ale 'Řešíš X? Napiš Y') — Kontakty podle agendy (`content.contacts`).
+- `[TODO-2]` **WEB-051** (Veřejný web, obsah & UX) Sezónní témata / lehké vizuální úpravy designu (Vánoce, Zahájení semestru, Apríl) — Sezónní témata (rozšíření designu, mimo pevné tokeny jen jako volitelné doplňky).
+- `[TODO-1]` **WEB-052** (Veřejný web, obsah & UX) Související akce a články pod každým detailem — Související akce a články pod detailem.
+- `[DONE]` **WEB-053** (Veřejný web, obsah & UX) Možnost nastavit u každé stránky/modulu režim 'Veřejné / Jen členové / Skryté' — `module_settings.visibility` hidden / admin_only / members / public.
+- `[DONE]` **WEB-055** (Veřejný web, obsah & UX) Rychlý odkazník typu Linktree na adrese pupen.org/links pro Instagram bio — `/links`.
+- `[DONE]` **EVT-001** (Akce, přihlášky & ticketing) Kompletní správa akcí (název, popis, místo, čas, obrázek, kapacita) — Správa akcí v adminu.
+- `[DONE]` **EVT-002** (Akce, přihlášky & ticketing) Online registrace na akce přímo na webu (bez Google Forms) — Online registrace (Modul 3).
+- `[DONE]` **EVT-003** (Akce, přihlášky & ticketing) Oddělená kapacita a cena pro členy Pupenu vs. ostatní studenty/veřejnost — Členská vs. běžná cena.
+- `[TODO-1]` **EVT-004** (Akce, přihlášky & ticketing) Přednostní registrace (Early access) pro členy X hodin před otevřením veřejnosti — Přednostní registrace členů X hodin před veřejností.
+- `[DONE]` **EVT-005** (Akce, přihlášky & ticketing) Automatický waitlist (seznam náhradníků) po naplnění kapacity — Automatický waitlist.
+- `[TODO-1]` **EVT-006** (Akce, přihlášky & ticketing) Časový limit pro potvrzení místa z waitlistu (např. 12 hodin, pak jde dál) — Lhůta na potvrzení místa z waitlistu, pak další v pořadí.
+- `[DONE]` **EVT-007** (Akce, přihlášky & ticketing) Samoobslužné zrušení registrace účastníkem přes unikátní odkaz v e-mailu — Zrušení přes tajný odkaz vstupenky.
+- `[DONE]` **EVT-008** (Akce, přihlášky & ticketing) Vlastní dynamická pole v přihlášce pro každou akci (alergeny, velikost trička, název týmu) — Vlastní pole přihlášky.
+- `[TODO-1]` **EVT-009** (Akce, přihlášky & ticketing) Týmové přihlášky na akce (např. pub kvíz, turnaj, Karaoke dvojice) — Týmové přihlášky.
+- `[DONE]` **EVT-010** (Akce, přihlášky & ticketing) Generování unikátních QR vstupenek po registraci / zaplacení — QR vstupenka.
+- `[DONE]` **EVT-011** (Akce, přihlášky & ticketing) Mobilní QR čtečka (webová) pro organizátory na vstupu (check-in) — Webová QR čtečka.
+- `[TODO-1]` **EVT-012** (Akce, přihlášky & ticketing) Offline režim pro QR check-in na místech se slabým signálem (např. Klub B) — Offline režim check-in čtečky (IndexedDB fronta + synchronizace).
+- `[DONE]` **EVT-013** (Akce, přihlášky & ticketing) Ruční check-in podle jména / e-mailu pro případ vybitého telefonu účastníka — Ruční check-in.
+- `[DONE]` **EVT-014** (Akce, přihlášky & ticketing) Ochrana proti vícenásobnému skenování stejné vstupenky — Ochrana proti opakovanému skenu.
+- `[TODO-2]` **EVT-015** (Akce, přihlášky & ticketing) Automatické přidání do Apple Wallet / Google Wallet (.pkpass) — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[TODO-2]` **EVT-016** (Akce, přihlášky & ticketing) Podpora placených akcí s QR platbou (SPAYD) a automatickým spárováním — SPAYD QR je hotové; automatické párování plateb patří do modulu Finance (FIN-004).
+- `[DONE]` **EVT-017** (Akce, přihlášky & ticketing) Automatické zrušení nezaplacené rezervace po X dnech — **Nově (migrace 012):** `events.payment_due_days` (null = vypnuto), cron zruší nezaplacené, pošle e-mail a posune waitlist.
+- `[TODO-1]` **EVT-018** (Akce, přihlášky & ticketing) Storno pravidla a automatický výpočet vratky při odhlášení před deadline — Storno pravidla a výpočet vratky.
+- `[TODO-1]` **EVT-019** (Akce, přihlášky & ticketing) Slevové / zvací kódy na akce (pro hosty, VIP, partnery, výherce soutěží) — Slevové / zvací kódy.
+- `[DONE]` **EVT-020** (Akce, přihlášky & ticketing) Šablony akcí (duplikování minulé akce jedním klikem) — Duplikace akce.
+- `[DONE]` **EVT-021** (Akce, přihlášky & ticketing) Opakované / sériové akce (např. pravidelné schůzky každou středu) — Série akcí.
+- `[TODO-1]` **EVT-022** (Akce, přihlášky & ticketing) Vícedenní akce s podrobným programem (harmonogram po hodinách/dnech) — Vícedenní program a přihlášky na bloky.
+- `[TODO-1]` **EVT-023** (Akce, přihlášky & ticketing) Možnost přihlášení na jednotlivé workshopy/bloky v rámci jedné velké akce — Vícedenní program a přihlášky na bloky.
+- `[DONE]` **EVT-024** (Akce, přihlášky & ticketing) Evidence organizátorů a směn pro každou akci (kdo je na vstupu, bar, foto, úklid) — Směny organizátorů.
+- `[DONE]` **EVT-025** (Akce, přihlášky & ticketing) Checklist přípravy akce (před akcí, během akce, po akci) přímo u akce v adminu — Checklist akce.
+- `[TODO-2]` **EVT-026** (Akce, přihlášky & ticketing) Přiřazení rozpočtu a sledování nákladů/příjmů přímo na detailu akce — Rozpočet akce: modul Finance.
+- `[TODO-1]` **EVT-027** (Akce, přihlášky & ticketing) Automatický export prezenční listiny do PDF (pro fakultu nebo granty) — Prezenční listina do PDF (tisknutelná stránka jako u zápisu).
+- `[DONE]` **EVT-028** (Akce, přihlášky & ticketing) Automatický export seznamu účastníků do CSV / XLSX — Export CSV s auditem.
+- `[DONE]` **EVT-029** (Akce, přihlášky & ticketing) Hromadné rozeslání e-mailu všem přihlášeným účastníkům konkrétní akce — **Nově (migrace 012):** `POST /api/admin/events/[id]/notify` (kind custom), formulář „Zpráva účastníkům“, dávky po 10, limit 5/h, audit bez textu.
+- `[DONE]` **EVT-030** (Akce, přihlášky & ticketing) Automatická připomínka akce (24h a 2h předem) e-mailem — **Nově (migrace 012):** `events.reminders_enabled` (výchozí false), cron `/api/cron/events-notifications` posílá 24 h a 2 h předem.
+- `[TODO-1]` **EVT-031** (Akce, přihlášky & ticketing) Automatický dotazník zpětné vazby rozeslaný 1 den po skončení akce — Dotazník zpětné vazby 24 h po akci.
+- `[TODO-1]` **EVT-032** (Akce, přihlášky & ticketing) Zobrazení souhrnných statistik zpětné vazby a docházky (přihlášeno vs. dorazilo) — Statistiky docházky a zpětné vazby (přihlášeno vs. dorazilo).
+- `[TODO-1]` **EVT-033** (Akce, přihlášky & ticketing) Blacklist / evidence chronických 'no-show' (přihlásí se a nedorazí bez omluvy) — Evidence chronických no-show.
+- `[TODO-2]` **EVT-034** (Akce, přihlášky & ticketing) Nahrávání fotek účastníky po akci přes sdílený odkaz (ke schválení do galerie) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[DONE]` **EVT-035** (Akce, přihlášky & ticketing) Tlačítko 'Přidat do kalendáře' (Google, Apple, Outlook .ics) na každé akci — `.ics` u akce.
+- `[DONE]` **EVT-036** (Akce, přihlášky & ticketing) Zobrazení obsazenosti akce (např. 'Zbývá posledních 5 míst' nebo progress bar) — Obsazenost (`event_registration_stats`).
+- `[DONE]` **EVT-037** (Akce, přihlášky & ticketing) Soukromé / neveřejné akce přístupné jen přes tajný odkaz nebo pro vybranou roli — Tajný odkaz `private_link`.
+- `[DONE]` **EVT-038** (Akce, přihlášky & ticketing) Registrace hostů bez nutnosti zakládat si účet na pupen.org — Registrace bez účtu.
+- `[DONE]` **EVT-039** (Akce, přihlášky & ticketing) Předvyplnění údajů v přihlášce pro přihlášené členy jedním klikem — Předvyplnění pro přihlášené.
+- `[TODO-1]` **EVT-040** (Akce, přihlášky & ticketing) Možnost přihlásit +1 doprovod v rámci jedné registrace — +1 doprovod v registraci.
+- `[TODO-1]` **EVT-041** (Akce, přihlášky & ticketing) Evidence souhlasu s focením/natáčením na akci přímo v přihlášce — Souhlas s focením v přihlášce.
+- `[DONE]` **EVT-042** (Akce, přihlášky & ticketing) Zobrazení mapky a instrukcí 'Jak se tam dostat' (např. MHD na Suchdol, budova) — Mapa a instrukce k místu.
+- `[TODO-2]` **EVT-043** (Akce, přihlášky & ticketing) Interaktivní hlasování o písničkách / fronta na Karaoke Night přímo v modulu akce — Karaoke fronta / Spotify: samostatný modul Live akce.
+- `[TODO-1]` **EVT-044** (Akce, přihlášky & ticketing) Sběr dotazů pro hosta předem (např. pro 'Na jedno se studenty' s kvestorem/děkankou) — Sběr dotazů pro hosta předem.
+- `[DONE]` **EVT-045** (Akce, přihlášky & ticketing) Spolupořadatelé akce (zobrazení loga a odkazu jiného spolku nebo katedry) — Spolupořadatelé.
+- `[TODO-1]` **EVT-046** (Akce, přihlášky & ticketing) Automatické vygenerování potvrzení o účasti na odborné přednášce/workshopu — Potvrzení o účasti na přednášce.
+- `[TODO-1]` **EVT-047** (Akce, přihlášky & ticketing) Možnost přenést/předat svou vstupenku jinému studentovi — Předání vstupenky jinému studentovi.
+- `[DONE]` **EVT-048** (Akce, přihlášky & ticketing) Stav akce: Koncept -> Plánováno -> Otevřená registrace -> Vyprodáno -> Proběhlo -> Zrušeno — Stavy akce draft → … → cancelled.
+- `[DONE]` **EVT-049** (Akce, přihlášky & ticketing) Automatické oznámení o zrušení nebo přesunu akce všem registrovaným — **Nově (migrace 012):** Stejný endpoint, kind changed / cancelled s výchozím textem CZ/EN.
+- `[TODO-2]` **EVT-050** (Akce, přihlášky & ticketing) Propojení akce se skladem/půjčovnou (rezervace techniky a vybavení na akci) — Vazba na Sklad & půjčovnu.
+- `[TODO-1]` **EVT-052** (Akce, přihlášky & ticketing) Přehled akcí ve formě karet i kompaktní tabulky s filtrem (typ, datum, volná místa) — Přepínač karty / tabulka s filtrem na `/akce`.
+- `[TODO-1]` **EVT-053** (Akce, přihlášky & ticketing) Integrace s Facebook Events (synchronizace nebo rychlý export textu/parametrů) — Export textu a parametrů akce pro Facebook Events.
+- `[DONE]` **EVT-054** (Akce, přihlášky & ticketing) Generátor QR kódu na plakát vedoucí přímo na přihlášku konkrétní akce (s UTM) — QR na plakát s UTM.
+- `[TODO-1]` **EVT-056** (Akce, přihlášky & ticketing) Zobrazení počasí pro venkovní akce na detailu akce (pár dní předem) — Počasí z Open-Meteo u venkovních akcí.
+- `[TODO-1]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — Statistika účastí v profilu člena.
+- `[DONE]` **EVT-058** (Akce, přihlášky & ticketing) Poznámky organizátorů po akci ('Lessons learned' pro příští ročník) — Poznámky po akci (`lessons_learned`).
+- `[TODO-1]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz na schůzku jen pro registrované.
+- `[TODO-2]` **CAL-001** (Kalendář & PDF harmonogramy) Interaktivní kalendář spolku (měsíční, týdenní, seznamový/agenda pohled) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-002** (Kalendář & PDF harmonogramy) Kompaktní vyhledávatelný kalendář s okamžitým filtrováním fulltextem — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-003** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle fakulty / působnosti (celá ČZU, FAPPZ, jen Pupen) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-004** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle místnosti / lokality (A341, A237, Klub B, Aula, online) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-005** (Kalendář & PDF harmonogramy) Klasifikace událostí v kalendáři (akce, schůze, akademický termín, deadline, PR) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-006** (Kalendář & PDF harmonogramy) Automatické vytěžování termínů z nahraných PDF dokumentů (harmonogram ČZU/FAPPZ) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-007** (Kalendář & PDF harmonogramy) Ochrana proti duplicitnímu importu (duplicate-import guards) při nahrávání PDF/ICS — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-008** (Kalendář & PDF harmonogramy) Mezikrok kontroly a ruční úpravy vytěžených termínů před uložením do DB — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-009** (Kalendář & PDF harmonogramy) Automatické rozpoznání změn při nahrání aktualizované verze PDF harmonogramu (diff) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-010** (Kalendář & PDF harmonogramy) Podpora iCal / WebCal (.ics) odběru celého kalendáře do Google/Apple/Outlook — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-011** (Kalendář & PDF harmonogramy) Personalizované .ics feedy (např. odběr jen vybraných kategorií nebo jen akcí, kam jdu) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-012** (Kalendář & PDF harmonogramy) Import externích .ics kalendářů (např. fakultní kalendář nebo Google Calendar) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-013** (Kalendář & PDF harmonogramy) Detekce kolizí termínů v kalendáři (dvě akce ve stejný čas nebo ve stejné místnosti) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-014** (Kalendář & PDF harmonogramy) Zobrazení akademického roku (výuka, zkouškové, prázdniny, státní svátky) na pozadí — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-015** (Kalendář & PDF harmonogramy) Oddělení veřejného kalendáře a interního kalendáře (schůze výboru, deadliny grantů) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-016** (Kalendář & PDF harmonogramy) Barevné rozlišení kalendáře podle zodpovědného týmu (PR, produkce, vedení, IT) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-017** (Kalendář & PDF harmonogramy) Drag & drop přesouvání událostí v admin kalendáři — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-018** (Kalendář & PDF harmonogramy) Zobrazení deadlinů (např. uzávěrka přihlášek, podání grantu, odevzdání podkladů) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-019** (Kalendář & PDF harmonogramy) Hromadná správa událostí v kalendáři (smazání celého importu, změna kategorie) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-020** (Kalendář & PDF harmonogramy) Historie importů PDF (kdo, kdy a jaký soubor nahrál, možnost rollbacku) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-021** (Kalendář & PDF harmonogramy) Export vybraného měsíce/semestru kalendáře do tisknutelného PDF plakátu — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-022** (Kalendář & PDF harmonogramy) Hlasování o termínu schůzky přímo v portálu (á la Doodle / When2meet) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-023** (Kalendář & PDF harmonogramy) Automatický převod vítězného termínu z ankety přímo na událost v kalendáři — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-024** (Kalendář & PDF harmonogramy) Sledování dostupnosti členů / dovolených / zkouškového pro plánování schůzek — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-025** (Kalendář & PDF harmonogramy) Notifikace při přidání nebo změně důležitého termínu v kalendáři — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-026** (Kalendář & PDF harmonogramy) Odkaz na zdrojový PDF dokument přímo u vytěžené události — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-027** (Kalendář & PDF harmonogramy) Podpora vícedenních a celodenních událostí bez zobrazení času 00:00–23:59 — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-028** (Kalendář & PDF harmonogramy) Správa časových zón (Europe/Prague s korektním letním/zimním časem) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-029** (Kalendář & PDF harmonogramy) Rychlý náhled detailu události v modálním okně bez opuštění kalendáře — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-030** (Kalendář & PDF harmonogramy) Vlastní URL s uloženými filtry kalendáře (sdílitelný odkaz např. jen na FAPPZ akce) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Podpis myší u předávacího protokolu (modul Sklad / Dokumenty).
+- `[TODO-2]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-2]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **ADM-006** (Administrace, RBAC & řízení) Přehledný admin dashboard s klíčovými metrikami (členové, nejbližší akce, úkoly, finance) — Admin dashboard (`DashboardTab`, `/api/admin/overview`).
+- `[TODO-1]` **ADM-007** (Administrace, RBAC & řízení) Přizpůsobitelný dashboard (každý admin si může zapnout/vypnout widgety podle své role) — Přizpůsobitelný dashboard (widgety podle role).
+- `[TODO-1]` **ADM-009** (Administrace, RBAC & řízení) Editor vlastních rolí a oprávnění přímo v UI (matice modul × akce: číst/psát/mazat) — Matice oprávnění modul × čtení/zápis existuje v Uživatelé & role; chybí vlastní pojmenované role.
+- `[TODO-1]` **ADM-010** (Administrace, RBAC & řízení) Dočasná delegace oprávnění / zastupování (např. plná moc od do) — Dočasná delegace oprávnění (od–do).
+- `[TODO-2]` **ADM-012** (Administrace, RBAC & řízení) Interní správa úkolů / Kanban board (K udělání -> Rozpracováno -> Hotovo) pro tým — Nový modul Úkoly & Kanban.
+- `[TODO-2]` **ADM-013** (Administrace, RBAC & řízení) Přiřazování termínů, priorit a zodpovědných osob k úkolům s upomínkami — Nový modul Úkoly & Kanban.
+- `[TODO-2]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
+- `[DONE]` **ADM-015** (Administrace, RBAC & řízení) Centrální správa nastavení webu přes UI (název, kontakty, sociální sítě, feature flags) — Admin → Nastavení (název, kontakt, banner).
+- `[DONE]` **ADM-016** (Administrace, RBAC & řízení) Feature flags (zapínání a vypínání celých modulů: e-shop, půjčovna, hlasování, AI) — Feature flagy modulů.
+- `[TODO-1]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby s vlastní zprávou.
+- `[TODO-2]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Nový modul Přesměrování & dynamické QR.
+- `[TODO-1]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš existuje u článků a obsahu; doplnit akce a obnovu členů.
+- `[TODO-1]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v admin tabulkách.
+- `[TODO-1]` **ADM-021** (Administrace, RBAC & řízení) Ukládání vlastních pohledů a filtrů v admin tabulkách — Uložené pohledy a filtry v admin tabulkách.
+- `[TODO-2]` **ADM-022** (Administrace, RBAC & řízení) Průvodce předáním funkce (Handover checklist) při změně vedení spolku — Nový modul Předání funkce (handover).
+- `[TODO-2]` **ADM-023** (Administrace, RBAC & řízení) Správa e-mailových šablon (uvítací mail, potvrzení akce, upomínka) přímo v adminu — Nový modul E-mailové šablony & fronta odesílání.
+- `[TODO-2]` **ADM-024** (Administrace, RBAC & řízení) Testovací odeslání e-mailové šablony na vlastní adresu přímo z editoru — Nový modul E-mailové šablony & fronta odesílání.
+- `[TODO-2]` **ADM-025** (Administrace, RBAC & řízení) Přehled fronty a logu odeslaných e-mailů (úspěch / chyba / znovuposlání) — Nový modul E-mailové šablony & fronta odesílání.
+- `[TODO-2]` **ADM-026** (Administrace, RBAC & řízení) Správa překladů (CZ/EN) statických textů webu přímo z admin rozhraní — Nový modul Správa překladů z adminu.
+- `[TODO-2]` **ADM-027** (Administrace, RBAC & řízení) Správa menu a navigace webu (přidávání odkazů, změna pořadí drag & drop) — Nový modul Správa menu.
+- `[TODO-2]` **ADM-028** (Administrace, RBAC & řízení) Správce médií (Media library) pro nahrávání, ořez a znovupoužití obrázků — Nový modul Media library.
+- `[TODO-2]` **ADM-029** (Administrace, RBAC & řízení) Interní CRM pro kontakty na partnery, sponzory, dodavatele a fakultní úředníky — Nový modul CRM partnerů.
+- `[TODO-2]` **ADM-030** (Administrace, RBAC & řízení) Připomínky follow-upů u sponzorů a partnerů ('Ozvěte se za 14 dní') — Nový modul CRM partnerů.
+- `[TODO-2]` **ADM-031** (Administrace, RBAC & řízení) Správa stížností, podnětů a zpráv z kontaktního formuláře jako ticketovací systém — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
+- `[TODO-2]` **ADM-032** (Administrace, RBAC & řízení) Sledování SLA / neřešených zpráv (upozornění, pokud zpráva čeká déle než 3 dny) — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
+- `[TODO-1]` **ADM-033** (Administrace, RBAC & řízení) Rychlé klávesové zkratky a Command Palette (Ctrl+K) v administraci — Command palette Ctrl+K v adminu.
+- `[TODO-2]` **ADM-034** (Administrace, RBAC & řízení) Možnost přidávat interní komentáře a @zmínky kolegů pod akce, přihlášky a tikety — Nový modul Notifikace, komentáře a @zmínky.
+- `[TODO-2]` **ADM-035** (Administrace, RBAC & řízení) Preference notifikací pro každého admina (co chci do e-mailu, co na Discord, co jen v appce) — Nový modul Preference notifikací (bez Discordu).
+- `[TODO-1]` **ADM-036** (Administrace, RBAC & řízení) Přehled aktivních přihlášení (sessions) s možností odhlásit cizí zařízení — Přehled aktivních sessions a odhlášení zařízení.
+- `[TODO-1]` **ADM-037** (Administrace, RBAC & řízení) Plně responzivní mobilní administrace (nejen pro desktop) — Kontrola responzivity celé administrace na mobilu.
+- `[TODO-2]` **ADM-038** (Administrace, RBAC & řízení) Správa QR kódů spolku na jednom místě (dynamické QR, u kterých jde změnit cíl) — Nový modul Přesměrování & dynamické QR.
+- `[TODO-2]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Nový modul Granty & dotace.
+- `[TODO-2]` **ADM-040** (Administrace, RBAC & řízení) Správa dobrovolnických příležitostí (vypsání směn na akci, členové se hlásí sami) — Nový modul Dobrovolnické směny (navazuje na směny akcí).
+- `[TODO-2]` **ADM-041** (Administrace, RBAC & řízení) Interní plánovač rozpočtů a schvalování výdajů nad určitou částku (např. nad 2 000 Kč) — Součást modulu Finance (schvalování výdajů).
+- `[TODO-1]` **ADM-043** (Administrace, RBAC & řízení) Automatické ukládání konceptů (autosave) při psaní článků a akcí v adminu — Autosave konceptů článků a akcí.
+- `[TODO-2]` **ADM-044** (Administrace, RBAC & řízení) Správa a zobrazení vývojové roadmapy webu přímo v adminu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[TODO-2]` **ADM-045** (Administrace, RBAC & řízení) Automatický audit stavu implementace roadmapy (kontrola souborů a DB tabulek) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[TODO-2]` **ADM-046** (Administrace, RBAC & řízení) Možnost pro členy výboru hlasovat o prioritách nových funkcí webu v roadmapě — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[TODO-2]` **ADM-047** (Administrace, RBAC & řízení) Tlačítko 'Nahlásit chybu na webu' přímo v adminu (uloží URL, roli, prohlížeč, screenshot) — Nový modul Hlášení chyb.
+- `[TODO-2]` **ADM-048** (Administrace, RBAC & řízení) Zápisník / sdílené poznámky výboru v adminu (rychlý scratchpad) — Nový modul Úkoly & Kanban.
+- `[TODO-2]` **ADM-049** (Administrace, RBAC & řízení) Export celého obsahu adminu pro archivaci na konci funkčního období výboru — Nový modul Archivace funkčního období (export).
+- `[TODO-2]` **ADM-050** (Administrace, RBAC & řízení) Nastavení pracovní doby / tichých hodin pro nekritické notifikace — Nový modul Preference notifikací (bez Discordu).
+- `[DONE]` **ADM-051** (Administrace, RBAC & řízení) Kontrola kvality před publikací akce/článku (chybí obrázek, krátký popis, chybí EN překlad) — Kontrola kvality článku před publikací.
+- `[TODO-2]` **ADM-052** (Administrace, RBAC & řízení) Evidence klíčových smluvních partnerů a termínů prodloužení spolupráce — Nový modul CRM partnerů.
+- `[TODO-2]` **ADM-053** (Administrace, RBAC & řízení) Modul pro správu soutěží a giveaway (losování výherce z účastníků/členů) — Nový modul Soutěže & giveaway.
+- `[TODO-2]` **ADM-054** (Administrace, RBAC & řízení) Rychlý přehled vytížení databáze, úložiště a API limitů přímo v technickém adminu — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
+- `[DONE]` **VOT-002** (Hlasování, ankety & komunita) Podpora tajného hlasování (systém ví, že jsi hlasoval, ale ne jak jsi hlasoval) — Tajné hlasování (oddělení účasti a hlasu).
+- `[DONE]` **VOT-003** (Hlasování, ankety & komunita) Podpora veřejného jmenovitého hlasování (všichni vidí, kdo hlasoval Pro/Proti/Zdržel se) — Jmenovité hlasování.
+- `[DONE]` **VOT-004** (Hlasování, ankety & komunita) Automatický výpočet kvóra (usnášeníschopnosti) podle počtu aktivních členů/výboru — Kvórum z počtu členů.
+- `[DONE]` **VOT-005** (Hlasování, ankety & komunita) Generování oficiálního auditovatelného PDF zápisu z výsledku hlasování — Tisknutelný zápis (`/admin/hlasovani/[id]/zapis`, tisk do PDF).
+- `[TODO-1]` **VOT-006** (Hlasování, ankety & komunita) Omezení hlasování podle role (celá členská základna vs. jen výbor vs. jen určitý tým) — Omezení hlasování podle role / týmu (celá základna vs. výbor).
+- `[DONE]` **VOT-007** (Hlasování, ankety & komunita) Časové okno hlasování (automatické otevření a uzavření s odpočtem) — **Nově (migrace 012):** `voting_questions.opens_at / closes_at`, odpočet v kabině i projekci, cast_vote() po konci odmítne, cron `/api/cron/voting` otevírá a uzavírá.
+- `[DONE]` **VOT-008** (Hlasování, ankety & komunita) Automatické upozornění členům, kteří ještě nehlasovali (24h před koncem) — **Nově (migrace 012):** `voting_sessions.remind_non_voters` (výchozí false), e-mail 24 h před `closes_at` jen nehlasujícím (`lib/voting-reminders.ts`).
+- `[TODO-1]` **VOT-009** (Hlasování, ankety & komunita) Hlasování s možností více odpovědí (multiple choice) nebo prioritního řazení (ranked choice) — Multiple choice hotové; chybí ranked choice.
+- `[TODO-2]` **VOT-010** (Hlasování, ankety & komunita) Veřejné rychlé ankety pro studenty FAPPZ (téma příští akce, barva mikiny, film na promítání) — Nový modul Veřejné ankety.
+- `[TODO-2]` **VOT-011** (Hlasování, ankety & komunita) Ochrana veřejných anket proti vícenásobnému hlasování (rate limit / ČZU e-mail / přihlášení) — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-012** (Hlasování, ankety & komunita) Live výsledky hlasování v režimu promítání na plátno (pro valnou hromadu nebo akce) — 16:9 projekce.
+- `[TODO-2]` **VOT-013** (Hlasování, ankety & komunita) Integrace nástroje 'Linka od Pupenu' (vyhledávání interních telefonních klapek ČZU) do portálu — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[TODO-1]` **VOT-024** (Hlasování, ankety & komunita) Možnost přidat k hlasovacímu bodu přílohy (návrh rozpočtu, text změny stanov) — Přílohy k hlasovacímu bodu.
+- `[TODO-1]` **VOT-025** (Hlasování, ankety & komunita) Diskuzní vlákno přímo pod hlasovacím bodem pro debatu před odevzdáním hlasu — Diskuzní vlákno pod bodem.
+- `[DONE]` **VOT-026** (Hlasování, ankety & komunita) Možnost změnit svůj hlas do doby, než se hlasování uzavře (u netajného hlasování) — **Nově (migrace 012):** `allow_vote_change` (výchozí false, check zakazuje u tajného bodu), cast_vote() nahradí jmenovitý hlas.
+- `[DONE]` **VOT-027** (Hlasování, ankety & komunita) Kryptografické ověření (receipt hash) u tajného hlasování, že můj hlas byl započítán — **Nově (migrace 012):** Potvrzení: cast_vote() vrátí náhodný kód, DB drží jen SHA-256; `/api/voting/receipt` řekne jen „započteno ano/ne“.
+- `[TODO-2]` **VOT-028** (Hlasování, ankety & komunita) Anketa spokojenosti členů s fungováním spolku jednou za semestr — Nový modul Veřejné ankety.
+- `[TODO-1]` **VOT-029** (Hlasování, ankety & komunita) Propojení hlasování s kalendářem a úkoly (schválený návrh může založit úkol) — Schválený bod → úkol / událost (po vzniku modulů úkolů a kalendáře).
+- `[TODO-2]` **AUT-003** (Automatizace & workflow) Automatický onboarding nového člena (po schválení: účet -> uvítací mail -> Discord role -> úkol) — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-2]` **AUT-004** (Automatizace & workflow) Automatický offboarding člena (ukončení -> odebrání RBAC, Discord rolí, upozornění na klíče/Mailcow) — Offboarding člena (bez Discord rolí); patří k modulu Přihlášky / členství.
+- `[DONE]` **AUT-009** (Automatizace & workflow) Automatické storno nezaplacených vstupenek a objednávek po X dnech — **Nově (migrace 012):** Viz EVT-017 (vstupenky; objednávky e-shopu jsou TODO-2).
+- `[TODO-2]` **AUT-010** (Automatizace & workflow) Automatické párování plateb z banky/IMAP každých 15–30 minut — Modul Finance (párování plateb a potvrzení).
+- `[TODO-2]` **AUT-011** (Automatizace & workflow) Automatické generování a zaslání PDF potvrzení o platbě / vstupenky po spárování — Modul Finance (párování plateb a potvrzení).
+- `[TODO-2]` **AUT-013** (Automatizace & workflow) Automatické upomínky členských příspěvků na začátku akademického roku — Nový modul Členské příspěvky.
+- `[TODO-2]` **AUT-014** (Automatizace & workflow) Automatická roční revize členské základny ('Stále studuješ / chceš pokračovat v Pupenu?') — Nový modul Alumni a roční revize členství.
+- `[TODO-2]` **AUT-017** (Automatizace & workflow) Automatické vytvoření checklistu úkolů ze šablony při založení nové akce — Checklist ze šablony při založení akce (navazuje na Modul 3; vyžaduje šablony checklistů).
+- `[TODO-2]` **AUT-024** (Automatizace & workflow) Automatický healthcheck všech služeb (web, Supabase API, Postgres, Mailcow) každých 5 minut — Nový modul Status služeb (Uptime Kuma self-hosted).
+- `[TODO-2]` **AUT-025** (Automatizace & workflow) Automatické sledování volného místa na disku, RAM a CPU na Contabo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **AUT-026** (Automatizace & workflow) Automatické čištění starých logů, dočasných souborů a soft-deleted položek po 30/90 dnech — Crony audit-retention a content-retention.
+- `[TODO-2]` **AUT-027** (Automatizace & workflow) Automatická optimalizace a převod nahraných obrázků do WebP/AVIF + generace miniatur — Převod obrázků do WebP/AVIF a miniatury (rozšíření uploadu; patří k Media library).
+- `[TODO-2]` **AUT-044** (Automatizace & workflow) Automatické upozornění při neřešeném podnětu ve schránce důvěry déle než 48 hodin — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-2]` **AUT-045** (Automatizace & workflow) Automatické hlídání nově publikovaných PDF harmonogramů na webu FAPPZ/ČZU (změna souboru) — Modul Kalendář: hlídání a vytěžování PDF harmonogramů.
+- `[TODO-2]` **AI-002** (AI funkce & chytrý asistent) AI chatbot pro prváky a studenty FAPPZ na veřejném webu (RAG nad znalostní bází Pupenu a ČZU) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-003** (AI funkce & chytrý asistent) Omezení veřejného AI chatbota striktně na ověřené zdroje s citacemi (prevence halucinací) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-014** (AI funkce & chytrý asistent) Přísná anonymizace osobních údajů (PII scrubbing) před odesláním textu do externího LLM API — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-015** (AI funkce & chytrý asistent) Možnost spouštět citlivé AI úlohy lokálně / na EU serverech (zero-data-retention API) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-030** (AI funkce & chytrý asistent) AI doporučování akcí studentovi na webu ('Mohlo by tě zajímat') podle předchozích účastí — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-031** (AI funkce & chytrý asistent) AI moderace veřejných komentářů, návrhů v Boxu nápadů a Q&A dotazů (detekce spamu a vulgarit) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-032** (AI funkce & chytrý asistent) AI generátor kvízových otázek pro spolkové pub kvízy (témata FAPPZ, příroda, popkultura) — Nový modul Pub kvíz.
+- `[TODO-2]` **AI-033** (AI funkce & chytrý asistent) AI asistent pro analýzu dat v adminu ('Zeptej se dat' – např. 'Která akce měla největší no-show?') — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-053** (AI funkce & chytrý asistent) Tlačítko 'Vypnout všechny AI funkce' (Kill switch) v nastavení administrace — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-054** (AI funkce & chytrý asistent) Jasné označení veškerého AI-generovaného obsahu v adminu (člověk vždy schvaluje před publikací) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-055** (AI funkce & chytrý asistent) Logování promptů a odpovědí veřejného AI chatbota (anonymizovaně) pro ladění znalostní báze — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-056** (AI funkce & chytrý asistent) Ochrana AI chatbota proti prompt injection (aby z něj studenti neudělali řešitele domácích úkolů) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **SEC-001** (Supabase, bezpečnost & GDPR) Architektura Next.js (App Router) + TypeScript + Tailwind CSS jako dlouhodobý základ — Next.js App Router + TS + Tailwind.
+- `[TODO-2]` **SEC-002** (Supabase, bezpečnost & GDPR) Self-hosted Dockerized Supabase na vlastním Contabo VPS (místo placeného Supabase Cloud) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-003** (Supabase, bezpečnost & GDPR) Hosting frontendu na Vercelu s propojením na self-hosted Supabase na VPS (nebo čistě self-host?) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-004** (Supabase, bezpečnost & GDPR) Cloudflare DNS + Proxy ochrana (WAF, DDoS, SSL/TLS) před celým pupen.org — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-005** (Supabase, bezpečnost & GDPR) Striktní Row Level Security (RLS) politiky zapnuté na 100 % tabulek v Supabase — RLS na všech tabulkách.
+- `[DONE]` **SEC-006** (Supabase, bezpečnost & GDPR) Idempotentní SQL migrace verzované v Gitu pro každou změnu databáze — Idempotentní migrace v Gitu.
+- `[DONE]` **SEC-007** (Supabase, bezpečnost & GDPR) Oddělené testovací prostředí (pupen-sandbox) se samostatnou DB před nasazením na produkci — Sandbox se samostatnou DB.
+- `[TODO-1]` **SEC-008** (Supabase, bezpečnost & GDPR) Povinné dvoufázové ověření (2FA / TOTP / Passkeys) pro všechny role s přístupem do adminu — Povinné 2FA (TOTP) pro admin role (flag v DB je připravený, výchozí vypnuto).
+- `[TODO-2]` **SEC-009** (Supabase, bezpečnost & GDPR) Podpora Passkeys (otisk prstu / Face ID) pro bezheslové přihlášení do portálu — Nový modul Passkeys (WebAuthn); flag `auth.methods.passkeys` je připravený a vypnutý.
+- `[TODO-2]` **SEC-010** (Supabase, bezpečnost & GDPR) Cloudflare Zero Trust / Access před citlivými interními rozhraními (např. Supabase Studio) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-011** (Supabase, bezpečnost & GDPR) Šifrování vysoce citlivých polí na aplikační úrovni (např. obsah schránky důvěry, čísla účtů) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-1]` **SEC-012** (Supabase, bezpečnost & GDPR) Kompletní GDPR modul: evidence účelů zpracování a verzovaných souhlasů uživatelů — Registr účelů zpracování a verzovaných souhlasů (rozšíření `user_consents`).
+- `[DONE]` **SEC-013** (Supabase, bezpečnost & GDPR) Samoobslužný export všech osobních dat uživatele ('Stáhnout moje data' – JSON/PDF) dle GDPR — **Nově (migrace 012):** `GET /api/me/export` (JSON), panel „Moje data“ na stránce ochrany údajů, přepínač `gdpr.self_service.export` (výchozí false).
+- `[DONE]` **SEC-014** (Supabase, bezpečnost & GDPR) Automatizovaný proces 'Právo být zapomenut' (anonymizace účtu při zachování účetních dokladů) — **Nově (migrace 012):** `POST /api/me/erase` + `anonymize_user_personal_data()`, účetní údaje zůstávají, admin/superadmin blokováni, přepínač výchozí false.
+- `[DONE]` **CUST-001** (Veřejný web, obsah & UX) Vše vypnuto — **Zadání:** Všechny nové implementace budou v základu vypnuté, aby se omylem nestalo že třeba bude na školní web najednou milion požadavků a měl jsem z toho problém — Moduly `hidden`, přepínače `false`.
+- `[DONE]` **CUST-002** (Supabase, bezpečnost & GDPR) Kontrola práva a GDPR — **Zadání:** Všechny implementace projdou důkladnou revizí zda neporušují nějaký právní předpis nebo GDPR — Minimalizace údajů, informace dle čl. 13.
+- `[DONE]` **CUST-003** (Analytika, výkon & vývoj) Možnost omezení přístupu na sandbox z IP — **Zadání:** Přidání možnosti omezení přístupu na sandbox jen z některých IP Při připojení z jiné IP dojde k zobrazení chybové hlášky Vaše IP není v seznamu povolených, kontaktujte prosím správce webu — IP whitelist sandboxu s 403 stránkou.
+- `[TODO-2]` **CUST-004** (Analytika, výkon & vývoj) Vlastní AI — **Zadání:** Pokud možno vytvořit vlastní malý AI model s názvem Pupen Inteligence (PI) — Samostatná agenda mimo Moduly 1–4.
+- `[DONE]` **CUST-005** (Analytika, výkon & vývoj) Vše co nejlevněji — **Zadání:** Udělej prosím vše co nejlevněji ideálně zdarma s použítiím zdarma služeb — Jen bezplatné nebo self-hosted služby.
+
+## ✏️ ANO, ALE JINAK / UPRAVIT DLE ZADÁNÍ (18)
+
+- `[TODO-1]` **WEB-003** (Veřejný web, obsah & UX) Globální vyhledávání napříč celým webem (akce, články, dokumenty, kontakty) — **Zadání:** Pouze přes Ctrl+K — Ctrl+K vyhledávání nad Modulem 2 (akce, články, dokumenty, FAQ).
+- `[DONE]` **WEB-007** (Veřejný web, obsah & UX) Přepínač tmavého a světlého režimu (Dark / Light mode) na veřejném webu — **Zadání:** Ano, ale opravdu plně kompatibilní se všemi texty, modaly, styly apod — Light/Dark (`ThemeSync`, `dark:` třídy).
+- `[TODO-2]` **WEB-031** (Veřejný web, obsah & UX) Veřejný changelog / 'Co je nového na webu' napojený na roadmapu — **Zadání:** Pouze v sandboxu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[TODO-2]` **MEM-019** (Členský portál & evidence) Samoobslužná žádost o vystavení potvrzení o činnosti v členském portálu — **Zadání:** v adminu možnost přidat razítko nebo podpis na dokumenty — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
+- `[TODO-2]` **MEM-021** (Členský portál & evidence) Evidence ISIC / studentského průkazu ČZU (pro ověření statusu studenta) — **Zadání:** ověření studenta volitelné přes studentský mail — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
+- `[DONE]` **MEM-033** (Členský portál & evidence) Přihlášení přes Google / Microsoft (ČZU účet) nebo Discord OAuth — **Zadání:** Možnost přihlásit se přes google, passkey, username/heslo, mail/heslo, magic link — E-mail/heslo, username/heslo, magic link, Google. Passkeys čekají na vlastní modul (SEC-009).
+- `[TODO-2]` **DOC-044** (Dokumenty, PDF & certifikáty) Automatické zálohování finálních PDF dokumentů i na externí úložiště (např. Google Drive/S3) — **Zadání:** volitelné — Volitelná záloha PDF na externí úložiště (modul Dokumenty).
+- `[TODO-2]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
+- `[TODO-2]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Nový modul E-shop včetně předobjednávek.
+- `[TODO-2]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[TODO-2]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[TODO-2]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — E2E šifrovaný chat (nový modul).
+- `[TODO-2]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Instagram feed na homepage (Meta API zdarma; nový modul).
+- `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
+- `[TODO-2]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[TODO-1]` **VOT-023** (Hlasování, ankety & komunita) Zapisování a správa plných mocí pro hlasování na valné hromadě (kdo zastupuje koho) — **Zadání:** nastavení volitelné v adminu — Plné moci na valné hromadě (volitelné v adminu).
+
+## 👍 ANO – Nice-to-have (528)
+
+- `[TODO-2]` **WEB-008** (Veřejný web, obsah & UX) Dedikovaná podstránka 'Průvodce pro prváky FAPPZ' — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-2]` **WEB-009** (Veřejný web, obsah & UX) Interaktivní mapa budovy FAPPZ-A a areálu ČZU (klubovny A341, A237, schránka č. 20) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-2]` **WEB-011** (Veřejný web, obsah & UX) Veřejná časová osa historie a milníků spolku Pupen — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-2]` **WEB-015** (Veřejný web, obsah & UX) Možnost stahovat fotky z galerie v plném rozlišení nebo jako ZIP celé akce — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[TODO-1]` **WEB-032** (Veřejný web, obsah & UX) Možnost sdílet akci/článek jedním klikem (kopírovat odkaz, WhatsApp, Messenger, QR) — Sdílení akce/článku (kopírovat, WhatsApp, Messenger, QR).
+- `[TODO-1]` **WEB-033** (Veřejný web, obsah & UX) Tisková verze (print CSS) pro články, stanovy a návody — Print CSS pro články, dokumenty a návody.
+- `[TODO-2]` **WEB-035** (Veřejný web, obsah & UX) Sekce 'Studentské výhody a slevy' pro členy Pupenu — Nový modul Benefity a slevy.
+- `[TODO-2]` **WEB-038** (Veřejný web, obsah & UX) Embedovatelné widgety (např. nejbližší akce Pupenu) pro vložení na web FAPPZ — Nový modul Veřejné API & widgety.
+- `[TODO-2]` **WEB-039** (Veřejný web, obsah & UX) Stránka s podporou a propagací univerzitního esport týmu Verdant ČZU — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-1]` **WEB-040** (Veřejný web, obsah & UX) Hodnocení užitečnosti článků a návodů ('Pomohl vám tento návod? Ano/Ne') — Hodnocení užitečnosti článku Ano/Ne.
+- `[TODO-1]` **WEB-041** (Veřejný web, obsah & UX) Odhadovaná doba čtení a obsah (Table of Contents) u delších článků — Doba čtení a obsah (TOC) u delších článků.
+- `[TODO-1]` **WEB-042** (Veřejný web, obsah & UX) Podpora Markdown + vlastních komponent (upozornění, galerie, tlačítka) v článcích — Markdown + vlastní bloky v článcích (RichText).
+- `[TODO-2]` **WEB-043** (Veřejný web, obsah & UX) Přehledný rozcestník pro volby do Akademického senátu (kandidáti podporovaní Pupenem) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-2]` **WEB-045** (Veřejný web, obsah & UX) Stránka 'Spolkový slovníček' pro prváky (UIS, FAPPZ, Katedry, KaM, Kolej JIH, Klub B) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-1]` **WEB-046** (Veřejný web, obsah & UX) Automatická generace sitemapy (sitemap.xml) a strukturovaných dat (JSON-LD Event) — Doplnit JSON-LD Event / Article (sitemap už je).
+- `[TODO-2]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[TODO-1]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na @studenti.czu.cz / @czu.cz (volitelně u akce).
+- `[TODO-2]` **CAL-032** (Kalendář & PDF harmonogramy) Kalendář výpůjček techniky ze skladu A51 jako vrstva v kalendáři — Vazba na Sklad & půjčovnu.
+- `[TODO-2]` **CAL-036** (Kalendář & PDF harmonogramy) Zobrazení 'Dnes na FAPPZ / Tento týden' jako mini-widget na homepage — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-037** (Kalendář & PDF harmonogramy) Připomenutí výročí spolku a narozenin členů (opt-in) v interním kalendáři — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-038** (Kalendář & PDF harmonogramy) Propojení kalendáře s redakčním kalendářem PR (kdy vyjde post k dané akci) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-039** (Kalendář & PDF harmonogramy) Možnost přihlásit se k odběru notifikací jen pro 1 konkrétní kategorii kalendáře — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-040** (Kalendář & PDF harmonogramy) Automatické skrytí/zašednutí proběhlých událostí s možností přepnout do archivu — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-041** (Kalendář & PDF harmonogramy) Podpora štítků (tags) v kalendáři nezávisle na hlavních kategoriích — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-042** (Kalendář & PDF harmonogramy) Rychlé přidání události pomocí přirozeného textu (např. 'Schůze zítra 18:00 A341') — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-043** (Kalendář & PDF harmonogramy) Validace rozumnosti vytěžených dat z PDF (např. varování na rok 1970 nebo minulost) — Nový modul Kalendář & import harmonogramů.
+- `[TODO-2]` **CAL-044** (Kalendář & PDF harmonogramy) Veřejný JSON/API endpoint kalendáře pro případné studentské mobilní apky — Nový modul Veřejné API & widgety.
+- `[TODO-2]` **CAL-045** (Kalendář & PDF harmonogramy) Srovnání hustoty akcí po semestrech (heatmapa kalendáře v analytice) — Nový modul Kalendář & import harmonogramů.
+- `[DONE]` **MEM-001** (Členský portál & evidence) Členský portál s přihlášením pro členy spolku Pupen — Členský portál `/clen`.
+- `[TODO-1]` **MEM-002** (Členský portál & evidence) Kompletní evidence členů (jméno, e-mail, telefon, fakulta, studijní program, role) — Evidence členů: doplnit fakultu.
+- `[TODO-2]` **MEM-003** (Členský portál & evidence) Online přihláška za člena spolku s automatickým odesláním potvrzení přes Mailcow — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-2]` **MEM-004** (Členský portál & evidence) Schvalovací fronta nových přihlášek do spolku (Schválit / Zamítnout / Doplnit) — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-1]` **MEM-005** (Členský portál & evidence) Stavy členství: Čekatel -> Řádný člen -> Neaktivní -> Alumni -> Ukončeno — Stavy členství Čekatel → Řádný → Neaktivní → Alumni → Ukončeno.
+- `[TODO-2]` **MEM-006** (Členský portál & evidence) Evidence členských příspěvků (zaplaceno / po splatnosti / osvobozen) po semestrech/rocích — Nový modul Členské příspěvky.
+- `[TODO-2]` **MEM-007** (Členský portál & evidence) Automatické upomínky nezaplacených členských příspěvků (14 dní, 3 dny, po splatnosti) — Nový modul Členské příspěvky.
+- `[DONE]` **MEM-008** (Členský portál & evidence) Digitální členská kartička v portálu (s QR kódem pro ověření platnosti členství) — Digitální kartička s QR a ověřením.
+- `[TODO-2]` **MEM-009** (Členský portál & evidence) Možnost uložit členskou kartičku do Apple Wallet / Google Wallet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[TODO-1]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Samoobsluha profilu: fotka a bio (telefon, studium a soukromí už jsou).
+- `[DONE]` **MEM-011** (Členský portál & evidence) Interní adresář členů (kdo je v jakém týmu, dovednosti, kontakt, Discord nick) — Interní adresář (opt-in).
+- `[DONE]` **MEM-012** (Členský portál & evidence) Nastavení soukromí profilu (co ze svých údajů chci sdílet s ostatními členy) — Nastavení soukromí profilu.
+- `[TODO-1]` **MEM-013** (Členský portál & evidence) Katalog dovedností a zájmů členů (např. Photoshop, focení, řidičák B, první pomoc, IT) — Katalog dovedností a zájmů.
+- `[TODO-2]` **MEM-014** (Členský portál & evidence) Evidence odpracovaných hodin a dobrovolnických směn na akcích — Nový modul Dobrovolnické směny (navazuje na směny akcí).
+- `[TODO-2]` **MEM-015** (Členský portál & evidence) Gamifikace: body, úrovně a odznaky za pomoc na akcích a aktivitu ve spolku — Nový modul Gamifikace a Wrapped.
+- `[TODO-2]` **MEM-016** (Členský portál & evidence) Interní žebříček aktivity (volitelně opt-in) za semestr — Nový modul Gamifikace a Wrapped.
+- `[TODO-2]` **MEM-017** (Členský portál & evidence) Onboarding checklist pro nového člena po přijetí — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-2]` **MEM-018** (Členský portál & evidence) Přiřazení 'buddyho' (mentora) novému členovi z řad zkušenějších — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[DONE]` **MEM-020** (Členský portál & evidence) Přehled všech mých registrací na akce, vstupenek a výpůjček na jednom místě — Moje registrace a vstupenky v `/clen`.
+- `[TODO-2]` **MEM-023** (Členský portál & evidence) Automatické hlídání ukončení studia / přechodu do Alumni (roční kontrola) — Nový modul Alumni a roční revize členství.
+- `[TODO-2]` **MEM-024** (Členský portál & evidence) Alumni sekce pro absolventy a bývalé aktivní členy — Nový modul Alumni a roční revize členství.
+- `[TODO-2]` **MEM-025** (Členský portál & evidence) Hromadný import členů z CSV / Excelu s validací duplicit — Import / export členské základny (modul Evidence členů v2).
+- `[TODO-2]` **MEM-026** (Členský portál & evidence) Export členské základny (anonymizované statistiky pro FAPPZ/ČZU nebo plný pro rejstřík) — Import / export členské základny (modul Evidence členů v2).
+- `[TODO-2]` **MEM-027** (Členský portál & evidence) Rozdělení členů do pracovních týmů / sekcí (PR, Akce, IT, Finance, Klubovna) — Nový modul Pracovní týmy.
+- `[TODO-2]` **MEM-028** (Členský portál & evidence) Možnost přihlásit se k odběru novinek jen vybraných pracovních týmů — Nový modul Pracovní týmy.
+- `[TODO-1]` **MEM-029** (Členský portál & evidence) Evidence účastí na valných hromadách a schůzích — Docházka na schůzích a valných hromadách (navázat na hlasování).
+- `[TODO-2]` **MEM-030** (Členský portál & evidence) Funkce 'Pozvi kamaráda' (referral odkaz na přihlášku do spolku) — Referral a konverze náboru (modul Přihlášky).
+- `[TODO-2]` **MEM-031** (Členský portál & evidence) Interní nástěnka / feed důležitých oznámení pro členy s potvrzením přečtení — Nový modul Interní nástěnka s potvrzením přečtení.
+- `[DONE]` **MEM-032** (Členský portál & evidence) Přihlášení do portálu pomocí Magic Link (jednorázový odkaz na e-mail bez hesla) — Magic link (přepínač v Nastavení).
+- `[TODO-2]` **MEM-034** (Členský portál & evidence) Možnost člena nahrát vlastní fakturu / účtenku k proplacení v portálu — Součást modulu Finance (proplácení účtenek).
+- `[TODO-1]` **MEM-035** (Členský portál & evidence) Žádost o ukončení členství v portálu (s automatickým offboarding checklistem) — Žádost o ukončení členství z portálu.
+- `[TODO-1]` **MEM-036** (Členský portál & evidence) Evidence zdravotních/stravovacích preferencí (alergie) v profilu pro výjezdní akce — Alergie a velikost trička v profilu (opt-in).
+- `[TODO-1]` **MEM-037** (Členský portál & evidence) Velikost trička v profilu člena pro rychlé objednávání spolkového merche — Alergie a velikost trička v profilu (opt-in).
+- `[TODO-1]` **MEM-038** (Členský portál & evidence) Historie funkcí člena ve spolku (např. 2024–2025 PR, 2025–2026 Místopředseda) — Historie funkcí člena.
+- `[TODO-2]` **MEM-039** (Členský portál & evidence) Automatické zaslání uvítacího balíčku (e-mail + PDF příručka) po schválení člena — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-2]` **MEM-040** (Členský portál & evidence) Možnost udělit členovi 'pochvalu / kudos' od ostatních členů — Nový modul Gamifikace a Wrapped.
+- `[TODO-2]` **MEM-041** (Členský portál & evidence) Evidence školení a certifikací členů (např. BOZP, první pomoc, řidičák, fotograf) — Nový modul Školení a certifikace členů.
+- `[TODO-2]` **MEM-042** (Členský portál & evidence) Přehled spolkových benefitů a slevových kódů viditelný jen aktivním členům — Nový modul Benefity a slevy.
+- `[TODO-1]` **MEM-043** (Členský portál & evidence) Možnost pozastavit členství (např. při výjezdu na Erasmus) — Pozastavení členství (Erasmus).
+- `[TODO-2]` **MEM-044** (Členský portál & evidence) Automatická kontrola duplicitních přihlášek podle e-mailu nebo jména — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
+- `[TODO-2]` **MEM-045** (Členský portál & evidence) Interní znalostní báze (Wiki) pro členy: jak uspořádat akci, jak žádat o místnost na FAPPZ — Nový modul Wiki.
+- `[TODO-2]` **MEM-046** (Členský portál & evidence) Kontakty na klíčové osoby na FAPPZ/ČZU (děkanát, CPIS, KaM, tajemník) v členské zóně — Kontakty na FAPPZ/ČZU v členské zóně (rozšíření obsahu, navazuje na Linku od Pupenu).
+- `[TODO-1]` **MEM-047** (Členský portál & evidence) Možnost stáhnout si vCard (.vcf) celého výboru do telefonu — vCard výboru.
+- `[TODO-2]` **MEM-048** (Členský portál & evidence) Týmové cíle a milníky na semestr viditelné v portálu — Nový modul Pracovní týmy.
+- `[TODO-2]` **MEM-049** (Členský portál & evidence) Evidence zapůjčených věcí u konkrétního člena přímo na jeho profilu — Součást modulu Sklad & půjčovna.
+- `[TODO-2]` **MEM-050** (Členský portál & evidence) Možnost pro člena navrhnout bod na příští schůzi výboru — Návrh bodu na schůzi výboru (modul Schůze výboru; u hlasování už návrhy jsou).
+- `[TODO-1]` **MEM-051** (Členský portál & evidence) Přehled posledního přihlášení člena (pro detekci neaktivních účtů) — Poslední přihlášení člena v adminu.
+- `[TODO-1]` **MEM-052** (Členský portál & evidence) Možnost hromadně přiřadit roli nebo tým vybraným členům — Hromadné přiřazení role / týmu.
+- `[TODO-1]` **MEM-053** (Členský portál & evidence) Poznámka administrátora u profilu člena (viditelná jen vedení) — Interní poznámka u profilu člena.
+- `[TODO-1]` **MEM-054** (Členský portál & evidence) Souhlas se stanovami a GDPR verzovaný s datem a IP/časovým razítkem — Registr účelů zpracování a verzovaných souhlasů (rozšíření `user_consents`).
+- `[TODO-2]` **MEM-055** (Členský portál & evidence) Osobní roční shrnutí člena ('Pupen Wrapped') na konci akademického roku — Nový modul Gamifikace a Wrapped.
+- `[TODO-2]` **DOC-001** (Dokumenty, PDF & certifikáty) Generování PDF potvrzení o činnosti ve spolku v moderních šablonách — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-002** (Dokumenty, PDF & certifikáty) Vizuální správa a konfigurace PDF šablon přímo v admin panelu (bez editace kódu) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-003** (Dokumenty, PDF & certifikáty) Veřejná ověřovací stránka pravosti certifikátu/potvrzení přes QR kód a unikátní ID — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-004** (Dokumenty, PDF & certifikáty) Dvojjazyčné generování potvrzení a certifikátů (CZ i EN verze jedním klikem) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-005** (Dokumenty, PDF & certifikáty) Hromadné generování certifikátů pro všechny účastníky/organizátory akce (ZIP nebo rozeslání) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-006** (Dokumenty, PDF & certifikáty) Šablony smluv a plných mocí (smlouva o spolupráci, výpůjčka místností, plná moc) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-007** (Dokumenty, PDF & certifikáty) Centrální úložiště spolkových dokumentů s kategoriemi a právy přístupu (veřejné/členové/výbor) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-008** (Dokumenty, PDF & certifikáty) Verzování dokumentů (historie verzí stanov, smluv, zápisů) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-009** (Dokumenty, PDF & certifikáty) Strukturované zápisy ze schůzí a valných hromad přímo v portálu + export do PDF — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
+- `[TODO-2]` **DOC-010** (Dokumenty, PDF & certifikáty) Elektronický podpis / schvalovací kolečko dokumentů členy výboru — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-011** (Dokumenty, PDF & certifikáty) Automatické číslování oficiálních dokumentů (např. PUP-2026-042) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-012** (Dokumenty, PDF & certifikáty) Generování předávacích protokolů pro půjčovnu vybavení do PDF — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-013** (Dokumenty, PDF & certifikáty) Generování PDF žádostí pro fakultu / ČZU (rezervace auly, podpora akce, vstup do budovy) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-014** (Dokumenty, PDF & certifikáty) Hlavičkový papír Pupenu jako znovupoužitelný layout pro libovolné PDF z adminu — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-015** (Dokumenty, PDF & certifikáty) Generování PDF výroční zprávy spolku automaticky z dat v DB (akce, členové, finance) — Reporty „Pupen v číslech“ (modul Analytika).
+- `[TODO-2]` **DOC-016** (Dokumenty, PDF & certifikáty) Možnost přidat elektronické razítko a podpis předsedkyně/místopředsedy podle oprávnění — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-017** (Dokumenty, PDF & certifikáty) Náhled PDF v prohlížeči před finálním vystavením a odesláním — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-018** (Dokumenty, PDF & certifikáty) Automatické uložení každého vygenerovaného PDF certifikátu/potvrzení do archivu člena — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-019** (Dokumenty, PDF & certifikáty) Možnost zneplatnit (revokovat) omylem vydaný certifikát — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-020** (Dokumenty, PDF & certifikáty) Šablona pro darovací smlouvu / potvrzení o daru pro sponzory — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-021** (Dokumenty, PDF & certifikáty) Generátor dárkových poukazů v PDF s unikátním kódem a věnováním — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-022** (Dokumenty, PDF & certifikáty) Fulltextové vyhledávání uvnitř nahraných PDF dokumentů (extrakce textu) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-023** (Dokumenty, PDF & certifikáty) Hlídání expirace smluv a dokumentů (např. výpůjčka klubovny, plná moc, doména) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-024** (Dokumenty, PDF & certifikáty) Možnost sdílet vybraný interní dokument externí osobě (např. děkanátu) přes časově omezený odkaz — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-025** (Dokumenty, PDF & certifikáty) Podpora proměnných (placeholders) v šablonách typu {{jmeno}}, {{obdobi}}, {{pocet_akci}} — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-026** (Dokumenty, PDF & certifikáty) Export dat z analytiky do manažerského PDF reportu s grafy — Reporty „Pupen v číslech“ (modul Analytika).
+- `[TODO-2]` **DOC-027** (Dokumenty, PDF & certifikáty) Katalog grafických podkladů (loga Pupenu v SVG/PNG, fonty, barevná paleta, šablony) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-028** (Dokumenty, PDF & certifikáty) Generování jmenovek / visaček (badges) pro organizátory a hosty do tiskového PDF (A4 mřížka) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-029** (Dokumenty, PDF & certifikáty) Generování QR letáčků na stoly (např. na hlasování, Wi-Fi, přihlášku do spolku) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-030** (Dokumenty, PDF & certifikáty) Evidence fyzické pošty ze schránky č. 20 v FAPPZ-A (naskenované dopisy a stav vyřízení) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-031** (Dokumenty, PDF & certifikáty) Podpora digitálního přidání certifikátu jedním klikem na LinkedIn ('Add to profile') — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-032** (Dokumenty, PDF & certifikáty) Automatická komprese velkých PDF při nahrávání do úložiště — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-033** (Dokumenty, PDF & certifikáty) Štítkování a složková struktura dokumentů s možností křížových vazeb na akce — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-034** (Dokumenty, PDF & certifikáty) Šablona pro rozpočet a vyúčtování grantu FAPPZ/ČZU — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-035** (Dokumenty, PDF & certifikáty) Kontrolní seznam (checklist) povinných příloh u smluv a žádostí — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-036** (Dokumenty, PDF & certifikáty) Komentáře a připomínkování k pracovním verzím dokumentů v adminu — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-037** (Dokumenty, PDF & certifikáty) Export libovolného zápisu ze schůze rovnou do úkolů pro konkrétní lidi — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-038** (Dokumenty, PDF & certifikáty) Ochrana citlivých PDF heslem při exportu (volitelně) — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-039** (Dokumenty, PDF & certifikáty) Audit log: kdo si který interní dokument stáhl nebo vytiskl — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-040** (Dokumenty, PDF & certifikáty) Šablona čestného prohlášení / bezinfekčnosti / souhlasu pro účastníky akcí — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-042** (Dokumenty, PDF & certifikáty) Přehled všech vystavených potvrzení a certifikátů s filtrem podle roku a osoby — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-043** (Dokumenty, PDF & certifikáty) Šablona děkovného listu pro partnery, přednášející a fakultu — Nový modul Dokumenty, PDF & certifikáty.
+- `[TODO-2]` **DOC-045** (Dokumenty, PDF & certifikáty) Možnost přiložit ke každému dokumentu datum platnosti a zodpovědnou osobu — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **ADM-001** (Administrace, RBAC & řízení) Granulární systém rolí a oprávnění (RBAC) v administraci — RBAC member / moderator / admin / superadmin + `module_permissions`.
+- `[TODO-2]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Nový modul Notifikace, komentáře a @zmínky.
+- `[TODO-2]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Nový modul Notifikace, komentáře a @zmínky.
+- `[TODO-1]` **ADM-055** (Administrace, RBAC & řízení) Možnost zapnout 'Demo / Sandbox banner' v testovacím prostředí pupen-sandbox — Volitelný „Sandbox“ banner.
+- `[TODO-2]` **INV-001** (Sklad, půjčovna & klubovny) Evidence spolkového majetku a skladu (místnost A51, A341, A237) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-002** (Sklad, půjčovna & klubovny) Online půjčovna spolkového vybavení přes web (katalog + žádost o výpůjčku) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-003** (Sklad, půjčovna & klubovny) Kalendář dostupnosti každé položky v půjčovně (ochrana proti dvojí rezervaci) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-004** (Sklad, půjčovna & klubovny) Rozlišení půjčovny pro členy Pupenu (zdarma/zvýhodněně) vs. ostatní studenty/spolky — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-005** (Sklad, půjčovna & klubovny) Schvalovací workflow výpůjček správcem skladu — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-006** (Sklad, půjčovna & klubovny) Generování a tisk QR / čárových štítků pro každou položku majetku — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-007** (Sklad, půjčovna & klubovny) Mobilní skenování QR kódů při vydávání, vracení a roční inventuře — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-008** (Sklad, půjčovna & klubovny) Evidence kaucí u výpůjček (přijato v hotovosti/QR -> vráceno při vrácení věci) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-009** (Sklad, půjčovna & klubovny) Fotodokumentace stavu vybavení při předání a při vrácení (přímo z mobilu) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-010** (Sklad, půjčovna & klubovny) Hlášení závad, poškození nebo ztráty položky s přesunem do stavu 'V servisu / Vyřazeno' — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-011** (Sklad, půjčovna & klubovny) Automatické upomínky k vrácení zapůjčeného vybavení (den předem a po termínu) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-012** (Sklad, půjčovna & klubovny) Seskupování položek do sad / balíčků (např. 'Karaoke set', 'Stánek na akci') — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-013** (Sklad, půjčovna & klubovny) Checklist příslušenství u každé položky (např. reprák + napájecí kabel + stojan + obal) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-014** (Sklad, půjčovna & klubovny) Evidence spotřebního materiálu (kelímky, ubrousky, pásky, baterie, tonery) s počtem kusů — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-015** (Sklad, půjčovna & klubovny) Hlídání minimálního stavu spotřebního materiálu ('Dochází kelímky, je jich méně než 50') — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-019** (Sklad, půjčovna & klubovny) Hlášení předání fyzického klíče mezi členy ('Klíč č. 2 má teď Bára') — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-020** (Sklad, půjčovna & klubovny) Evidence technických revizí a záruk u elektroniky (kdy končí záruka, faktura u položky) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-021** (Sklad, půjčovna & klubovny) Export inventurního seznamu majetku do PDF/XLSX (pro účetnictví a FAPPZ) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-022** (Sklad, půjčovna & klubovny) Historie všech výpůjček konkrétní položky (kdo ji kdy měl) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-023** (Sklad, půjčovna & klubovny) Možnost nastavit u položky 'Pouze se zaškolením' (např. mixážní pult, výčep) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-024** (Sklad, půjčovna & klubovny) Návody k obsluze (PDF nebo odkaz) přímo na kartě vybavení — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-025** (Sklad, půjčovna & klubovny) Rezervace vybavení přímo z detailu plánované akce Pupenu — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-026** (Sklad, půjčovna & klubovny) Přehled 'Co je právě venku / po termínu vrácení' na dashboardu správce — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-027** (Sklad, půjčovna & klubovny) Hromadné vyzvednutí a vrácení (košík půjčovny – půjčím si 8 věcí najednou na 1 protokol) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-028** (Sklad, půjčovna & klubovny) Evidence majetku ve vlastnictví FAPPZ vs. ve vlastnictví spolku Pupen — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-029** (Sklad, půjčovna & klubovny) Sekce 'Nákupní seznam / Wishlist vybavení' (co by měl spolek dokoupit) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-031** (Sklad, půjčovna & klubovny) Záznam úklidu a kontroly klubovny po akci (krátký checklist s fotkou) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-032** (Sklad, půjčovna & klubovny) Evidence deskových her a knih v klubovně s možností krátkodobého zapůjčení — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-033** (Sklad, půjčovna & klubovny) Možnost nahlásit 'V klubovně došlo kafe / papír / mýdlo' jedním klikem — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-034** (Sklad, půjčovna & klubovny) Katalog cizího vypůjčeného vybavení (co si Pupen půjčil od jiných spolků/fakulty a musí vrátit) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-035** (Sklad, půjčovna & klubovny) Automatický výpočet poplatku za půjčovné (pokud je pro externisty zpoplatněno) + QR platba — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-036** (Sklad, půjčovna & klubovny) Skladové lokace do detailu (např. 'A51 – Regál B – Bedna 3') — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-037** (Sklad, půjčovna & klubovny) Možnost označit položku jako 'Veřejně viditelná v půjčovně' vs. 'Pouze interní sklad' — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-038** (Sklad, půjčovna & klubovny) Evidence nákladů na opravy a údržbu jednotlivých položek v čase — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-039** (Sklad, půjčovna & klubovny) Upozornění před akcí: 'Nezapomeň vyzvednout rezervované vybavení ze skladu A51' — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-040** (Sklad, půjčovna & klubovny) Statistika nejčastěji půjčovaného vybavení — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-041** (Sklad, půjčovna & klubovny) Možnost prodloužit výpůjčku z členského portálu (pokud není další rezervace) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-042** (Sklad, půjčovna & klubovny) Evidence propagačních předmětů a bannerů (roll-upy, vlajky, samolepky) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-043** (Sklad, půjčovna & klubovny) Vlastní PDF předávací protokol s elektronickým potvrzením v portálu — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-044** (Sklad, půjčovna & klubovny) Omezení max počtu aktivních výpůjček na jednoho studenta — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-045** (Sklad, půjčovna & klubovny) Blokace půjčovny pro uživatele s nevrácenými věcmi po termínu — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-046** (Sklad, půjčovna & klubovny) Přehled otevíracích hodin výdeje půjčovny (kdy je správce v klubovně) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-047** (Sklad, půjčovna & klubovny) Rezervace konkrétního času vyzvednutí a vrácení (sloty po 15/30 min) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-048** (Sklad, půjčovna & klubovny) Evidence sériových čísel drahé techniky (pro případ krádeže/pojištění) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-049** (Sklad, půjčovna & klubovny) Možnost exportovat QR štítky do tiskového PDF pro konkrétní formát samolepek — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **INV-050** (Sklad, půjčovna & klubovny) Propojení zůstatku skladu merche s e-shopem (jednotný sklad) — Nový modul Sklad & půjčovna.
+- `[TODO-2]` **SHP-002** (E-shop, merch & poukazy) Systém dárkových poukazů (generování kódů, uplatnění v košíku, hlídání platnosti) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-003** (E-shop, merch & poukazy) Varianty produktů (velikosti XS–XXL, barvy, střih dámský/pánský) se samostatným skladem — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-004** (E-shop, merch & poukazy) Režim předobjednávek / sběrných vln (Drop / Pre-order) bez nutnosti držet velký sklad — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-005** (E-shop, merch & poukazy) Speciální členské ceny v e-shopu po přihlášení do portálu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-006** (E-shop, merch & poukazy) Slevové kupony (procentuální, pevné, s limitem použití nebo časovou platností) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-007** (E-shop, merch & poukazy) Osobní odběr v klubovně A341 / na akcích Pupenu jako hlavní způsob doručení — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-008** (E-shop, merch & poukazy) Integrace výdejních míst Zásilkovny (Packeta widget) pro alumni a mimopražské — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-009** (E-shop, merch & poukazy) Platba objednávky přes QR kód (SPAYD) s automatickým spárováním — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-011** (E-shop, merch & poukazy) Možnost platby hotově při převzetí v klubovně / na stánku — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-012** (E-shop, merch & poukazy) Automatické stavy objednávky (Nová -> Zaplacena -> Připravena k odběru -> Vydána -> Storno) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-013** (E-shop, merch & poukazy) QR kód objednávky pro rychlé vydání merche na stánku nebo v klubovně — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-014** (E-shop, merch & poukazy) Automatické generování dokladu / potvrzení o nákupu v PDF (pro spolek neplátce DPH) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-015** (E-shop, merch & poukazy) Tabulka velikostí a průvodce materiálem u každého kusu oblečení — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-016** (E-shop, merch & poukazy) Funkce 'Hlídací pes' (upozorni mě e-mailem, až bude velikost M zase skladem) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-017** (E-shop, merch & poukazy) Balíčky produktů (Bundles – např. 'Prvácký balíček': mikina + placka + taška levněji) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-018** (E-shop, merch & poukazy) Limitované edice s odpočtem času nebo zbývajících kusů — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-019** (E-shop, merch & poukazy) Prodej vstupenek na akce a merche v jednom společném košíku — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-020** (E-shop, merch & poukazy) POS (Pokladní režim) pro tablet/mobil při prodeji merche přímo na stánku na akci — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-021** (E-shop, merch & poukazy) Automatické storno nezaplacené objednávky po X dnech s vrácením kusů na sklad — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-022** (E-shop, merch & poukazy) Správa vratek a výměn velikostí v adminu e-shopu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-023** (E-shop, merch & poukazy) Nákup bez registrace (Guest checkout) + automatické propojení při registraci později — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-024** (E-shop, merch & poukazy) Možnost přikoupit 'Podpora spolku / Dýško (+50 Kč)' v košíku — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-025** (E-shop, merch & poukazy) Export objednávek z předobjednávkové vlny jako souhrnná tabulka pro tiskárnu (např. 12× M, 8× L) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-026** (E-shop, merch & poukazy) Štítky na produkty (Novinka, Bestseller, Limitka, Pouze pro členy, Vyprodáno) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-027** (E-shop, merch & poukazy) Galerie více fotek u produktu včetně fotek na reálných studentech — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-028** (E-shop, merch & poukazy) Související produkty ('K tomuto se hodí') v detailu produktu a v košíku — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-030** (E-shop, merch & poukazy) Částečné uplatnění dárkového poukazu (zůstatek zůstane na kódu pro příště) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-031** (E-shop, merch & poukazy) Možnost koupit dárkový poukaz s volitelným jménem obdarovaného a vzkazem v PDF — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-032** (E-shop, merch & poukazy) Hromadné generování desítek jednorázových poukazů (např. pro výherce kvízů) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-033** (E-shop, merch & poukazy) Upozornění pro správce e-shopu na novou objednávku na Discord / e-mail — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-034** (E-shop, merch & poukazy) Poznámka zákazníka k objednávce (např. 'Vyzvednu v úterý na Karaoke') — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-035** (E-shop, merch & poukazy) Interní poznámka a log změn u každé objednávky — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-036** (E-shop, merch & poukazy) Prodej digitálních produktů (např. e-booky, studijní průvodce, digitální vstupenky) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-037** (E-shop, merch & poukazy) Výdejní termíny v košíku (zákazník si rovnou vybere, kdy v klubovně vyzvedne) — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-038** (E-shop, merch & poukazy) Obchodní podmínky a reklamační řád pro vedlejší hospodářskou činnost spolku — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-039** (E-shop, merch & poukazy) Zobrazení historie mých objednávek v členském portálu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-041** (E-shop, merch & poukazy) Sledování minimálního skladového limitu v e-shopu s notifikací — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-042** (E-shop, merch & poukazy) Využití věrnostních / dobrovolnických bodů z portálu jako slevy v e-shopu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-043** (E-shop, merch & poukazy) Automatický export prodejů za měsíc do účetního modulu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-044** (E-shop, merch & poukazy) Hlasování studentů o příštím designu merche přímo v sekci e-shopu — Nový modul E-shop & poukazy.
+- `[TODO-2]` **SHP-045** (E-shop, merch & poukazy) Možnost celý e-shop mimo sezónu jedním klikem přepnout do režimu 'Připravujeme další drop' — Nový modul E-shop & poukazy.
+- `[TODO-2]` **FIN-001** (Finance, platby & účetnictví) Základní integrace plateb a párování plateb v systému — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-002** (Finance, platby & účetnictví) Interní nástroje pro evidenci financí a účetnictví spolku — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-003** (Finance, platby & účetnictví) Generování českých QR plateb (SPAYD) s unikátním variabilním symbolem pro každou platbu — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-004** (Finance, platby & účetnictví) Automatické párování příchozích plateb přes IMAP parsování bankovních e-mailů (např. Air Bank / Fio) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-006** (Finance, platby & účetnictví) Evidence hotovostní pokladny spolku (příjmové a výdajové pokladní doklady) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-007** (Finance, platby & účetnictví) Modul proplácení účtenek členům (nahrání fotky účtenky, částka, akce, číslo účtu člena) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-008** (Finance, platby & účetnictví) Schvalovací workflow pro proplácení účtenek (Pokladník -> Předsedkyně -> Proplaceno) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-009** (Finance, platby & účetnictví) Generování hromadného platebního příkazu (ABO / SEPA XML) pro import do banky — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-010** (Finance, platby & účetnictví) Přiřazování příjmů a výdajů k jednotlivým akcím a projektům (střediskové účetnictví) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-011** (Finance, platby & účetnictví) Plánování rozpočtu akce vs. skutečné čerpání v reálném čase (s varováním při překročení) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-012** (Finance, platby & účetnictví) Roční rozpočet celého spolku s přehledem čerpání po kategoriích — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-013** (Finance, platby & účetnictví) Vystavování faktur / výzev k platbě (např. sponzorům, partnerům za propagaci) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-014** (Finance, platby & účetnictví) Hlídání splatnosti vystavených faktur a automatické upomínky partnerům — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-015** (Finance, platby & účetnictví) Evidence přijatých faktur od dodavatelů s termínem splatnosti a upozorněním pokladníkovi — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-016** (Finance, platby & účetnictví) Sledování čerpání grantů a dotací z FAPPZ/ČZU včetně uznatelných nákladů — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-017** (Finance, platby & účetnictví) Export všech dokladů a tabulky pohybů do ZIP balíčku pro účetní (měsíční/roční uzávěrka) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-018** (Finance, platby & účetnictví) Ruční párování nespárovaných plateb (když student zapomene nebo splete variabilní symbol) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-019** (Finance, platby & účetnictví) Řešení přeplatků a nedoplatků (upozornění, vrácení rozdílu nebo kredit) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-020** (Finance, platby & účetnictví) Podpora více bankovních účtů (např. běžný účet, transparentní účet, spořicí účet) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-022** (Finance, platby & účetnictví) Automatické účtování a sledování poplatků platební brány — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-023** (Finance, platby & účetnictví) Evidence darů a sponzorských příspěvků (finančních i věcných) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-024** (Finance, platby & účetnictví) Grafy cashflow (příjmy vs. výdaje po měsících a semestrech) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-025** (Finance, platby & účetnictví) Kontrola limitu pro povinnou registraci k DPH / vedlejší činnost spolku (hlídání obratu) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-026** (Finance, platby & účetnictví) Rozlišení hlavní (neziskové) a vedlejší (hospodářské – např. merch) činnosti u každé položky — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-027** (Finance, platby & účetnictví) Uzamykání uzavřených účetních období (nelze zpětně měnit už zaúčtované měsíce) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-028** (Finance, platby & účetnictví) Evidence záloh poskytnutých členům na nákupy před akcí a jejich vyúčtování — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-029** (Finance, platby & účetnictví) Generování finanční zprávy pro valnou hromadu do PDF — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-030** (Finance, platby & účetnictví) Podpora refundací (vrácení platby) s evidencí důvodu a propojením na storno vstupenky — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-031** (Finance, platby & účetnictví) Kontrola bankovního účtu dodavatele / člena (validace formátu českého účtu / IBAN) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-032** (Finance, platby & účetnictví) Opakované pravidelné náklady spolku (VPS Contabo, doména pupen.org, bankovní poplatky) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-033** (Finance, platby & účetnictví) Kategorizace výdajů (občerstvení, technika, tisk/PR, IT/hosting, pronájmy, dary) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-034** (Finance, platby & účetnictví) Kontrola duplicitních účtenek (upozornění na stejnou částku a datum) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-036** (Finance, platby & účetnictví) Přehled nezaplacených závazků a pohledávek na jedné obrazovce — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-037** (Finance, platby & účetnictví) Import bankovních výpisů (CSV / GPC / MT940) jako záložní varianta k automatice — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-038** (Finance, platby & účetnictví) Export podkladů ve formátu pro běžné české účetní programy (Pohoda / Money S3 / CSV) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-039** (Finance, platby & účetnictví) Omezení přístupu k detailům financí striktně na role Pokladník / Předsednictvo / Revizní komise — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-040** (Finance, platby & účetnictví) Role 'Revizní / kontrolní komise' s přístupem pouze pro čtení ke všem financím a dokladům — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-041** (Finance, platby & účetnictví) Sledování pokladny po akcích (stav před akcí, tržba na akci, odvod do banky) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-042** (Finance, platby & účetnictví) Výpočet bodu zvratu (break-even) u plánované placené akce ('Potřebujeme prodat min. 35 lístků') — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-043** (Finance, platby & účetnictví) Evidence cestovních náhrad (pokud člen jede vlastním autem pro věci na akci) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-046** (Finance, platby & účetnictví) Možnost přikládat k jedné transakci více příloh (faktura + smlouva + dodací list) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-047** (Finance, platby & účetnictví) Veřejný teploměr / progress bar pro sbírku na konkrétní projekt (např. nové vybavení klubovny) — Transparentní účet a sbírky (modul Finance).
+- `[TODO-2]` **FIN-049** (Finance, platby & účetnictví) Archivace účetních dokladů se zákonnou dobou uchování (5–10 let) — Nový modul Finance & účetnictví.
+- `[TODO-2]` **FIN-050** (Finance, platby & účetnictví) Jednoduchý přehled 'Kolik nás stojí provoz webu a IT ročně' v adminu — Nový modul Finance & účetnictví.
+- `[DONE]` **COM-001** (Mailcow, newslettery & PR) Spolehlivé odesílání transakčních e-mailů z webu přes vlastní Mailcow (mail.pupen.org) — Transakční e-maily přes Mailcow / SMTP (`lib/mailer.ts`).
+- `[TODO-2]` **COM-002** (Mailcow, newslettery & PR) Newsletter systém na webu (přihlášení k odběru, správa kontaktů, rozesílky) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-003** (Mailcow, newslettery & PR) Redakční kalendář pro PR aktivity (plánování postů na IG, FB, web, Discord, nástěnky) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-004** (Mailcow, newslettery & PR) Správa PR aktivit a kampaní (přiřazení grafika, copywritera, schválení textů) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-005** (Mailcow, newslettery & PR) Propojení s Mailcow API pro zakládání a správu e-mailových schránek (@pupen.org) z adminu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-006** (Mailcow, newslettery & PR) Správa e-mailových aliasů a distribučních skupin (např. vybor@pupen.org, pr@pupen.org) z adminu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-007** (Mailcow, newslettery & PR) Monitoring stavu Mailcow, SSL certifikátů a doručitelnosti (SPF/DKIM/DMARC/blacklisty) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-008** (Mailcow, newslettery & PR) Double opt-in (potvrzení e-mailu) a snadné odhlášení jedním klikem (List-Unsubscribe) u newsletteru — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-009** (Mailcow, newslettery & PR) Segmentace odběratelů newsletteru (členové, prváci, studenti FAPPZ, alumni, partneři) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-010** (Mailcow, newslettery & PR) Vizuální drag & drop nebo blokový editor newsletterů přímo v adminu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-011** (Mailcow, newslettery & PR) Statistiky newsletterů (počet doručených, open rate, prokliky na odkazy, odhlášení) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-012** (Mailcow, newslettery & PR) A/B testování předmětu newsletteru na malém vzorku odběratelů — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-013** (Mailcow, newslettery & PR) Throttling (postupné rozesílání hromadných mailů v dávkách) pro ochranu Mailcow IP — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-014** (Mailcow, newslettery & PR) Automatické zpracování nedoručitelných e-mailů (hard bounce -> označit kontakt jako neplatný) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-015** (Mailcow, newslettery & PR) Plánování odeslání newsletteru na konkrétní datum a hodinu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-016** (Mailcow, newslettery & PR) Archiv minulých newsletterů dostupný online na webu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-017** (Mailcow, newslettery & PR) Workflow pro tvorbu PR příspěvku: Zadání -> Grafika -> Text -> Schválení -> Publikováno — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-018** (Mailcow, newslettery & PR) Knihovna schválených hashtagů, bio textů a popisků pro Instagram/Facebook/LinkedIn — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-019** (Mailcow, newslettery & PR) Generátor UTM odkazů přímo v PR modulu (pro měření, kolik lidí přišlo z IG vs. plakátu) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-020** (Mailcow, newslettery & PR) Evidence fyzických plakátů a nástěnek na FAPPZ/kolejích (kde co visí a kdy sundat) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-021** (Mailcow, newslettery & PR) Tiskové zprávy a podklady pro oddělení komunikace FAPPZ (Mgr. Nejedlá) / iZUN — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-022** (Mailcow, newslettery & PR) Webový klient / rychlý odkaz na SOGo webmail přímo v členské liště portálu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-023** (Mailcow, newslettery & PR) Generátor jednotných e-mailových podpisů pro členy výboru (HTML pro Outlook/Thunderbird/Apple Mail) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-024** (Mailcow, newslettery & PR) Návod a automatický konfigurační profil (Autodiscover / .mobileconfig) pro nastavení mailu Pupen — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-025** (Mailcow, newslettery & PR) Interní oznamovací SMS / Push notifikace pro urgentní situace na akci — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-026** (Mailcow, newslettery & PR) Správa kontaktů na média, fakultní PR a ostatní spolky ČZU na jednom místě — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-027** (Mailcow, newslettery & PR) Automatické sestavení měsíčního newsletteru z nově přidaných akcí a článků na webu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-028** (Mailcow, newslettery & PR) Náhled, jak bude PR příspěvek vypadat na Instagramu / Facebooku / LinkedInu — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-029** (Mailcow, newslettery & PR) Evidence spoluprací s influencery / studentskými ambasadory a iZUN — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-030** (Mailcow, newslettery & PR) Možnost sbírat e-maily do newsletteru přímo při registraci na akci (opt-in checkbox) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-031** (Mailcow, newslettery & PR) Automatická uvítací série (2–3 e-maily) pro nové odběratele / prváky — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-032** (Mailcow, newslettery & PR) Správa interních oznámení pro členy (oddělené od veřejného newsletteru) — Nový modul Interní nástěnka s potvrzením přečtení.
+- `[TODO-2]` **COM-033** (Mailcow, newslettery & PR) Potvrzení doručení pozvánky na valnou hromadu (log odeslání dle stanov) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-034** (Mailcow, newslettery & PR) Sdílená schránka (Shared Inbox) v adminu pro vyřizování info@pupen.org více lidmi — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
+- `[TODO-2]` **COM-035** (Mailcow, newslettery & PR) Předpřipravené rychlé odpovědi (Canned responses) pro časté dotazy na info@pupen.org — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
+- `[TODO-2]` **COM-036** (Mailcow, newslettery & PR) Přehled PR výkonnosti jednotlivých akcí (dosah, prokliky, konverze na přihlášku) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-037** (Mailcow, newslettery & PR) Knihovna fotek a videí pro PR s vyhledáváním podle štítků ('lidé', 'pivo', 'přednáška', 'FAPPZ') — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-038** (Mailcow, newslettery & PR) Hlídání souhlasu se zveřejněním u fotek v PR knihovně — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-039** (Mailcow, newslettery & PR) Kalendář významných dnů a svátků pro PR inspiraci (Den studentstva, Den zvířat, Den Země) — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-041** (Mailcow, newslettery & PR) Automatické generování 'Save the date' grafiky a textů po založení nové akce — Modul PR & redakční kalendář.
+- `[TODO-2]` **COM-042** (Mailcow, newslettery & PR) Sledování zmínek o Pupenu na webu/médiích (archiv odkazů a článků 'Napsali o nás') — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-044** (Mailcow, newslettery & PR) Možnost poslat zprávu všem členům konkrétního pracovního týmu z jednoho formuláře — Nový modul Pracovní týmy.
+- `[TODO-2]` **COM-045** (Mailcow, newslettery & PR) Automatické zasílání shrnutí týdne ('Weekly digest') členům výboru každé pondělí ráno — Weekly digest pro výbor e-mailem (bez Discordu); modul Notifikace.
+- `[TODO-2]` **COM-046** (Mailcow, newslettery & PR) Podpora rich-text / obrázků v hlášení ze schránky důvěry — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-2]` **COM-047** (Mailcow, newslettery & PR) Export kontaktů odběratelů do CSV s respektem k GDPR souhlasům — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-048** (Mailcow, newslettery & PR) Automatické vypnutí newsletteru neaktivním kontaktům, kteří rok neotevřeli žádný mail — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **COM-050** (Mailcow, newslettery & PR) Šablona pro oslovovací e-mail sponzorům s možností sledovat, zda si ho otevřeli — Nový modul Newsletter, PR & Mailcow.
+- `[TODO-2]` **VOT-015** (Hlasování, ankety & komunita) Studentský 'Box nápadů' s hlasováním (upvotes) pro nejlepší návrhy akcí a zlepšení — Nový modul Box nápadů.
+- `[TODO-2]` **VOT-016** (Hlasování, ankety & komunita) Komunitní nástěnka / inzerce pro studenty FAPPZ (spolubydlení, doučování, spolujízda) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-018** (Hlasování, ankety & komunita) Hodnocení a recenze volitelných předmětů na FAPPZ studenty — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-019** (Hlasování, ankety & komunita) Komentáře pod články a akcemi (pouze pro přihlášené nebo bez komentářů úplně?) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-020** (Hlasování, ankety & komunita) Live Q&A modul (á la Slido) pro debaty typu 'Na jedno se studenty' — Nový modul Live Q&A.
+- `[TODO-2]` **VOT-021** (Hlasování, ankety & komunita) Možnost moderovat dotazy v Live Q&A před jejich zobrazením na plátně — Nový modul Live Q&A.
+- `[TODO-2]` **VOT-022** (Hlasování, ankety & komunita) Jednoduchý pub-kvíz / kvízovací modul pro akce v Klubu B nebo klubovně — Nový modul Pub kvíz.
+- `[TODO-2]` **VOT-030** (Hlasování, ankety & komunita) Systém petic / otevřených dopisů studentů FAPPZ (pokud spolek sbírá podpisy) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-031** (Hlasování, ankety & komunita) Spolková burza skript a učebnic (pozn.: dříve se nedělala, zvážit zda má smysl jako online sekce) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-033** (Hlasování, ankety & komunita) Fotokoutek / fotosoutěž na webu s hlasováním studentů o nejlepší fotku semestru — Nový modul Veřejné ankety.
+- `[TODO-2]` **VOT-034** (Hlasování, ankety & komunita) Katalog studentských spolků na ČZU (spřátelené spolky a kontakty) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-1]` **VOT-035** (Hlasování, ankety & komunita) Hlasování pomocí QR kódu na fyzické schůzi (rychlé sčítání rukou digitálně) — QR kód na schůzi přímo do hlasovací kabiny.
+- `[TODO-1]` **VOT-036** (Hlasování, ankety & komunita) Archiv všech uzavřených hlasování a usnesení s fulltextovým vyhledáváním — Archiv uzavřených hlasování a usnesení s vyhledáváním.
+- `[TODO-1]` **VOT-037** (Hlasování, ankety & komunita) Váhované hlasování (např. při rovnosti hlasů rozhoduje hlas předsedkyně dle stanov) — Rozhodující hlas předsedy při rovnosti (volitelně).
+- `[TODO-1]` **VOT-038** (Hlasování, ankety & komunita) Šablony hlasování (přijetí člena, schválení výdaje, změna stanov, volba výboru) — Šablony bodů (přijetí člena, výdaj, změna stanov, volba výboru).
+- `[TODO-2]` **VOT-039** (Hlasování, ankety & komunita) Export výsledků ankety do grafu (PNG/SVG) pro sdílení na Instagram Stories — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-040** (Hlasování, ankety & komunita) Možnost 'Zdržet se hlasování' jasně oddělená od 'Nehlasoval' — „Zdržel se“ oddělené od „Nehlasoval“.
+- `[TODO-2]` **VOT-041** (Hlasování, ankety & komunita) Sekce 'Ztráty a nálezy' z akcí Pupenu a klubovny A341 — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-042** (Hlasování, ankety & komunita) Spolkový playlist (např. propojení na Spotify playlist pro klubovnu a akce) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **VOT-043** (Hlasování, ankety & komunita) Přehled stipendií, grantů a stáží pro studenty FAPPZ (kurátorovaný rozcestník) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
+- `[TODO-2]` **INT-006** (Integrace & externí služby) Ověřování studentů ČZU pomocí univerzitního e-mailu (@studenti.czu.cz / @czu.cz) — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
+- `[DONE]` **INT-008** (Integrace & externí služby) Přihlášení přes Google OAuth (již zkušenosti s ověřením na lcepelak.cz) — Google OAuth (přepínač, výchozí vypnuto).
+- `[TODO-2]` **INT-009** (Integrace & externí služby) Obousměrná nebo jednosměrná synchronizace s Google Calendar — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-011** (Integrace & externí služby) Napojení na Mailcow API (správa schránek, aliasů, kvót, statistik) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-012** (Integrace & externí služby) Napojení na bankovní API (Fio banka) nebo IMAP parser (Air Bank) pro automatické platby — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-014** (Integrace & externí služby) Integrace Zásilkovny (Packeta API + výběr výdejního místa + tisk štítků) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-015** (Integrace & externí služby) Integrace s ARES API (automatické doplnění údajů partnera/sponzora podle IČO) — Nový modul CRM partnerů.
+- `[TODO-2]` **INT-017** (Integrace & externí služby) Meta Graph API (automatické publikování naplánovaných příspěvků na Facebook/Instagram) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-018** (Integrace & externí služby) YouTube Data API (automatické načítání nových videí ze spolkového kanálu na web) — Nový modul Videa (YouTube).
+- `[DONE]` **INT-019** (Integrace & externí služby) Integrace s Mapami (Mapy.cz / OpenStreetMap / Google Maps) pro lokace akcí a kampus — Odkazy na Mapy.cz / Google / OSM.
+- `[TODO-2]` **INT-020** (Integrace & externí služby) Webhooky ven (Outbound Webhooks) pro napojení na n8n / Make / vlastní skripty — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-021** (Integrace & externí služby) Veřejné read-only REST API (akce, aktuality, kalendář) s OpenAPI/Swagger dokumentací — Nový modul Veřejné API & widgety.
+- `[TODO-2]` **INT-022** (Integrace & externí služby) Interní API klíče s omezenými právy pro externí skripty a automatizace — Nový modul Veřejné API & widgety.
+- `[TODO-2]` **INT-024** (Integrace & externí služby) Integrace s Uptime Kuma / BetterStack pro zobrazení stavu služeb na status stránce — Nový modul Status služeb (Uptime Kuma self-hosted).
+- `[TODO-2]` **INT-025** (Integrace & externí služby) Napojení na Cloudflare API (automatické mazání cache při publikaci důležité změny) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-027** (Integrace & externí služby) Import dat z veřejného katalogu ČZU (pro Linku od Pupenu a kontakty na katedry) — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[TODO-2]` **INT-028** (Integrace & externí služby) Integrace s Canva (odkazy na šablony plakátů přímo v redakčním kalendáři) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-029** (Integrace & externí služby) Integrace s Apple Wallet / Google Wallet API pro generování vstupenek a členských karet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[TODO-2]` **INT-030** (Integrace & externí služby) Propojení s WhatsApp / Telegram botem (pokud část týmu preferuje jiný chat než Discord) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-031** (Integrace & externí služby) Integrace s Umami / Plausible (self-hosted analytika) s widgetem přímo v adminu — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-032** (Integrace & externí služby) Integrace s Sentry / GlitchTip (self-hosted error tracking) pro okamžité hlášení bugů — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-033** (Integrace & externí služby) Integrace s Cloudflare Turnstile (neinvazivní ochrana formulářů proti spamu místo reCAPTCHA) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-034** (Integrace & externí služby) Integrace s QR/PDF fakturační službou nebo propojení zkušeností z projektu Vulpi — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Karaoke fronta / Spotify: samostatný modul Live akce.
+- `[TODO-1]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Počasí z Open-Meteo u venkovních akcí.
+- `[TODO-2]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[TODO-2]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Modul Kalendář: hlídání a vytěžování PDF harmonogramů.
+- `[TODO-2]` **AUT-002** (Automatizace & workflow) Automatický audit stavu implementace roadmapy (kontrola souborů a tabulek v DB) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[DONE]` **AUT-005** (Automatizace & workflow) Automatické připomínky akcí účastníkům (24h a 2h před začátkem) — **Nově (migrace 012):** Viz EVT-030.
+- `[TODO-1]` **AUT-006** (Automatizace & workflow) Automatické rozeslání děkovného e-mailu + dotazníku zpětné vazby 24h po akci — Dotazník zpětné vazby 24 h po akci.
+- `[DONE]` **AUT-007** (Automatizace & workflow) Automatické přesunutí proběhlé akce do archivu a vypnutí registrací po skončení — **Nově (migrace 012):** Cron přepne proběhlou akci na `finished` (zavře registrace), audit `event.auto_finished`.
+- `[DONE]` **AUT-008** (Automatizace & workflow) Automatický posun waitlistu (když někdo zruší nebo nezaplatí, pozve dalšího v pořadí) — Posun waitlistu triggerem + e-mail.
+- `[TODO-2]` **AUT-012** (Automatizace & workflow) Automatické upomínky nevrácených věcí z půjčovny (1 den předem, v den vrácení, po termínu) — Modul Sklad & půjčovna.
+- `[EXCLUDED]` **AUT-015** (Automatizace & workflow) Automatická publikace nově schválené akce/článku na Discord — Publikace na Discord: Discord je zakázaný (CLAUDE.md).
+- `[TODO-2]` **AUT-016** (Automatizace & workflow) Automatické připomenutí PR týmu X dní před akcí ('Za 14 dní je akce, chybí plakát') — Modul PR & redakční kalendář.
+- `[TODO-2]` **AUT-018** (Automatizace & workflow) Automatické upozornění na blížící se expiraci smluv, plných mocí, domén a SSL — Hlídání expirací smluv a domén (modul Dokumenty / CRM).
+- `[TODO-2]` **AUT-019** (Automatizace & workflow) Automatický týdenní souhrn ('Weekly digest') pro výbor na e-mail/Discord každé pondělí — Weekly digest pro výbor e-mailem (bez Discordu); modul Notifikace.
+- `[TODO-2]` **AUT-020** (Automatizace & workflow) Automatický měsíční finanční report (příjmy, výdaje, zůstatek) pro pokladníka a vedení — Modul Finance (měsíční reporty a export pro účetní).
+- `[TODO-2]` **AUT-021** (Automatizace & workflow) Automatické zálohování databáze Supabase (pg_dump) každý den s šifrovaným přenosem mimo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **AUT-022** (Automatizace & workflow) Automatické zálohování Supabase Storage (fotky, PDF, smlouvy) mimo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **AUT-023** (Automatizace & workflow) Automatický měsíční test obnovy zálohy (restore test) na testovacím kontejneru — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-1]` **AUT-028** (Automatizace & workflow) Automatické vygenerování OG obrázku při vytvoření nebo úpravě akce/článku — Dynamické OG obrázky akcí a článků (`next/og`, zdarma).
+- `[TODO-2]` **AUT-029** (Automatizace & workflow) Automatická kontrola rozbitých odkazů (broken links) na webu jednou týdně — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **AUT-030** (Automatizace & workflow) Automatická synchronizace e-mailových aliasů v Mailcow při změně role člena v RBAC — Synchronizace aliasů v Mailcow (modul Mailcow).
+- `[DONE]` **AUT-031** (Automatizace & workflow) Automatické připomenutí členům, kteří ještě nehlasovali v běžícím hlasování per rollam — **Nově (migrace 012):** Viz VOT-008.
+- `[DONE]` **AUT-032** (Automatizace & workflow) Automatické uzavření hlasování a vygenerování PDF zápisu v okamžiku vypršení času — **Nově (migrace 012):** Cron uzavře bod po `closes_at` (audit `voting_question.auto_closed`); zápis se dál tiskne z `/admin/hlasovani/[id]/zapis`.
+- `[TODO-2]` **AUT-033** (Automatizace & workflow) Automatické předvyplnění a rozeslání certifikátů organizátorům po uzavření akce — Certifikáty organizátorům (modul Dokumenty).
+- `[TODO-2]` **AUT-034** (Automatizace & workflow) Automatická detekce neaktivních/nevyužitých položek v e-shopu nebo nízkého stavu skladu — Modul E-shop.
+- `[TODO-2]` **AUT-035** (Automatizace & workflow) Automatické aktualizace a notifikace u 'Linky od Pupenu' při změně telefonního seznamu ČZU — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[TODO-2]` **AUT-036** (Automatizace & workflow) Vizuální přehled běžících cron jobů a automatizací v adminu (poslední běh, stav, ruční spuštění) — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
+- `[TODO-2]` **AUT-037** (Automatizace & workflow) Vlastní jednoduchý rule builder ('Když se stane X -> udělej Y') v adminu — Nový modul Rule builder automatizací.
+- `[DONE]` **AUT-038** (Automatizace & workflow) Automatické anonymizování osobních údajů účastníků starých akcí po X letech (GDPR retence) — `anonymize_event_registrations()`.
+- `[TODO-1]` **AUT-039** (Automatizace & workflow) Automatické pozastavení účtu nebo upozornění při podezřelé aktivitě (mnoho neúspěšných přihlášení) — Upozornění / pozastavení účtu po mnoha neúspěšných přihlášeních.
+- `[TODO-2]` **AUT-040** (Automatizace & workflow) Automatický export měsíčních dat pro účetní a uložení do připravené složky 1. den v měsíci — Modul Finance (měsíční reporty a export pro účetní).
+- `[TODO-2]` **AUT-041** (Automatizace & workflow) Automatické sestavení konceptu měsíčního newsletteru z nových akcí a článků — Modul Newsletter.
+- `[TODO-2]` **AUT-042** (Automatizace & workflow) Automatický přenos schválených nápadů z Boxu nápadů do úkolů/plánu akcí — Nový modul Box nápadů.
+- `[TODO-2]` **AUT-043** (Automatizace & workflow) Automatické rozeslání přání k narozeninám členům (pokud zadali datum a souhlasili) — Narozeniny členů (opt-in), modul Kalendář / Členové v2.
+- `[TODO-2]` **AUT-046** (Automatizace & workflow) Automatická konverze nahraných Word (.docx) podkladů od členů na čistý Markdown článek — Konverze .docx na Markdown článek (rozšíření Modulu 2 po zavedení Markdownu).
+- `[EXCLUDED]` **AUT-047** (Automatizace & workflow) Automatický restart zaseknutého Docker kontejneru + hlášení na Discord — Restart kontejneru + hlášení na Discord: Discord zakázaný a jde o infrastrukturu VPS mimo repozitář.
+- `[TODO-2]` **AUT-048** (Automatizace & workflow) Automatické generování changelogu při každém nasazení nové verze z GitHubu — Changelog z deploye (modul Roadmapa; GitHub API je vyřazené, INT-023).
+- `[TODO-2]` **AUT-049** (Automatizace & workflow) Automatické znovuposlání selhaných e-mailů a webhooků (retry queue s exponenciálním backoffem) — Nový modul E-mailové šablony & fronta odesílání.
+- `[TODO-2]` **AUT-050** (Automatizace & workflow) Automatické generování ročního přehledu 'Pupen v číslech' na konci akademického roku — Reporty „Pupen v číslech“ (modul Analytika).
+- `[TODO-2]` **AI-001** (AI funkce & chytrý asistent) AI vytěžování strukturovaných termínů, místností a kategorií z libovolných PDF harmonogramů — Modul Kalendář: hlídání a vytěžování PDF harmonogramů.
+- `[TODO-2]` **AI-004** (AI funkce & chytrý asistent) AI interní asistent pro členy v portálu ('Jak zažádat o místnost na FAPPZ?', 'Kde jsou stanovy?') — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-005** (AI funkce & chytrý asistent) AI pomocník pro psaní a vylepšování textů akcí a článků v adminu (v tónu značky Pupen) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-006** (AI funkce & chytrý asistent) AI generátor PR příspěvků z detailu akce (zvlášť text pro IG, FB, Discord, e-mail a LinkedIn) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-007** (AI funkce & chytrý asistent) AI automatický překlad článků, akcí a stránek (CZ <-> EN) jedním klikem s kontrolou editora — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-008** (AI funkce & chytrý asistent) AI korektura češtiny (pravopis, čárky, překlepy, čitelnost) před publikací článku/mailu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-009** (AI funkce & chytrý asistent) AI sumarizace dlouhých zápisů ze schůzí výboru a automatický návrh seznamu úkolů (action items) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-011** (AI funkce & chytrý asistent) AI OCR vytěžování účtenek a faktur (dodavatel, datum, částka, VS, kategorie) z fotky — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-012** (AI funkce & chytrý asistent) AI analýza zpětné vazby z dotazníků po akcích (shrnutí silných stránek, slabin a sentimentu) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-013** (AI funkce & chytrý asistent) AI kategorizace a určování naléhavosti podnětů ve schránce důvěry a kontaktním formuláři — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-016** (AI funkce & chytrý asistent) AI návrh odpovědi na dotazy v kontaktním formuláři / sdílené schránce info@pupen.org — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-017** (AI funkce & chytrý asistent) AI sémantické vyhledávání (pgvector v Supabase) napříč webem, články, zápisy a dokumenty — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-018** (AI funkce & chytrý asistent) AI detekce duplicitních událostí v kalendáři i při odlišném názvu (sémantická podobnost) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-019** (AI funkce & chytrý asistent) AI asistent pro sestavování newsletteru (vybere top novinky a napíše chytlavý předmět) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-020** (AI funkce & chytrý asistent) AI generování ALT textů pro fotky v galerii a článcích (pro přístupnost WCAG a SEO) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-021** (AI funkce & chytrý asistent) AI automatické štítkování fotek z akcí (např. 'přednáška', 'večírek', 'venkovní', 'skupinová') — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-022** (AI funkce & chytrý asistent) AI kontrola kvality / rozmazání fotek při hromadném nahrávání z akce — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-023** (AI funkce & chytrý asistent) AI generátor nápadů na nové akce a workshopy podle minulých úspěchů a sezóny na FAPPZ — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-024** (AI funkce & chytrý asistent) AI návrh rozpočtu nové akce na základě historických dat podobných akcí Pupenu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-025** (AI funkce & chytrý asistent) AI kontrola finančních anomálií (neobvyklý výdaj, možný duplicitní doklad, překročení budgetu) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-026** (AI funkce & chytrý asistent) AI generování podkladů pro výroční zprávu a grantové žádosti z dat v databázi — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-027** (AI funkce & chytrý asistent) AI pomocník pro formální korespondenci s vedením fakulty a univerzity (diplomatický tón) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-028** (AI funkce & chytrý asistent) AI generátor SEO meta titulků, popisů a klíčových slov pro každý článek a akci — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-029** (AI funkce & chytrý asistent) AI asistent pro tvorbu a ladění PDF šablon nebo e-mailových šablon (popíšeš co chceš) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-034** (AI funkce & chytrý asistent) AI predikce účasti na plánované akci (na základě dne v týdnu, zkouškového, typu akce) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-035** (AI funkce & chytrý asistent) AI rozpoznávání vybavení z fotky při přidávání nové věci do skladu A51 — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-036** (AI funkce & chytrý asistent) AI návrh vhodné doby pro uspořádání akce na základě kolizí v kalendáři ČZU/FAPPZ — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-037** (AI funkce & chytrý asistent) AI sumarizace dlouhých dokumentů / směrnic ČZU a FAPPZ nahraných do úložiště — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-038** (AI funkce & chytrý asistent) AI generátor FAQ z nejčastějších dotazů, které přišly přes kontaktní formulář a chatbota — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-039** (AI funkce & chytrý asistent) AI generování ilustračních obrázků / pozadí pro články a akce (když chybí vlastní fotka) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-040** (AI funkce & chytrý asistent) AI kontrola souladu nového textu s pravidly vizuální a komunikační identity Pupenu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-041** (AI funkce & chytrý asistent) AI pomocník pro shrnutí profilu člena do textu potvrzení o činnosti — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-042** (AI funkce & chytrý asistent) AI extrakce kontaktů a údajů ze smluv (smluvní strany, datum platnosti, závazky) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-043** (AI funkce & chytrý asistent) AI kontrola rozpočtu a rozporů v textu smlouvy před podpisem (upozornění na rizika) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-044** (AI funkce & chytrý asistent) AI onboarding průvodce pro nového člena (interaktivní konverzační pomocník) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-045** (AI funkce & chytrý asistent) AI párování dobrovolníků na směny podle jejich dovedností a preferencí v profilu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-046** (AI funkce & chytrý asistent) AI návrh popisů produktů do spolkového e-shopu z fotky merche — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-047** (AI funkce & chytrý asistent) AI automatická tvorba krátkých souhrnů (TL;DR) na začátek dlouhých článků a zápisů — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-048** (AI funkce & chytrý asistent) AI porovnání dvou verzí stanov / smluv a srozumitelné shrnutí rozdílů pro členy — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-049** (AI funkce & chytrý asistent) Centrální AI rozpočet a limity (denní/měsíční strop v USD, rate limit na uživatele) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-050** (AI funkce & chytrý asistent) Přehled spotřeby AI tokenů a nákladů po modulech a modelech v adminu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-051** (AI funkce & chytrý asistent) Možnost v adminu vybrat AI model (rychlý/levný vs. chytrý) pro každou funkci zvlášť — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-052** (AI funkce & chytrý asistent) Cachování častých AI odpovědí a embeddingů v DB pro snížení nákladů a latence — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-058** (AI funkce & chytrý asistent) AI generování personalizovaného 'Pupen Wrapped' komentáře pro každého člena na konci roku — Nový modul Gamifikace a Wrapped.
+- `[TODO-2]` **AI-059** (AI funkce & chytrý asistent) AI podpora pro hlasové zadávání úkolů nebo poznámek v mobilním adminu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[TODO-2]` **AI-060** (AI funkce & chytrý asistent) Využití pgvector v self-hosted Supabase místo externí vektorové databáze (Pinecone apod.) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **SEC-015** (Supabase, bezpečnost & GDPR) Automatická datová retence (mazání/anonymizace starých přihlášek a logů po X letech) — Retence: audit log, kontaktní zprávy, koš, registrace.
+- `[TODO-1]` **SEC-016** (Supabase, bezpečnost & GDPR) Rate limiting na všech API endpointech, přihlašování a veřejných formulářích — Rate limit na všech endpointech (teď in-memory jen u části), sdílené úložiště limitů.
+- `[DONE]` **SEC-017** (Supabase, bezpečnost & GDPR) Přísné bezpečnostní HTTP hlavičky (CSP, HSTS, X-Frame-Options, Referrer-Policy) — CSP, HSTS, X-Frame-Options, Referrer-Policy (`next.config.mjs`).
+- `[DONE]` **SEC-018** (Supabase, bezpečnost & GDPR) Validace všech vstupů na serveru pomocí Zod schémat (nikdy nevěřit klientovi) — Zod na všech vstupech.
+- `[DONE]` **SEC-019** (Supabase, bezpečnost & GDPR) Antivirová / MIME kontrola a limity velikosti u všech nahraných souborů (účtenky, PDF, fotky) — MIME a limity uploadu, EXIF pryč přes `sharp`.
+- `[DONE]` **SEC-020** (Supabase, bezpečnost & GDPR) Privátní Supabase Storage buckety se signed URLs s krátkou platností pro interní dokumenty — Privátní bucket `member-documents` + podepsané URL 60 s.
+- `[DONE]` **SEC-021** (Supabase, bezpečnost & GDPR) Oddělení service_role klíče striktně na server-side (nikdy nesmí uniknout do klienta) — Service role jen na serveru.
+- `[TODO-2]` **SEC-022** (Supabase, bezpečnost & GDPR) Pravidelný automatický sken závislostí (Dependabot / npm audit) a tajných klíčů (Gitleaks) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-023** (Supabase, bezpečnost & GDPR) Automatické bezpečnostní aktualizace Ubuntu a Docker kontejnerů na Contabo VPS (s kontrolou) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-024** (Supabase, bezpečnost & GDPR) Firewall (UFW) na VPS povolující jen nutné porty + SSH pouze přes klíč (zákaz hesla) + Fail2ban — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-025** (Supabase, bezpečnost & GDPR) Plán obnovy po havárii (Disaster Recovery Runbook): přesný návod, jak zvednout celý web z nuly — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-026** (Supabase, bezpečnost & GDPR) Pravidlo záloh 3-2-1 (3 kopie, 2 média, 1 mimo Contabo – např. Cloudflare R2 / Backblaze) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-027** (Supabase, bezpečnost & GDPR) Šifrování záloh před nahráním do externího úložiště (age / GPG / Restic) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-1]` **SEC-028** (Supabase, bezpečnost & GDPR) Archivní log bezpečnostních událostí (neúspěšná přihlášení, změny rolí, exporty PII) — Archivní log bezpečnostních událostí (neúspěšná přihlášení).
+- `[TODO-1]` **SEC-029** (Supabase, bezpečnost & GDPR) Omezení hromadného exportu osobních údajů členů jen na nejvyšší role + notifikace vedení — Hromadný export osobních údajů jen pro nejvyšší role + notifikace vedení.
+- `[DONE]` **SEC-030** (Supabase, bezpečnost & GDPR) Ochrana proti CSRF u všech mutujících operací — Zapisující API jen s Bearer tokenem (cookie se nepřijímá).
+- `[TODO-2]` **SEC-031** (Supabase, bezpečnost & GDPR) Čisté oddělení tajemství (.env) mezi sandboxem a produkcí (žádné sdílené klíče) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-032** (Supabase, bezpečnost & GDPR) Anonymizace produkčních dat při kopírování do pupen-sandbox (maskování e-mailů a telefonů) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-033** (Supabase, bezpečnost & GDPR) Email sink / Mailpit v prostředí pupen-sandbox (všechny testovací maily končí v lokálním náhledu) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-034** (Supabase, bezpečnost & GDPR) Zásady ochrany osobních údajů (Privacy Policy) a Podmínky užití přímo na webu — `/ochrana-osobnich-udaju`.
+- `[TODO-2]` **SEC-035** (Supabase, bezpečnost & GDPR) Jasné právní podmínky pro anonymní schránku důvěry (co se ukládá, zda se maže IP adresa) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-2]` **SEC-036** (Supabase, bezpečnost & GDPR) Kontrola vlastnictví domény pupen.org, VPS a účtů (přístupy uložené bezpečně i pro předsedkyni) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-037** (Supabase, bezpečnost & GDPR) Sdílený správce hesel pro spolek (např. self-hosted Vaultwarden / Bitwarden) pro spolkové účty — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-1]` **SEC-038** (Supabase, bezpečnost & GDPR) Periodická kontrola oprávnění v adminu jednou za semestr ('Mají tito lidé stále mít přístup?') — Semestrální revize oprávnění v adminu.
+- `[TODO-2]` **SEC-039** (Supabase, bezpečnost & GDPR) Penetrační / bezpečnostní checklist (OWASP Top 10) před velkým spuštěním nových modulů — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-1]` **SEC-040** (Supabase, bezpečnost & GDPR) Možnost přepnout web do 'Read-only nouzového režimu' při podezření na napadení — Read-only nouzový režim webu.
+- `[TODO-2]` **SEC-041** (Supabase, bezpečnost & GDPR) Ochrana API pro generování PDF proti SSRF a zneužití paměti (limity velikosti, sandbox) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-042** (Supabase, bezpečnost & GDPR) Modulární architektura (každý modul izolovaný ve vlastní složce/schématu, snadno vypnutelný) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-043** (Supabase, bezpečnost & GDPR) Zjednodušení architektury: vyhodnotit, které moduly opravdu musí být v Next.js a co stačí externě — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-044** (Supabase, bezpečnost & GDPR) Monorepo / sdílené typy (TypeScript typy generované přímo ze schématu Supabase) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-045** (Supabase, bezpečnost & GDPR) Přechod na Connection Pooling (Supavisor / PgBouncer) pro zvládnutí nárazové špičky při registracích — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-046** (Supabase, bezpečnost & GDPR) Fronta úloh (Background Jobs – např. pg-boss / BullMQ / Inngest) pro těžké úlohy (PDF, AI, hromadné maily) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-047** (Supabase, bezpečnost & GDPR) Strukturované logování (JSON logy) s korelačním ID požadavku pro rychlé ladění chyb — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-048** (Supabase, bezpečnost & GDPR) Split-DNS a korektní síťová konfigurace mezi Nginx, Dockerem, Mailcow a Supabase na VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-049** (Supabase, bezpečnost & GDPR) Automatická obnova SSL certifikátů (Let's Encrypt / Cloudflare Origin) bez výpadku — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **SEC-050** (Supabase, bezpečnost & GDPR) Ochrana proti zneužití veřejného vyhledávání a AI endpointů (Cloudflare Turnstile + limity) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-051** (Supabase, bezpečnost & GDPR) Podpis a ověření integrity příchozích webhooků (HMAC podpis od platební brány/GitHubu) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-052** (Supabase, bezpečnost & GDPR) Databázové indexy a pravidelná kontrola pomalých dotazů (pg_stat_statements) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-053** (Supabase, bezpečnost & GDPR) Bezpečné zpracování platebních dat (nikdy neukládat čísla karet na vlastním serveru – PCI DSS) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-054** (Supabase, bezpečnost & GDPR) Interní registr zpracování osobních údajů a smluv se zpracovateli (Contabo, Vercel, Cloudflare, AI) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[TODO-2]` **SEC-055** (Supabase, bezpečnost & GDPR) Audit přístupů k souborům a databázi při odchodu technického správce (rotace všech klíčů) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[TODO-2]` **DEV-001** (Analytika, výkon & vývoj) Pokročilá interní analytika v adminu s generováním PDF reportů — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-002** (Analytika, výkon & vývoj) Vývoj řízený automatizovanými vlnami v Claude Code se strukturovanými specifikacemi — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-003** (Analytika, výkon & vývoj) Databázově řízená roadmapa propojená s changelogem a automatickým audit skriptem — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[TODO-2]` **DEV-004** (Analytika, výkon & vývoj) Privacy-friendly webová analytika (self-hosted Umami nebo Plausible místo Google Analytics) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-005** (Analytika, výkon & vývoj) Sledování konverzního trychtýře (návštěva akce -> klik na registraci -> dokončení -> check-in) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-006** (Analytika, výkon & vývoj) PWA (Progressive Web App) – instalace pupen.org na plochu mobilu jako aplikace — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-007** (Analytika, výkon & vývoj) Web Push notifikace v PWA (upozornění na blížící se akci nebo novou zprávu v portálu) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-008** (Analytika, výkon & vývoj) Offline podpora v PWA pro členskou kartičku, zakoupené QR vstupenky a check-in čtečku — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-009** (Analytika, výkon & vývoj) Optimalizace Core Web Vitals (LCP < 2.5s, CLS < 0.1) a Lighthouse skóre 90+ na mobilu — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-010** (Analytika, výkon & vývoj) Chytré cachování veřejných stránek (Next.js ISR / on-demand revalidation při změně v adminu) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-011** (Analytika, výkon & vývoj) Automatizované E2E testy klíčových cest (Playwright: registrace na akci, přihlášení, admin, platba) — Playwright testy v `Ostatní/tests`.
+- `[TODO-2]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-013** (Analytika, výkon & vývoj) CI/CD pipeline v GitHub Actions (lint, typecheck, build, testy před každým mergem do main) — GitHub Actions CI.
+- `[TODO-2]` **DEV-014** (Analytika, výkon & vývoj) Preview deploymenty pro každý Pull Request (náhled nové funkce na testovací URL) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-015** (Analytika, výkon & vývoj) Zátěžový test (Load testing – např. k6) pro registraci na nejžádanější akce semestru — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-016** (Analytika, výkon & vývoj) Error tracking (Sentry / self-hosted GlitchTip) s upozorněním na Discord při 500 chybě — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-017** (Analytika, výkon & vývoj) Veřejný / interní health endpoint (/api/health) vracející stav DB, storage, Mailcow a verze — `/api/health`.
+- `[DONE]` **DEV-018** (Analytika, výkon & vývoj) Seeding skript pro vývoj a sandbox (jedním příkazem naplní realistická testovací data) — `scripts/seed-sandbox.mjs`.
+- `[TODO-2]` **DEV-019** (Analytika, výkon & vývoj) Kompletní technická dokumentace (architektura, nasazení, env proměnné, DB schéma) v repozitáři — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-020** (Analytika, výkon & vývoj) Uživatelská dokumentace / video návody pro netechnické členy výboru (PR, pokladník, správce skladu) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-021** (Analytika, výkon & vývoj) Kontextový soubor (CLAUDE.md / ARCHITECTURE.md) udržovaný aktuální pro AI coding agenty — `CLAUDE.md`.
+- `[TODO-2]` **DEV-022** (Analytika, výkon & vývoj) Design systém a jednotná knihovna UI komponent (např. shadcn/ui + Pupen design tokens) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-023** (Analytika, výkon & vývoj) Storybook nebo interní přehled UI komponent pro rychlou kontrolu vzhledu v dark/light modu — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-024** (Analytika, výkon & vývoj) Měření adopce funkcí (které moduly v adminu členové reálně používají a které leží ladem) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-025** (Analytika, výkon & vývoj) Analytika retence členů a účastníků (kolik studentů přijde na 2. a 3. akci Pupenu) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-026** (Analytika, výkon & vývoj) Analytika nejúspěšnějších dnů a časů pro pořádání akcí na FAPPZ — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-027** (Analytika, výkon & vývoj) Analytika demografie účastníků podle ročníku / studijního programu (anonymizovaně) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Vývoj, analytika a infrastruktura.
+- `[TODO-1]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — axe kontrola přístupnosti v CI.
+- `[TODO-2]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-034** (Analytika, výkon & vývoj) A/B testování layoutu nebo CTA tlačítek na homepage (např. nábor členů vs. nejbližší akce) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-035** (Analytika, výkon & vývoj) Open-source zveřejnění části kódu (nebo celého jádra webu pod MIT licencí) jako vizitka Pupenu a tvého CV — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-036** (Analytika, výkon & vývoj) Multi-tenant / šablonovatelná příprava, kdyby podobný portál chtěl časem jiný spolek na ČZU — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-037** (Analytika, výkon & vývoj) Mobilní testování na reálných zařízeních (iOS Safari + Android Chrome) jako povinný krok před releasem — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
+- `[TODO-2]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-041** (Analytika, výkon & vývoj) Automatický screenshot test klíčových stránek (visual regression) při velkém redesignu — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-042** (Analytika, výkon & vývoj) Standardizované chybové hlášky v češtině/angličtině pro uživatele (žádné surové 'Error 500' nebo SQL) — Chybové kódy přeložené přes slovník.
+- `[TODO-1]` **DEV-043** (Analytika, výkon & vývoj) Skeleton loadery a optimistické UI aktualizace (aplikace působí okamžitě a svižně) — Skeleton loadery v portálu a adminu.
+- `[TODO-2]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Reporty „Pupen v číslech“ (modul Analytika).
+- `[TODO-2]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Referral a konverze náboru (modul Přihlášky).
+- `[TODO-2]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Reporty „Pupen v číslech“ (modul Analytika).
+- `[TODO-2]` **DEV-047** (Analytika, výkon & vývoj) Využití GitHub Issues / Projects jako zrcadla roadmapy pro snadné zapojení dalších studentů-vývojářů — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-048** (Analytika, výkon & vývoj) Jednoduchý lokální dev setup přes `docker compose up` na 1 příkaz — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-049** (Analytika, výkon & vývoj) Pravidlo 'Každý nový modul musí mít svého vlastníka ve výboru, který ho bude reálně používat' — Vývoj, analytika a infrastruktura.
+- `[TODO-2]` **DEV-050** (Analytika, výkon & vývoj) Pravidelná pololetní revize funkcí webu ('Co používáme, co zrušit, co zjednodušit') — Vývoj, analytika a infrastruktura.
+
+## ⏳ POZDĚJI (V2 / Backlog) (4)
+
+- `[TODO-2]` **SHP-010** (E-shop, merch & poukazy) Platba kartou / Apple Pay / Google Pay přes platební bránu (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
+- `[TODO-2]` **INT-013** (Integrace & externí služby) Integrace platební brány (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
+- `[TODO-2]` **INT-016** (Integrace & externí služby) Integrace kurzu ČNB API pro zahraniční platby — Backlog V2 (POZDĚJI v auditu).
+- `[TODO-2]` **AI-010** (AI funkce & chytrý asistent) AI přepis hlasového záznamu ze schůze (Whisper) + strukturovaný zápis ze schůze — Backlog V2 (POZDĚJI v auditu).
+
+## ❌ NE (Nechceme / Vyhodit) (33)
+
+- `[EXCLUDED]` **WEB-037** (Veřejný web, obsah & UX) Live indikátor 'Je teď někdo v klubovně?' na webu — ❌ NE v auditu (live indikátor klubovny zakázaný)
+- `[EXCLUDED]` **EVT-051** (Akce, přihlášky & ticketing) Veřejný seznam přihlášených (jen křestní jméno / přezdívka, volitelně opt-in) — ❌ NE v auditu
+- `[EXCLUDED]` **EVT-059** (Akce, přihlášky & ticketing) Automatická publikace nové akce na Discord do vybraného kanálu — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **CAL-031** (Kalendář & PDF harmonogramy) Kalendář obsazenosti kluboven (A341, A237) jako samostatný pohled — ❌ NE v auditu (rezervace kluboven zakázané)
+- `[EXCLUDED]` **MEM-022** (Členský portál & evidence) Evidence vlastnictví klíčů a čipových přístupů do kluboven (A341, A237, A51) — ❌ NE v auditu
+- `[EXCLUDED]` **ADM-011** (Administrace, RBAC & řízení) Funkce 'Zobrazit web očima role X' (impersonation / náhled oprávnění) pro superadmina — ❌ NE v auditu (impersonation zakázaná)
+- `[EXCLUDED]` **INV-016** (Sklad, půjčovna & klubovny) Rezervační systém kluboven A341 a A237 pro schůzky, učení a akce — ❌ NE v auditu (rezervace kluboven zakázané)
+- `[EXCLUDED]` **INV-017** (Sklad, půjčovna & klubovny) Pravidla rezervace klubovny (max doba, nutnost úklidu, priorita pro schůze výboru) — ❌ NE v auditu (rezervace kluboven zakázané)
+- `[EXCLUDED]` **INV-018** (Sklad, půjčovna & klubovny) Evidence klíčů a kartových přístupů (ČZU karty přes CPIS) do místností A341, A237, A51 — ❌ NE v auditu
+- `[EXCLUDED]` **INV-030** (Sklad, půjčovna & klubovny) QR kód na dveřích klubovny A341 vedoucí na rychlý check-in / rezervaci / pravidla — ❌ NE v auditu (rezervace kluboven zakázané)
+- `[EXCLUDED]` **SHP-029** (E-shop, merch & poukazy) Přehled marží a nákladů u produktů v adminu (nákupní vs. prodejní cena) — ❌ NE v auditu
+- `[EXCLUDED]` **SHP-040** (E-shop, merch & poukazy) Možnost 'Poptat vlastní potisk / společný merch pro katedru nebo ročník' — ❌ NE v auditu
+- `[EXCLUDED]` **FIN-044** (Finance, platby & účetnictví) Podpora více měn (CZK + EUR pro zahraniční služby jako Contabo, Vercel, OpenAI) — ❌ NE v auditu
+- `[EXCLUDED]` **FIN-045** (Finance, platby & účetnictví) Automatické načítání denního kurzu ČNB pro faktury v EUR/USD — ❌ NE v auditu
+- `[EXCLUDED]` **FIN-048** (Finance, platby & účetnictví) Notifikace pokladníkovi na Discord při neobvykle vysoké platbě nebo nízkém zůstatku — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **COM-040** (Mailcow, newslettery & PR) Možnost napojit externí SMTP fallback (např. Resend / Brevo) pro případ výpadku Mailcow — ❌ NE v auditu (placený SMTP fallback, CUST-005)
+- `[EXCLUDED]` **VOT-017** (Hlasování, ankety & komunita) Sdílení studijních materiálů / poznámek / tipů ke zkouškám na FAPPZ (Wiki / rozcestník) — ❌ NE v auditu
+- `[EXCLUDED]` **VOT-032** (Hlasování, ankety & komunita) Studentský 'Najdi parťáka' na sport, učení nebo cestu na akci — ❌ NE v auditu
+- `[EXCLUDED]` **VOT-044** (Hlasování, ankety & komunita) Katalog zajímavých témat diplomových/bakalářských prací a praxí od partnerů — ❌ NE v auditu
+- `[EXCLUDED]` **VOT-045** (Hlasování, ankety & komunita) Notifikace na Discord při vypsání nového hlasování výboru nebo členů — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-001** (Integrace & externí služby) Integrace s Discordem (webhooky pro oznámení nových akcí, článků a přihlášek) — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-002** (Integrace & externí služby) Vlastní Discord bot Pupenu s propojením účtu Discord ↔ účet na pupen.org — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-003** (Integrace & externí služby) Automatická synchronizace Discord rolí podle rolí (RBAC) a stavu členství na webu — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-004** (Integrace & externí služby) Slash příkazy Discord bota (např. /akce, /klubovna, /klapka, /ukoly) — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-005** (Integrace & externí služby) Odesílání upozornění z anonymní schránky důvěry do soukromého kanálu vedení na Discordu — ❌ NE v auditu (Discord je zakázaný)
+- `[EXCLUDED]` **INT-007** (Integrace & externí služby) Jednotné přihlášení přes ČZU SSO / eduID / Microsoft Entra ID (pokud CPIS/ČZU umožní) — ❌ NE v auditu (ČZU SSO zakázané)
+- `[EXCLUDED]` **INT-010** (Integrace & externí služby) Integrace s Google Drive / Nextcloud (odkazování nebo zálohování velkých fotek/videí) — ❌ NE v auditu
+- `[EXCLUDED]` **INT-023** (Integrace & externí služby) Integrace s GitHub API (napojení roadmapy a changelogu na commity/PR/releases) — ❌ NE v auditu
+- `[EXCLUDED]` **INT-026** (Integrace & externí služby) Integrace s Notion / Trello / Linear (pokud tým nechce opustit externí task manager) — ❌ NE v auditu
+- `[EXCLUDED]` **INT-038** (Integrace & externí služby) Integrace s ISIC API / ověřením platnosti karty (pokud je dostupné pro spolky) — ❌ NE v auditu
+- `[EXCLUDED]` **INT-042** (Integrace & externí služby) Integrace s QR čtečkou / NFC (načítání studentských karet ČZU pro check-in v klubovně) — ❌ NE v auditu
+- `[EXCLUDED]` **INT-043** (Integrace & externí služby) Propojení s webem FAPPZ / iZUN přes RSS nebo JSON feed pro vzájemnou propagaci akcí — ❌ NE v auditu
+- `[EXCLUDED]` **AI-057** (AI funkce & chytrý asistent) AI Discord bot napojený na stejnou znalostní bázi Pupenu jako webový chatbot — ❌ NE v auditu (Discord je zakázaný)

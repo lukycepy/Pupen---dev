@@ -253,7 +253,21 @@
     "cookiesTitle": "Cookies and browser storage",
     "cookiesText": "We use only strictly necessary cookies: NEXT_LOCALE (selected language, 1 year) and pupen-at (sign-in, valid only until the sign-in token expires). Browser storage (localStorage) holds the sign-in session and your light or dark mode choice. We do not use analytics, advertising or any third-party cookies.",
     "changesTitle": "Changes to this policy",
-    "changesText": "The current version is always on this page. If we make a substantial change, we will ask you to confirm it again."
+    "changesText": "The current version is always on this page. If we make a substantial change, we will ask you to confirm it again.",
+    "myData": {
+      "title": "My data",
+      "hint": "You can exercise your GDPR rights right here as well.",
+      "exportText": "Download all personal data we hold about your account in a machine-readable format (JSON).",
+      "exportButton": "Download my data",
+      "eraseText": "Deleting the account cannot be undone. Personal data is anonymised; accounting data of registrations (amount, variable symbol) stays without any link to you, as required by law.",
+      "eraseLabel": "Type {phrase} to confirm",
+      "eraseButton": "Delete account",
+      "eraseConfirm": "Really delete the account? This cannot be undone.",
+      "eraseBlocked": "An admin or superadmin account cannot be deleted by self-service. Ask another administrator to remove the role.",
+      "erased": "The account has been deleted.",
+      "working": "Working…",
+      "error": "The action failed, please try again later."
+    }
   },
   "admin": {
     "metaTitle": "Administration",
@@ -601,7 +615,13 @@
         "history": "Recently resolved",
         "statusApproved": "approved",
         "statusRejected": "rejected"
-      }
+      },
+      "gdprTitle": "GDPR self-service",
+      "gdprHint": "Signed-in users can download their data or delete their account on the Privacy page. Off by default; requests then arrive by e-mail.",
+      "gdprExport": "Allow “Download my data” (JSON)",
+      "gdprExportHint": "The export contains the profile, consents, registrations, voting participation and contact form messages.",
+      "gdprErase": "Allow self-service account deletion",
+      "gdprEraseHint": "Personal data is anonymised, accounting data of registrations is kept. Admin and superadmin accounts cannot be deleted this way."
     },
     "errors": {
       "last_superadmin": "The last active superadmin cannot be removed or deactivated.",
@@ -639,7 +659,9 @@
       "too_many_proposals": "The member has too many unresolved proposals.",
       "question_already_open": "Another item is open. Close it first.",
       "no_pending": "No further item to open.",
-      "question_locked": "Voting has started on this item; its rules cannot change and it cannot be deleted."
+      "question_locked": "Voting has started on this item; its rules cannot change and it cannot be deleted.",
+      "mail_not_configured": "E-mail is not configured (missing SMTP / EMAIL_FROM), the message cannot be sent.",
+      "erase_role_blocked": "An admin or superadmin account cannot be deleted by self-service."
     },
     "editor": {
       "new": "New",
@@ -969,7 +991,32 @@
       "added": "Participant added.",
       "anonymized": "Anonymised",
       "promotedBadge": "from waitlist",
-      "disabledNotice": "Registrations for this event are off. You can still add participants manually."
+      "disabledNotice": "Registrations for this event are off. You can still add participants manually.",
+      "reminders": "E-mail reminders 24 h and 2 h before the event",
+      "remindersHint": "Sent to confirmed attendees only. Requires the /api/cron/events-notifications cron.",
+      "paymentDue": "Payment due (days)",
+      "paymentDueHint": "An unpaid registration is cancelled automatically after this period and the seat goes to the waitlist. Empty = off.",
+      "noticeTitle": "Message to attendees",
+      "noticeHint": "Every attendee gets a separate e-mail and cannot see other addresses. Sent in batches, at most 5 mailings per hour.",
+      "noticeKind": "Message type",
+      "noticeKinds": {
+        "custom": "Custom message",
+        "changed": "Date or venue change",
+        "cancelled": "Event cancelled"
+      },
+      "noticeAudience": "Recipients",
+      "noticeAudiences": {
+        "all": "Everyone (confirmed, awaiting payment, waitlist)",
+        "confirmed": "Confirmed and awaiting payment",
+        "waitlist": "Waitlist only"
+      },
+      "noticeSubject": "Subject",
+      "noticeSubjectHint": "Optional, a default subject is used otherwise.",
+      "noticeBody": "Message",
+      "noticeSend": "Send message",
+      "noticeSending": "Sending…",
+      "noticeConfirm": "Really send the message to the selected attendees?",
+      "noticeSent": "Sent {sent} of {total} e-mails."
     },
     "checkIn": {
       "metaTitle": "Check-in scanner",
@@ -1140,7 +1187,16 @@
           "pending": "Pending",
           "approved": "Added",
           "rejected": "Rejected"
-        }
+        },
+        "remindNonVoters": "Remind non-voters 24 h before the end",
+        "remindNonVotersHint": "Members who have not voted on an item with a set end time get one e-mail. Requires the /api/cron/voting cron.",
+        "allowVoteChange": "Allow changing the vote until closing",
+        "allowVoteChangeHint": "Public voting only. A secret vote cannot be changed.",
+        "opensAt": "Automatic opening",
+        "opensAtHint": "Optional. The item opens by itself if the meeting is running and no other item is open.",
+        "closesAt": "Voting ends",
+        "closesAtHint": "Optional. After this time no votes are accepted and the item closes automatically.",
+        "windowInvalid": "The end of voting must be after the automatic opening."
       }
     },
     "minutes": {
@@ -1556,13 +1612,17 @@
       "registered": "Registration: {title}",
       "promoted": "A spot opened up: {title}",
       "paid": "Payment received, your ticket is active: {title}",
-      "cancelled": "Registration cancelled: {title}"
+      "cancelled": "Registration cancelled: {title}",
+      "reminder": "Reminder: {title}",
+      "expired": "Registration cancelled due to non-payment: {title}"
     },
     "intro": {
       "registered": "thank you for registering. Here is a summary.",
       "promoted": "good news: a spot opened up and you have been moved off the waitlist.",
       "paid": "we have received your payment and your ticket is now active.",
-      "cancelled": "your registration has been cancelled."
+      "cancelled": "your registration has been cancelled.",
+      "reminder": "this is a reminder that an event you registered for is coming up.",
+      "expired": "we cancelled your registration because the payment did not arrive by the due date. If you have already paid, please get in touch."
     },
     "greeting": "Hi {name},",
     "event": "Event",
@@ -1584,7 +1644,18 @@
     "ticketLink": "Your ticket (the link is secret, do not share it):",
     "cancelHint": "If you can't make it, please cancel your registration at the same link.",
     "privacy": "We use your registration data only to organise the event and anonymise it after the retention period following the event.",
-    "signature": "Pupen Student Association"
+    "signature": "Pupen Student Association",
+    "noticeSubject": {
+      "custom": "Message about the event: {title}",
+      "changed": "Change to the event: {title}",
+      "cancelled": "Event cancelled: {title}"
+    },
+    "noticeIntro": {
+      "custom": "here is a message from the event organisers.",
+      "changed": "there has been a change to an event you registered for. See the details below.",
+      "cancelled": "an event you registered for has been cancelled. Any refund will be handled using your registration details."
+    },
+    "noticeWhy": "You are receiving this e-mail because you registered for the event above."
   },
   "voting": {
     "yes": "For",
@@ -1790,6 +1861,23 @@
         "rate_limited": "Too many attempts, please wait a moment.",
         "server_error": "The proposal could not be sent. Please try again."
       }
+    },
+    "closesIn": "Ends in {time}",
+    "windowEnded": "The voting time has ended.",
+    "changeVote": "Change vote",
+    "submitChange": "Save new vote",
+    "changeAllowedHint": "You can change your vote on this item until it closes.",
+    "receipt": {
+      "title": "Vote receipt",
+      "hint": "Only you get the code, and only right after voting. The server stores just its fingerprint, so nobody can tell from it how you voted. Verification only says whether the vote is counted.",
+      "label": "Receipt code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "verify": "Verify",
+      "checking": "Verifying…",
+      "counted": "The vote with this code is counted.",
+      "missing": "No vote with this code was found (after a vote change only the latest code is valid).",
+      "error": "Verification failed, please try again."
     }
   },
   "projection": {
@@ -1816,5 +1904,14 @@
     "pausedText": "Voting will continue once the session is resumed.",
     "hiddenTitle": "Projection unavailable",
     "hiddenText": "The voting module is currently hidden. Ask an administrator to make it visible."
+  },
+  "votingEmails": {
+    "subject": "You have not voted yet: {title}",
+    "greeting": "Hi,",
+    "reminder": "we have not received your vote on the item “{title}” in the association vote yet.",
+    "deadline": "Voting ends {when}.",
+    "link": "You can vote in the member portal:",
+    "why": "Only members who have not voted on the item get this reminder. It does not reveal how anyone voted.",
+    "signature": "Pupen student association"
   }
 }

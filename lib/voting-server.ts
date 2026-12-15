@@ -152,6 +152,7 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
       max_choices: current.max_choices,
       is_secret: current.is_secret,
       status: current.status,
+      closes_at: current.closes_at,
       participants: tally.participants,
       round_number: current.round_number,
       proposer_name: current.proposer_name ?? null,
@@ -172,7 +173,7 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
 
 /** Kód chyby z cast_vote() (raise exception '<kód>') → kód pro UI. */
 export function voteErrorCode(message: string | undefined): string {
-  const known = ['session_paused', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
+  const known = ['session_paused', 'receipt_invalid', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
   const hit = known.find((code) => (message ?? '').includes(code));
   return hit ?? 'server_error';
 }

@@ -24,6 +24,10 @@ export const VOTING_LIMITS = { title: 300, sessionTitle: 200, description: 5000,
 /** Nejvýš tolik nevyřízených členských návrhů na člena a schůzi. */
 export const PROPOSAL_MAX_PENDING = 5;
 export const OPTION_ID_RE = /^[a-z0-9]{4,16}$/;
+/** VOT-027: potvrzení o započtení hlasu (64 hex znaků). */
+export const RECEIPT_RE = /^[0-9a-f]{64}$/;
+/** VOT-008: kolik hodin před koncem okna jde upozornění nehlasujícím. */
+export const VOTING_REMINDER_HOURS = 24;
 export const PROJECTION_TOKEN_RE = /^[A-Za-z0-9_-]{32,80}$/;
 /** Interval automatické aktualizace hlasování a projekce (CUST-005: polling místo placených služeb). */
 export const VOTING_POLL_MS = 3000;
@@ -44,6 +48,8 @@ export type VotingSession = {
   pause_reason: string | null;
   /** Smí členové navrhovat body (CUST-001: výchozí false). */
   allow_member_proposals: boolean;
+  /** VOT-008: upozornit nehlasující 24 h před koncem okna (CUST-001: výchozí false). */
+  remind_non_voters: boolean;
   quorum_required: number;
   closed_at: string | null;
   created_at: string;
@@ -73,11 +79,16 @@ export type VotingQuestion = {
   proposer_name?: string | null;
   annulled_reason: string | null;
   annulled_at: string | null;
+  /** VOT-007: plánované otevření / uzavření bodu (null = ručně). */
+  opens_at: string | null;
+  closes_at: string | null;
+  /** VOT-026: smí člen změnit hlas do uzavření (jen veřejné hlasování). */
+  allow_vote_change: boolean;
 };
 
-export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, quorum_required, closed_at, created_at, updated_at';
+export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, remind_non_voters, quorum_required, closed_at, created_at, updated_at';
 export const QUESTION_COLUMNS =
-  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at';
+  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at, opens_at, closes_at, allow_vote_change';
 
 export type Tally = { participants: number; ballots: number; counts: Record<string, number> };
 export type NamedVote = { name: string; selected: string[] };
@@ -98,7 +109,19 @@ export function normalizeOptions(raw: unknown): VotingOption[] {
 }
 
 export function normalizeQuestion(row: Record<string, unknown>): VotingQuestion {
-  return { ...(row as unknown as VotingQuestion), options: normalizeOptions(row.options), max_choices: Number(row.max_choices) || 1 };
+  return {
+    ...(row as unknown as VotingQuestion),
+    options: normalizeOptions(row.options),
+    max_choices: Number(row.max_choices) || 1,
+    opens_at: typeof row.opens_at === 'string' ? row.opens_at : null,
+    closes_at: typeof row.closes_at === 'string' ? row.closes_at : null,
+    allow_vote_change: row.allow_vote_change === true,
+  };
+}
+
+/** Je bod po konci svého časového okna (VOT-007)? Hlasy pak DB odmítne, i když ho cron ještě neuzavřel. */
+export function windowExpired(q: Pick<VotingQuestion, 'closes_at'>, now = Date.now()): boolean {
+  return !!q.closes_at && Date.parse(q.closes_at) <= now;
 }
 
 export function normalizeTally(raw: unknown): Tally {
@@ -199,7 +222,7 @@ export type MemberVotingPayload = {
 /** Data 16:9 projekce. Průběžné výsledky se nikdy neposílají, jen počet hlasujících. */
 export type ProjectionQuestion = Pick<
   VotingQuestion,
-  'id' | 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'status'
+  'id' | 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'status' | 'closes_at'
 > & { participants: number; result: QuestionResult | null; round_number: number; proposer_name: string | null; annulled_reason: string | null };
 
 export type ProjectionPayload = {

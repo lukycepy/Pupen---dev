@@ -2,20 +2,134 @@
 
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, EyeOff, Lock, PauseCircle, Radio, Users, Vote } from 'lucide-react';
+import { Ban, CheckCircle2, Clock, Copy, EyeOff, Lock, PauseCircle, Pencil, Radio, ShieldCheck, Users, Vote } from 'lucide-react';
 import { EmptyBox } from '@/app/components/content/PageIntro';
 import Dialog from '@/app/components/ui/Dialog';
 import Notice from '@/app/components/ui/Notice';
-import { primaryButtonClass, secondaryButtonClass } from '@/app/components/ui/formStyles';
+import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { pick } from '@/lib/content';
 import { fmt } from '@/lib/format';
-import { ABSTAIN, NO, VOTING_POLL_MS, choiceIds, choiceLabel, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
+import { ABSTAIN, NO, RECEIPT_RE, VOTING_POLL_MS, choiceIds, choiceLabel, windowExpired, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
 import ProposalBox from './ProposalBox';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
 
 const QUERY_KEY = ['member-voting'];
+
+/**
+ * VOT-027: potvrzení o hlasu si drží jen prohlížeč hlasujícího (sessionStorage, po zavření karty zmizí).
+ * Potvrzení neprozrazuje volbu, jen umožní ověřit, že hlas je mezi započtenými.
+ */
+const RECEIPT_STORAGE = 'pupen_vote_receipt:';
+function readReceipt(questionId: string): string {
+  try {
+    return window.sessionStorage.getItem(RECEIPT_STORAGE + questionId) ?? '';
+  } catch {
+    return '';
+  }
+}
+function storeReceipt(questionId: string, receipt: string) {
+  try {
+    window.sessionStorage.setItem(RECEIPT_STORAGE + questionId, receipt);
+  } catch {
+    /* soukromý režim bez úložiště: kód se jen zobrazí */
+  }
+}
+
+/** Zbývající čas do konce okna (VOT-007), obnovuje se každou sekundu. */
+function useRemaining(closesAt: string | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!closesAt) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [closesAt]);
+  return closesAt ? Math.max(0, Date.parse(closesAt) - now) : null;
+}
+
+function formatRemaining(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return d > 0 ? `${d} d ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+
+function Countdown({ closesAt }: { closesAt: string }) {
+  const t = useDictionary().votingPage;
+  const remaining = useRemaining(closesAt) ?? 0;
+  return (
+    <p className="inline-flex items-center gap-2 rounded-full border-2 border-black px-3 py-1 text-xs font-black tabular-nums text-black dark:border-white dark:text-white">
+      <Clock size={14} aria-hidden="true" />
+      {remaining > 0 ? fmt(t.closesIn, { time: formatRemaining(remaining) }) : t.windowEnded}
+    </p>
+  );
+}
+
+/** Zobrazení a ověření potvrzení o hlasu (VOT-027). */
+function ReceiptBox({ questionId, fresh }: { questionId: string; fresh?: string | null }) {
+  const t = useDictionary().votingPage.receipt;
+  const [value, setValue] = useState('');
+  const [state, setState] = useState<'idle' | 'checking' | 'counted' | 'missing' | 'error'>('idle');
+  const [copied, setCopied] = useState(false);
+  const inputId = React.useId();
+  useEffect(() => setValue(fresh || readReceipt(questionId)), [questionId, fresh]);
+  const saved = fresh || (typeof window !== 'undefined' ? readReceipt(questionId) : '');
+
+  const verify = async () => {
+    setState('checking');
+    try {
+      const res = await authFetch<{ counted: boolean }>('/api/voting/receipt', { method: 'POST', body: JSON.stringify({ question_id: questionId, receipt: value.trim().toLowerCase() }) });
+      setState(res.counted ? 'counted' : 'missing');
+    } catch {
+      setState('error');
+    }
+  };
+
+  return (
+    <details className="rounded-2xl border-2 border-black p-4 dark:border-white" open={!!fresh}>
+      <summary className="flex cursor-pointer items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">
+        <ShieldCheck size={14} aria-hidden="true" />
+        {t.title}
+      </summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.hint}</p>
+        {saved ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="break-all rounded-xl border-2 border-black bg-stone-50 px-3 py-2 font-mono text-xs text-black dark:border-white dark:bg-stone-950 dark:text-white">{saved}</code>
+            <button
+              type="button"
+              className={smallButtonClass}
+              onClick={() => {
+                void navigator.clipboard?.writeText(saved).then(() => setCopied(true));
+              }}
+            >
+              <Copy size={14} aria-hidden="true" />
+              {copied ? t.copied : t.copy}
+            </button>
+          </div>
+        ) : null}
+        <div>
+          <label htmlFor={inputId} className={labelClass}>
+            {t.label}
+          </label>
+          <input id={inputId} value={value} onChange={(e) => { setValue(e.target.value); setState('idle'); }} className={`${inputClass} font-mono`} autoComplete="off" spellCheck={false} />
+        </div>
+        <button type="button" className={smallButtonClass} disabled={!RECEIPT_RE.test(value.trim().toLowerCase()) || state === 'checking'} onClick={() => void verify()}>
+          {state === 'checking' ? t.checking : t.verify}
+        </button>
+        <p role="status" className="text-sm font-bold">
+          {state === 'counted' ? <span className="text-green-700 dark:text-green-400">{t.counted}</span> : null}
+          {state === 'missing' ? <span className="text-red-700 dark:text-red-400">{t.missing}</span> : null}
+          {state === 'error' ? <span className="text-red-700 dark:text-red-400">{t.error}</span> : null}
+        </p>
+      </div>
+    </details>
+  );
+}
 
 function SecrecyBadge({ secret }: { secret: boolean }) {
   const t = useDictionary().voting;
@@ -162,16 +276,27 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
   const [selected, setSelected] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
   const fixed = { yes: dict.voting.yes, no: dict.voting.no, abstain: dict.voting.abstain };
   const multiple = question.question_type === 'multiple_choice';
   const titleId = React.useId();
+  const remaining = useRemaining(question.closes_at);
+  const expired = remaining === 0 || windowExpired(question);
+  const canChange = question.has_voted && question.allow_vote_change && !question.is_secret && !expired;
 
   useEffect(() => setError(null), [selected]);
 
   const vote = useMutation({
-    mutationFn: () => authFetch('/api/voting/vote', { method: 'POST', body: JSON.stringify({ question_id: question.id, selected }) }),
-    onSuccess: () => {
+    mutationFn: () => authFetch<{ receipt: string | null; changed: boolean }>('/api/voting/vote', { method: 'POST', body: JSON.stringify({ question_id: question.id, selected }) }),
+    onSuccess: (res) => {
       setConfirming(false);
+      setChanging(false);
+      setSelected([]);
+      if (res.receipt) {
+        storeReceipt(question.id, res.receipt);
+        setReceipt(res.receipt);
+      }
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
     onError: (e) => {
@@ -212,6 +337,7 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         </span>
         <SecrecyBadge secret={question.is_secret} />
         <RoundBadges question={question} />
+        {question.closes_at ? <Countdown closesAt={question.closes_at} /> : null}
       </div>
       <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-black sm:text-2xl dark:text-white">
         {pick(question as unknown as Record<string, unknown>, 'title', lang)}
@@ -225,14 +351,27 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         {question.is_secret ? dict.voting.secretHint : dict.voting.publicHint}
       </p>
 
-      {question.has_voted ? (
-        <div className="flex items-start gap-3 rounded-2xl border-2 border-green-600 bg-green-50 p-5 dark:border-green-500 dark:bg-green-950">
-          <CheckCircle2 size={28} className="shrink-0 text-green-600 dark:text-green-400" aria-hidden="true" />
-          <div>
-            <p className="text-lg font-extrabold text-black dark:text-white">{t.votedTitle}</p>
-            <p className="font-medium text-stone-700 dark:text-stone-300">{t.votedText}</p>
+      {question.allow_vote_change && !question.is_secret ? <p className="text-xs font-bold text-stone-600 dark:text-stone-300">{t.changeAllowedHint}</p> : null}
+
+      {question.has_voted && !changing ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-2xl border-2 border-green-600 bg-green-50 p-5 dark:border-green-500 dark:bg-green-950">
+            <CheckCircle2 size={28} className="shrink-0 text-green-600 dark:text-green-400" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-extrabold text-black dark:text-white">{t.votedTitle}</p>
+              <p className="font-medium text-stone-700 dark:text-stone-300">{t.votedText}</p>
+              {canChange ? (
+                <button type="button" className={`${smallButtonClass} mt-3`} disabled={paused} onClick={() => setChanging(true)}>
+                  <Pencil size={14} aria-hidden="true" />
+                  {t.changeVote}
+                </button>
+              ) : null}
+            </div>
           </div>
+          <ReceiptBox questionId={question.id} fresh={receipt} />
         </div>
+      ) : expired && !question.has_voted ? (
+        <Notice tone="info">{t.windowEnded}</Notice>
       ) : eligible ? (
         <form
           onSubmit={(e) => {
@@ -268,8 +407,13 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
           {error ? <Notice tone="error">{error}</Notice> : null}
           <button type="submit" disabled={!selected.length || vote.isPending || paused} className={`${primaryButtonClass} w-full py-4 text-sm`}>
             <Vote size={18} aria-hidden="true" />
-            {vote.isPending ? t.submitting : t.submit}
+            {vote.isPending ? t.submitting : changing ? t.submitChange : t.submit}
           </button>
+          {changing ? (
+            <button type="button" className={`${secondaryButtonClass} w-full`} onClick={() => setChanging(false)}>
+              {t.cancel}
+            </button>
+          ) : null}
         </form>
       ) : null}
 
@@ -323,6 +467,7 @@ function ClosedQuestion({ question }: { question: MemberQuestionView }) {
       </div>
       <SecrecyBadge secret={question.is_secret} />
       {result ? <ResultBars question={question} result={result} /> : null}
+      {question.has_voted ? <ReceiptBox questionId={question.id} /> : null}
       {question.named_votes && question.named_votes.length ? (
         <details className="rounded-2xl border-2 border-black p-4 dark:border-white">
           <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{dict.voting.namedVotes}</summary>

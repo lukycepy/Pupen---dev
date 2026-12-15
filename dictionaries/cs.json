@@ -253,7 +253,21 @@
     "cookiesTitle": "Cookies a úložiště v prohlížeči",
     "cookiesText": "Používáme jen technicky nezbytné cookies: NEXT_LOCALE (zvolený jazyk, 1 rok) a pupen-at (přihlášení, platí jen do vypršení přihlašovacího tokenu). V úložišti prohlížeče (localStorage) je uložena přihlašovací relace a volba světlého či tmavého režimu. Nepoužíváme analytické, reklamní ani žádné cookies třetích stran.",
     "changesTitle": "Změny zásad",
-    "changesText": "Aktuální verze je vždy na této stránce. Při podstatné změně tě požádáme o nové potvrzení."
+    "changesText": "Aktuální verze je vždy na této stránce. Při podstatné změně tě požádáme o nové potvrzení.",
+    "myData": {
+      "title": "Moje data",
+      "hint": "Svá práva podle GDPR můžeš uplatnit i přímo tady.",
+      "exportText": "Stáhni si všechny osobní údaje, které o tvém účtu evidujeme, ve strojově čitelném formátu (JSON).",
+      "exportButton": "Stáhnout moje data",
+      "eraseText": "Smazání účtu je nevratné. Osobní údaje se anonymizují, účetní údaje registrací (částka, variabilní symbol) zůstanou bez vazby na tebe, jak vyžaduje zákon.",
+      "eraseLabel": "Pro potvrzení napiš {phrase}",
+      "eraseButton": "Smazat účet",
+      "eraseConfirm": "Opravdu smazat účet? Tuto akci nejde vrátit.",
+      "eraseBlocked": "Účet s rolí admin nebo superadmin nejde smazat samoobslužně. Požádej jiného správce o odebrání role.",
+      "erased": "Účet byl smazán.",
+      "working": "Pracuji…",
+      "error": "Akce se nepodařila, zkus to prosím později."
+    }
   },
   "admin": {
     "metaTitle": "Administrace",
@@ -601,7 +615,13 @@
         "history": "Naposledy vyřízené",
         "statusApproved": "schváleno",
         "statusRejected": "zamítnuto"
-      }
+      },
+      "gdprTitle": "Samoobsluha GDPR",
+      "gdprHint": "Přihlášení uživatelé si na stránce Ochrana osobních údajů mohou stáhnout svá data nebo smazat účet. Ve výchozím stavu vypnuto, žádosti pak chodí e-mailem.",
+      "gdprExport": "Povolit „Stáhnout moje data“ (JSON)",
+      "gdprExportHint": "Export obsahuje profil, souhlasy, registrace, účast na hlasování a zprávy z kontaktního formuláře.",
+      "gdprErase": "Povolit samoobslužné smazání účtu",
+      "gdprEraseHint": "Osobní údaje se anonymizují, účetní údaje registrací zůstávají. Admin a superadmin účet tak smazat nejde."
     },
     "errors": {
       "last_superadmin": "Posledního aktivního superadmina nelze odebrat ani deaktivovat.",
@@ -639,7 +659,9 @@
       "too_many_proposals": "Člen má příliš mnoho nevyřízených návrhů.",
       "question_already_open": "Jiný bod je právě otevřený. Nejdřív ho uzavři.",
       "no_pending": "Žádný další bod k otevření.",
-      "question_locked": "Bod už se hlasoval, pravidla hlasování nejde změnit ani bod smazat."
+      "question_locked": "Bod už se hlasoval, pravidla hlasování nejde změnit ani bod smazat.",
+      "mail_not_configured": "E-mail není nakonfigurovaný (chybí SMTP / EMAIL_FROM), zprávu nelze odeslat.",
+      "erase_role_blocked": "Účet s rolí admin nebo superadmin nejde smazat samoobslužně."
     },
     "editor": {
       "new": "Nový",
@@ -969,7 +991,32 @@
       "added": "Účastník přidán.",
       "anonymized": "Anonymizováno",
       "promotedBadge": "z waitlistu",
-      "disabledNotice": "Registrace na tuto akci jsou vypnuté. Účastníky můžeš přidat ručně."
+      "disabledNotice": "Registrace na tuto akci jsou vypnuté. Účastníky můžeš přidat ručně.",
+      "reminders": "Připomínky e-mailem 24 h a 2 h před akcí",
+      "remindersHint": "Pošle se jen potvrzeným účastníkům. Vyžaduje cron /api/cron/events-notifications.",
+      "paymentDue": "Splatnost platby (dny)",
+      "paymentDueHint": "Nezaplacená registrace se po této době automaticky zruší a místo dostane náhradník. Prázdné = vypnuto.",
+      "noticeTitle": "Zpráva účastníkům",
+      "noticeHint": "Každý účastník dostane samostatný e-mail, adresy ostatních nevidí. Odesílá se po dávkách, nejvýš 5 rozesílek za hodinu.",
+      "noticeKind": "Typ zprávy",
+      "noticeKinds": {
+        "custom": "Vlastní zpráva",
+        "changed": "Změna termínu nebo místa",
+        "cancelled": "Zrušení akce"
+      },
+      "noticeAudience": "Komu",
+      "noticeAudiences": {
+        "all": "Všem (potvrzení, čekající na platbu, náhradníci)",
+        "confirmed": "Potvrzeným a čekajícím na platbu",
+        "waitlist": "Jen náhradníkům"
+      },
+      "noticeSubject": "Předmět",
+      "noticeSubjectHint": "Nepovinné, jinak se použije výchozí předmět.",
+      "noticeBody": "Text zprávy",
+      "noticeSend": "Odeslat zprávu",
+      "noticeSending": "Odesílám…",
+      "noticeConfirm": "Opravdu odeslat zprávu vybraným účastníkům?",
+      "noticeSent": "Odesláno {sent} z {total} e-mailů."
     },
     "checkIn": {
       "metaTitle": "Check-in čtečka",
@@ -1140,7 +1187,16 @@
           "pending": "Čeká",
           "approved": "Zařazeno",
           "rejected": "Zamítnuto"
-        }
+        },
+        "remindNonVoters": "Upozornit nehlasující 24 h před koncem",
+        "remindNonVotersHint": "Členové, kteří u bodu s nastaveným koncem ještě nehlasovali, dostanou jeden e-mail. Vyžaduje cron /api/cron/voting.",
+        "allowVoteChange": "Povolit změnu hlasu do uzavření",
+        "allowVoteChangeHint": "Jen u veřejného hlasování. U tajného hlasování změna hlasu není možná.",
+        "opensAt": "Automatické otevření",
+        "opensAtHint": "Nepovinné. Bod se otevře sám, pokud schůze běží a žádný jiný bod není otevřený.",
+        "closesAt": "Konec hlasování",
+        "closesAtHint": "Nepovinné. Po tomto čase se hlasy nepřijímají a bod se automaticky uzavře.",
+        "windowInvalid": "Konec hlasování musí být po automatickém otevření."
       }
     },
     "minutes": {
@@ -1556,13 +1612,17 @@
       "registered": "Registrace: {title}",
       "promoted": "Uvolnilo se místo: {title}",
       "paid": "Platba přijata, vstupenka je aktivní: {title}",
-      "cancelled": "Registrace zrušena: {title}"
+      "cancelled": "Registrace zrušena: {title}",
+      "reminder": "Připomínka: {title}",
+      "expired": "Registrace zrušena kvůli nezaplacení: {title}"
     },
     "intro": {
       "registered": "děkujeme za registraci. Shrnutí najdeš níže.",
       "promoted": "dobrá zpráva: uvolnilo se místo a posunuli jsme tě z čekací listiny.",
       "paid": "platbu jsme přijali a tvoje vstupenka je aktivní.",
-      "cancelled": "tvoje registrace byla zrušena."
+      "cancelled": "tvoje registrace byla zrušena.",
+      "reminder": "připomínáme, že se blíží akce, na kterou máš registraci.",
+      "expired": "tvoji registraci jsme zrušili, protože platba nedorazila v termínu splatnosti. Pokud jsi už platil(a), ozvi se nám prosím."
     },
     "greeting": "Ahoj {name},",
     "event": "Akce",
@@ -1584,7 +1644,18 @@
     "ticketLink": "Vstupenka (odkaz je tajný, nesdílej ho):",
     "cancelHint": "Když nemůžeš dorazit, zruš prosím registraci na stejném odkazu.",
     "privacy": "Osobní údaje z registrace používáme jen pro organizaci akce a po uplynutí retenční lhůty po akci je anonymizujeme.",
-    "signature": "Studentský spolek Pupen"
+    "signature": "Studentský spolek Pupen",
+    "noticeSubject": {
+      "custom": "Zpráva k akci: {title}",
+      "changed": "Změna u akce: {title}",
+      "cancelled": "Akce zrušena: {title}"
+    },
+    "noticeIntro": {
+      "custom": "posíláme ti zprávu od organizátorů akce.",
+      "changed": "u akce, na kterou máš registraci, došlo ke změně. Podrobnosti najdeš níže.",
+      "cancelled": "akce, na kterou máš registraci, je zrušená. Případnou vratku vyřešíme podle údajů z registrace."
+    },
+    "noticeWhy": "Tento e-mail dostáváš, protože máš registraci na uvedenou akci."
   },
   "voting": {
     "yes": "Pro",
@@ -1790,6 +1861,23 @@
         "rate_limited": "Příliš mnoho pokusů, chvíli počkej.",
         "server_error": "Návrh se nepodařilo odeslat. Zkus to znovu."
       }
+    },
+    "closesIn": "Končí za {time}",
+    "windowEnded": "Čas na hlasování vypršel.",
+    "changeVote": "Změnit hlas",
+    "submitChange": "Uložit nový hlas",
+    "changeAllowedHint": "U tohoto bodu můžeš svůj hlas změnit až do uzavření.",
+    "receipt": {
+      "title": "Potvrzení o započtení hlasu",
+      "hint": "Kód dostaneš jen ty a jen hned po hlasování. Server ukládá pouze jeho otisk, takže z něj nikdo nezjistí, jak jsi hlasoval(a). Ověření řekne jen, jestli je hlas započítaný.",
+      "label": "Kód potvrzení",
+      "copy": "Kopírovat",
+      "copied": "Zkopírováno",
+      "verify": "Ověřit",
+      "checking": "Ověřuji…",
+      "counted": "Hlas s tímto kódem je započítaný.",
+      "missing": "Hlas s tímto kódem nebyl nalezen (při změně hlasu platí jen poslední kód).",
+      "error": "Ověření se nepodařilo, zkus to prosím znovu."
     }
   },
   "projection": {
@@ -1816,5 +1904,14 @@
     "pausedText": "Hlasování bude pokračovat po obnovení schůze.",
     "hiddenTitle": "Projekce není dostupná",
     "hiddenText": "Modul hlasování je teď skrytý. Požádej správce, aby ho zviditelnil."
+  },
+  "votingEmails": {
+    "subject": "Ještě jsi nehlasoval(a): {title}",
+    "greeting": "Ahoj,",
+    "reminder": "u bodu „{title}“ ve spolkovém hlasování jsme od tebe zatím nedostali hlas.",
+    "deadline": "Hlasování končí {when}.",
+    "link": "Hlasovat můžeš v členském portálu:",
+    "why": "Upozornění dostávají jen členové, kteří u bodu ještě nehlasovali. Jak kdo hlasoval, z něj nejde poznat.",
+    "signature": "Studentský spolek Pupen"
   }
 }

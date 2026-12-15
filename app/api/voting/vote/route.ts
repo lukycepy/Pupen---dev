@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
 
-    const { error } = await getUserScopedSupabase(req).rpc('cast_vote', {
+    const { data, error } = await getUserScopedSupabase(req).rpc('cast_vote', {
       p_question_id: parsed.data.question_id,
       p_selected_options: parsed.data.selected,
     });
@@ -52,7 +52,12 @@ export async function POST(req: Request) {
       }
       return jsonError(code === 'module_hidden' ? 'not_found' : code, STATUS[code] ?? 400);
     }
-    return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
+    // VOT-027: kód potvrzení dostane jen hlasující, server ho nikam neukládá ani neloguje (DB má jen jeho hash).
+    const result = (data && typeof data === 'object' ? data : {}) as { receipt?: unknown; changed?: unknown };
+    return NextResponse.json(
+      { ok: true, receipt: typeof result.receipt === 'string' ? result.receipt : null, changed: result.changed === true },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     if (error instanceof ModuleHidden) return jsonError('not_found', 404);
     return authErrorResponse(error, 'voting/vote');

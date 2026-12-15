@@ -14,10 +14,15 @@ export const SITE_KEYS = {
   auditExport: 'audit.retention_export',
   sandboxIpWhitelist: 'sandbox.ip_whitelist',
   sandboxBlockPage: 'sandbox_ip_block_page',
+  gdprSelfService: 'gdpr.self_service',
 } as const;
 
 /** Veřejně čitelné klíče (is_public = true). */
-export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods] as const;
+export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods, SITE_KEYS.gdprSelfService] as const;
+
+/** Samoobsluha GDPR (SEC-013 export, SEC-014 výmaz). CUST-001: výchozí vypnuto, žádost pak jde e-mailem správci. */
+export type GdprSelfService = { export: boolean; erase: boolean };
+export const DEFAULT_GDPR_SELF_SERVICE: GdprSelfService = { export: false, erase: false };
 
 export const AUTH_METHOD_KEYS = ['email_password', 'username_password', 'magic_link', 'google', 'passkeys'] as const;
 export type AuthMethodKey = (typeof AUTH_METHOD_KEYS)[number];
@@ -103,6 +108,7 @@ export type PublicSiteSettings = {
   contact_email: string | null;
   banner: SiteBanner;
   auth_methods: AuthMethods;
+  gdpr_self_service: GdprSelfService;
 };
 
 export type AdminSiteSettings = PublicSiteSettings & {
@@ -158,7 +164,13 @@ export function parsePublicSettings(rows: Row[]): PublicSiteSettings {
     contact_email: asString(map.get(SITE_KEYS.contactEmail)),
     banner: parseBanner(map.get(SITE_KEYS.banner)),
     auth_methods: parseAuthMethods(map.get(SITE_KEYS.authMethods)),
+    gdpr_self_service: parseGdprSelfService(map.get(SITE_KEYS.gdprSelfService)),
   };
+}
+
+export function parseGdprSelfService(value: unknown): GdprSelfService {
+  const o = asObject(value);
+  return { export: o.export === true, erase: o.erase === true };
 }
 
 export function parseAdminSettings(rows: Row[]): AdminSiteSettings {

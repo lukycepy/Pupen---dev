@@ -5,6 +5,7 @@ import { SiteContactEmailLink } from '@/app/components/site/SiteText';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { fmt } from '@/lib/format';
 import { PRIVACY_POLICY_EFFECTIVE_DATE, PRIVACY_POLICY_VERSION } from '@/lib/legal';
+import MyDataPanel from './MyDataPanel';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -45,7 +46,7 @@ function List({ items }: { items: string[] }) {
   );
 }
 
-/** Zásady ochrany osobních údajů (informace dle čl. 13 GDPR). Statická stránka bez dotazů do DB. */
+/** Zásady ochrany osobních údajů (informace dle čl. 13 GDPR). Statická stránka bez dotazů do DB; samoobsluha GDPR je klientský panel. */
 export default async function PrivacyPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: rawLang } = await params;
   const lang = normalizeLocale(rawLang);
@@ -92,6 +93,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
           <Section title={t.rightsTitle}>
             <List items={t.rightsItems} />
             <p>{withEmail(t.rightsHow, email)}</p>
+            <MyDataPanel />
           </Section>
           <Section title={t.complaintTitle}>
             <p>{t.complaintText}</p>

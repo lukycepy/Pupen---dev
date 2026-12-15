@@ -183,6 +183,7 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
                   {quorum === 0 ? dict.voting.noQuorum : missing === 0 ? `${t.quorumMet} (${quorum})` : fmt(t.quorumMissing, { count: missing })}
                 </p>
               </div>
+              {q.status === 'open' && q.closes_at ? <ProjectionCountdown closesAt={q.closes_at} /> : null}
               {q.result ? (
                 <div className={`rounded-[2cqw] border-[0.3cqw] p-[2cqw] text-center ${verdictTone[q.result.verdict]}`}>
                   <p className="text-[1.2cqw] font-black uppercase tracking-[0.14em] opacity-80">{dict.voting.resultsTitle}</p>
@@ -213,6 +214,25 @@ function Centered({ title, text }: { title: string; text: string }) {
     <div className="flex flex-1 flex-col items-center justify-center gap-[1.4cqw] px-[4cqw] text-center">
       <p className="font-[family-name:var(--font-montserrat)] text-[4.4cqw] font-extrabold tracking-tight">{title}</p>
       <p className="text-[2cqw] font-bold text-stone-600 dark:text-stone-300">{text}</p>
+    </div>
+  );
+}
+
+/** Odpočet do konce časového okna bodu (VOT-007). Hodiny klienta, přesnost na sekundy stačí. */
+function ProjectionCountdown({ closesAt }: { closesAt: string }) {
+  const t = useDictionary().votingPage;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.floor((Date.parse(closesAt) - now) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const text = `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
+  return (
+    <div className="rounded-[2cqw] border-[0.3cqw] border-black p-[2cqw] dark:border-white">
+      <p className="text-[1.2cqw] font-black uppercase tracking-[0.14em] text-stone-600 dark:text-stone-300">{left > 0 ? fmt(t.closesIn, { time: '' }).trim() : t.windowEnded}</p>
+      {left > 0 ? <p className="font-[family-name:var(--font-montserrat)] text-[4cqw] font-extrabold leading-none tabular-nums">{text}</p> : null}
     </div>
   );
 }
