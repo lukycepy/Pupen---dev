@@ -92,6 +92,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           registration_retention_days: event.registration_retention_days,
           registration_rules: event.registration_rules,
           online_url: event.online_url,
+          outdoor: event.outdoor,
+          feedback_enabled: event.feedback_enabled,
           series_id: seriesId,
           created_by: ctx.user.id,
         })

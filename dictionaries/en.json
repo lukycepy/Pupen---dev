@@ -505,7 +505,9 @@
       "event_code_updated": "Event code changed",
       "event_code_deleted": "Event code deleted",
       "event_registration_auto_cancelled_unconfirmed": "Unconfirmed seat expired",
-      "event_registration_confirmed_seat": "Seat confirmed by waitlisted person"
+      "event_registration_confirmed_seat": "Seat confirmed by waitlisted person",
+      "event_registration_attendance_viewed": "Attendance sheet viewed",
+      "event_registration_feedback_invited": "Post-event questionnaire sent"
     },
     "users": {
       "searchLabel": "Search users",
@@ -760,7 +762,9 @@
       "too_many_guests": "The number of guests exceeds the limit.",
       "code_invalid": "The code is invalid, expired or used up.",
       "code_required": "Registration requires a code.",
-      "limit_reached": "The maximum number of items was reached."
+      "limit_reached": "The maximum number of items was reached.",
+      "too_early": "The questionnaire is available after the event starts.",
+      "already_answered": "The questionnaire was already submitted."
     },
     "editor": {
       "new": "New",
@@ -1167,7 +1171,11 @@
       "codeMaxUsesHint": "Empty = unlimited.",
       "codeNote": "Note (internal)",
       "codeAdd": "Add code",
-      "codeCreated": "The code was created."
+      "codeCreated": "The code was created.",
+      "outdoor": "Outdoor event",
+      "outdoorHint": "The detail page shows a weather forecast from Open-Meteo (needs GPS for the venue, only coordinates are sent).",
+      "feedbackEnabled": "Feedback questionnaire",
+      "feedbackHint": "A day after the event, attendees get an e-mail with a link to the questionnaire on their ticket."
     },
     "checkIn": {
       "metaTitle": "Check-in scanner",
@@ -1801,6 +1809,43 @@
         "followupLine": "{name}: follow up {date} ({note})",
         "contractLine": "{name}: contract “{title}” ends {date}"
       }
+    },
+    "attendance": {
+      "metaTitle": "Attendance sheet",
+      "title": "Attendance sheet",
+      "back": "← Back to admin",
+      "print": "Print / save as PDF",
+      "summary": "Confirmed attendees: {people}, seats in total: {seats}",
+      "empty": "No confirmed attendees.",
+      "colNo": "#",
+      "colName": "Name",
+      "colSeats": "Seats",
+      "colPresent": "Checked in",
+      "colSignature": "Signature",
+      "yes": "yes"
+    },
+    "eventExport": {
+      "title": "Event materials",
+      "hint": "An attendance sheet for the faculty or grants and the event text for Facebook Events.",
+      "attendance": "Attendance sheet (print / PDF)",
+      "facebook": "Text for Facebook Events",
+      "facebookPublicOnly": "The Facebook text is available for public events only.",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "Copying failed.",
+      "fbName": "Name",
+      "fbWhen": "When",
+      "fbPlace": "Where",
+      "fbDescription": "Description",
+      "fbOpen": "Open Facebook event creation"
+    },
+    "eventFeedback": {
+      "title": "Post-event feedback",
+      "hint": "Questionnaire answers, without attendee names.",
+      "count": "Answers",
+      "average": "Average",
+      "recommend": "Recommend",
+      "commentMeta": "Rating {rating}/5 · {date}"
     }
   },
   "errorPage": {
@@ -2048,6 +2093,28 @@
       "codeRequired": "Registration requires an invitation code.",
       "photoConsent": "I agree to photos and video being taken at the event for the association’s purposes.",
       "photoRequired": "You cannot register without the photo consent."
+    },
+    "filterLabel": "Event filter",
+    "dateFrom": "From date",
+    "dateTo": "To date",
+    "filterApply": "Apply",
+    "filterReset": "Clear dates",
+    "onlyFree": "Spots available only",
+    "weather": {
+      "title": "Weather forecast",
+      "temps": "{min} to {max} °C",
+      "rain": "chance of rain {percent} %",
+      "source": "Source: Open-Meteo. The forecast is approximate.",
+      "kinds": {
+        "clear": "Clear",
+        "cloudy": "Cloudy",
+        "fog": "Fog",
+        "drizzle": "Drizzle",
+        "rain": "Rain",
+        "snow": "Snow",
+        "showers": "Showers",
+        "thunder": "Thunderstorms"
+      }
     }
   },
   "documentsPage": {
@@ -2204,7 +2271,19 @@
     "onlineHint": "This link is for registered attendees only, please do not share it.",
     "onlineOpen": "Join online",
     "refundAmount": "Under the cancellation terms you will be refunded {amount}. The organisers will process it.",
-    "refundNone": "Under the event cancellation terms, no refund is due for a cancellation at this time."
+    "refundNone": "Under the event cancellation terms, no refund is due for a cancellation at this time.",
+    "feedback": {
+      "title": "How did you like the event?",
+      "hint": "It helps us improve future events. Your answer is anonymous.",
+      "ratingLabel": "Overall rating (1 = worst, 5 = best)",
+      "recommend": "I would recommend the event",
+      "comment": "What went well and what to improve (optional)",
+      "anonymous": "The organisers see the comment without your name.",
+      "submit": "Send rating",
+      "sending": "Sending…",
+      "thanks": "Thank you for your feedback!",
+      "error": "Sending failed, please try again."
+    }
   },
   "ticketEmails": {
     "subject": {
@@ -2765,5 +2844,13 @@
     "cooperationTitle": "Cooperation with Pupen",
     "cooperationFallback": "Would you like to work with FAPPZ students on an event, promotion or recruitment? Get in touch.",
     "mediaKit": "Download media kit (PDF)"
+  },
+  "feedbackEmail": {
+    "subject": "How did you like: {title}?",
+    "greeting": "Hello {name},",
+    "intro": "thank you for coming to “{title}”. We would appreciate a minute of feedback.",
+    "link": "You will find the questionnaire on your ticket:",
+    "why": "Your answer is anonymous and helps us improve future events. We send this e-mail only once.",
+    "signature": "Pupen student association"
   }
 }

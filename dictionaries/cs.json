@@ -505,7 +505,9 @@
       "event_code_updated": "Změna kódu akce",
       "event_code_deleted": "Smazání kódu akce",
       "event_registration_auto_cancelled_unconfirmed": "Propadnutí nepotvrzeného místa",
-      "event_registration_confirmed_seat": "Potvrzení místa náhradníkem"
+      "event_registration_confirmed_seat": "Potvrzení místa náhradníkem",
+      "event_registration_attendance_viewed": "Zobrazení prezenční listiny",
+      "event_registration_feedback_invited": "Rozeslání dotazníku po akci"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -760,7 +762,9 @@
       "too_many_guests": "Doprovod přesahuje povolený počet.",
       "code_invalid": "Kód není platný, vypršel nebo je vyčerpaný.",
       "code_required": "Registrace vyžaduje kód.",
-      "limit_reached": "Dosažen maximální počet položek."
+      "limit_reached": "Dosažen maximální počet položek.",
+      "too_early": "Dotazník je dostupný až po začátku akce.",
+      "already_answered": "Dotazník už byl vyplněn."
     },
     "editor": {
       "new": "Nový",
@@ -1167,7 +1171,11 @@
       "codeMaxUsesHint": "Prázdné = bez omezení.",
       "codeNote": "Poznámka (interní)",
       "codeAdd": "Přidat kód",
-      "codeCreated": "Kód byl vytvořen."
+      "codeCreated": "Kód byl vytvořen.",
+      "outdoor": "Venkovní akce",
+      "outdoorHint": "Na detailu se ukáže předpověď počasí z Open-Meteo (vyžaduje GPS u místa konání, odesílají se jen souřadnice).",
+      "feedbackEnabled": "Dotazník zpětné vazby",
+      "feedbackHint": "Den po skončení akce přijde účastníkům e-mail s odkazem na dotazník na vstupence."
     },
     "checkIn": {
       "metaTitle": "Check-in čtečka",
@@ -1801,6 +1809,43 @@
         "followupLine": "{name}: ozvat se {date} ({note})",
         "contractLine": "{name}: smlouva „{title}“ končí {date}"
       }
+    },
+    "attendance": {
+      "metaTitle": "Prezenční listina",
+      "title": "Prezenční listina",
+      "back": "← Zpět do administrace",
+      "print": "Tisk / uložit jako PDF",
+      "summary": "Potvrzených účastníků: {people}, míst celkem: {seats}",
+      "empty": "Žádní potvrzení účastníci.",
+      "colNo": "#",
+      "colName": "Jméno",
+      "colSeats": "Míst",
+      "colPresent": "Odbaven",
+      "colSignature": "Podpis",
+      "yes": "ano"
+    },
+    "eventExport": {
+      "title": "Podklady k akci",
+      "hint": "Prezenční listina pro fakultu nebo granty a text akce pro Facebook Events.",
+      "attendance": "Prezenční listina (tisk / PDF)",
+      "facebook": "Text pro Facebook Events",
+      "facebookPublicOnly": "Text pro Facebook je dostupný jen u veřejných akcí.",
+      "copy": "Kopírovat",
+      "copied": "Zkopírováno.",
+      "copyFailed": "Kopírování se nepodařilo.",
+      "fbName": "Název",
+      "fbWhen": "Kdy",
+      "fbPlace": "Kde",
+      "fbDescription": "Popis",
+      "fbOpen": "Otevřít vytvoření události na Facebooku"
+    },
+    "eventFeedback": {
+      "title": "Zpětná vazba po akci",
+      "hint": "Odpovědi z dotazníku, bez jmen účastníků.",
+      "count": "Odpovědí",
+      "average": "Průměr",
+      "recommend": "Doporučilo",
+      "commentMeta": "Hodnocení {rating}/5 · {date}"
     }
   },
   "errorPage": {
@@ -2048,6 +2093,28 @@
       "codeRequired": "Registrace vyžaduje zvací kód.",
       "photoConsent": "Souhlasím s pořizováním fotografií a videa z akce pro potřeby spolku.",
       "photoRequired": "Bez souhlasu s focením se nelze registrovat."
+    },
+    "filterLabel": "Filtr akcí",
+    "dateFrom": "Od data",
+    "dateTo": "Do data",
+    "filterApply": "Použít",
+    "filterReset": "Zrušit datum",
+    "onlyFree": "Jen s volnými místy",
+    "weather": {
+      "title": "Předpověď počasí",
+      "temps": "{min} až {max} °C",
+      "rain": "pravděpodobnost srážek {percent} %",
+      "source": "Zdroj: Open-Meteo. Předpověď je orientační.",
+      "kinds": {
+        "clear": "Jasno",
+        "cloudy": "Oblačno",
+        "fog": "Mlha",
+        "drizzle": "Mrholení",
+        "rain": "Déšť",
+        "snow": "Sněžení",
+        "showers": "Přeháňky",
+        "thunder": "Bouřky"
+      }
     }
   },
   "documentsPage": {
@@ -2204,7 +2271,19 @@
     "onlineHint": "Odkaz je jen pro registrované účastníky, nesdílejte ho dál.",
     "onlineOpen": "Připojit se online",
     "refundAmount": "Podle storno podmínek vám bude vráceno {amount}. Vratku vyřídí organizátoři.",
-    "refundNone": "Podle storno podmínek akce se při zrušení v tomto termínu platba nevrací."
+    "refundNone": "Podle storno podmínek akce se při zrušení v tomto termínu platba nevrací.",
+    "feedback": {
+      "title": "Jak se vám akce líbila?",
+      "hint": "Pomůže nám příští akce zlepšit. Odpověď je anonymní.",
+      "ratingLabel": "Celkové hodnocení (1 = nejhorší, 5 = nejlepší)",
+      "recommend": "Akci bych doporučil/a dál",
+      "comment": "Co se povedlo a co zlepšit (nepovinné)",
+      "anonymous": "Komentář se organizátorům ukáže bez vašeho jména.",
+      "submit": "Odeslat hodnocení",
+      "sending": "Odesílám…",
+      "thanks": "Děkujeme za zpětnou vazbu!",
+      "error": "Odeslání se nepodařilo, zkuste to prosím znovu."
+    }
   },
   "ticketEmails": {
     "subject": {
@@ -2765,5 +2844,13 @@
     "cooperationTitle": "Spolupráce s Pupenem",
     "cooperationFallback": "Chcete se studenty FAPPZ spolupracovat na akci, propagaci nebo náboru? Ozvěte se nám.",
     "mediaKit": "Stáhnout media kit (PDF)"
+  },
+  "feedbackEmail": {
+    "subject": "Jak se vám líbilo: {title}?",
+    "greeting": "Dobrý den, {name},",
+    "intro": "děkujeme, že jste přišli na akci „{title}“. Budeme rádi za minutku zpětné vazby.",
+    "link": "Dotazník najdete na své vstupence:",
+    "why": "Odpověď je anonymní a pomůže nám zlepšit další akce. Tento e-mail posíláme jen jednou.",
+    "signature": "Studentský spolek Pupen"
   }
 }

@@ -32,6 +32,8 @@ import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
+import EventExport from './EventExport';
+import FeedbackSection from './EventFeedback';
 import { ParticipantsSection, RegistrationSettings, regFields, toRegForm, validateRegForm, type RegForm } from './EventRegistrations';
 
 type ListResponse = { items: AdminEvent[]; canEdit: boolean };
@@ -206,6 +208,8 @@ function EventDetail({ id, canEdit, onClose, onOpen }: { id: string; canEdit: bo
     <div className="space-y-6">
       <EventEditor initial={item} canEdit={canEdit} onClose={onClose} onSaved={() => undefined} />
       <ParticipantsSection eventId={item.id} />
+      {canEdit ? <EventExport event={item} /> : null}
+      <FeedbackSection eventId={item.id} />
       <PrivateLinkSection event={item} canEdit={canEdit} />
       <QrSection event={item} />
       {canEdit ? <DuplicateSection event={item} onOpen={onOpen} /> : null}

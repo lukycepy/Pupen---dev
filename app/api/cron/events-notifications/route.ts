@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { ADMIN_REGISTRATION_COLUMNS, type AdminRegistration } from '@/lib/registrations';
-import { loadTicketEvent, notifyPromotions, sendTicketMail, type TicketEvent } from '@/lib/registrations-server';
+import { loadTicketEvent, notifyPromotions, sendFeedbackMail, sendTicketMail, type TicketEvent } from '@/lib/registrations-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 export const runtime = 'nodejs';
@@ -19,6 +19,7 @@ const HOUR = 3600_000;
  *  2. EVT-017 / AUT-009: zrušení nezaplacených registrací starších než payment_due_days (null = vypnuto).
  *     Uvolněné místo dostane první náhradník (DB trigger) a e-mail mu pošle notifyPromotions().
  *  2b. EVT-006: propadnutí místa náhradníkovi, který ho nepotvrdil v `confirm_hours`.
+ *  2c. EVT-031: pozvánka k dotazníku zpětné vazby 24 h po akci (feedback_enabled).
  *  3. AUT-007: akce, která skončila (ends_at, jinak starts_at + 1 den), se přepne na 'finished';
  *     tím se zavřou i registrace. Koncepty a zrušené akce se nemění.
  */
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
   const supabase = getServerSupabase();
   const now = Date.now();
-  const result = { reminders_24h: 0, reminders_2h: 0, expired: 0, unconfirmed: 0, promoted: 0, finished: 0 };
+  const result = { reminders_24h: 0, reminders_2h: 0, expired: 0, unconfirmed: 0, feedback: 0, promoted: 0, finished: 0 };
   const events = new Map<string, TicketEvent | null>();
   const eventOf = async (id: string) => {
     if (!events.has(id)) events.set(id, await loadTicketEvent(id));
@@ -103,6 +104,33 @@ export async function POST(req: Request) {
       if (event) await inBatches(regs, 10, 1000, (r) => sendTicketMail('expired', r, event));
       result.promoted += await notifyPromotions(eventId);
       await logSystemAction({ action: 'event_registration.auto_cancelled_unconfirmed', targetType: 'event', targetId: eventId, details: { count: regs.length } });
+    }
+
+    // 2c) EVT-031: dotazník zpětné vazby 24 h po skončení akce (jen feedback_enabled, jen týden zpětně, jednou).
+    const { data: ended, error: endedError } = await supabase
+      .from('events')
+      .select('id, starts_at, ends_at')
+      .eq('feedback_enabled', true)
+      .is('deleted_at', null)
+      .neq('status', 'cancelled')
+      .gt('starts_at', new Date(now - 14 * 24 * HOUR).toISOString())
+      .lt('starts_at', new Date(now - 24 * HOUR).toISOString());
+    if (endedError) throw endedError;
+    for (const ev of ended ?? []) {
+      const end = Date.parse((ev.ends_at as string | null) ?? (ev.starts_at as string));
+      if (!(end <= now - 24 * HOUR && end > now - 8 * 24 * HOUR)) continue;
+      // Kdo byl odbaven, dostane pozvánku; když se check-in nepoužíval, všichni potvrzení.
+      const { count, error: countError } = await supabase.from('event_registrations').select('id', { count: 'exact', head: true }).eq('event_id', ev.id).not('checked_in_at', 'is', null);
+      if (countError) throw countError;
+      let query = supabase.from('event_registrations').update({ feedback_sent_at: new Date(now).toISOString() }).eq('event_id', ev.id).eq('status', 'confirmed').is('anonymized_at', null).is('feedback_sent_at', null);
+      if ((count ?? 0) > 0) query = query.not('checked_in_at', 'is', null);
+      const { data: regs, error } = await query.select(REG_COLUMNS);
+      if (error) throw error;
+      const event = await eventOf(ev.id as string);
+      if (!event || !regs?.length) continue;
+      await inBatches(regs as Reg[], 10, 1000, (r) => sendFeedbackMail(r, event));
+      result.feedback += regs.length;
+      await logSystemAction({ action: 'event_registration.feedback_invited', targetType: 'event', targetId: ev.id as string, details: { count: regs.length } });
     }
 
     // 3) Proběhlé akce → finished

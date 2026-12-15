@@ -104,6 +104,9 @@ export const eventFieldsSchema = z
     registration_rules: registrationRulesSchema.default({}),
     // EVT-060: odkaz na online akci, vidí ho jen potvrzený účastník na vstupence.
     online_url: httpsUrlOrNull.default(null),
+    // EVT-056 počasí u venkovní akce, EVT-031 dotazník 24 h po akci. Obojí výchozí vypnuto.
+    outdoor: z.boolean().default(false),
+    feedback_enabled: z.boolean().default(false),
   })
   .strict()
   .refine((e) => !e.ends_at || Date.parse(e.ends_at) >= Date.parse(e.starts_at), { path: ['ends_at'] })
@@ -121,7 +124,7 @@ export function eventFieldsErrorCode(error: z.ZodError): string {
 }
 
 export const EVENT_ADMIN_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days, reminders_enabled, payment_due_days, registration_rules, online_url';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, private_token, is_featured, co_organizers, series_id, lessons_learned, deleted_at, created_by, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, payment_iban, payment_vs_prefix, waitlist_enabled, custom_fields, registration_retention_days, reminders_enabled, payment_due_days, registration_rules, online_url, outdoor, feedback_enabled';
 
 /** Tajný token neveřejné akce (EVT-037): 32 bajtů, base64url. */
 export function newPrivateToken() {

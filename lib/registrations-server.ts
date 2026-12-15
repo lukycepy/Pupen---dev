@@ -45,9 +45,10 @@ export type TicketEvent = {
   deleted_at: string | null;
   online_url: string | null;
   registration_rules: RegistrationRules;
+  feedback_enabled: boolean;
 };
 
-const TICKET_EVENT_COLUMNS = 'id, slug, title_cs, title_en, starts_at, ends_at, location_name, location_address, status, visibility, payment_iban, custom_fields, deleted_at, online_url, registration_rules';
+const TICKET_EVENT_COLUMNS = 'id, slug, title_cs, title_en, starts_at, ends_at, location_name, location_address, status, visibility, payment_iban, custom_fields, deleted_at, online_url, registration_rules, feedback_enabled';
 
 /** Vstupenka podle tajného tokenu: jen bezpečná pole (bez e-mailu, telefonu a interních údajů). */
 export type Ticket = {
@@ -227,6 +228,29 @@ export async function sendEventNotice(
     return true;
   } catch (error) {
     console.error(`[registrations] Oznámení (${kind}) se nepodařilo odeslat:`, error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
+/** Má registrace už vyplněný dotazník (EVT-031)? */
+export async function hasEventFeedback(registrationId: string): Promise<boolean> {
+  const { data, error } = await getServerSupabase().from('event_feedback').select('id').eq('registration_id', registrationId).maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+/** Pozvánka k dotazníku zpětné vazby 24 h po akci (EVT-031); odkaz vede na vstupenku, kde je formulář. */
+export async function sendFeedbackMail(reg: Pick<MailRegistration, 'full_name' | 'email' | 'lang' | 'ticket_token'>, event: TicketEvent): Promise<boolean> {
+  if (!canSend() || reg.email === 'anonymized@local') return false;
+  const lang: Lang = reg.lang === 'en' ? 'en' : 'cs';
+  const t = (await getDictionary(lang)).feedbackEmail;
+  const title = pick(event as unknown as Record<string, unknown>, 'title', lang);
+  const text = [fmt(t.greeting, { name: reg.full_name }), '', fmt(t.intro, { title }), '', t.link, ticketUrl(lang, reg.ticket_token), '', t.why, '', t.signature].join('\n');
+  try {
+    await sendMail({ to: [reg.email], allowDirect: true, subject: fmt(t.subject, { title }), text });
+    return true;
+  } catch (error) {
+    console.error('[registrations] Pozvánku k dotazníku se nepodařilo odeslat:', error instanceof Error ? error.message : error);
     return false;
   }
 }

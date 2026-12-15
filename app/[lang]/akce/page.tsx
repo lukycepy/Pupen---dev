@@ -6,7 +6,7 @@ import PageIntro, { EmptyBox, PageShell, activePillClass, pillClass } from '@/ap
 import { EVENT_TYPES, pick, type EventType } from '@/lib/content';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
-import { listEvents } from '@/lib/public-content';
+import { getEventRegistrationStats, listEvents } from '@/lib/public-content';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return { title: t.metaTitle, description: t.metaDescription, alternates: { canonical: `/${lang}/akce` } };
 }
 
-type Search = { archiv?: string | string[]; zobrazeni?: string | string[]; typ?: string | string[] };
+type Search = { archiv?: string | string[]; zobrazeni?: string | string[]; typ?: string | string[]; volno?: string | string[]; od?: string | string[]; do?: string | string[] };
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dateParam = (v: string | string[] | undefined) => (typeof v === 'string' && DATE_RE.test(v) && Number.isFinite(Date.parse(v)) ? v : '');
 
 /**
  * Výpis akcí (EVT-052, WEB-024): karty nebo kompaktní tabulka, nadcházející nebo archiv proběhlých, filtr typu.
@@ -33,18 +36,32 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const table = sp.zobrazeni === 'tabulka';
   const type = EVENT_TYPES.includes(sp.typ as EventType) ? (sp.typ as EventType) : undefined;
 
+  const onlyFree = sp.volno === '1';
+  const from = dateParam(sp.od);
+  const to = dateParam(sp.do);
+
   const all = await listEvents({ scope: archive ? 'past' : 'upcoming' });
-  const events = type ? all.filter((e) => e.event_type === type) : all;
+  // Datum (EVT-052): porovnává se kalendářní den v Europe/Prague.
+  const dayOf = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(iso));
+  let events = all.filter((e) => (!type || e.event_type === type) && (!from || dayOf(e.starts_at) >= from) && (!to || dayOf(e.starts_at) <= to));
+  if (onlyFree) {
+    // Volná místa: registrace běží, akce není plná ani zrušená a podle obsazenosti zbývá kapacita (bez limitu = volno).
+    const stats = await Promise.all(events.map((e) => (e.registration_enabled && e.capacity ? getEventRegistrationStats(e.id) : Promise.resolve(null))));
+    events = events.filter((e, i) => e.registration_enabled && e.status !== 'sold_out' && e.status !== 'cancelled' && e.status !== 'finished' && (!e.capacity || !stats[i] || stats[i]!.taken < e.capacity));
+  }
   // Připnuté nahoře (WEB-047), jinak chronologicky (archiv od nejnovějších).
   const sorted = [...events].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   const typesPresent = EVENT_TYPES.filter((et) => all.some((e) => e.event_type === et));
 
-  const href = (next: Partial<{ archiv: boolean; tabulka: boolean; typ: EventType | undefined }>) => {
-    const state = { archiv: archive, tabulka: table, typ: type, ...next };
+  const href = (next: Partial<{ archiv: boolean; tabulka: boolean; typ: EventType | undefined; volno: boolean }>) => {
+    const state = { archiv: archive, tabulka: table, typ: type, volno: onlyFree, ...next };
     const q = new URLSearchParams();
     if (state.archiv) q.set('archiv', '1');
     if (state.tabulka) q.set('zobrazeni', 'tabulka');
     if (state.typ) q.set('typ', state.typ);
+    if (state.volno) q.set('volno', '1');
+    if (from) q.set('od', from);
+    if (to) q.set('do', to);
     const s = q.toString();
     return `/${lang}/akce${s ? `?${s}` : ''}`;
   };
@@ -87,8 +104,32 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
         </nav>
       ) : null}
 
+      <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t.filterLabel}>
+        {archive ? <input type="hidden" name="archiv" value="1" /> : null}
+        {table ? <input type="hidden" name="zobrazeni" value="tabulka" /> : null}
+        {type ? <input type="hidden" name="typ" value={type} /> : null}
+        {onlyFree ? <input type="hidden" name="volno" value="1" /> : null}
+        <label className="text-xs font-black uppercase tracking-[0.12em] text-stone-700 dark:text-stone-300">
+          {t.dateFrom}
+          <input type="date" name="od" defaultValue={from} className="mt-1 block rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black dark:border-white dark:bg-stone-950 dark:text-white" />
+        </label>
+        <label className="text-xs font-black uppercase tracking-[0.12em] text-stone-700 dark:text-stone-300">
+          {t.dateTo}
+          <input type="date" name="do" defaultValue={to} className="mt-1 block rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black dark:border-white dark:bg-stone-950 dark:text-white" />
+        </label>
+        <button type="submit" className={pillClass}>{t.filterApply}</button>
+        <Link href={href({ volno: !onlyFree })} aria-current={onlyFree ? 'true' : undefined} className={onlyFree ? activePillClass : pillClass}>
+          {t.onlyFree}
+        </Link>
+        {from || to ? (
+          <Link href={`/${lang}/akce${archive || table || type || onlyFree ? `?${new URLSearchParams({ ...(archive ? { archiv: '1' } : {}), ...(table ? { zobrazeni: 'tabulka' } : {}), ...(type ? { typ: type } : {}), ...(onlyFree ? { volno: '1' } : {}) }).toString()}` : ''}`} className={pillClass}>
+            {t.filterReset}
+          </Link>
+        ) : null}
+      </form>
+
       {sorted.length === 0 ? (
-        <EmptyBox icon={CalendarDays} text={type ? t.emptyFiltered : archive ? t.emptyArchive : t.empty} />
+        <EmptyBox icon={CalendarDays} text={type || onlyFree || from || to ? t.emptyFiltered : archive ? t.emptyArchive : t.empty} />
       ) : table ? (
         <div className="overflow-x-auto rounded-[2rem] border-2 border-black dark:border-white">
           <table className="w-full min-w-[40rem] text-left text-sm">

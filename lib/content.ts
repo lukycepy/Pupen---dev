@@ -116,6 +116,8 @@ export type PublicEvent = {
   custom_fields: CustomField[];
   registration_retention_days: number;
   registration_rules: RegistrationRules;
+  /** EVT-056: venkovní akce, na detailu se ukáže předpověď počasí. */
+  outdoor: boolean;
 };
 
 export type AdminEvent = PublicEvent & {
@@ -123,6 +125,7 @@ export type AdminEvent = PublicEvent & {
   payment_iban: string | null;
   payment_vs_prefix: string | null;
   online_url: string | null;
+  feedback_enabled: boolean;
   lessons_learned: string;
   deleted_at: string | null;
   created_by: string | null;
@@ -133,7 +136,7 @@ export type OrganizerShift = { id: string; event_id: string; role: string; perso
 
 /** Sloupce, které smí anon/authenticated číst (práva na sloupce v migraci 005). */
 export const EVENT_PUBLIC_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, waitlist_enabled, custom_fields, registration_retention_days, registration_rules';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, waitlist_enabled, custom_fields, registration_retention_days, registration_rules, outdoor';
 
 // ---------------------------------------------------------------------------
 // Dokumenty, FAQ, kontakt
@@ -428,6 +431,7 @@ export function normalizeEvent<T extends Record<string, unknown>>(row: T): T & P
     custom_fields: normalizeCustomFields(row.custom_fields),
     registration_retention_days: Number(row.registration_retention_days) || 90,
     registration_rules: normalizeRules(row.registration_rules),
+    outdoor: row.outdoor === true,
   } as T & PublicEvent;
 }
 

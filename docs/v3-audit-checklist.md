@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `019_event_registration_rules.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `020_event_weather_feedback.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `019_event_registration_rules.sql` (moduly Kalen
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 181 |
-| `[TODO-1]` | 68 |
+| `[DONE]` | 187 |
+| `[TODO-1]` | 62 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -83,11 +83,11 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-024** (Akce, přihlášky & ticketing) Evidence organizátorů a směn pro každou akci (kdo je na vstupu, bar, foto, úklid) — Směny organizátorů.
 - `[DONE]` **EVT-025** (Akce, přihlášky & ticketing) Checklist přípravy akce (před akcí, během akce, po akci) přímo u akce v adminu — Checklist akce.
 - `[TODO-2]` **EVT-026** (Akce, přihlášky & ticketing) Přiřazení rozpočtu a sledování nákladů/příjmů přímo na detailu akce — Rozpočet akce: modul Finance.
-- `[TODO-1]` **EVT-027** (Akce, přihlášky & ticketing) Automatický export prezenční listiny do PDF (pro fakultu nebo granty) — Prezenční listina do PDF (tisknutelná stránka jako u zápisu).
+- `[DONE]` **EVT-027** (Akce, přihlášky & ticketing) Automatický export prezenční listiny do PDF (pro fakultu nebo granty) — Prezenční listina: tisknutelná stránka `/admin/prezencni-listina/[eventId]` s řádkem na podpis (PDF z prohlížeče), jen s oprávněním events/edit, zobrazení se zapisuje do audit logu.
 - `[DONE]` **EVT-028** (Akce, přihlášky & ticketing) Automatický export seznamu účastníků do CSV / XLSX — Export CSV s auditem.
 - `[DONE]` **EVT-029** (Akce, přihlášky & ticketing) Hromadné rozeslání e-mailu všem přihlášeným účastníkům konkrétní akce — **Nově (migrace 012):** `POST /api/admin/events/[id]/notify` (kind custom), formulář „Zpráva účastníkům“, dávky po 10, limit 5/h, audit bez textu.
 - `[DONE]` **EVT-030** (Akce, přihlášky & ticketing) Automatická připomínka akce (24h a 2h předem) e-mailem — **Nově (migrace 012):** `events.reminders_enabled` (výchozí false), cron `/api/cron/events-notifications` posílá 24 h a 2 h předem.
-- `[TODO-1]` **EVT-031** (Akce, přihlášky & ticketing) Automatický dotazník zpětné vazby rozeslaný 1 den po skončení akce — Dotazník zpětné vazby 24 h po akci.
+- `[DONE]` **EVT-031** (Akce, přihlášky & ticketing) Automatický dotazník zpětné vazby rozeslaný 1 den po skončení akce — Dotazník zpětné vazby (migrace 020, `feedback_enabled` výchozí vypnuto): cron `events-notifications` den po akci pošle e-mail, formulář je na vstupence, v adminu průměr, doporučení a komentáře bez jmen.
 - `[TODO-1]` **EVT-032** (Akce, přihlášky & ticketing) Zobrazení souhrnných statistik zpětné vazby a docházky (přihlášeno vs. dorazilo) — Statistiky docházky a zpětné vazby (přihlášeno vs. dorazilo).
 - `[TODO-1]` **EVT-033** (Akce, přihlášky & ticketing) Blacklist / evidence chronických 'no-show' (přihlásí se a nedorazí bez omluvy) — Evidence chronických no-show.
 - `[TODO-2]` **EVT-034** (Akce, přihlášky & ticketing) Nahrávání fotek účastníky po akci přes sdílený odkaz (ke schválení do galerie) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
@@ -107,10 +107,10 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-048** (Akce, přihlášky & ticketing) Stav akce: Koncept -> Plánováno -> Otevřená registrace -> Vyprodáno -> Proběhlo -> Zrušeno — Stavy akce draft → … → cancelled.
 - `[DONE]` **EVT-049** (Akce, přihlášky & ticketing) Automatické oznámení o zrušení nebo přesunu akce všem registrovaným — **Nově (migrace 012):** Stejný endpoint, kind changed / cancelled s výchozím textem CZ/EN.
 - `[TODO-2]` **EVT-050** (Akce, přihlášky & ticketing) Propojení akce se skladem/půjčovnou (rezervace techniky a vybavení na akci) — Vazba na Sklad & půjčovnu.
-- `[TODO-1]` **EVT-052** (Akce, přihlášky & ticketing) Přehled akcí ve formě karet i kompaktní tabulky s filtrem (typ, datum, volná místa) — Přepínač karty / tabulka s filtrem na `/akce`.
-- `[TODO-1]` **EVT-053** (Akce, přihlášky & ticketing) Integrace s Facebook Events (synchronizace nebo rychlý export textu/parametrů) — Export textu a parametrů akce pro Facebook Events.
+- `[DONE]` **EVT-052** (Akce, přihlášky & ticketing) Přehled akcí ve formě karet i kompaktní tabulky s filtrem (typ, datum, volná místa) — Výpis `/akce`: karty i tabulka, filtr typu, rozsah dat a „jen s volnými místy“ (stav v URL, funguje bez JavaScriptu).
+- `[DONE]` **EVT-053** (Akce, přihlášky & ticketing) Integrace s Facebook Events (synchronizace nebo rychlý export textu/parametrů) — Admin → akce → Podklady: připravený text a parametry pro Facebook Events (kopírování, odkaz na vytvoření události); bez automatické synchronizace, nic se nikam neodesílá.
 - `[DONE]` **EVT-054** (Akce, přihlášky & ticketing) Generátor QR kódu na plakát vedoucí přímo na přihlášku konkrétní akce (s UTM) — QR na plakát s UTM.
-- `[TODO-1]` **EVT-056** (Akce, přihlášky & ticketing) Zobrazení počasí pro venkovní akce na detailu akce (pár dní předem) — Počasí z Open-Meteo u venkovních akcí.
+- `[DONE]` **EVT-056** (Akce, přihlášky & ticketing) Zobrazení počasí pro venkovní akce na detailu akce (pár dní předem) — Předpověď počasí z Open-Meteo na detailu venkovní akce (`outdoor`, GPS, do 14 dní předem; odesílají se jen zaokrouhlené souřadnice, při chybě se sekce nezobrazí).
 - `[TODO-1]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — Statistika účastí v profilu člena.
 - `[DONE]` **EVT-058** (Akce, přihlášky & ticketing) Poznámky organizátorů po akci ('Lessons learned' pro příští ročník) — Poznámky po akci (`lessons_learned`).
 - `[DONE]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz (`online_url`, https) není ve veřejných sloupcích, ukáže se jen potvrzenému účastníkovi na vstupence.
@@ -632,7 +632,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **INT-034** (Integrace & externí služby) Integrace s QR/PDF fakturační službou nebo propojení zkušeností z projektu Vulpi — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Karaoke fronta / Spotify: samostatný modul Live akce.
-- `[TODO-1]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Počasí z Open-Meteo u venkovních akcí.
+- `[DONE]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Napojení na Open-Meteo (zdarma, bez klíče, cache 1 h, timeout 3 s) pro předpověď u venkovních akcí.
 - `[TODO-2]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Integrace (samostatná agenda, jen bezplatné služby).

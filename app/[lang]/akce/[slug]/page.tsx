@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import ShareBar from '@/app/components/content/ShareBar';
 import { AlertTriangle, ArrowLeft, CalendarDays, CalendarPlus, ExternalLink, Lock, MapPin, Navigation, Users } from 'lucide-react';
 import Cover from '@/app/components/content/Cover';
+import EventWeather from '@/app/components/content/EventWeather';
 import EventCard, { EventStatusBadge, eventWhen } from '@/app/components/content/EventCard';
 import { PageShell } from '@/app/components/content/PageIntro';
 import RichText from '@/app/components/content/RichText';
@@ -202,6 +203,7 @@ export default async function EventPage(props: Props) {
               ) : null}
             </section>
           ) : null}
+          {event.outdoor && maps?.hasGps ? <EventWeather lat={maps.lat} lng={maps.lng} startsAt={event.starts_at} dict={dict} /> : null}
         </aside>
       </article>
 

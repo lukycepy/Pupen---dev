@@ -12,10 +12,11 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { TICKET_TOKEN_RE, formatCzk, ticketPath } from '@/lib/registrations';
-import { getTicketByToken, type Ticket } from '@/lib/registrations-server';
+import { getTicketByToken, hasEventFeedback, type Ticket } from '@/lib/registrations-server';
 import { buildPaymentSpayd, formatIban, isValidIban } from '@/lib/spayd';
 import CancelTicketButton from './CancelTicketButton';
 import ConfirmSeatButton from './ConfirmSeatButton';
+import FeedbackForm from './FeedbackForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,7 @@ export default async function TicketPage({ params }: Props) {
   const valid = ticket.status === 'confirmed';
   const needsPayment = ticket.status === 'pending_payment' && ticket.amount_czk > 0;
   const mustConfirm = !!ticket.confirm_by && !ticket.confirmed_at && ticket.status !== 'cancelled' && ticket.status !== 'waitlist' && ticket.payment_status !== 'paid' && isFuture(ticket.confirm_by);
+  const askFeedback = valid && event.feedback_enabled && started && !(await hasEventFeedback(ticket.id).catch(() => true));
   const iban = event.payment_iban && isValidIban(event.payment_iban) ? event.payment_iban : null;
 
   const qrOptions = { width: 640, margin: 2, errorCorrectionLevel: 'M' as const, color: { dark: '#000000', light: '#ffffff' } };
@@ -167,6 +169,14 @@ export default async function TicketPage({ params }: Props) {
               <p className="text-sm font-medium text-stone-600 dark:text-stone-400">{t.validHint}</p>
             )}
             {ticket.variable_symbol ? <p className="font-mono text-xs text-stone-500 dark:text-stone-400">{ticket.variable_symbol}</p> : null}
+          </section>
+        ) : null}
+
+        {askFeedback ? (
+          <section className="space-y-3 rounded-[2rem] border-2 border-green-600 p-6 dark:border-green-500">
+            <h2 className="text-xl font-extrabold text-black dark:text-white">{t.feedback.title}</h2>
+            <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.feedback.hint}</p>
+            <FeedbackForm token={ticket.ticket_token} />
           </section>
         ) : null}
 

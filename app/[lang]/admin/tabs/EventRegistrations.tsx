@@ -70,6 +70,9 @@ export type RegForm = {
   refund_partial_percent: string;
   online: boolean;
   online_url: string;
+  /** EVT-056: předpověď počasí u venkovní akce; EVT-031: dotazník 24 h po akci. */
+  outdoor: boolean;
+  feedback_enabled: boolean;
 };
 
 type RegSource = {
@@ -87,6 +90,8 @@ type RegSource = {
   payment_due_days?: number | null;
   registration_rules?: RegistrationRules;
   online_url?: string | null;
+  outdoor?: boolean;
+  feedback_enabled?: boolean;
 };
 
 export function toRegForm(e: RegSource | null): RegForm {
@@ -114,6 +119,8 @@ export function toRegForm(e: RegSource | null): RegForm {
     refund_partial_percent: e?.registration_rules?.refund?.partial_percent ? String(e.registration_rules.refund.partial_percent) : '',
     online: e?.registration_rules?.online ?? false,
     online_url: e?.online_url ?? '',
+    outdoor: e?.outdoor ?? false,
+    feedback_enabled: e?.feedback_enabled ?? false,
   };
 }
 
@@ -197,6 +204,8 @@ export function regFields(r: RegForm) {
     payment_due_days: r.payment_due_days.trim() ? Number(r.payment_due_days) : null,
     registration_rules: buildRules(r),
     online_url: r.online_url.trim() || null,
+    outdoor: r.outdoor,
+    feedback_enabled: r.feedback_enabled,
     custom_fields: r.custom_fields.map((f) => ({
       id: f.id,
       label_cs: f.label_cs.trim(),
@@ -279,6 +288,14 @@ export function RegistrationSettings({ value, onChange, disabled, errors }: { va
           <CheckboxField label={t.photoConsent} checked={value.photo_consent} onChange={(v) => set('photo_consent', v)} disabled={disabled} />
           <CheckboxField label={t.requireCode} checked={value.require_code} onChange={(v) => set('require_code', v)} disabled={disabled} />
           <CheckboxField label={t.online} checked={value.online} onChange={(v) => set('online', v)} disabled={disabled} />
+          <div>
+            <CheckboxField label={t.outdoor} checked={value.outdoor} onChange={(v) => set('outdoor', v)} disabled={disabled} />
+            <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">{t.outdoorHint}</p>
+          </div>
+          <div>
+            <CheckboxField label={t.feedbackEnabled} checked={value.feedback_enabled} onChange={(v) => set('feedback_enabled', v)} disabled={disabled} />
+            <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">{t.feedbackHint}</p>
+          </div>
         </div>
         <FormField label={t.onlineUrl} value={value.online_url} onChange={(e) => set('online_url', e.target.value)} disabled={disabled} hint={t.onlineUrlHint} error={errors.reg_online} />
       </fieldset>
