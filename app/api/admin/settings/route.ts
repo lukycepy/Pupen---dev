@@ -9,6 +9,7 @@ import { effectiveAccess, MODULE_VISIBILITIES } from '@/lib/rbac';
 import {
   AUTH_METHOD_KEYS,
   BANNER_MAX_LENGTH,
+  MAINTENANCE_MESSAGE_MAX,
   EMAIL_RE,
   IMPLEMENTED_AUTH_METHODS,
   IP_LABEL_MAX,
@@ -103,6 +104,8 @@ const Body = z
       .optional(),
     sandbox_ip_block_page: blockPageSchema.optional(),
     gdpr_self_service: z.object({ export: z.boolean(), erase: z.boolean() }).strict().optional(),
+    maintenance: z.object({ enabled: z.boolean(), message_cs: z.string().trim().max(MAINTENANCE_MESSAGE_MAX), message_en: z.string().trim().max(MAINTENANCE_MESSAGE_MAX) }).strict().optional(),
+    sandbox_banner: z.object({ enabled: z.boolean() }).strict().optional(),
   })
   .strict();
 
@@ -238,6 +241,9 @@ export async function PATCH(req: Request) {
     if (body.gdpr_self_service) {
       queue(SITE_KEYS.gdprSelfService, current.gdpr_self_service, body.gdpr_self_service);
     }
+
+    if (body.maintenance) queue(SITE_KEYS.maintenance, current.maintenance, body.maintenance);
+    if (body.sandbox_banner) queue(SITE_KEYS.sandboxBanner, current.sandbox_banner, body.sandbox_banner);
 
     if (changes.length) {
       const publicKeys = new Set<string>(PUBLIC_SITE_KEYS);

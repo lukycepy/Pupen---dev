@@ -7,6 +7,7 @@ import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
 import type { ModuleAccess, Role } from '@/lib/rbac';
+import CommandPalette from './CommandPalette';
 import CalendarTab from './tabs/CalendarTab';
 import ContentTab from './tabs/ContentTab';
 import DashboardTab from './tabs/DashboardTab';
@@ -99,6 +100,7 @@ export default function AdminShell({
       title={t.tabs[active]}
       subtitle={fmt(t.signedInAs, { name: viewer.name, role: t.roles[viewer.role] })}
     >
+      <CommandPalette items={tabs.map((key) => ({ key, label: t.tabs[key], onSelect: () => select(key) }))} />
       <section aria-label={t.tabs[active]} className="focus:outline-none">
         {active === 'dashboard' ? <DashboardTab /> : null}
         {active === 'users' ? <UsersTab viewer={viewer} canEdit={access.users === 'edit'} membersAccess={access.members ?? null} /> : null}

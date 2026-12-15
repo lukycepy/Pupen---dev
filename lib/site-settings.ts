@@ -15,10 +15,12 @@ export const SITE_KEYS = {
   sandboxIpWhitelist: 'sandbox.ip_whitelist',
   sandboxBlockPage: 'sandbox_ip_block_page',
   gdprSelfService: 'gdpr.self_service',
+  maintenance: 'site.maintenance',
+  sandboxBanner: 'sandbox.banner',
 } as const;
 
 /** Veřejně čitelné klíče (is_public = true). */
-export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods, SITE_KEYS.gdprSelfService] as const;
+export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods, SITE_KEYS.gdprSelfService, SITE_KEYS.maintenance, SITE_KEYS.sandboxBanner] as const;
 
 /** Samoobsluha GDPR (SEC-013 export, SEC-014 výmaz). CUST-001: výchozí vypnuto, žádost pak jde e-mailem správci. */
 export type GdprSelfService = { export: boolean; erase: boolean };
@@ -43,6 +45,36 @@ export const DEFAULT_AUTH_METHODS: AuthMethods = {
   google: false,
   passkeys: false,
 };
+
+/** ADM-017: režim údržby s vlastní zprávou (CUST-001: výchozí vypnuto). Admin, přihlášení a cron zůstávají dostupné. */
+export type MaintenanceSettings = { enabled: boolean; message_cs: string; message_en: string };
+export const MAINTENANCE_MESSAGE_MAX = 600;
+/** ADM-055: štítek „testovací prostředí“ na všech stránkách (CUST-001: výchozí vypnuto). */
+export type SandboxBannerSettings = { enabled: boolean };
+
+/** Cesty, které režim údržby nikdy neblokuje (správa, přihlášení, zdraví, cron). */
+export function maintenanceExempt(pathname: string): boolean {
+  return (
+    /^\/(cs|en)\/(admin|prihlaseni|obnova-hesla)(\/|$)/.test(pathname) ||
+    /^\/api\/(admin|health|cron|site|me)(\/|$)/.test(pathname) ||
+    pathname.startsWith('/auth/') ||
+    pathname.startsWith('/_next') ||
+    /\.[^/]+$/.test(pathname)
+  );
+}
+
+export function parseMaintenance(value: unknown): MaintenanceSettings {
+  const o = asObject(value);
+  return {
+    enabled: o.enabled === true,
+    message_cs: typeof o.message_cs === 'string' ? o.message_cs : '',
+    message_en: typeof o.message_en === 'string' ? o.message_en : '',
+  };
+}
+
+export function parseSandboxBanner(value: unknown): SandboxBannerSettings {
+  return { enabled: asObject(value).enabled === true };
+}
 
 export type SiteBanner = { enabled: boolean; text_cs: string; text_en: string };
 export type AuditExportSettings = { enabled: boolean; recipients: string[] };
@@ -109,6 +141,8 @@ export type PublicSiteSettings = {
   banner: SiteBanner;
   auth_methods: AuthMethods;
   gdpr_self_service: GdprSelfService;
+  maintenance: MaintenanceSettings;
+  sandbox_banner: SandboxBannerSettings;
 };
 
 export type AdminSiteSettings = PublicSiteSettings & {
@@ -165,6 +199,8 @@ export function parsePublicSettings(rows: Row[]): PublicSiteSettings {
     banner: parseBanner(map.get(SITE_KEYS.banner)),
     auth_methods: parseAuthMethods(map.get(SITE_KEYS.authMethods)),
     gdpr_self_service: parseGdprSelfService(map.get(SITE_KEYS.gdprSelfService)),
+    maintenance: parseMaintenance(map.get(SITE_KEYS.maintenance)),
+    sandbox_banner: parseSandboxBanner(map.get(SITE_KEYS.sandboxBanner)),
   };
 }
 

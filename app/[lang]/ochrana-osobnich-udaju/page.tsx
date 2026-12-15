@@ -6,6 +6,7 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { fmt } from '@/lib/format';
 import { PRIVACY_POLICY_EFFECTIVE_DATE, PRIVACY_POLICY_VERSION } from '@/lib/legal';
 import MyDataPanel from './MyDataPanel';
+import SessionsPanel from './SessionsPanel';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -94,6 +95,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
             <List items={t.rightsItems} />
             <p>{withEmail(t.rightsHow, email)}</p>
             <MyDataPanel />
+            <SessionsPanel />
           </Section>
           <Section title={t.complaintTitle}>
             <p>{t.complaintText}</p>

@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `022_voting_tiebreak_attachments.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `024_my_auth_sessions.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `022_voting_tiebreak_attachments.sql` (moduly Ka
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 205 |
-| `[TODO-1]` | 44 |
+| `[DONE]` | 209 |
+| `[TODO-1]` | 40 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -159,7 +159,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
 - `[DONE]` **ADM-015** (Administrace, RBAC & řízení) Centrální správa nastavení webu přes UI (název, kontakty, sociální sítě, feature flags) — Admin → Nastavení (název, kontakt, banner).
 - `[DONE]` **ADM-016** (Administrace, RBAC & řízení) Feature flags (zapínání a vypínání celých modulů: e-shop, půjčovna, hlasování, AI) — Feature flagy modulů.
-- `[TODO-1]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby s vlastní zprávou.
+- `[DONE]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby v Admin → Nastavení (migrace 023, `site.maintenance`, výchozí vypnuto): proxy vrací HTML 503 s vlastní zprávou CZ/EN, admin, přihlášení, health a cron zůstávají dostupné.
 - `[TODO-2]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Nový modul Přesměrování & dynamické QR.
 - `[TODO-1]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš existuje u článků a obsahu; doplnit akce a obnovu členů.
 - `[TODO-1]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v admin tabulkách.
@@ -175,10 +175,10 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-030** (Administrace, RBAC & řízení) Připomínky follow-upů u sponzorů a partnerů ('Ozvěte se za 14 dní') — Termín follow-upu u organizace (rychlé volby 14/30/90 dní); cron `POST /api/cron/partners` pošle zodpovědné osobě připomínku (bez ní správcům s partners/edit).
 - `[TODO-2]` **ADM-031** (Administrace, RBAC & řízení) Správa stížností, podnětů a zpráv z kontaktního formuláře jako ticketovací systém — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
 - `[TODO-2]` **ADM-032** (Administrace, RBAC & řízení) Sledování SLA / neřešených zpráv (upozornění, pokud zpráva čeká déle než 3 dny) — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
-- `[TODO-1]` **ADM-033** (Administrace, RBAC & řízení) Rychlé klávesové zkratky a Command Palette (Ctrl+K) v administraci — Command palette Ctrl+K v adminu.
+- `[DONE]` **ADM-033** (Administrace, RBAC & řízení) Rychlé klávesové zkratky a Command Palette (Ctrl+K) v administraci — Command palette v administraci (Ctrl+K / ⌘K nebo tlačítko „Rychlý přechod“): hledání sekcí bez ohledu na diakritiku, ovládání šipkami a Enterem, jen sekce s oprávněním.
 - `[TODO-2]` **ADM-034** (Administrace, RBAC & řízení) Možnost přidávat interní komentáře a @zmínky kolegů pod akce, přihlášky a tikety — Nový modul Notifikace, komentáře a @zmínky.
 - `[TODO-2]` **ADM-035** (Administrace, RBAC & řízení) Preference notifikací pro každého admina (co chci do e-mailu, co na Discord, co jen v appce) — Nový modul Preference notifikací (bez Discordu).
-- `[TODO-1]` **ADM-036** (Administrace, RBAC & řízení) Přehled aktivních přihlášení (sessions) s možností odhlásit cizí zařízení — Přehled aktivních sessions a odhlášení zařízení.
+- `[DONE]` **ADM-036** (Administrace, RBAC & řízení) Přehled aktivních přihlášení (sessions) s možností odhlásit cizí zařízení — Přehled aktivních přihlášení na /ochrana-osobnich-udaju (migrace 024, SQL funkce `my_auth_sessions()` a `revoke_my_auth_session()` jen pro vlastní sessions, IP zkrácená): odhlášení jednoho zařízení i všech ostatních.
 - `[TODO-1]` **ADM-037** (Administrace, RBAC & řízení) Plně responzivní mobilní administrace (nejen pro desktop) — Kontrola responzivity celé administrace na mobilu.
 - `[TODO-2]` **ADM-038** (Administrace, RBAC & řízení) Správa QR kódů spolku na jednom místě (dynamické QR, u kterých jde změnit cíl) — Nový modul Přesměrování & dynamické QR.
 - `[TODO-2]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Nový modul Granty & dotace.
@@ -408,7 +408,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-001** (Administrace, RBAC & řízení) Granulární systém rolí a oprávnění (RBAC) v administraci — RBAC member / moderator / admin / superadmin + `module_permissions`.
 - `[TODO-2]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Nový modul Notifikace, komentáře a @zmínky.
 - `[TODO-2]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Nový modul Notifikace, komentáře a @zmínky.
-- `[TODO-1]` **ADM-055** (Administrace, RBAC & řízení) Možnost zapnout 'Demo / Sandbox banner' v testovacím prostředí pupen-sandbox — Volitelný „Sandbox“ banner.
+- `[DONE]` **ADM-055** (Administrace, RBAC & řízení) Možnost zapnout 'Demo / Sandbox banner' v testovacím prostředí pupen-sandbox — Volitelný žlutý banner „Testovací prostředí“ (`sandbox.banner`, výchozí vypnuto) zapínaný v Admin → Nastavení.
 - `[TODO-2]` **INV-001** (Sklad, půjčovna & klubovny) Evidence spolkového majetku a skladu (místnost A51, A341, A237) — Nový modul Sklad & půjčovna.
 - `[TODO-2]` **INV-002** (Sklad, půjčovna & klubovny) Online půjčovna spolkového vybavení přes web (katalog + žádost o výpůjčku) — Nový modul Sklad & půjčovna.
 - `[TODO-2]` **INV-003** (Sklad, půjčovna & klubovny) Kalendář dostupnosti každé položky v půjčovně (ochrana proti dvojí rezervaci) — Nový modul Sklad & půjčovna.

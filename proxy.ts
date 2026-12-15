@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_BLOCK_PAGE, renderBlockPage, type BlockPageSettings } from '@/lib/block-page';
 import { loadBlockPageConfig } from '@/lib/block-page-server';
 import { getClientIp, isValidIpOrCidr } from '@/lib/client-ip';
+import { renderMaintenancePage } from '@/lib/maintenance-page';
+import { SITE_KEYS, maintenanceExempt, parseMaintenance, type MaintenanceSettings } from '@/lib/site-settings';
 import cs from '@/dictionaries/cs.json';
 
 /**
@@ -107,6 +109,48 @@ async function ipBlockedResponse(req: NextRequest, ip: string | null) {
 }
 
 // ---------------------------------------------------------------------------
+// Režim údržby (ADM-017)
+// ---------------------------------------------------------------------------
+let maintenanceCache: { value: MaintenanceSettings; at: number } | null = null;
+
+/** Veřejný klíč `site.maintenance` přes anon klíč (cache 15 s). Chyba DB = web běží normálně. */
+async function loadMaintenance(): Promise<MaintenanceSettings> {
+  if (maintenanceCache && Date.now() - maintenanceCache.at < 15_000) return maintenanceCache.value;
+  const off = parseMaintenance(null);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return off;
+  try {
+    const res = await fetch(`${url}/rest/v1/site_settings?select=value&key=eq.${SITE_KEYS.maintenance}&is_public=eq.true`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(2000),
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = (await res.json()) as { value: unknown }[];
+    const value = parseMaintenance(rows[0]?.value);
+    maintenanceCache = { value, at: Date.now() };
+    return value;
+  } catch (error) {
+    console.error('[proxy] Načtení režimu údržby selhalo:', error instanceof Error ? error.message : error);
+    return off;
+  }
+}
+
+async function maintenanceResponse(req: NextRequest, settings: MaintenanceSettings) {
+  const { pathname } = req.nextUrl;
+  const headers = { 'Cache-Control': 'no-store', 'Retry-After': '600' };
+  const wantsHtml = (req.headers.get('accept') || '').includes('text/html');
+  if (pathname.startsWith('/api/') || !wantsHtml) {
+    return NextResponse.json({ error: 'maintenance' }, { status: 503, headers });
+  }
+  return new NextResponse(renderMaintenancePage(settings, pathname.split('/')[1] === 'en' ? 'en' : 'cs'), {
+    status: 503,
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Obejití whitelistu pro lokální testy (Playwright / curl z Claude Code)
 // ---------------------------------------------------------------------------
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
@@ -149,6 +193,11 @@ export async function proxy(req: NextRequest) {
   if (pathname !== '/api/health' && isSandboxDeployment(req) && !skipsWhitelist(req)) {
     const ip = getClientIp(req.headers);
     if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);
+  }
+
+  if (!maintenanceExempt(pathname) && !skipsWhitelist(req)) {
+    const maintenance = await loadMaintenance();
+    if (maintenance.enabled) return maintenanceResponse(req, maintenance);
   }
 
   const isPublicFile = /\.[^/]+$/.test(pathname);

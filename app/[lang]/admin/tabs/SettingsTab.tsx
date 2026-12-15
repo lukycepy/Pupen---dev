@@ -38,6 +38,8 @@ type Patch = Partial<{
   };
   sandbox_ip_block_page: AdminSiteSettings['sandbox_ip_block_page'];
   gdpr_self_service: AdminSiteSettings['gdpr_self_service'];
+  maintenance: AdminSiteSettings['maintenance'];
+  sandbox_banner: AdminSiteSettings['sandbox_banner'];
 }>;
 
 const QUERY_KEY = ['admin', 'settings'] as const;
@@ -87,6 +89,7 @@ export default function SettingsTab({ canEdit }: { canEdit: boolean }) {
       <AuthMethodsSection data={query.data} editable={editable} />
       <AuditExportSection data={query.data} editable={editable} />
       <GdprSelfServiceSection data={query.data} editable={editable} />
+      <MaintenanceSection data={query.data} editable={editable} />
       <SandboxSection data={query.data} editable={editable} />
     </div>
   );
@@ -339,6 +342,39 @@ function AuditExportSection({ data, editable }: { data: SettingsResponse; editab
           />
           {error ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{error}</p> : null}
         </div>
+        {editable ? <SaveButton busy={mutation.isPending} /> : null}
+      </form>
+    </Section>
+  );
+}
+
+/** ADM-017 režim údržby a ADM-055 sandbox banner (CUST-001: výchozí vypnuto). */
+function MaintenanceSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
+  const t = useDictionary().admin.settings;
+  const mutation = useSettingsMutation();
+  const [value, setValue] = useState(data.site.maintenance);
+  const [sandbox, setSandbox] = useState(data.site.sandbox_banner);
+  useEffect(() => setValue(data.site.maintenance), [data.site.maintenance]);
+  useEffect(() => setSandbox(data.site.sandbox_banner), [data.site.sandbox_banner]);
+  return (
+    <Section title={t.maintenanceTitle} hint={t.maintenanceHint}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          mutation.mutate({ maintenance: value, sandbox_banner: sandbox });
+        }}
+        className="space-y-5"
+      >
+        <Toggle label={t.maintenanceEnabled} hint={t.maintenanceEnabledHint} checked={value.enabled} disabled={!editable} onChange={(v) => setValue({ ...value, enabled: v })} />
+        <label className="block text-xs font-black uppercase tracking-[0.12em] text-stone-700 dark:text-stone-300">
+          {t.maintenanceMessageCs}
+          <textarea className={`${inputClass} mt-1 normal-case tracking-normal`} rows={3} maxLength={600} value={value.message_cs} disabled={!editable} onChange={(e) => setValue({ ...value, message_cs: e.target.value })} />
+        </label>
+        <label className="block text-xs font-black uppercase tracking-[0.12em] text-stone-700 dark:text-stone-300">
+          {t.maintenanceMessageEn}
+          <textarea className={`${inputClass} mt-1 normal-case tracking-normal`} rows={3} maxLength={600} value={value.message_en} disabled={!editable} onChange={(e) => setValue({ ...value, message_en: e.target.value })} />
+        </label>
+        <Toggle label={t.sandboxBannerEnabled} hint={t.sandboxBannerHint} checked={sandbox.enabled} disabled={!editable} onChange={(v) => setSandbox({ enabled: v })} />
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>
     </Section>

@@ -67,7 +67,8 @@
       "thanks": "Thanks for your feedback.",
       "error": "The rating could not be sent."
     },
-    "toc": "Contents"
+    "toc": "Contents",
+    "sandboxBanner": "Test environment: data and features may differ from the live site."
   },
   "homePage": {
     "heroTitleStart": "We grow",
@@ -290,6 +291,19 @@
       "erased": "The account has been deleted.",
       "working": "Working…",
       "error": "The action failed, please try again later."
+    },
+    "sessions": {
+      "title": "Signed-in devices",
+      "hint": "Devices where you are signed in. If you do not recognise one, sign it out and change your password.",
+      "unknownDevice": "Unknown device",
+      "current": "this device",
+      "lastActive": "last active",
+      "signOutDevice": "Sign out",
+      "signOutOthers": "Sign out all other devices",
+      "confirmOthers": "Sign out all other devices? You stay signed in here.",
+      "revoked": "The device was signed out.",
+      "revokedOthers": "The other devices were signed out.",
+      "error": "Signing out failed, please try again."
     }
   },
   "admin": {
@@ -711,7 +725,15 @@
       "gdprExport": "Allow “Download my data” (JSON)",
       "gdprExportHint": "The export contains the profile, consents, registrations, voting participation and contact form messages.",
       "gdprErase": "Allow self-service account deletion",
-      "gdprEraseHint": "Personal data is anonymised, accounting data of registrations is kept. Admin and superadmin accounts cannot be deleted this way."
+      "gdprEraseHint": "Personal data is anonymised, accounting data of registrations is kept. Admin and superadmin accounts cannot be deleted this way.",
+      "maintenanceTitle": "Maintenance mode and sandbox",
+      "maintenanceHint": "When on, visitors see a notice page (HTTP 503). The admin area, sign-in and scheduled jobs stay available.",
+      "maintenanceEnabled": "Turn on maintenance mode",
+      "maintenanceEnabledHint": "Make sure you can sign in to the admin area before turning it on.",
+      "maintenanceMessageCs": "Message (Czech)",
+      "maintenanceMessageEn": "Message (English)",
+      "sandboxBannerEnabled": "Show the “test environment” label",
+      "sandboxBannerHint": "A yellow strip on every page for the sandbox and test deployments."
     },
     "errors": {
       "last_superadmin": "The last active superadmin cannot be removed or deactivated.",
@@ -835,7 +857,11 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "remove": "Remove",
-      "add": "Add"
+      "add": "Add",
+      "draftFound": "We found an unsaved draft from {time}.",
+      "draftRestore": "Restore draft",
+      "draftDiscard": "Discard",
+      "draftSaved": "Draft autosaved in your browser at {time}."
     },
     "news": {
       "title": "News",
@@ -1939,6 +1965,12 @@
       "average": "Average",
       "recommend": "Recommend",
       "commentMeta": "Rating {rating}/5 · {date}"
+    },
+    "palette": {
+      "open": "Quick jump",
+      "title": "Quick jump",
+      "placeholder": "Search admin sections…",
+      "empty": "Nothing found."
     }
   },
   "errorPage": {

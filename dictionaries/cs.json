@@ -67,7 +67,8 @@
       "thanks": "Díky za zpětnou vazbu.",
       "error": "Hodnocení se nepodařilo odeslat."
     },
-    "toc": "Obsah článku"
+    "toc": "Obsah článku",
+    "sandboxBanner": "Testovací prostředí: data a funkce nemusí odpovídat ostrému webu."
   },
   "homePage": {
     "heroTitleStart": "Rosteme",
@@ -290,6 +291,19 @@
       "erased": "Účet byl smazán.",
       "working": "Pracuji…",
       "error": "Akce se nepodařila, zkus to prosím později."
+    },
+    "sessions": {
+      "title": "Přihlášená zařízení",
+      "hint": "Zařízení, na kterých jste přihlášeni. Pokud některé nepoznáváte, odhlaste ho a změňte si heslo.",
+      "unknownDevice": "Neznámé zařízení",
+      "current": "toto zařízení",
+      "lastActive": "naposledy aktivní",
+      "signOutDevice": "Odhlásit",
+      "signOutOthers": "Odhlásit všechna ostatní zařízení",
+      "confirmOthers": "Odhlásit všechna ostatní zařízení? Na této zůstanete přihlášeni.",
+      "revoked": "Zařízení bylo odhlášeno.",
+      "revokedOthers": "Ostatní zařízení byla odhlášena.",
+      "error": "Odhlášení se nepodařilo, zkuste to znovu."
     }
   },
   "admin": {
@@ -711,7 +725,15 @@
       "gdprExport": "Povolit „Stáhnout moje data“ (JSON)",
       "gdprExportHint": "Export obsahuje profil, souhlasy, registrace, účast na hlasování a zprávy z kontaktního formuláře.",
       "gdprErase": "Povolit samoobslužné smazání účtu",
-      "gdprEraseHint": "Osobní údaje se anonymizují, účetní údaje registrací zůstávají. Admin a superadmin účet tak smazat nejde."
+      "gdprEraseHint": "Osobní údaje se anonymizují, účetní údaje registrací zůstávají. Admin a superadmin účet tak smazat nejde.",
+      "maintenanceTitle": "Režim údržby a sandbox",
+      "maintenanceHint": "Při zapnutí uvidí návštěvníci stránku s hlášením (HTTP 503). Administrace, přihlášení a plánované úlohy zůstávají dostupné.",
+      "maintenanceEnabled": "Zapnout režim údržby",
+      "maintenanceEnabledHint": "Před zapnutím se ujistěte, že se umíte přihlásit do administrace.",
+      "maintenanceMessageCs": "Zpráva (česky)",
+      "maintenanceMessageEn": "Zpráva (anglicky)",
+      "sandboxBannerEnabled": "Zobrazit štítek „testovací prostředí“",
+      "sandboxBannerHint": "Žlutý pruh na všech stránkách pro sandbox a testovací nasazení."
     },
     "errors": {
       "last_superadmin": "Posledního aktivního superadmina nelze odebrat ani deaktivovat.",
@@ -835,7 +857,11 @@
       "moveUp": "Posunout nahoru",
       "moveDown": "Posunout dolů",
       "remove": "Odebrat",
-      "add": "Přidat"
+      "add": "Přidat",
+      "draftFound": "Našli jsme rozepsaný koncept z {time}, který není uložený.",
+      "draftRestore": "Obnovit koncept",
+      "draftDiscard": "Zahodit",
+      "draftSaved": "Koncept automaticky uložen v prohlížeči v {time}."
     },
     "news": {
       "title": "Aktuality",
@@ -1939,6 +1965,12 @@
       "average": "Průměr",
       "recommend": "Doporučilo",
       "commentMeta": "Hodnocení {rating}/5 · {date}"
+    },
+    "palette": {
+      "open": "Rychlý přechod",
+      "title": "Rychlý přechod",
+      "placeholder": "Hledat sekci administrace…",
+      "empty": "Nic nenalezeno."
     }
   },
   "errorPage": {

@@ -31,6 +31,7 @@ import { fmt } from '@/lib/format';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
+import { useDraftAutosave } from './useDraftAutosave';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 import EventExport from './EventExport';
 import FeedbackSection from './EventFeedback';
@@ -296,6 +297,8 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
   }, [initial]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const baseline = React.useMemo(() => toForm(initial), [initial]);
+  const draft = useDraftAutosave<Form>(`event:${initial?.id ?? 'new'}`, form, baseline, setForm, canEdit);
   const disabled = !canEdit;
   const issues = eventQuality({
     cover_image_url: form.cover_image_url,
@@ -365,6 +368,7 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
       void queryClient.invalidateQueries({ queryKey: LIST_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY });
       showToast(t.editor.saved, 'success');
+      draft.clear();
       if (action === 'trash') onClose();
       else onSaved(item);
     },
@@ -383,6 +387,7 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
         if (validate()) mutation.mutate('save');
       }}
     >
+      {draft.notice}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onClose} className={smallButtonClass}>
           <ArrowLeft size={14} aria-hidden="true" />

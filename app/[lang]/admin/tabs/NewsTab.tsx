@@ -14,6 +14,7 @@ import { fmt } from '@/lib/format';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
+import { useDraftAutosave } from './useDraftAutosave';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 
 type Feedback = Record<string, { yes: number; no: number }>;
@@ -252,6 +253,8 @@ function ArticleEditor({
   }, [initial]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const baseline = React.useMemo(() => toForm(initial), [initial]);
+  const draft = useDraftAutosave<Form>(`news:${initial?.id ?? 'new'}`, form, baseline, setForm, canEdit);
   const status = initial?.status ?? 'draft';
   const locked = !canEdit || (!canApprove && (status === 'published' || status === 'archived'));
   const tags = form.tags
@@ -295,6 +298,7 @@ function ArticleEditor({
       void queryClient.invalidateQueries({ queryKey: LIST_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY });
       showToast(t.editor.saved, 'success');
+      draft.clear();
       if (action === 'trash') onClose();
       else onSaved(item);
     },
@@ -335,6 +339,7 @@ function ArticleEditor({
         </div>
       </div>
 
+      {draft.notice}
       {!canEdit ? <Notice tone="info">{t.editor.readOnly}</Notice> : locked ? <Notice tone="info">{t.news.approverOnly}</Notice> : null}
 
       <EditorCard title={initial ? t.editor.edit : t.news.newArticle}>
