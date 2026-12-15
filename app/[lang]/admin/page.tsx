@@ -8,6 +8,7 @@ import { ADMIN_MODULE_KEYS, effectiveAccess } from '@/lib/rbac';
 import { ADMIN_TABS, type AdminTabKey } from '@/lib/admin-tabs';
 import AdminShell, { type AdminAccess } from './AdminShell';
 import AdminState from './AdminState';
+import { isTrustboxHandler } from '@/lib/trustbox-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +45,18 @@ export default async function AdminPage({
   if (!session.profile.is_active) return <AdminState kind="inactive" />;
 
   // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2 a 4 + Kalendář).
-  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', 'calendar', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];
+  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', 'calendar', 'tasks', 'polls', 'partners', 'trustbox', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];
   const access = Object.fromEntries(keys.map((key) => [key, effectiveAccess(session.profile, key)])) as AdminAccess;
+  // Schránka důvěry (ADM-005): podněty jen pro pověřené řešitele, superadmin vidí správu řešitelů.
+  let trustboxHandler = false;
+  if (access.trustbox !== null) {
+    try {
+      trustboxHandler = await isTrustboxHandler(session.user.id);
+    } catch (error) {
+      console.error('[admin] trustbox_handlers:', error instanceof Error ? error.message : error);
+    }
+  }
+  const isSuperadmin = session.profile.role === 'superadmin';
   const visible: Record<AdminTabKey, boolean> = {
     dashboard: access.dashboard !== null,
     users: access.users !== null,
@@ -53,6 +64,10 @@ export default async function AdminPage({
     news: access.news !== null,
     events: access.events !== null,
     calendar: access.calendar !== null,
+    tasks: access.tasks !== null,
+    polls: access.polls !== null,
+    partners: access.partners !== null,
+    trustbox: access.trustbox !== null && (trustboxHandler || isSuperadmin),
     // Obsah & zprávy: kterýkoli modul obsahu, nebo nastavení (urgentní banner).
     content: CONTENT_TAB_MODULES.some((key) => access[key] !== null) || access.settings !== null,
     // Členové & hlasování (Modul 4): interní dokumenty (members) nebo schůze a hlasování (voting).
@@ -69,6 +84,7 @@ export default async function AdminPage({
       tabs={tabs}
       access={access}
       initialTab={initialTab}
+      trustbox={{ isHandler: trustboxHandler, isSuperadmin }}
       viewer={{
         id: session.user.id,
         name: session.profile.full_name || session.profile.username || session.profile.email || '',

@@ -33,6 +33,8 @@ V `.env.production.local` (necommitovat):
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` produkčního projektu
 - `DATABASE_URL_PROD` pro migrace
 - `CRON_SECRET` (nová náhodná hodnota, jiná než v sandboxu)
+- `TRUSTBOX_ENCRYPTION_KEY` (aspoň 32 náhodných znaků, např. `openssl rand -base64 48`). Šifruje obsah Schránky důvěry. **Po prvním podnětu se nesmí změnit ani ztratit**, jinak jsou podněty nečitelné. Ulož ho i mimo server (trezor hesel výboru).
+- `POLLS_SECRET` (volitelné, doporučené: `openssl rand -hex 32`). Klíč pro anonymní otisky hlasujících v Anketách; po spuštění anket ho neměň.
 - `EMAIL_FROM`, `EMAIL_REPLY_TO` (+ `SMTP_*`, pokud se neposílá přímo na MX)
 - **Sandbox vypnout:** `NEXT_PUBLIC_SANDBOX` a `PUPEN_SANDBOX` nenastavovat nebo nastavit `false`, `SANDBOX_IP_WHITELIST_ENABLED=false`. IP whitelist (CUST-003) patří jen do sandboxu.
 - Placené služby (CUST-005) nechat prázdné: `PAYMENT_GATEWAY_*`, `APPLE_WALLET_*`.
@@ -61,7 +63,7 @@ npm run db:drift-check:prod    # schéma odpovídá migracím
 npm run db:rls-check:prod      # všechny tabulky mají zapnuté RLS (SEC-005)
 ```
 
-Migrace vytvoří i buckety Storage (`public-assets`, `public-documents`, `member-documents`, `calendar-sources`).
+Migrace vytvoří i buckety Storage (`public-assets`, `public-documents`, `member-documents`, `calendar-sources`, `trustbox-attachments`, `partner-contracts`).
 
 ## 5. Build, restart, kontrola
 
@@ -76,7 +78,7 @@ curl -fsS https://pupen.org/api/health                     # očekávej "ok"
 ## 6. Po přepnutí
 
 1. Superadmin: pokud po převodu rolí žádný není, `npm run admin:create-superadmin`.
-2. Admin → Nastavení & moduly: zapni moduly, které mají být vidět (`public` / `members`).
+2. Admin → Nastavení & moduly: zapni moduly, které mají být vidět (`public` / `members`). Před zapnutím Schránky důvěry jmenuj v Admin → Schránka důvěry 1–2 řešitele (jen superadmin).
 3. Crony (hlavička `Authorization: Bearer $CRON_SECRET`, metoda POST):
 
    | Endpoint | Interval |
@@ -86,6 +88,9 @@ curl -fsS https://pupen.org/api/health                     # očekávej "ok"
    | `/api/cron/events-retention` | denně |
    | `/api/cron/content-retention` | denně |
    | `/api/cron/audit-retention` | denně |
+   | `/api/cron/trustbox` | každou hodinu |
+   | `/api/cron/tasks` | denně ráno (např. 7:00) |
+   | `/api/cron/partners` | denně ráno (např. 7:10) |
 
 4. Vypni servisní stránku v nginx a projdi `/cs`, `/en`, `/cs/prihlaseni`, `/sitemap.xml`, `/feed.xml`.
 5. Google Search Console: odešli novou `sitemap.xml`. Staré URL z v2, které v3 nemá, vrací vlastní 404.

@@ -6,6 +6,8 @@
  * Vše se zobrazuje a zadává v Europe/Prague s korektním letním/zimním časem (CAL-028).
  */
 
+import { TEAM_KEYS, type TeamKey } from '@/lib/teams';
+
 export const CALENDAR_MODULE = 'calendar' as const;
 export const CALENDAR_TZ = 'Europe/Prague';
 /** Privátní bucket se zdrojovými PDF a .ics importů (migrace 013). */
@@ -24,8 +26,8 @@ export const CALENDAR_AUDIENCES = ['public', 'members', 'internal'] as const;
 export type CalendarAudience = (typeof CALENDAR_AUDIENCES)[number];
 
 /** Zodpovědný tým, podle něj barva v kalendáři (CAL-016). */
-export const CALENDAR_TEAMS = ['leadership', 'pr', 'production', 'it', 'finance', 'education'] as const;
-export type CalendarTeam = (typeof CALENDAR_TEAMS)[number];
+export const CALENDAR_TEAMS = TEAM_KEYS;
+export type CalendarTeam = TeamKey;
 
 export const CALENDAR_VIEWS = ['month', 'week', 'agenda'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];

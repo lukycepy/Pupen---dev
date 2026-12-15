@@ -152,7 +152,7 @@ export function ImageField({
   onChange,
   disabled,
 }: {
-  module: 'news' | 'events' | 'about';
+  module: 'news' | 'events' | 'about' | 'polls' | 'partners_logo';
   label: string;
   value: string | null;
   onChange: (url: string | null) => void;

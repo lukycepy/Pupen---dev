@@ -2,7 +2,35 @@ import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 /** Úvodní hlavička veřejné stránky v grafice Pupenu (2px rámeček, zelený štítek). */
-export default function PageIntro({ icon: Icon, badge, title, subtitle, children }: { icon?: LucideIcon; badge: string; title: string; subtitle?: string; children?: React.ReactNode }) {
+export default function PageIntro({
+  icon: Icon,
+  badge,
+  title,
+  subtitle,
+  children,
+  compact = false,
+}: {
+  icon?: LucideIcon;
+  badge: string;
+  title: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+  /** Kompaktní hlavička pracovních stránek (kalendář, schránka důvěry): bez velkého boxu. */
+  compact?: boolean;
+}) {
+  if (compact) {
+    return (
+      <header className="flex flex-col gap-2 border-b-2 border-black pb-5 dark:border-white">
+        <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-green-700 dark:text-green-400">
+          {Icon ? <Icon size={14} aria-hidden="true" /> : null}
+          {badge}
+        </p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-black sm:text-3xl dark:text-white">{title}</h1>
+        {subtitle ? <p className="max-w-3xl text-sm font-medium text-stone-600 dark:text-stone-300">{subtitle}</p> : null}
+        {children ? <div className="mt-2">{children}</div> : null}
+      </header>
+    );
+  }
   return (
     <header className="rounded-[2.5rem] border-2 border-black bg-white p-7 sm:p-10 dark:border-white dark:bg-black">
       <div className="mb-3 flex items-center gap-3">

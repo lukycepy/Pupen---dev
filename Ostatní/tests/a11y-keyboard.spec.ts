@@ -146,6 +146,7 @@ test.describe('a11y: klávesnicová navigace', () => {
     expect(active).not.toBeNull();
     expect(active!.outlineStyle).not.toBe('none');
     expect(parseFloat(active!.outlineWidth)).toBeGreaterThanOrEqual(2);
-    expect(active!.outlineColor.replace(/\s/g, '')).toBe('rgb(22,163,74)');
+    // V tmavém režimu globals.css záměrně zesvětluje ring na #4ade80 (lepší kontrast na černé).
+    expect(active!.outlineColor.replace(/\s/g, '')).toBe('rgb(74,222,128)');
   });
 });

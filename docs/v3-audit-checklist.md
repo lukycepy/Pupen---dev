@@ -1,22 +1,22 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `013_calendar.sql` (modul Kalendář). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `017_partners.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
-- `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, modul Kalendář z migrace 013).
+- `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
 - `[EXCLUDED]`: ❌ NE v auditu, nebo v rozporu s pravidly (Discord, ČZU SSO, impersonation `ADM-011`, rezervace a live indikátor kluboven, placené služby `CUST-005`).
 - `[TODO-1]`: chybí, ale rozšiřuje existující Moduly 1–4 (Auth/Admin/GDPR, Obsah, Akce a registrace, Členové a hlasování).
 - `[TODO-2]`: celý nový modul nebo samostatná agenda (kalendář, finance, sklad, e-shop, newsletter, AI, infrastruktura…).
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 143 |
+| `[DONE]` | 164 |
 | `[TODO-1]` | 85 |
-| `[TODO-2]` | 557 |
+| `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotový je Kalendář (`013_calendar.sql`, záložka Admin → Kalendář, `/kalendar`, `/api/calendar`, `/api/calendar/ics`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Další modul podle priority Must-have: AI (jen self-hosted), pak Schránka důvěry, Úkoly & Kanban, Veřejné ankety…
+**Kde pokračovat:** moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -32,8 +32,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **WEB-013** (Veřejný web, obsah & UX) Widget transparentního účtu / přehled hospodaření pro veřejnost — Transparentní účet a sbírky (modul Finance).
 - `[TODO-2]` **WEB-014** (Veřejný web, obsah & UX) Fotogalerie z proběhlých akcí přímo na webu (místo jen odkazu na Zoneramu/Drive) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
 - `[TODO-2]` **WEB-016** (Veřejný web, obsah & UX) Vodoznak Pupenu automaticky aplikovaný na nahrané fotky v galerii — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
-- `[TODO-2]` **WEB-017** (Veřejný web, obsah & UX) Sekce 'Partneři a sponzoři' s logy, úrovněmi partnerství a prokliky — Nový modul Partneři & media kit.
-- `[TODO-2]` **WEB-018** (Veřejný web, obsah & UX) Stránka 'Pro partnery / Spolupráce' s media kitem ke stažení — Nový modul Partneři & media kit.
+- `[DONE]` **WEB-017** (Veřejný web, obsah & UX) Sekce 'Partneři a sponzoři' s logy, úrovněmi partnerství a prokliky — Modul Partneři & CRM (migrace 017, klíč `partners`): `/partneri` s logy podle úrovní (generální, zlatí…, mediální, fakulta) a prokliky `rel=sponsored`; ven jdou jen zveřejněná pole přes `public_partners()`.
+- `[DONE]` **WEB-018** (Veřejný web, obsah & UX) Stránka 'Pro partnery / Spolupráce' s media kitem ke stažení — Sekce Spolupráce na `/partneri#spoluprace`: texty z adminu, kontaktní e-mail a media kit PDF ke stažení.
 - `[DONE]` **WEB-019** (Veřejný web, obsah & UX) Často kladené dotazy (FAQ) s vyhledáváním a kategoriemi — `/faq` s vyhledáváním a kategoriemi.
 - `[TODO-1]` **WEB-020** (Veřejný web, obsah & UX) Dynamické Open Graph (OG) obrázky pro sdílení akcí a článků na sociálních sítích — Dynamické OG obrázky akcí a článků (`next/og`, zdarma).
 - `[DONE]` **WEB-021** (Veřejný web, obsah & UX) RSS / Atom feed pro novinky a akce spolku — `/feed.xml` (RSS).
@@ -136,7 +136,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **CAL-020** (Kalendář & PDF harmonogramy) Historie importů PDF (kdo, kdy a jaký soubor nahrál, možnost rollbacku) — Historie importů (kdo, kdy, soubor, počet) s rollbackem.
 - `[DONE]` **CAL-021** (Kalendář & PDF harmonogramy) Export vybraného měsíce/semestru kalendáře do tisknutelného PDF plakátu — Tisknutelný plakát měsíce `/kalendar/tisk` (A4 na šířku, PDF přes tisk prohlížeče).
 - `[TODO-2]` **CAL-022** (Kalendář & PDF harmonogramy) Hlasování o termínu schůzky přímo v portálu (á la Doodle / When2meet) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-023** (Kalendář & PDF harmonogramy) Automatický převod vítězného termínu z ankety přímo na událost v kalendáři — Nový modul Kalendář & import harmonogramů.
+- `[DONE]` **CAL-023** (Kalendář & PDF harmonogramy) Automatický převod vítězného termínu z ankety přímo na událost v kalendáři — Termínová anketa: po uzavření tlačítko „Vítězný termín do kalendáře“ (polls/edit + calendar/edit) založí interní položku kalendáře; při shodě hlasů rozhoduje správce.
 - `[TODO-2]` **CAL-024** (Kalendář & PDF harmonogramy) Sledování dostupnosti členů / dovolených / zkouškového pro plánování schůzek — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-025** (Kalendář & PDF harmonogramy) Notifikace při přidání nebo změně důležitého termínu v kalendáři — Nový modul Kalendář & import harmonogramů.
 - `[DONE]` **CAL-026** (Kalendář & PDF harmonogramy) Odkaz na zdrojový PDF dokument přímo u vytěžené události — Odkaz na zdrojový PDF/.ics u vytěžené položky (privátní bucket, kontrola přes RLS, podepsaný odkaz 60 s).
@@ -148,14 +148,14 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Párování místností na známý seznam a kódy učeben (E 105 → E105).
 - `[DONE]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Předběžný termín (`is_tentative`, čárkovaný rámeček, v ICS STATUS:TENTATIVE).
 - `[TODO-2]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Podpis myší u předávacího protokolu (modul Sklad / Dokumenty).
-- `[TODO-2]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
-- `[TODO-2]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Obousměrné vlákno přes přístupový kód (`/schranka-duvery/podnet`, kód jen ve fragmentu URL a v těle POST, v DB HMAC).
+- `[DONE]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Obsah vidí jen 1–2 pověřené osoby (`trustbox_handlers`, limit triggerem); superadmin jen jmenuje řešitele; každé otevření podnětu v auditu bez obsahu.
 - `[DONE]` **ADM-006** (Administrace, RBAC & řízení) Přehledný admin dashboard s klíčovými metrikami (členové, nejbližší akce, úkoly, finance) — Admin dashboard (`DashboardTab`, `/api/admin/overview`).
 - `[TODO-1]` **ADM-007** (Administrace, RBAC & řízení) Přizpůsobitelný dashboard (každý admin si může zapnout/vypnout widgety podle své role) — Přizpůsobitelný dashboard (widgety podle role).
 - `[TODO-1]` **ADM-009** (Administrace, RBAC & řízení) Editor vlastních rolí a oprávnění přímo v UI (matice modul × akce: číst/psát/mazat) — Matice oprávnění modul × čtení/zápis existuje v Uživatelé & role; chybí vlastní pojmenované role.
 - `[TODO-1]` **ADM-010** (Administrace, RBAC & řízení) Dočasná delegace oprávnění / zastupování (např. plná moc od do) — Dočasná delegace oprávnění (od–do).
-- `[TODO-2]` **ADM-012** (Administrace, RBAC & řízení) Interní správa úkolů / Kanban board (K udělání -> Rozpracováno -> Hotovo) pro tým — Nový modul Úkoly & Kanban.
-- `[TODO-2]` **ADM-013** (Administrace, RBAC & řízení) Přiřazování termínů, priorit a zodpovědných osob k úkolům s upomínkami — Nový modul Úkoly & Kanban.
+- `[DONE]` **ADM-012** (Administrace, RBAC & řízení) Interní správa úkolů / Kanban board (K udělání -> Rozpracováno -> Hotovo) pro tým — Modul Úkoly & Kanban (migrace 015, klíč `tasks`): Admin → Úkoly, sloupce K udělání / Rozpracováno / Hotovo, drag & drop i ovládání klávesnicí, filtr „jen moje“ a podle týmu.
+- `[DONE]` **ADM-013** (Administrace, RBAC & řízení) Přiřazování termínů, priorit a zodpovědných osob k úkolům s upomínkami — Termín, priorita, tým a až 10 zodpovědných osob; cron `POST /api/cron/tasks` (denně ráno) pošle zodpovědným souhrn úkolů s termínem zítra nebo po termínu, nejvýš jednou denně.
 - `[TODO-2]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
 - `[DONE]` **ADM-015** (Administrace, RBAC & řízení) Centrální správa nastavení webu přes UI (název, kontakty, sociální sítě, feature flags) — Admin → Nastavení (název, kontakt, banner).
 - `[DONE]` **ADM-016** (Administrace, RBAC & řízení) Feature flags (zapínání a vypínání celých modulů: e-shop, půjčovna, hlasování, AI) — Feature flagy modulů.
@@ -171,8 +171,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-026** (Administrace, RBAC & řízení) Správa překladů (CZ/EN) statických textů webu přímo z admin rozhraní — Nový modul Správa překladů z adminu.
 - `[TODO-2]` **ADM-027** (Administrace, RBAC & řízení) Správa menu a navigace webu (přidávání odkazů, změna pořadí drag & drop) — Nový modul Správa menu.
 - `[TODO-2]` **ADM-028** (Administrace, RBAC & řízení) Správce médií (Media library) pro nahrávání, ořez a znovupoužití obrázků — Nový modul Media library.
-- `[TODO-2]` **ADM-029** (Administrace, RBAC & řízení) Interní CRM pro kontakty na partnery, sponzory, dodavatele a fakultní úředníky — Nový modul CRM partnerů.
-- `[TODO-2]` **ADM-030** (Administrace, RBAC & řízení) Připomínky follow-upů u sponzorů a partnerů ('Ozvěte se za 14 dní') — Nový modul CRM partnerů.
+- `[DONE]` **ADM-029** (Administrace, RBAC & řízení) Interní CRM pro kontakty na partnery, sponzory, dodavatele a fakultní úředníky — Interní CRM v Admin → Partneři: organizace (typ, fáze, IČO/DIČ, zodpovědná osoba, poznámky), kontaktní osoby a historie komunikace; čtení jen s partners/view.
+- `[DONE]` **ADM-030** (Administrace, RBAC & řízení) Připomínky follow-upů u sponzorů a partnerů ('Ozvěte se za 14 dní') — Termín follow-upu u organizace (rychlé volby 14/30/90 dní); cron `POST /api/cron/partners` pošle zodpovědné osobě připomínku (bez ní správcům s partners/edit).
 - `[TODO-2]` **ADM-031** (Administrace, RBAC & řízení) Správa stížností, podnětů a zpráv z kontaktního formuláře jako ticketovací systém — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
 - `[TODO-2]` **ADM-032** (Administrace, RBAC & řízení) Sledování SLA / neřešených zpráv (upozornění, pokud zpráva čeká déle než 3 dny) — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
 - `[TODO-1]` **ADM-033** (Administrace, RBAC & řízení) Rychlé klávesové zkratky a Command Palette (Ctrl+K) v administraci — Command palette Ctrl+K v adminu.
@@ -189,11 +189,11 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-045** (Administrace, RBAC & řízení) Automatický audit stavu implementace roadmapy (kontrola souborů a DB tabulek) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[TODO-2]` **ADM-046** (Administrace, RBAC & řízení) Možnost pro členy výboru hlasovat o prioritách nových funkcí webu v roadmapě — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[TODO-2]` **ADM-047** (Administrace, RBAC & řízení) Tlačítko 'Nahlásit chybu na webu' přímo v adminu (uloží URL, roli, prohlížeč, screenshot) — Nový modul Hlášení chyb.
-- `[TODO-2]` **ADM-048** (Administrace, RBAC & řízení) Zápisník / sdílené poznámky výboru v adminu (rychlý scratchpad) — Nový modul Úkoly & Kanban.
+- `[DONE]` **ADM-048** (Administrace, RBAC & řízení) Zápisník / sdílené poznámky výboru v adminu (rychlý scratchpad) — Zápisník výboru v Admin → Úkoly (`task_notes`): připnuté poznámky, ochrana proti přepsání cizí změny (409 conflict).
 - `[TODO-2]` **ADM-049** (Administrace, RBAC & řízení) Export celého obsahu adminu pro archivaci na konci funkčního období výboru — Nový modul Archivace funkčního období (export).
 - `[TODO-2]` **ADM-050** (Administrace, RBAC & řízení) Nastavení pracovní doby / tichých hodin pro nekritické notifikace — Nový modul Preference notifikací (bez Discordu).
 - `[DONE]` **ADM-051** (Administrace, RBAC & řízení) Kontrola kvality před publikací akce/článku (chybí obrázek, krátký popis, chybí EN překlad) — Kontrola kvality článku před publikací.
-- `[TODO-2]` **ADM-052** (Administrace, RBAC & řízení) Evidence klíčových smluvních partnerů a termínů prodloužení spolupráce — Nový modul CRM partnerů.
+- `[DONE]` **ADM-052** (Administrace, RBAC & řízení) Evidence klíčových smluvních partnerů a termínů prodloužení spolupráce — Smlouvy s partnery (hodnota, platnost, PDF v privátním bucketu `partner-contracts`, stažení podepsaným odkazem), štítek „Smlouva končí“ v přehledu.
 - `[TODO-2]` **ADM-053** (Administrace, RBAC & řízení) Modul pro správu soutěží a giveaway (losování výherce z účastníků/členů) — Nový modul Soutěže & giveaway.
 - `[TODO-2]` **ADM-054** (Administrace, RBAC & řízení) Rychlý přehled vytížení databáze, úložiště a API limitů přímo v technickém adminu — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
 - `[DONE]` **VOT-002** (Hlasování, ankety & komunita) Podpora tajného hlasování (systém ví, že jsi hlasoval, ale ne jak jsi hlasoval) — Tajné hlasování (oddělení účasti a hlasu).
@@ -204,15 +204,15 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **VOT-007** (Hlasování, ankety & komunita) Časové okno hlasování (automatické otevření a uzavření s odpočtem) — **Nově (migrace 012):** `voting_questions.opens_at / closes_at`, odpočet v kabině i projekci, cast_vote() po konci odmítne, cron `/api/cron/voting` otevírá a uzavírá.
 - `[DONE]` **VOT-008** (Hlasování, ankety & komunita) Automatické upozornění členům, kteří ještě nehlasovali (24h před koncem) — **Nově (migrace 012):** `voting_sessions.remind_non_voters` (výchozí false), e-mail 24 h před `closes_at` jen nehlasujícím (`lib/voting-reminders.ts`).
 - `[TODO-1]` **VOT-009** (Hlasování, ankety & komunita) Hlasování s možností více odpovědí (multiple choice) nebo prioritního řazení (ranked choice) — Multiple choice hotové; chybí ranked choice.
-- `[TODO-2]` **VOT-010** (Hlasování, ankety & komunita) Veřejné rychlé ankety pro studenty FAPPZ (téma příští akce, barva mikiny, film na promítání) — Nový modul Veřejné ankety.
-- `[TODO-2]` **VOT-011** (Hlasování, ankety & komunita) Ochrana veřejných anket proti vícenásobnému hlasování (rate limit / ČZU e-mail / přihlášení) — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-010** (Hlasování, ankety & komunita) Veřejné rychlé ankety pro studenty FAPPZ (téma příští akce, barva mikiny, film na promítání) — Modul Veřejné ankety (migrace 016, klíč `polls`): `/ankety` a `/ankety/[slug]`, jedna nebo více odpovědí, plánované otevření a automatické uzavření, výsledky podle nastavení (vždy / po hlasování / po uzavření / jen správci).
+- `[DONE]` **VOT-011** (Hlasování, ankety & komunita) Ochrana veřejných anket proti vícenásobnému hlasování (rate limit / ČZU e-mail / přihlášení) — Volitelně: hlasování jen přihlášených (1 hlas na účet), nebo anonymně (httpOnly cookie zařízení + limit 5 hlasů / 10 min a 30 / h na IP). V DB je jen HMAC klíč hlasujícího odděleně od volby; atomicky přes `cast_poll_vote()`.
 - `[DONE]` **VOT-012** (Hlasování, ankety & komunita) Live výsledky hlasování v režimu promítání na plátno (pro valnou hromadu nebo akce) — 16:9 projekce.
 - `[TODO-2]` **VOT-013** (Hlasování, ankety & komunita) Integrace nástroje 'Linka od Pupenu' (vyhledávání interních telefonních klapek ČZU) do portálu — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
 - `[TODO-1]` **VOT-024** (Hlasování, ankety & komunita) Možnost přidat k hlasovacímu bodu přílohy (návrh rozpočtu, text změny stanov) — Přílohy k hlasovacímu bodu.
 - `[TODO-1]` **VOT-025** (Hlasování, ankety & komunita) Diskuzní vlákno přímo pod hlasovacím bodem pro debatu před odevzdáním hlasu — Diskuzní vlákno pod bodem.
 - `[DONE]` **VOT-026** (Hlasování, ankety & komunita) Možnost změnit svůj hlas do doby, než se hlasování uzavře (u netajného hlasování) — **Nově (migrace 012):** `allow_vote_change` (výchozí false, check zakazuje u tajného bodu), cast_vote() nahradí jmenovitý hlas.
 - `[DONE]` **VOT-027** (Hlasování, ankety & komunita) Kryptografické ověření (receipt hash) u tajného hlasování, že můj hlas byl započítán — **Nově (migrace 012):** Potvrzení: cast_vote() vrátí náhodný kód, DB drží jen SHA-256; `/api/voting/receipt` řekne jen „započteno ano/ne“.
-- `[TODO-2]` **VOT-028** (Hlasování, ankety & komunita) Anketa spokojenosti členů s fungováním spolku jednou za semestr — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-028** (Hlasování, ankety & komunita) Anketa spokojenosti členů s fungováním spolku jednou za semestr — Typ ankety Spokojenost (stupnice 1–5 s průměrem), cílová skupina „jen přihlášení“; na další semestr se zkopíruje tlačítkem Duplikovat.
 - `[TODO-1]` **VOT-029** (Hlasování, ankety & komunita) Propojení hlasování s kalendářem a úkoly (schválený návrh může založit úkol) — Schválený bod → úkol / událost (po vzniku modulů úkolů a kalendáře).
 - `[TODO-2]` **AUT-003** (Automatizace & workflow) Automatický onboarding nového člena (po schválení: účet -> uvítací mail -> Discord role -> úkol) — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
 - `[TODO-2]` **AUT-004** (Automatizace & workflow) Automatický offboarding člena (ukončení -> odebrání RBAC, Discord rolí, upozornění na klíče/Mailcow) — Offboarding člena (bez Discord rolí); patří k modulu Přihlášky / členství.
@@ -226,7 +226,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **AUT-025** (Automatizace & workflow) Automatické sledování volného místa na disku, RAM a CPU na Contabo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[DONE]` **AUT-026** (Automatizace & workflow) Automatické čištění starých logů, dočasných souborů a soft-deleted položek po 30/90 dnech — Crony audit-retention a content-retention.
 - `[TODO-2]` **AUT-027** (Automatizace & workflow) Automatická optimalizace a převod nahraných obrázků do WebP/AVIF + generace miniatur — Převod obrázků do WebP/AVIF a miniatury (rozšíření uploadu; patří k Media library).
-- `[TODO-2]` **AUT-044** (Automatizace & workflow) Automatické upozornění při neřešeném podnětu ve schránce důvěry déle než 48 hodin — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **AUT-044** (Automatizace & workflow) Automatické upozornění při neřešeném podnětu ve schránce důvěry déle než 48 hodin — Cron `POST /api/cron/trustbox`: upozornění řešitelům na podnět bez reakce déle než 48 h (bez obsahu).
 - `[TODO-2]` **AUT-045** (Automatizace & workflow) Automatické hlídání nově publikovaných PDF harmonogramů na webu FAPPZ/ČZU (změna souboru) — Modul Kalendář: hlídání a vytěžování PDF harmonogramů.
 - `[TODO-2]` **AI-002** (AI funkce & chytrý asistent) AI chatbot pro prváky a studenty FAPPZ na veřejném webu (RAG nad znalostní bází Pupenu a ČZU) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
 - `[TODO-2]` **AI-003** (AI funkce & chytrý asistent) Omezení veřejného AI chatbota striktně na ověřené zdroje s citacemi (prevence halucinací) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
@@ -250,7 +250,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-1]` **SEC-008** (Supabase, bezpečnost & GDPR) Povinné dvoufázové ověření (2FA / TOTP / Passkeys) pro všechny role s přístupem do adminu — Povinné 2FA (TOTP) pro admin role (flag v DB je připravený, výchozí vypnuto).
 - `[TODO-2]` **SEC-009** (Supabase, bezpečnost & GDPR) Podpora Passkeys (otisk prstu / Face ID) pro bezheslové přihlášení do portálu — Nový modul Passkeys (WebAuthn); flag `auth.methods.passkeys` je připravený a vypnutý.
 - `[TODO-2]` **SEC-010** (Supabase, bezpečnost & GDPR) Cloudflare Zero Trust / Access před citlivými interními rozhraními (např. Supabase Studio) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **SEC-011** (Supabase, bezpečnost & GDPR) Šifrování vysoce citlivých polí na aplikační úrovni (např. obsah schránky důvěry, čísla účtů) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[TODO-2]` **SEC-011** (Supabase, bezpečnost & GDPR) Šifrování vysoce citlivých polí na aplikační úrovni (např. obsah schránky důvěry, čísla účtů) — Hotové pro Schránku důvěry (AES-256-GCM, `lib/trustbox-crypto.ts`); čísla účtů dostanou šifrování s modulem Finance.
 - `[TODO-1]` **SEC-012** (Supabase, bezpečnost & GDPR) Kompletní GDPR modul: evidence účelů zpracování a verzovaných souhlasů uživatelů — Registr účelů zpracování a verzovaných souhlasů (rozšíření `user_consents`).
 - `[DONE]` **SEC-013** (Supabase, bezpečnost & GDPR) Samoobslužný export všech osobních dat uživatele ('Stáhnout moje data' – JSON/PDF) dle GDPR — **Nově (migrace 012):** `GET /api/me/export` (JSON), panel „Moje data“ na stránce ochrany údajů, přepínač `gdpr.self_service.export` (výchozí false).
 - `[DONE]` **SEC-014** (Supabase, bezpečnost & GDPR) Automatizovaný proces 'Právo být zapomenut' (anonymizace účtu při zachování účetních dokladů) — **Nově (migrace 012):** `POST /api/me/erase` + `anonymize_user_personal_data()`, účetní údaje zůstávají, admin/superadmin blokováni, přepínač výchozí false.
@@ -269,7 +269,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **MEM-021** (Členský portál & evidence) Evidence ISIC / studentského průkazu ČZU (pro ověření statusu studenta) — **Zadání:** ověření studenta volitelné přes studentský mail — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
 - `[DONE]` **MEM-033** (Členský portál & evidence) Přihlášení přes Google / Microsoft (ČZU účet) nebo Discord OAuth — **Zadání:** Možnost přihlásit se přes google, passkey, username/heslo, mail/heslo, magic link — E-mail/heslo, username/heslo, magic link, Google. Passkeys čekají na vlastní modul (SEC-009).
 - `[TODO-2]` **DOC-044** (Dokumenty, PDF & certifikáty) Automatické zálohování finálních PDF dokumentů i na externí úložiště (např. Google Drive/S3) — **Zadání:** volitelné — Volitelná záloha PDF na externí úložiště (modul Dokumenty).
-- `[TODO-2]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Modul Schránka důvěry (migrace 014): `/schranka-duvery` bez přihlášení, e-mail *.czu.cz se neukládá (jen se na něj pošle kód, který zároveň ověřuje), výzva řešitele k dobrovolnému doplnění údajů (formulář s vybranými poli).
 - `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
 - `[TODO-2]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Nový modul E-shop včetně předobjednávek.
 - `[TODO-2]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
@@ -583,7 +583,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **COM-042** (Mailcow, newslettery & PR) Sledování zmínek o Pupenu na webu/médiích (archiv odkazů a článků 'Napsali o nás') — Nový modul Newsletter, PR & Mailcow.
 - `[TODO-2]` **COM-044** (Mailcow, newslettery & PR) Možnost poslat zprávu všem členům konkrétního pracovního týmu z jednoho formuláře — Nový modul Pracovní týmy.
 - `[TODO-2]` **COM-045** (Mailcow, newslettery & PR) Automatické zasílání shrnutí týdne ('Weekly digest') členům výboru každé pondělí ráno — Weekly digest pro výbor e-mailem (bez Discordu); modul Notifikace.
-- `[TODO-2]` **COM-046** (Mailcow, newslettery & PR) Podpora rich-text / obrázků v hlášení ze schránky důvěry — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **COM-046** (Mailcow, newslettery & PR) Podpora rich-text / obrázků v hlášení ze schránky důvěry — Obrázky v podnětu i odpovědích (max. 3, překódování přes sharp bez EXIF/GPS, šifrované); text s odstavci, bez HTML editoru (záměrně kvůli bezpečnosti).
 - `[TODO-2]` **COM-047** (Mailcow, newslettery & PR) Export kontaktů odběratelů do CSV s respektem k GDPR souhlasům — Nový modul Newsletter, PR & Mailcow.
 - `[TODO-2]` **COM-048** (Mailcow, newslettery & PR) Automatické vypnutí newsletteru neaktivním kontaktům, kteří rok neotevřeli žádný mail — Nový modul Newsletter, PR & Mailcow.
 - `[TODO-2]` **COM-050** (Mailcow, newslettery & PR) Šablona pro oslovovací e-mail sponzorům s možností sledovat, zda si ho otevřeli — Nový modul Newsletter, PR & Mailcow.
@@ -596,13 +596,13 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **VOT-022** (Hlasování, ankety & komunita) Jednoduchý pub-kvíz / kvízovací modul pro akce v Klubu B nebo klubovně — Nový modul Pub kvíz.
 - `[TODO-2]` **VOT-030** (Hlasování, ankety & komunita) Systém petic / otevřených dopisů studentů FAPPZ (pokud spolek sbírá podpisy) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-2]` **VOT-031** (Hlasování, ankety & komunita) Spolková burza skript a učebnic (pozn.: dříve se nedělala, zvážit zda má smysl jako online sekce) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
-- `[TODO-2]` **VOT-033** (Hlasování, ankety & komunita) Fotokoutek / fotosoutěž na webu s hlasováním studentů o nejlepší fotku semestru — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-033** (Hlasování, ankety & komunita) Fotokoutek / fotosoutěž na webu s hlasováním studentů o nejlepší fotku semestru — Typ ankety Fotosoutěž: možnosti s fotkami (upload bez EXIF do `public-assets/content/polls`), hlasování o nejlepší fotku.
 - `[TODO-2]` **VOT-034** (Hlasování, ankety & komunita) Katalog studentských spolků na ČZU (spřátelené spolky a kontakty) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-1]` **VOT-035** (Hlasování, ankety & komunita) Hlasování pomocí QR kódu na fyzické schůzi (rychlé sčítání rukou digitálně) — QR kód na schůzi přímo do hlasovací kabiny.
 - `[TODO-1]` **VOT-036** (Hlasování, ankety & komunita) Archiv všech uzavřených hlasování a usnesení s fulltextovým vyhledáváním — Archiv uzavřených hlasování a usnesení s vyhledáváním.
 - `[TODO-1]` **VOT-037** (Hlasování, ankety & komunita) Váhované hlasování (např. při rovnosti hlasů rozhoduje hlas předsedkyně dle stanov) — Rozhodující hlas předsedy při rovnosti (volitelně).
 - `[TODO-1]` **VOT-038** (Hlasování, ankety & komunita) Šablony hlasování (přijetí člena, schválení výdaje, změna stanov, volba výboru) — Šablony bodů (přijetí člena, výdaj, změna stanov, volba výboru).
-- `[TODO-2]` **VOT-039** (Hlasování, ankety & komunita) Export výsledků ankety do grafu (PNG/SVG) pro sdílení na Instagram Stories — Nový modul Veřejné ankety.
+- `[DONE]` **VOT-039** (Hlasování, ankety & komunita) Export výsledků ankety do grafu (PNG/SVG) pro sdílení na Instagram Stories — Export výsledků do SVG a PNG 1080×1920 (Instagram Stories) přímo v prohlížeči, na veřejné stránce i v adminu.
 - `[DONE]` **VOT-040** (Hlasování, ankety & komunita) Možnost 'Zdržet se hlasování' jasně oddělená od 'Nehlasoval' — „Zdržel se“ oddělené od „Nehlasoval“.
 - `[TODO-2]` **VOT-041** (Hlasování, ankety & komunita) Sekce 'Ztráty a nálezy' z akcí Pupenu a klubovny A341 — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-2]` **VOT-042** (Hlasování, ankety & komunita) Spolkový playlist (např. propojení na Spotify playlist pro klubovnu a akce) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
@@ -613,7 +613,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **INT-011** (Integrace & externí služby) Napojení na Mailcow API (správa schránek, aliasů, kvót, statistik) — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-012** (Integrace & externí služby) Napojení na bankovní API (Fio banka) nebo IMAP parser (Air Bank) pro automatické platby — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-014** (Integrace & externí služby) Integrace Zásilkovny (Packeta API + výběr výdejního místa + tisk štítků) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-015** (Integrace & externí služby) Integrace s ARES API (automatické doplnění údajů partnera/sponzora podle IČO) — Nový modul CRM partnerů.
+- `[DONE]` **INT-015** (Integrace & externí služby) Integrace s ARES API (automatické doplnění údajů partnera/sponzora podle IČO) — Tlačítko ARES u IČO: kontrola součtu, dotaz na veřejné bezplatné API ARES (jen IČO, timeout 6 s, limit 20/min), doplní název, DIČ a sídlo.
 - `[TODO-2]` **INT-017** (Integrace & externí služby) Meta Graph API (automatické publikování naplánovaných příspěvků na Facebook/Instagram) — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-018** (Integrace & externí služby) YouTube Data API (automatické načítání nových videí ze spolkového kanálu na web) — Nový modul Videa (YouTube).
 - `[DONE]` **INT-019** (Integrace & externí služby) Integrace s Mapami (Mapy.cz / OpenStreetMap / Google Maps) pro lokace akcí a kampus — Odkazy na Mapy.cz / Google / OSM.
@@ -647,7 +647,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **AUT-012** (Automatizace & workflow) Automatické upomínky nevrácených věcí z půjčovny (1 den předem, v den vrácení, po termínu) — Modul Sklad & půjčovna.
 - `[EXCLUDED]` **AUT-015** (Automatizace & workflow) Automatická publikace nově schválené akce/článku na Discord — Publikace na Discord: Discord je zakázaný (CLAUDE.md).
 - `[TODO-2]` **AUT-016** (Automatizace & workflow) Automatické připomenutí PR týmu X dní před akcí ('Za 14 dní je akce, chybí plakát') — Modul PR & redakční kalendář.
-- `[TODO-2]` **AUT-018** (Automatizace & workflow) Automatické upozornění na blížící se expiraci smluv, plných mocí, domén a SSL — Hlídání expirací smluv a domén (modul Dokumenty / CRM).
+- `[TODO-2]` **AUT-018** (Automatizace & workflow) Automatické upozornění na blížící se expiraci smluv, plných mocí, domén a SSL — Hotové pro smlouvy partnerů (cron `/api/cron/partners`, upozornění `renewal_notice_days` předem). Plné moci, domény a SSL zatím ne.
 - `[TODO-2]` **AUT-019** (Automatizace & workflow) Automatický týdenní souhrn ('Weekly digest') pro výbor na e-mail/Discord každé pondělí — Weekly digest pro výbor e-mailem (bez Discordu); modul Notifikace.
 - `[TODO-2]` **AUT-020** (Automatizace & workflow) Automatický měsíční finanční report (příjmy, výdaje, zůstatek) pro pokladníka a vedení — Modul Finance (měsíční reporty a export pro účetní).
 - `[TODO-2]` **AUT-021** (Automatizace & workflow) Automatické zálohování databáze Supabase (pg_dump) každý den s šifrovaným přenosem mimo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
@@ -740,7 +740,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SEC-032** (Supabase, bezpečnost & GDPR) Anonymizace produkčních dat při kopírování do pupen-sandbox (maskování e-mailů a telefonů) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-033** (Supabase, bezpečnost & GDPR) Email sink / Mailpit v prostředí pupen-sandbox (všechny testovací maily končí v lokálním náhledu) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[DONE]` **SEC-034** (Supabase, bezpečnost & GDPR) Zásady ochrany osobních údajů (Privacy Policy) a Podmínky užití přímo na webu — `/ochrana-osobnich-udaju`.
-- `[TODO-2]` **SEC-035** (Supabase, bezpečnost & GDPR) Jasné právní podmínky pro anonymní schránku důvěry (co se ukládá, zda se maže IP adresa) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
+- `[DONE]` **SEC-035** (Supabase, bezpečnost & GDPR) Jasné právní podmínky pro anonymní schránku důvěry (co se ukládá, zda se maže IP adresa) — Sekce „Co ukládáme“ na `/schranka-duvery`: e-mail, IP, obsah, kód, přístup, retence a logy serverů.
 - `[TODO-2]` **SEC-036** (Supabase, bezpečnost & GDPR) Kontrola vlastnictví domény pupen.org, VPS a účtů (přístupy uložené bezpečně i pro předsedkyni) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-037** (Supabase, bezpečnost & GDPR) Sdílený správce hesel pro spolek (např. self-hosted Vaultwarden / Bitwarden) pro spolkové účty — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-1]` **SEC-038** (Supabase, bezpečnost & GDPR) Periodická kontrola oprávnění v adminu jednou za semestr ('Mají tito lidé stále mít přístup?') — Semestrální revize oprávnění v adminu.

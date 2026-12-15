@@ -49,7 +49,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
 
   return (
     <PageShell>
-      <PageIntro icon={CalendarDays} badge={t.badge} title={t.title} subtitle={t.subtitle} />
+      <PageIntro compact icon={CalendarDays} badge={t.badge} title={t.title} subtitle={t.subtitle} />
       <CalendarView items={items} today={today} range={{ from, to }} initialView={view} initialAnchor={anchor} initialFilters={filters} />
     </PageShell>
   );

@@ -2,13 +2,17 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Design Shell smoke', () => {
   for (const lang of ['cs', 'en'] as const) {
-    test(`/${lang} renders hero, prepared sections, navbar and footer`, async ({ page }) => {
+    test(`/${lang} renders hero, prepared sections, navbar and footer`, async ({ page, request }) => {
+      // Sekce Akce a Novinky se od Modulu 2 vykreslují jen u modulů viditelných pro návštěvníka.
+      const { modules } = (await (await request.get('/api/site/modules')).json()) as { modules: string[] };
       const res = await page.goto(`/${lang}`, { waitUntil: 'domcontentloaded' });
       expect(res?.status()).toBe(200);
       await expect(page.locator('h1').first()).toBeVisible();
-      for (const id of ['o-nas', 'akce', 'novinky', 'kontakt']) {
+      for (const id of ['o-nas', 'kontakt']) {
         await expect(page.locator(`#${id}`)).toHaveCount(1);
       }
+      await expect(page.locator('#akce')).toHaveCount(modules.includes('events') ? 1 : 0);
+      await expect(page.locator('#novinky')).toHaveCount(modules.includes('news') ? 1 : 0);
       await expect(page.locator('nav').first()).toBeVisible();
       await expect(page.locator('footer')).toBeVisible();
     });

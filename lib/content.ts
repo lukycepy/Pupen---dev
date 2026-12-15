@@ -12,9 +12,9 @@ export type Lang = 'cs' | 'en';
 export const CONTENT_MODULES = ['news', 'events', 'documents', 'faq', 'contact', 'clubroom', 'links', 'about'] as const;
 export type ContentModule = (typeof CONTENT_MODULES)[number];
 /** Moduly s veřejnou stránkou mimo Moduly 2 a 4 (každý má vlastní migraci a řádek v module_settings). */
-export const EXTRA_SITE_MODULES = ['calendar'] as const;
+export const EXTRA_SITE_MODULES = ['calendar', 'trustbox', 'polls', 'partners'] as const;
 export type ExtraSiteModule = (typeof EXTRA_SITE_MODULES)[number];
-/** Všechny moduly s veřejnou stránkou (Modul 2, Členský portál a Hlasování z Modulu 4, Kalendář). */
+/** Všechny moduly s veřejnou stránkou (Modul 2, Členský portál a Hlasování z Modulu 4, Kalendář, Schránka důvěry). */
 export type SiteModule = ContentModule | MemberModule | ExtraSiteModule;
 
 /** Moduly spravované v záložce „Obsah & zprávy“. */

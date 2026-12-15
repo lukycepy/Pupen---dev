@@ -29,3 +29,20 @@ export async function authFetch<T>(path: string, init: RequestInit = {}): Promis
   if (!res.ok) throw new ApiError(res.status, typeof body?.error === 'string' ? body.error : 'server_error');
   return body as T;
 }
+
+/** GET binárních dat z vlastního API s Bearer tokenem (např. dešifrované přílohy). */
+export async function authFetchBlob(path: string): Promise<Blob> {
+  let token: string | null = null;
+  try {
+    const { data } = await getSupabase().auth.getSession();
+    token = data.session?.access_token ?? null;
+  } catch {
+    token = null;
+  }
+  const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: 'no-store' });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, typeof body?.error === 'string' ? body.error : 'server_error');
+  }
+  return res.blob();
+}
