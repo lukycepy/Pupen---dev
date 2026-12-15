@@ -3,11 +3,16 @@
  * Bez přístupu k DB, používá je server (API, stránky) i klient (admin editor).
  */
 
+import type { MemberModule } from '@/lib/members';
+import { normalizeCustomFields, type CustomField } from '@/lib/registrations';
+
 export type Lang = 'cs' | 'en';
 
 /** Klíče modulů z migrace 005 (vše výchozí 'hidden'). */
 export const CONTENT_MODULES = ['news', 'events', 'documents', 'faq', 'contact', 'clubroom', 'links', 'about'] as const;
 export type ContentModule = (typeof CONTENT_MODULES)[number];
+/** Všechny moduly s veřejnou stránkou (Modul 2 + Členský portál a Hlasování z Modulu 4). */
+export type SiteModule = ContentModule | MemberModule;
 
 /** Moduly spravované v záložce „Obsah & zprávy“. */
 export const CONTENT_TAB_MODULES = ['documents', 'faq', 'links', 'contact', 'about', 'clubroom'] as const;
@@ -98,10 +103,21 @@ export type PublicEvent = {
   series_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Modul 3: registrace (CUST-001: výchozí vypnuto). */
+  registration_enabled: boolean;
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
+  price_czk: number;
+  price_member_czk: number | null;
+  waitlist_enabled: boolean;
+  custom_fields: CustomField[];
+  registration_retention_days: number;
 };
 
 export type AdminEvent = PublicEvent & {
   private_token: string | null;
+  payment_iban: string | null;
+  payment_vs_prefix: string | null;
   lessons_learned: string;
   deleted_at: string | null;
   created_by: string | null;
@@ -112,7 +128,7 @@ export type OrganizerShift = { id: string; event_id: string; role: string; perso
 
 /** Sloupce, které smí anon/authenticated číst (práva na sloupce v migraci 005). */
 export const EVENT_PUBLIC_COLUMNS =
-  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at';
+  'id, slug, title_cs, title_en, description_cs, description_en, event_type, location_name, location_address, location_instructions_cs, location_instructions_en, map_links, starts_at, ends_at, capacity, cover_image_url, status, visibility, is_featured, co_organizers, series_id, created_at, updated_at, registration_enabled, registration_opens_at, registration_closes_at, price_czk, price_member_czk, waitlist_enabled, custom_fields, registration_retention_days';
 
 // ---------------------------------------------------------------------------
 // Dokumenty, FAQ, kontakt
@@ -398,6 +414,14 @@ export function normalizeEvent<T extends Record<string, unknown>>(row: T): T & P
     ...row,
     map_links: normalizeMapLinks(row.map_links),
     co_organizers: normalizeCoOrganizers(row.co_organizers),
+    registration_enabled: row.registration_enabled === true,
+    registration_opens_at: typeof row.registration_opens_at === 'string' ? row.registration_opens_at : null,
+    registration_closes_at: typeof row.registration_closes_at === 'string' ? row.registration_closes_at : null,
+    price_czk: Number(row.price_czk) || 0,
+    price_member_czk: row.price_member_czk === null || row.price_member_czk === undefined ? null : Number(row.price_member_czk),
+    waitlist_enabled: row.waitlist_enabled !== false,
+    custom_fields: normalizeCustomFields(row.custom_fields),
+    registration_retention_days: Number(row.registration_retention_days) || 90,
   } as T & PublicEvent;
 }
 

@@ -32,6 +32,7 @@ import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
+import { ParticipantsSection, RegistrationSettings, regFields, toRegForm, validateRegForm, type RegForm } from './EventRegistrations';
 
 type ListResponse = { items: AdminEvent[]; canEdit: boolean };
 type DetailResponse = { item: AdminEvent; checklist: ChecklistItem[]; shifts: OrganizerShift[] };
@@ -204,6 +205,7 @@ function EventDetail({ id, canEdit, onClose, onOpen }: { id: string; canEdit: bo
   return (
     <div className="space-y-6">
       <EventEditor initial={item} canEdit={canEdit} onClose={onClose} onSaved={() => undefined} />
+      <ParticipantsSection eventId={item.id} />
       <PrivateLinkSection event={item} canEdit={canEdit} />
       <QrSection event={item} />
       {canEdit ? <DuplicateSection event={item} onOpen={onOpen} /> : null}
@@ -238,6 +240,7 @@ type Form = {
   is_featured: boolean;
   co_organizers: CoOrganizer[];
   lessons_learned: string;
+  registration: RegForm;
 };
 
 function toForm(e: AdminEvent | null): Form {
@@ -266,6 +269,7 @@ function toForm(e: AdminEvent | null): Form {
     is_featured: e?.is_featured ?? false,
     co_organizers: e?.co_organizers ?? [],
     lessons_learned: e?.lessons_learned ?? '',
+    registration: toRegForm(e),
   };
 }
 
@@ -312,6 +316,7 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
     for (const key of ['mapy_cz', 'google_maps', 'osm'] as const) if (!HTTPS_OR_EMPTY.test(form[key].trim())) next[key] = t.editor.invalidUrl;
     if (form.capacity && !(Number.isInteger(Number(form.capacity)) && Number(form.capacity) >= 1)) next.capacity = t.errors.invalid_input;
     if (form.co_organizers.some((c) => !c.name.trim() || !HTTPS_OR_EMPTY.test(c.url.trim()))) next.co = t.editor.invalidUrl;
+    Object.assign(next, validateRegForm(form.registration, { invalid: t.errors.invalid_input, iban: t.registrations.ibanInvalid, fields: t.registrations.fieldsInvalid }));
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -343,6 +348,7 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
     is_featured: form.is_featured,
     co_organizers: form.co_organizers.map((c) => ({ name: c.name.trim(), url: c.url.trim() })),
     lessons_learned: form.lessons_learned,
+    ...regFields(form.registration),
   });
 
   const mutation = useMutation({
@@ -453,6 +459,8 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
         />
         {form.visibility === 'private_link' && !initial?.private_token ? <p className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.events.privateAfterSave}</p> : null}
       </EditorCard>
+
+      <RegistrationSettings value={form.registration} onChange={(v) => set('registration', v)} disabled={disabled} errors={errors} />
 
       <EditorCard title={t.events.coOrganizersTitle}>
         {form.co_organizers.map((c, i) => (

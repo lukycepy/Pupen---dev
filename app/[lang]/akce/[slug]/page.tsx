@@ -11,7 +11,9 @@ import { SLUG_RE, buildMapLinks, pick } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
-import { getEvent, relatedEvents } from '@/lib/public-content';
+import { getEvent, getEventRegistrationStats, relatedEvents } from '@/lib/public-content';
+import { registrationWindow } from '@/lib/registrations';
+import RegistrationPanel from './RegistrationPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +55,9 @@ export default async function EventPage(props: Props) {
   const t = dict.eventsPage;
   const maps = buildMapLinks(event);
   const related = await relatedEvents(event);
+  // Registrace (Modul 3): jen se zapnutým přepínačem akce (CUST-001), obsazenost jen jako počty.
+  const regWindow = registrationWindow(event);
+  const regStats = regWindow === 'disabled' ? null : await getEventRegistrationStats(event.id);
   const instructions = pick(event, 'location_instructions', lang);
   const icsHref = `/api/events/${event.slug}/ics?lang=${lang}${event.visibility === 'private_link' && token ? `&token=${encodeURIComponent(token)}` : ''}`;
   const mapButton =
@@ -112,6 +117,9 @@ export default async function EventPage(props: Props) {
         </div>
 
         <aside className="space-y-6">
+          {regWindow !== 'disabled' ? (
+            <RegistrationPanel event={event} window={regWindow} stats={regStats} privateToken={event.visibility === 'private_link' ? token : null} />
+          ) : null}
           <div className="space-y-5 rounded-[2rem] border-2 border-black p-6 dark:border-white">
             <div>
               <h2 className="mb-1 flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">

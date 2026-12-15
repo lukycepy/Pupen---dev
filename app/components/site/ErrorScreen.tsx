@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
-import type { ContentModule } from '@/lib/content';
+import type { SiteModule } from '@/lib/content';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { fmt } from '@/lib/format';
 
@@ -27,12 +27,12 @@ export default function ErrorScreen({
   onRetry?: () => void;
   children?: React.ReactNode;
 }) {
-  const [modules, setModules] = useState<ContentModule[]>([]);
+  const [modules, setModules] = useState<SiteModule[]>([]);
   useEffect(() => {
     let cancelled = false;
     fetch('/api/site/modules', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { modules: [] }))
-      .then((data: { modules?: ContentModule[] }) => {
+      .then((data: { modules?: SiteModule[] }) => {
         if (!cancelled) setModules(Array.isArray(data.modules) ? data.modules : []);
       })
       .catch(() => undefined);

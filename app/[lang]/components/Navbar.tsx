@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
+import Popover from '@/app/components/ui/Popover';
+import { useAuth } from '@/app/context/AuthContext';
 import Drawer from '@/app/components/ui/Drawer';
 import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
@@ -25,13 +27,24 @@ const utilityGroupClass =
 export default function Navbar({ lang, dict }: NavbarProps) {
   const pathname = usePathname() ?? '';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const moreId = React.useId();
+  const { status } = useAuth();
+  // „Přidej se“ je výzva pro nepřihlášené návštěvníky; přihlášený má vpravo uživatelské menu.
+  const showJoin = status === 'anonymous';
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setMoreOpen(false);
   }, [pathname]);
 
-  // Odkazy jen na moduly, které nejsou skryté (WEB-053). Desktop ukazuje hlavní položky, mobilní menu všechny.
+  // Odkazy jen na moduly, které nejsou skryté (WEB-053). Desktop: hlavní položky + vedlejší v nabídce „Více“,
+  // mobilní menu všechny.
   const items = buildNavItems(lang, dict, useVisibleModules());
+  const primaryItems = items.filter((item) => item.primary);
+  const secondaryItems = items.filter((item) => !item.primary);
+  const secondaryActive = secondaryItems.some((item) => isActiveNav(item, pathname, lang));
 
   const switchLangHref = (next: Locale) => {
     const segments = pathname.split('/');
@@ -61,52 +74,95 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   return (
     <nav aria-label={dict.mainLabel} className="sticky top-0 z-[10001] w-full bg-white dark:bg-black border-b-2 border-black dark:border-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex h-16 items-center justify-between gap-3">
           {/* LOGO */}
-          <Link href={`/${lang}`} className="flex items-center gap-2 sm:gap-3 group shrink-0 mr-4">
+          <Link href={`/${lang}`} className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <div className="relative flex h-8 w-8 items-center justify-center rounded-full transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
               <Image src="/logo.png" alt={dict.logoAlt} fill sizes="36px" className="logo-outline object-contain" />
             </div>
-            <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:text-lg md:max-w-[140px] xl:max-w-none dark:text-white">
+            <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:text-lg md:max-w-[140px] xl:max-w-[150px] 2xl:max-w-[220px] dark:text-white dark:group-hover:text-green-400">
               <SiteName fallback="Studentský spolek Pupen, z.s." />
             </span>
           </Link>
 
-          {/* DESKTOP MENU */}
-          <div className="hidden xl:flex items-center gap-5">
-            {items.filter((item) => item.primary).map((item) => {
+          {/* DESKTOP MENU: min-w-0 + whitespace-nowrap, aby se položky nesrážely s přepínači vpravo */}
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-4 px-4 xl:flex 2xl:gap-6">
+            {primaryItems.map((item) => {
               const active = isActiveNav(item, pathname, lang);
               return (
                 <Link
                   key={item.key}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative text-xs font-black uppercase tracking-[0.2em] transition-all duration-300 py-2 group whitespace-nowrap ${
-                    active ? 'text-green-600' : 'text-black hover:text-green-600 dark:text-white dark:hover:text-green-500'
+                  className={`relative shrink-0 whitespace-nowrap py-2 text-xs font-black uppercase tracking-[0.14em] transition-all duration-300 group ${
+                    active ? 'text-green-700 dark:text-green-400' : 'text-black hover:text-green-700 dark:text-white dark:hover:text-green-400'
                   }`}
                 >
                   {item.label}
                   <span
-                    className={`absolute bottom-0 left-0 w-full h-0.5 bg-green-600 transition-all duration-300 transform origin-left ${
+                    className={`absolute bottom-0 left-0 h-0.5 w-full origin-left transform bg-green-600 transition-all duration-300 dark:bg-green-500 ${
                       active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
                     }`}
                   />
                 </Link>
               );
             })}
+            {secondaryItems.length ? (
+              <>
+                <button
+                  ref={moreRef}
+                  type="button"
+                  onClick={() => setMoreOpen((v) => !v)}
+                  aria-expanded={moreOpen}
+                  aria-haspopup="menu"
+                  aria-controls={moreOpen ? moreId : undefined}
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-2 text-xs font-black uppercase tracking-[0.14em] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                    secondaryActive ? 'text-green-700 dark:text-green-400' : 'text-black hover:text-green-700 dark:text-white dark:hover:text-green-400'
+                  }`}
+                >
+                  {dict.more}
+                  <ChevronDown size={14} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                <Popover open={moreOpen} onClose={() => setMoreOpen(false)} anchorRef={moreRef} placement="bottom-center" zIndex={10002}>
+                  <div id={moreId} role="menu" aria-label={dict.more} className="w-56 space-y-1 p-2">
+                    {secondaryItems.map((item) => {
+                      const active = isActiveNav(item, pathname, lang);
+                      return (
+                        <Link
+                          key={item.key}
+                          role="menuitem"
+                          href={item.href}
+                          aria-current={active ? 'page' : undefined}
+                          onClick={() => setMoreOpen(false)}
+                          className={`block rounded-xl px-3 py-2.5 text-xs font-black uppercase tracking-[0.12em] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                            active
+                              ? 'bg-green-600 text-white dark:bg-green-500 dark:text-black'
+                              : 'text-black hover:bg-green-600 hover:text-white dark:text-white dark:hover:bg-green-500 dark:hover:text-black'
+                          }`}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </Popover>
+              </>
+            ) : null}
           </div>
 
           {/* ACTION BUTTONS */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden shrink-0 items-center gap-2 md:flex">
             {renderLangSwitch('md')}
             <ThemeToggleButton className={utilityButtonClass} labelToLight={dict.themeToLight} labelToDark={dict.themeToDark} />
             <NavbarAuthDesktop lang={lang} dict={dict} />
-            <Link
-              href={`/${lang}#kontakt`}
-              className="hidden lg:inline-flex h-11 items-center justify-center whitespace-nowrap rounded-2xl border-2 border-green-600 bg-green-600 px-5 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500"
-            >
-              {dict.join}
-            </Link>
+            {showJoin ? (
+              <Link
+                href={`/${lang}#kontakt`}
+                className="hidden h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border-2 border-green-600 bg-green-600 px-4 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 2xl:inline-flex dark:border-green-500 dark:bg-green-500 dark:text-black dark:hover:bg-green-400"
+              >
+                {dict.join}
+              </Link>
+            ) : null}
           </div>
 
           {/* MOBILNÍ OVLÁDÁNÍ */}
@@ -173,13 +229,15 @@ export default function Navbar({ lang, dict }: NavbarProps) {
               );
             })}
             <NavbarAuthMobile lang={lang} dict={dict} onNavigate={() => setIsMenuOpen(false)} />
-            <Link
-              href={`/${lang}#kontakt`}
-              onClick={() => setIsMenuOpen(false)}
-              className="bg-green-600 text-white px-6 py-5 rounded-2xl font-black text-center mt-6 border-2 border-green-600 hover:border-green-500"
-            >
-              {dict.joinLong}
-            </Link>
+            {showJoin ? (
+              <Link
+                href={`/${lang}#kontakt`}
+                onClick={() => setIsMenuOpen(false)}
+                className="mt-6 rounded-2xl border-2 border-green-600 bg-green-600 px-6 py-5 text-center font-black text-white hover:border-green-500 dark:border-green-500 dark:bg-green-500 dark:text-black"
+              >
+                {dict.joinLong}
+              </Link>
+            ) : null}
           </div>
         </Drawer>
       )}

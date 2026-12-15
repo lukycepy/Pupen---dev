@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, authErrorResponse, requireModulePermission } from '@/lib/auth';
 import { loadPermissionKeys } from '@/lib/admin-modules';
-import { PROFILE_COLUMNS, effectiveAccess, toProfile } from '@/lib/rbac';
+import type { AdminMembership } from '@/lib/members';
+import { PROFILE_COLUMNS, effectiveAccess, hasModulePermission, toProfile } from '@/lib/rbac';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 export const runtime = 'nodejs';
@@ -32,10 +33,26 @@ export async function GET(req: Request) {
 
     const [{ data, count, error }, permissionKeys] = await Promise.all([query, loadPermissionKeys()]);
     if (error) throw error;
+    const users = (data ?? []).map((row) => toProfile(row as Record<string, unknown>));
+
+    // Modul 4: členství vidí jen ten, kdo má oprávnění k modulu members (MEM-002). Chyba = bez členských údajů.
+    let membership: Record<string, AdminMembership> | null = null;
+    if (hasModulePermission(ctx.profile, 'members', 'view') && users.length) {
+      const { data: rows, error: memberError } = await getServerSupabase()
+        .from('profiles')
+        .select('id, is_member, member_since, member_position')
+        .in('id', users.map((u) => u.id));
+      if (memberError) console.error('[admin/users] Členství se nepodařilo načíst:', memberError.message);
+      else
+        membership = Object.fromEntries(
+          (rows ?? []).map((r) => [r.id as string, { is_member: r.is_member === true, member_since: (r.member_since as string) ?? null, member_position: (r.member_position as string) ?? null }]),
+        );
+    }
 
     return NextResponse.json(
       {
-        users: (data ?? []).map((row) => toProfile(row as Record<string, unknown>)),
+        users,
+        membership,
         total: count ?? 0,
         page,
         pageSize: PAGE_SIZE,

@@ -79,6 +79,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           private_token: event.visibility === 'private_link' ? newPrivateToken() : null,
           is_featured: false,
           co_organizers: event.co_organizers,
+          // Nastavení registrací se kopíruje, ale registrace zůstanou vypnuté a bez termínů (CUST-001).
+          registration_enabled: false,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          price_czk: event.price_czk,
+          price_member_czk: event.price_member_czk,
+          payment_iban: event.payment_iban,
+          payment_vs_prefix: event.payment_vs_prefix,
+          waitlist_enabled: event.waitlist_enabled,
+          custom_fields: event.custom_fields,
+          registration_retention_days: event.registration_retention_days,
           series_id: seriesId,
           created_by: ctx.user.id,
         })

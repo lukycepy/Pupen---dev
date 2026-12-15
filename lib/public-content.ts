@@ -11,11 +11,11 @@ import {
   parseContent,
   type Article,
   type ContentKey,
-  type ContentModule,
   type ContentValues,
   type FaqItem,
   type PublicDocument,
   type PublicEvent,
+  type SiteModule,
 } from '@/lib/content';
 
 /**
@@ -61,7 +61,7 @@ function logError(context: string, error: unknown) {
 }
 
 /** Smí návštěvník vidět modul? 'login' = modul je jen pro členy a návštěvník není přihlášený. */
-export async function getModuleAccess(module: ContentModule, client?: SupabaseClient | null): Promise<ModuleAccessResult> {
+export async function getModuleAccess(module: SiteModule, client?: SupabaseClient | null): Promise<ModuleAccessResult> {
   const supabase = client === undefined ? await getReaderSupabase() : client;
   if (!supabase) return 'hidden';
   try {
@@ -75,7 +75,7 @@ export async function getModuleAccess(module: ContentModule, client?: SupabaseCl
 }
 
 /** Moduly, které jsou pro tohoto návštěvníka dostupné (pro homepage, mapu webu a navigaci na serveru). */
-export async function getReadableModules(modules: readonly ContentModule[], client?: SupabaseClient | null): Promise<Set<ContentModule>> {
+export async function getReadableModules<M extends SiteModule>(modules: readonly M[], client?: SupabaseClient | null): Promise<Set<M>> {
   const supabase = client === undefined ? await getReaderSupabase() : client;
   const results = await Promise.all(modules.map(async (m) => [m, await getModuleAccess(m, supabase)] as const));
   return new Set(results.filter(([, access]) => access === 'ok').map(([m]) => m));
@@ -268,6 +268,27 @@ export async function getContent<K extends Exclude<ContentKey, 'routing'>>(key: 
     return data ? parseContent(key, data) : null;
   } catch (error) {
     logError(`getContent(${key})`, error);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Registrace (Modul 3)
+// ---------------------------------------------------------------------------
+export type EventRegistrationStats = { taken: number; waitlist: number };
+
+/** Obsazenost akce (EVT-036): jen počty přes RPC event_registration_stats (RLS, anon klíč). Chyba = null. */
+export async function getEventRegistrationStats(eventId: string): Promise<EventRegistrationStats | null> {
+  const supabase = await getReaderSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('event_registration_stats', { p_event_id: eventId }).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+    if (error) throw error;
+    if (!data || typeof data !== 'object') return null;
+    const raw = data as Record<string, unknown>;
+    return { taken: Number(raw.taken) || 0, waitlist: Number(raw.waitlist) || 0 };
+  } catch (error) {
+    logError('getEventRegistrationStats', error);
     return null;
   }
 }

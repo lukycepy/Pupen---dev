@@ -6,8 +6,8 @@ import { useDictionary } from '@/app/context/DictionaryContext';
 import Notice from '@/app/components/ui/Notice';
 import { smallButtonClass } from '@/app/components/ui/formStyles';
 
-export const cardClass = 'rounded-[2rem] border-2 border-black bg-white p-6 sm:p-8 dark:border-white dark:bg-black';
-export const cardTitleClass = 'text-lg font-extrabold tracking-tight text-black sm:text-xl dark:text-white';
+export const cardClass = 'rounded-2xl border-2 border-black bg-white p-5 sm:p-6 dark:border-white dark:bg-black';
+export const cardTitleClass = 'text-base font-extrabold tracking-tight text-black sm:text-lg dark:text-white';
 
 export function Loading() {
   const dict = useDictionary();

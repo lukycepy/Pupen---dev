@@ -1,0 +1,190 @@
+/**
+ * Modul 3: sdílené konstanty, typy a čisté funkce pro registrace na akce, vstupenky a check-in.
+ * Bez přístupu k DB, používá je server (API, stránky) i klient (formulář, admin, čtečka).
+ */
+import type { Lang, PublicEvent } from '@/lib/content';
+
+export const REGISTRATION_STATUSES = ['confirmed', 'pending_payment', 'waitlist', 'cancelled'] as const;
+export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
+export const PAYMENT_STATUSES = ['not_required', 'unpaid', 'paid', 'refunded'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const CUSTOM_FIELD_TYPES = ['text', 'select', 'checkbox'] as const;
+export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
+export type CustomField = {
+  id: string;
+  label_cs: string;
+  label_en: string;
+  type: CustomFieldType;
+  required: boolean;
+  options: string[];
+};
+export type CustomAnswers = Record<string, string | boolean>;
+
+export const REGISTRATION_LIMITS = {
+  nameMin: 2,
+  name: 120,
+  email: 254,
+  phone: 30,
+  answer: 500,
+  fields: 20,
+  options: 20,
+  option: 80,
+  label: 200,
+  price: 100000,
+  retentionMin: 1,
+  retentionMax: 3650,
+} as const;
+export const DEFAULT_RETENTION_DAYS = 90;
+export const REGISTRATION_HONEYPOT = 'website';
+
+export const TICKET_TOKEN_RE = /^[A-Za-z0-9_-]{32,80}$/;
+export const VS_PREFIX_RE = /^[1-9][0-9]{0,3}$/;
+export const PHONE_RE = /^\+?[0-9 ()-]{6,30}$/;
+
+/** Registrace pro admin seznam a check-in. */
+export type AdminRegistration = {
+  id: string;
+  event_id: string;
+  user_id: string | null;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  custom_answers: CustomAnswers;
+  status: RegistrationStatus;
+  payment_status: PaymentStatus;
+  amount_czk: number;
+  variable_symbol: string | null;
+  lang: Lang;
+  promoted_at: string | null;
+  paid_at: string | null;
+  cancelled_at: string | null;
+  checked_in_at: string | null;
+  gdpr_consent_at: string;
+  anonymized_at: string | null;
+  created_at: string;
+};
+
+export const ADMIN_REGISTRATION_COLUMNS =
+  'id, event_id, user_id, full_name, email, phone, custom_answers, status, payment_status, amount_czk, variable_symbol, lang, promoted_at, paid_at, cancelled_at, checked_in_at, gdpr_consent_at, anonymized_at, created_at';
+
+export type RegistrationCounts = { confirmed: number; pending_payment: number; waitlist: number; cancelled: number; checked_in: number; total: number };
+
+export function countRegistrations(rows: Pick<AdminRegistration, 'status' | 'checked_in_at'>[]): RegistrationCounts {
+  const counts: RegistrationCounts = { confirmed: 0, pending_payment: 0, waitlist: 0, cancelled: 0, checked_in: 0, total: 0 };
+  for (const r of rows) {
+    counts[r.status] += 1;
+    if (r.status !== 'cancelled') counts.total += 1;
+    if (r.checked_in_at) counts.checked_in += 1;
+  }
+  return counts;
+}
+
+function obj(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** Definice vlastních polí z DB (EVT-008), neplatné položky se zahodí. */
+export function normalizeCustomFields(raw: unknown): CustomField[] {
+  const L = REGISTRATION_LIMITS;
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : [])
+    .slice(0, L.fields)
+    .map(obj)
+    .map((f) => ({
+      id: typeof f.id === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(f.id) ? f.id : '',
+      label_cs: typeof f.label_cs === 'string' ? f.label_cs.slice(0, L.label) : '',
+      label_en: typeof f.label_en === 'string' ? f.label_en.slice(0, L.label) : '',
+      type: (CUSTOM_FIELD_TYPES as readonly string[]).includes(f.type as string) ? (f.type as CustomFieldType) : 'text',
+      required: f.required === true,
+      options: Array.isArray(f.options)
+        ? f.options.filter((o): o is string => typeof o === 'string' && !!o.trim()).map((o) => o.slice(0, L.option)).slice(0, L.options)
+        : [],
+    }))
+    .filter((f) => {
+      if (!f.id || !f.label_cs.trim() || seen.has(f.id)) return false;
+      if (f.type === 'select' && !f.options.length) return false;
+      seen.add(f.id);
+      return true;
+    });
+}
+
+export function customFieldLabel(field: CustomField, lang: Lang): string {
+  return lang === 'en' && field.label_en.trim() ? field.label_en : field.label_cs;
+}
+
+/**
+ * Ověří odpovědi na vlastní pole: neznámé klíče zahodí, povinná pole vyžaduje, výběr musí být z možností.
+ * Vrací null při neplatném vstupu.
+ */
+export function validateCustomAnswers(fields: CustomField[], raw: unknown): CustomAnswers | null {
+  const input = obj(raw);
+  const out: CustomAnswers = {};
+  for (const f of fields) {
+    const value = input[f.id];
+    if (f.type === 'checkbox') {
+      const checked = value === true;
+      if (f.required && !checked) return null;
+      out[f.id] = checked;
+      continue;
+    }
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text.length > REGISTRATION_LIMITS.answer) return null;
+    if (f.required && !text) return null;
+    if (f.type === 'select' && text && !f.options.includes(text)) return null;
+    if (text) out[f.id] = text;
+  }
+  return out;
+}
+
+/** Čitelná podoba odpovědí (admin, e-mail, check-in, CSV). */
+export function describeAnswers(fields: CustomField[], answers: CustomAnswers, lang: Lang, yes: string, no: string): { label: string; value: string }[] {
+  return fields
+    .filter((f) => answers[f.id] !== undefined && answers[f.id] !== '')
+    .map((f) => ({ label: customFieldLabel(f, lang), value: typeof answers[f.id] === 'boolean' ? (answers[f.id] ? yes : no) : String(answers[f.id]) }));
+}
+
+export type RegistrationWindow = 'disabled' | 'not_yet' | 'open' | 'closed';
+
+/** Stav registrace podle přepínače, stavu akce a termínů (výchozí uzávěrka = konec, jinak začátek akce). */
+export function registrationWindow(
+  event: Pick<PublicEvent, 'registration_enabled' | 'registration_opens_at' | 'registration_closes_at' | 'status' | 'starts_at' | 'ends_at'>,
+  now = Date.now(),
+): RegistrationWindow {
+  if (!event.registration_enabled) return 'disabled';
+  if (event.status === 'cancelled' || event.status === 'finished' || event.status === 'draft') return 'closed';
+  if (event.registration_opens_at && Date.parse(event.registration_opens_at) > now) return 'not_yet';
+  const closes = Date.parse(event.registration_closes_at || event.ends_at || event.starts_at);
+  if (Number.isFinite(closes) && closes <= now) return 'closed';
+  return 'open';
+}
+
+/** Cena v Kč: 0 → zdarma, celé koruny bez desetin. */
+export function formatCzk(amount: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'cs-CZ', {
+    style: 'currency',
+    currency: 'CZK',
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/** Token z naskenovaného QR: buď celá adresa vstupenky (…/vstupenka/<token>), nebo samotný token. */
+export function extractTicketToken(text: string): string | null {
+  const value = text.trim();
+  const fromUrl = value.match(/\/vstupenka\/([A-Za-z0-9_-]{32,80})(?:[/?#]|$)/);
+  if (fromUrl) return fromUrl[1];
+  return TICKET_TOKEN_RE.test(value) ? value : null;
+}
+
+export function ticketPath(lang: Lang, token: string): string {
+  return `/${lang}/vstupenka/${token}`;
+}
+
+/** Je registrace platná pro vstup? Jen potvrzená (zdarma nebo zaplacená). */
+export function isValidForEntry(r: Pick<AdminRegistration, 'status' | 'anonymized_at'>): boolean {
+  return r.status === 'confirmed' && !r.anonymized_at;
+}
+
+export const CHECK_IN_RESULTS = ['ok', 'already', 'unpaid', 'waitlist', 'cancelled', 'invalid'] as const;
+export type CheckInResult = (typeof CHECK_IN_RESULTS)[number];

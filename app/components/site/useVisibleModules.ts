@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/app/context/AuthContext';
-import type { ContentModule } from '@/lib/content';
+import type { SiteModule } from '@/lib/content';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 
 /**
@@ -12,7 +12,7 @@ import type { Dictionary, Locale } from '@/lib/dictionary-types';
  */
 export function useVisibleModules() {
   const { status, user } = useAuth();
-  const query = useQuery<{ modules: ContentModule[] }>({
+  const query = useQuery<{ modules: SiteModule[] }>({
     queryKey: ['site-modules', status === 'authenticated' ? user?.id ?? 'user' : 'anon'],
     queryFn: async () => {
       const res = await fetch('/api/site/modules', { cache: 'no-store', credentials: 'same-origin' });
@@ -28,7 +28,7 @@ export function useVisibleModules() {
 export type NavItem = { key: string; href: string; label: string; primary: boolean };
 
 /** Položky navigace: Domů + viditelné moduly. O spolku a Kontakt bez modulu vedou na sekce homepage. */
-export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Set<ContentModule>): NavItem[] {
+export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Set<SiteModule>): NavItem[] {
   const items: (NavItem | null)[] = [
     { key: 'home', href: `/${lang}`, label: dict.home, primary: true },
     visible.has('events') ? { key: 'events', href: `/${lang}/akce`, label: dict.events, primary: true } : null,

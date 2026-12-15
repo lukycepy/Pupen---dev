@@ -1,0 +1,197 @@
+/**
+ * Modul 4: sdílené konstanty, typy a čisté funkce spolkového hlasování (VOT-001/002/003/004/012/040).
+ * Bez přístupu k DB, používá je server (API, stránky) i klient (hlasovací kabina, projekce, admin).
+ */
+import type { Lang } from '@/lib/content';
+
+export const VOTING_SESSION_STATUSES = ['draft', 'active', 'closed', 'archived'] as const;
+export type VotingSessionStatus = (typeof VOTING_SESSION_STATUSES)[number];
+export const QUESTION_TYPES = ['yes_no_abstain', 'single_choice', 'multiple_choice'] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+export const QUESTION_STATUSES = ['pending', 'open', 'closed'] as const;
+export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
+
+/** Pevné volby. „Zdržel se“ je samostatná volba u všech typů otázek (VOT-040). */
+export const YES = 'yes';
+export const NO = 'no';
+export const ABSTAIN = 'abstain';
+export const RESERVED_OPTION_IDS = [YES, NO, ABSTAIN] as const;
+
+export const VERDICTS = ['approved', 'rejected', 'inquorate', 'decided', 'tie', 'no_votes'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+export const VOTING_LIMITS = { title: 300, sessionTitle: 200, description: 5000, options: 20, optionLabel: 200, quorumMax: 100000 } as const;
+export const OPTION_ID_RE = /^[a-z0-9]{4,16}$/;
+export const PROJECTION_TOKEN_RE = /^[A-Za-z0-9_-]{32,80}$/;
+/** Interval automatické aktualizace hlasování a projekce (CUST-005: polling místo placených služeb). */
+export const VOTING_POLL_MS = 3000;
+/** Jak dlouho po uzavření schůze ještě platí odkaz na projekci. */
+export const PROJECTION_GRACE_MS = 24 * 60 * 60 * 1000;
+
+export type VotingOption = { id: string; label_cs: string; label_en: string };
+
+export type VotingSession = {
+  id: string;
+  title_cs: string;
+  title_en: string;
+  description_cs: string;
+  description_en: string;
+  starts_at: string | null;
+  status: VotingSessionStatus;
+  quorum_required: number;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type VotingQuestion = {
+  id: string;
+  session_id: string;
+  sort_order: number;
+  title_cs: string;
+  title_en: string;
+  description_cs: string;
+  description_en: string;
+  question_type: QuestionType;
+  options: VotingOption[];
+  max_choices: number;
+  is_secret: boolean;
+  status: QuestionStatus;
+  opened_at: string | null;
+  closed_at: string | null;
+};
+
+export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, quorum_required, closed_at, created_at, updated_at';
+export const QUESTION_COLUMNS =
+  'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at';
+
+export type Tally = { participants: number; ballots: number; counts: Record<string, number> };
+export type NamedVote = { name: string; selected: string[] };
+
+/** Výsledek bodu, jak ho vidí členové, projekce a zápis. */
+export type QuestionResult = { tally: Tally; verdict: Verdict; winners: string[]; quorumMet: boolean };
+
+export function normalizeOptions(raw: unknown): VotingOption[] {
+  if (!Array.isArray(raw)) return [];
+  const out: VotingOption[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const o = item as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !OPTION_ID_RE.test(o.id)) continue;
+    out.push({ id: o.id, label_cs: typeof o.label_cs === 'string' ? o.label_cs : '', label_en: typeof o.label_en === 'string' ? o.label_en : '' });
+  }
+  return out;
+}
+
+export function normalizeQuestion(row: Record<string, unknown>): VotingQuestion {
+  return { ...(row as unknown as VotingQuestion), options: normalizeOptions(row.options), max_choices: Number(row.max_choices) || 1 };
+}
+
+export function normalizeTally(raw: unknown): Tally {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const counts: Record<string, number> = {};
+  if (r.counts && typeof r.counts === 'object') {
+    for (const [k, v] of Object.entries(r.counts as Record<string, unknown>)) counts[k] = Number(v) || 0;
+  }
+  return { participants: Number(r.participants) || 0, ballots: Number(r.ballots) || 0, counts };
+}
+
+/** Volby bodu v pořadí zobrazení (včetně „Zdržel se“ na konci). Popisky Pro / Proti / Zdržel se dodá slovník. */
+export function choiceIds(q: Pick<VotingQuestion, 'question_type' | 'options'>): string[] {
+  const base = q.question_type === 'yes_no_abstain' ? [YES, NO] : q.options.map((o) => o.id);
+  return [...base, ABSTAIN];
+}
+
+export function choiceLabel(
+  id: string,
+  q: Pick<VotingQuestion, 'options'>,
+  lang: Lang,
+  fixed: { yes: string; no: string; abstain: string },
+): string {
+  if (id === YES) return fixed.yes;
+  if (id === NO) return fixed.no;
+  if (id === ABSTAIN) return fixed.abstain;
+  const o = q.options.find((x) => x.id === id);
+  if (!o) return id;
+  return (lang === 'en' ? o.label_en || o.label_cs : o.label_cs || o.label_en) || id;
+}
+
+/**
+ * Verdikt bodu (VOT-004):
+ * - méně hlasujících než kvórum → neusnášeníschopné,
+ * - Ano/Ne/Zdržel se: schváleno, když „Pro“ získá nadpoloviční většinu odevzdaných hlasů (zdržení se počítá jako „ne-pro“),
+ * - volba z možností: vítěz je možnost s nejvíce hlasy, při shodě nerozhodně (u výběru více možností se shoda nehodnotí).
+ */
+export function computeResult(q: Pick<VotingQuestion, 'question_type' | 'options'>, tally: Tally, quorumRequired: number): QuestionResult {
+  const quorumMet = tally.participants >= Math.max(0, quorumRequired);
+  if (!quorumMet) return { tally, verdict: 'inquorate', winners: [], quorumMet };
+  if (q.question_type === 'yes_no_abstain') {
+    const yes = tally.counts[YES] ?? 0;
+    return { tally, verdict: yes * 2 > tally.ballots ? 'approved' : 'rejected', winners: yes * 2 > tally.ballots ? [YES] : [], quorumMet };
+  }
+  const scores = q.options.map((o) => ({ id: o.id, n: tally.counts[o.id] ?? 0 }));
+  const max = Math.max(0, ...scores.map((s) => s.n));
+  if (max === 0) return { tally, verdict: 'no_votes', winners: [], quorumMet };
+  const winners = scores.filter((s) => s.n === max).map((s) => s.id);
+  const verdict: Verdict = winners.length > 1 && q.question_type === 'single_choice' ? 'tie' : 'decided';
+  return { tally, verdict, winners, quorumMet };
+}
+
+/** Výchozí kvórum: nadpoloviční většina členů s hlasovacím právem (VOT-004). */
+export function majorityQuorum(eligible: number): number {
+  return eligible > 0 ? Math.floor(eligible / 2) + 1 : 0;
+}
+
+/** Platí odkaz na projekci? Koncept a probíhající schůze ano, uzavřená ještě 24 h, archivovaná ne. */
+export function projectionIsLive(s: Pick<VotingSession, 'status' | 'closed_at'>, now = Date.now()): boolean {
+  if (s.status === 'draft' || s.status === 'active') return true;
+  if (s.status === 'closed') return !!s.closed_at && new Date(s.closed_at).getTime() + PROJECTION_GRACE_MS > now;
+  return false;
+}
+
+export function projectionPath(lang: Lang, token: string): string {
+  return `/${lang}/hlasovani/projekce/${token}`;
+}
+
+/** Nový id volby (klient i server): krátký, malá písmena a číslice, nikdy rezervované yes/no/abstain. */
+export function newOptionId(): string {
+  let id = '';
+  while (!OPTION_ID_RE.test(id) || (RESERVED_OPTION_IDS as readonly string[]).includes(id)) {
+    id = Math.random().toString(36).slice(2, 10);
+  }
+  return id;
+}
+
+// ---------------------------------------------------------------------------
+// Datové tvary API
+// ---------------------------------------------------------------------------
+
+/** Bod, jak ho vidí člen v hlasovací kabině. Výsledky jen u uzavřeného bodu. */
+export type MemberQuestionView = Omit<VotingQuestion, 'session_id'> & {
+  has_voted: boolean;
+  participants: number;
+  result: QuestionResult | null;
+  /** Jmenovité hlasy jen u uzavřeného veřejného hlasování (VOT-003). */
+  named_votes: NamedVote[] | null;
+};
+
+export type MemberVotingPayload = {
+  eligible: boolean;
+  eligibleCount: number;
+  session: VotingSession | null;
+  questions: MemberQuestionView[];
+};
+
+/** Data 16:9 projekce. Průběžné výsledky se nikdy neposílají, jen počet hlasujících. */
+export type ProjectionQuestion = Pick<
+  VotingQuestion,
+  'id' | 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'status'
+> & { participants: number; result: QuestionResult | null };
+
+export type ProjectionPayload = {
+  session: Pick<VotingSession, 'title_cs' | 'title_en' | 'status' | 'quorum_required' | 'starts_at'>;
+  eligibleCount: number;
+  question: ProjectionQuestion | null;
+  agenda: { id: string; title_cs: string; title_en: string; status: QuestionStatus }[];
+  serverTime: string;
+};

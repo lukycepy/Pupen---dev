@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUser, type AuthContext } from '@/lib/auth';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { CONTENT_TAB_MODULES } from '@/lib/content';
+import { MEMBER_MODULES } from '@/lib/members';
 import { ADMIN_MODULE_KEYS, effectiveAccess } from '@/lib/rbac';
 import { ADMIN_TABS, type AdminTabKey } from '@/lib/admin-tabs';
 import AdminShell, { type AdminAccess } from './AdminShell';
@@ -42,8 +43,8 @@ export default async function AdminPage({
   if (!session) redirect(`/${lang}/prihlaseni?next=${encodeURIComponent(`/${lang}/admin`)}`);
   if (!session.profile.is_active) return <AdminState kind="inactive" />;
 
-  // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2).
-  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', ...CONTENT_TAB_MODULES];
+  // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2 a 4).
+  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];
   const access = Object.fromEntries(keys.map((key) => [key, effectiveAccess(session.profile, key)])) as AdminAccess;
   const visible: Record<AdminTabKey, boolean> = {
     dashboard: access.dashboard !== null,
@@ -53,6 +54,8 @@ export default async function AdminPage({
     events: access.events !== null,
     // Obsah & zprávy: kterýkoli modul obsahu, nebo nastavení (urgentní banner).
     content: CONTENT_TAB_MODULES.some((key) => access[key] !== null) || access.settings !== null,
+    // Členové & hlasování (Modul 4): interní dokumenty (members) nebo schůze a hlasování (voting).
+    members: MEMBER_MODULES.some((key) => access[key] !== null),
   };
   const tabs = ADMIN_TABS.filter((key) => visible[key]);
   if (!tabs.length) return <AdminState kind="forbidden" />;

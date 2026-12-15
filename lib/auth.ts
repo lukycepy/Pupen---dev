@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import type { User } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/auth-cookie';
 import { redactSensitive } from '@/lib/redact';
@@ -99,6 +99,22 @@ export async function requireUser(req: Request): Promise<AuthContext> {
   if (!ctx) throw new AuthFailure('Unauthorized');
   if (!ctx.profile.is_active) throw new AuthFailure('Forbidden');
   return ctx;
+}
+
+/**
+ * Supabase klient s anon klíčem a JWT uživatele z požadavku: platí RLS a v SQL funkcích je auth.uid().
+ * Volat až po requireUser() (stejný token už je ověřený). Používá ho např. odevzdání hlasu přes cast_vote().
+ */
+export function getUserScopedSupabase(req: Request): SupabaseClient {
+  const method = req.method.toUpperCase();
+  const token = getBearerToken(req) || (method === 'GET' || method === 'HEAD' ? getCookieToken(req) : null);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!token || !url || !anon) throw new AuthFailure('Unauthorized');
+  return createClient(url, anon, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
 }
 
 /**

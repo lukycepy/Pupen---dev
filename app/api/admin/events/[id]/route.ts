@@ -4,7 +4,7 @@ import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, require
 import { diffFields, readJson, uniqueSlug, uuidSchema } from '@/lib/admin-content-server';
 import { eventQuality, type AdminEvent } from '@/lib/content';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { EVENT_ADMIN_COLUMNS, eventFieldsSchema, newPrivateToken } from '../schema';
+import { EVENT_ADMIN_COLUMNS, eventFieldsErrorCode, eventFieldsSchema, newPrivateToken } from '../schema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,7 +56,7 @@ export async function PATCH(req: Request, { params }: Params) {
     const { id } = await params;
     if (!uuidSchema.safeParse(id).success) return jsonError('not_found', 404);
     const parsed = Body.safeParse(await readJson(req));
-    if (!parsed.success) return jsonError('invalid_input', 400);
+    if (!parsed.success) return jsonError(eventFieldsErrorCode(parsed.error), 400);
     const { action, fields, force } = parsed.data;
 
     const current = await load(id);

@@ -1,6 +1,7 @@
 /**
- * QR platba (SPAYD, standard České bankovní asociace) pro dobrovolný dar spolku (WEB-049).
- * Jen IBAN a zpráva pro příjemce, částku si dárce zvolí sám.
+ * QR platba (SPAYD, standard České bankovní asociace, `SPD*1.0*…`). Generuje se lokálně, bez placených API (CUST-005).
+ * - buildSpayd: dobrovolný dar spolku (WEB-049), jen IBAN a zpráva, částku si dárce zvolí sám.
+ * - buildPaymentSpayd: platba za registraci na akci (EVT-016, FIN-003) s částkou a variabilním symbolem.
  */
 export function isValidIban(iban: string): boolean {
   const value = iban.replace(/\s+/g, '').toUpperCase();
@@ -14,7 +15,30 @@ export function isValidIban(iban: string): boolean {
   return remainder === 1;
 }
 
+/** Text pro SPAYD: bez diakritiky a bez hvězdičky (oddělovač polí). */
+function spaydText(value: string, max: number): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[*]/g, ' ')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim()
+    .slice(0, max);
+}
+
 export function buildSpayd(iban: string, message: string): string {
-  const clean = message.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*]/g, ' ').slice(0, 60);
-  return `SPD*1.0*ACC:${iban.replace(/\s+/g, '').toUpperCase()}*CC:CZK*MSG:${clean}`;
+  return `SPD*1.0*ACC:${iban.replace(/\s+/g, '').toUpperCase()}*CC:CZK*MSG:${spaydText(message, 60)}`;
+}
+
+export function buildPaymentSpayd(options: { iban: string; amount: number; variableSymbol?: string | null; message?: string }): string {
+  const parts = ['SPD', '1.0', `ACC:${options.iban.replace(/\s+/g, '').toUpperCase()}`, `AM:${options.amount.toFixed(2)}`, 'CC:CZK'];
+  if (options.variableSymbol && /^[0-9]{1,10}$/.test(options.variableSymbol)) parts.push(`X-VS:${options.variableSymbol}`);
+  const msg = options.message ? spaydText(options.message, 60) : '';
+  if (msg) parts.push(`MSG:${msg}`);
+  return parts.join('*');
+}
+
+/** IBAN ve skupinách po čtyřech znacích pro zobrazení. */
+export function formatIban(iban: string): string {
+  return iban.replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
 }

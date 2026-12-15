@@ -2,12 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, KeyRound, Power, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, IdCard, KeyRound, Power, Search } from 'lucide-react';
 import Dialog from '@/app/components/ui/Dialog';
 import Notice from '@/app/components/ui/Notice';
 import { useToast } from '@/app/context/ToastContext';
 import { useDictionary } from '@/app/context/DictionaryContext';
-import { checkboxClass, dangerButtonClass, inputClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
+import { checkboxClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
+import { MEMBER_LIMITS, type AdminMembership } from '@/lib/members';
 import { authFetch } from '@/lib/auth-fetch';
 import { fmt, initials } from '@/lib/format';
 import { ROLES, accessRank, roleRank, type ModuleAccess, type ModulePermissions, type Profile, type Role } from '@/lib/rbac';
@@ -22,6 +23,8 @@ type UsersResponse = {
   page: number;
   pageSize: number;
   permissionKeys: string[];
+  /** Modul 4: členství (jen s oprávněním k modulu members, jinak null). */
+  membership: Record<string, AdminMembership> | null;
   viewer: { id: string; role: Role; canEdit: boolean; permissions: Record<string, ModuleAccess | null> };
 };
 
@@ -36,7 +39,7 @@ function useDebounced<T>(value: T, ms: number) {
   return debounced;
 }
 
-export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; canEdit: boolean }) {
+export default function UsersTab({ viewer, canEdit, membersAccess = null }: { viewer: AdminViewer; canEdit: boolean; membersAccess?: ModuleAccess | null }) {
   const t = useDictionary().admin;
   const errorMessage = useAdminErrorMessage();
   const { showToast } = useToast();
@@ -46,6 +49,7 @@ export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; can
   const [page, setPage] = useState(1);
   const q = useDebounced(search.trim(), 300);
   const [editing, setEditing] = useState<Profile | null>(null);
+  const [editingMembership, setEditingMembership] = useState<Profile | null>(null);
 
   useEffect(() => setPage(1), [q]);
 
@@ -79,7 +83,19 @@ export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; can
     mutation.mutate({ id: user.id, patch: { is_active: !user.is_active } });
   };
 
+  const membershipMutation = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: AdminMembership }) =>
+      authFetch<{ membership: AdminMembership }>(`/api/admin/members/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      showToast(t.users.membershipSaved, 'success');
+      setEditingMembership(null);
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (error) => showToast(errorMessage(error), 'error'),
+  });
+
   const data = query.data;
+  const showMembership = !!data?.membership && membersAccess !== null;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
@@ -113,12 +129,13 @@ export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; can
         <div className={`${cardClass} text-center text-sm font-bold text-stone-500 dark:text-stone-400`}>{t.users.empty}</div>
       ) : (
         <div className={`${cardClass} overflow-x-auto p-0 sm:p-0`}>
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full min-w-[52rem] text-left text-sm">
             <thead>
               <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
                 <th scope="col" className="px-6 py-4">{t.users.colUser}</th>
                 <th scope="col" className="px-4 py-4">{t.users.colRole}</th>
                 <th scope="col" className="px-4 py-4">{t.users.colStatus}</th>
+                {showMembership ? <th scope="col" className="px-4 py-4">{t.users.colMembership}</th> : null}
                 <th scope="col" className="px-6 py-4 text-right">{t.users.colActions}</th>
               </tr>
             </thead>
@@ -178,8 +195,25 @@ export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; can
                         {user.is_active ? t.users.active : t.users.inactive}
                       </span>
                     </td>
+                    {showMembership ? (
+                      <td className="px-4 py-4">
+                        {data.membership?.[user.id]?.is_member ? (
+                          <span className="inline-flex rounded-lg border-2 border-green-600 bg-green-600 px-2 py-1 text-[11px] font-black uppercase tracking-[0.08em] text-white dark:border-green-500 dark:bg-green-500 dark:text-black">
+                            {t.users.member}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-bold text-stone-500 dark:text-stone-400">{t.users.notMember}</span>
+                        )}
+                      </td>
+                    ) : null}
                     <td className="px-6 py-4">
                       <div className="flex justify-end gap-2">
+                        {showMembership && membersAccess === 'edit' ? (
+                          <button type="button" onClick={() => setEditingMembership(user)} className={smallButtonClass}>
+                            <IdCard size={14} aria-hidden="true" />
+                            {t.users.membershipEdit}
+                          </button>
+                        ) : null}
                         <button type="button" onClick={() => setEditing(user)} className={smallButtonClass}>
                           <KeyRound size={14} aria-hidden="true" />
                           {t.users.permissions}
@@ -217,6 +251,16 @@ export default function UsersTab({ viewer, canEdit }: { viewer: AdminViewer; can
             <ChevronRight size={14} aria-hidden="true" />
           </button>
         </nav>
+      ) : null}
+
+      {editingMembership && data?.membership ? (
+        <MembershipDialog
+          name={displayName(editingMembership)}
+          initial={data.membership[editingMembership.id] ?? { is_member: false, member_since: null, member_position: null }}
+          saving={membershipMutation.isPending}
+          onClose={() => setEditingMembership(null)}
+          onSave={(body) => membershipMutation.mutate({ id: editingMembership.id, body })}
+        />
       ) : null}
 
       {editing && data ? (
@@ -354,6 +398,80 @@ function PermissionsDialog({
           ) : null}
         </div>
       </div>
+    </Dialog>
+  );
+}
+
+/** Členství (Modul 4): status aktivního člena s hlasovacím právem, datum členství a funkce ve spolku. */
+function MembershipDialog({
+  name,
+  initial,
+  saving,
+  onClose,
+  onSave,
+}: {
+  name: string;
+  initial: AdminMembership;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (body: AdminMembership) => void;
+}) {
+  const t = useDictionary().admin;
+  const id = React.useId();
+  const [form, setForm] = useState<AdminMembership>(initial);
+  return (
+    <Dialog open onClose={onClose} labelledBy={`${id}-title`}>
+      <form
+        className="space-y-6 p-7 sm:p-10"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave({ ...form, member_position: form.member_position?.trim() || null });
+        }}
+      >
+        <h2 id={`${id}-title`} className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+          {fmt(t.users.membershipTitle, { name })}
+        </h2>
+        <label className="flex items-start gap-3 text-sm font-bold text-black dark:text-white">
+          <input type="checkbox" className={`${checkboxClass} mt-0.5`} checked={form.is_member} onChange={(e) => setForm((f) => ({ ...f, is_member: e.target.checked }))} />
+          <span>
+            {t.users.isMember}
+            <span className="mt-1 block text-xs font-medium text-stone-500 dark:text-stone-400">{t.users.isMemberHint}</span>
+          </span>
+        </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`${id}-since`} className={labelClass}>
+              {t.users.memberSince}
+            </label>
+            <input id={`${id}-since`} type="date" value={form.member_since ?? ''} disabled={!form.is_member} onChange={(e) => setForm((f) => ({ ...f, member_since: e.target.value || null }))} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor={`${id}-position`} className={labelClass}>
+              {t.users.memberPosition}
+            </label>
+            <input
+              id={`${id}-position`}
+              value={form.member_position ?? ''}
+              maxLength={MEMBER_LIMITS.position}
+              disabled={!form.is_member}
+              onChange={(e) => setForm((f) => ({ ...f, member_position: e.target.value }))}
+              aria-describedby={`${id}-position-hint`}
+              className={inputClass}
+            />
+            <p id={`${id}-position-hint`} className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+              {t.users.memberPositionHint}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>
+            {t.users.cancel}
+          </button>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>
+            {saving ? t.users.saving : t.users.save}
+          </button>
+        </div>
+      </form>
     </Dialog>
   );
 }

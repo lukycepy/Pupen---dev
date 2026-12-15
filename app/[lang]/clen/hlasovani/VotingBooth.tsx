@@ -1,0 +1,296 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, EyeOff, Lock, Radio, Users, Vote } from 'lucide-react';
+import { EmptyBox } from '@/app/components/content/PageIntro';
+import Dialog from '@/app/components/ui/Dialog';
+import Notice from '@/app/components/ui/Notice';
+import { primaryButtonClass, secondaryButtonClass } from '@/app/components/ui/formStyles';
+import { useDictionary, useLang } from '@/app/context/DictionaryContext';
+import { ApiError, authFetch } from '@/lib/auth-fetch';
+import { pick } from '@/lib/content';
+import { fmt } from '@/lib/format';
+import { ABSTAIN, NO, VOTING_POLL_MS, choiceIds, choiceLabel, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
+import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
+
+const QUERY_KEY = ['member-voting'];
+
+function SecrecyBadge({ secret }: { secret: boolean }) {
+  const t = useDictionary().voting;
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] ${
+        secret ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-black' : 'border-amber-600 text-amber-800 dark:border-amber-400 dark:text-amber-300'
+      }`}
+      title={secret ? t.secretHint : t.publicHint}
+    >
+      {secret ? <Lock size={12} aria-hidden="true" /> : <Users size={12} aria-hidden="true" />}
+      {secret ? t.secret : t.public}
+    </span>
+  );
+}
+
+export default function VotingBooth() {
+  const dict = useDictionary();
+  const lang = useLang();
+  const t = dict.votingPage;
+
+  const query = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => authFetch<MemberVotingPayload>('/api/voting/current'),
+    refetchInterval: VOTING_POLL_MS,
+    refetchIntervalInBackground: false,
+    retry: 1,
+  });
+  const data = query.data;
+  const open = data?.questions.find((q) => q.status === 'open') ?? null;
+  const closed = data?.questions.filter((q) => q.status === 'closed') ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-lg font-extrabold text-black dark:text-white">
+          {data?.session ? pick(data.session as unknown as Record<string, unknown>, 'title', lang) : null}
+        </p>
+        <p className="inline-flex shrink-0 items-center gap-2 text-xs font-bold text-stone-600 dark:text-stone-300" aria-live="polite">
+          <Radio size={14} className={query.isError ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'} aria-hidden="true" />
+          {query.isError ? t.offline : t.live}
+        </p>
+      </div>
+
+      {query.isPending ? (
+        <p role="status" className="py-10 text-center text-sm font-bold text-stone-500 dark:text-stone-400">
+          {dict.common.loading}
+        </p>
+      ) : !data ? (
+        <Notice tone="error">{t.errors.server_error}</Notice>
+      ) : !data.session ? (
+        <EmptyBox icon={Vote} text={`${t.noSessionTitle}. ${t.noSessionText}`} />
+      ) : (
+        <>
+          {!data.eligible ? (
+            <Notice tone="info">
+              <strong>{t.notEligibleTitle}.</strong> {t.notEligibleText}
+            </Notice>
+          ) : null}
+
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="min-w-0 space-y-6">
+              {open ? (
+                <OpenQuestion key={open.id} question={open} eligible={data.eligible} eligibleCount={data.eligibleCount} />
+              ) : (
+                <section className="rounded-2xl border-2 border-dashed border-black/30 p-6 text-center dark:border-white/30">
+                  <h2 className="text-lg font-extrabold text-black dark:text-white">{t.waitingTitle}</h2>
+                  <p className="mt-2 text-sm font-medium text-stone-600 dark:text-stone-300">{t.waitingText}</p>
+                </section>
+              )}
+
+              {closed.length ? (
+                <section aria-labelledby="closed-title" className="space-y-4">
+                  <h2 id="closed-title" className="text-lg font-extrabold tracking-tight text-black dark:text-white">
+                    {dict.voting.resultsTitle}
+                  </h2>
+                  {closed.map((q) => (
+                    <ClosedQuestion key={q.id} question={q} />
+                  ))}
+                </section>
+              ) : null}
+            </div>
+
+            <section aria-labelledby="agenda-title" className="h-fit rounded-2xl border-2 border-black p-5 dark:border-white">
+              <h2 id="agenda-title" className="text-xs font-black uppercase tracking-[0.14em] text-black dark:text-white">
+                {t.agendaTitle}
+              </h2>
+              <ol className="mt-3 space-y-2">
+                {data.questions.map((q, i) => (
+                  <li key={q.id} className="flex items-start justify-between gap-3 text-sm font-bold text-black dark:text-white">
+                    <span className="min-w-0">
+                      {i + 1}. {pick(q as unknown as Record<string, unknown>, 'title', lang)}
+                    </span>
+                    <span className="shrink-0 text-[10px] font-black uppercase tracking-[0.1em] text-stone-500 dark:text-stone-400">
+                      {q.has_voted ? '✓ ' : ''}
+                      {dict.taxonomy.questionStatuses[q.status]}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function OpenQuestion({ question, eligible, eligibleCount }: { question: MemberQuestionView; eligible: boolean; eligibleCount: number }) {
+  const dict = useDictionary();
+  const lang = useLang();
+  const t = dict.votingPage;
+  const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fixed = { yes: dict.voting.yes, no: dict.voting.no, abstain: dict.voting.abstain };
+  const multiple = question.question_type === 'multiple_choice';
+  const titleId = React.useId();
+
+  useEffect(() => setError(null), [selected]);
+
+  const vote = useMutation({
+    mutationFn: () => authFetch('/api/voting/vote', { method: 'POST', body: JSON.stringify({ question_id: question.id, selected }) }),
+    onSuccess: () => {
+      setConfirming(false);
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (e) => {
+      setConfirming(false);
+      const code = e instanceof ApiError ? e.code : 'server_error';
+      setError((t.errors as Record<string, string>)[code] ?? t.errors.server_error);
+      if (code === 'already_voted' || code === 'question_not_open') void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+  });
+
+  const toggle = (id: string) => {
+    if (id === ABSTAIN || !multiple) {
+      setSelected((s) => (s.length === 1 && s[0] === id ? [] : [id]));
+      return;
+    }
+    setSelected((s) => {
+      const base = s.filter((x) => x !== ABSTAIN);
+      if (base.includes(id)) return base.filter((x) => x !== id);
+      if (base.length >= question.max_choices) return base;
+      return [...base, id];
+    });
+  };
+
+  const tone = (id: string, active: boolean) => {
+    if (!active) return 'border-black bg-white text-black hover:border-green-600 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500';
+    if (id === NO) return 'border-red-600 bg-red-600 text-white dark:border-red-500 dark:bg-red-500 dark:text-black';
+    if (id === ABSTAIN) return 'border-stone-600 bg-stone-600 text-white dark:border-stone-300 dark:bg-stone-300 dark:text-black';
+    return 'border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500 dark:text-black';
+  };
+  const choiceText = selected.map((id) => choiceLabel(id, question, lang, fixed)).join(', ');
+
+  return (
+    <section aria-labelledby={titleId} className="space-y-5 rounded-2xl border-2 border-green-600 bg-white p-5 sm:p-6 dark:border-green-500 dark:bg-black">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full border-2 border-green-600 bg-green-600 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-white dark:border-green-500 dark:bg-green-500 dark:text-black">
+          <Radio size={12} aria-hidden="true" />
+          {t.openNow}
+        </span>
+        <SecrecyBadge secret={question.is_secret} />
+      </div>
+      <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-black sm:text-2xl dark:text-white">
+        {pick(question as unknown as Record<string, unknown>, 'title', lang)}
+      </h2>
+      {pick(question as unknown as Record<string, unknown>, 'description', lang) ? (
+        <p className="whitespace-pre-line font-medium text-stone-700 dark:text-stone-300">{pick(question as unknown as Record<string, unknown>, 'description', lang)}</p>
+      ) : null}
+      <p className="text-sm font-bold text-stone-600 dark:text-stone-300">{fmt(dict.voting.participation, { count: question.participants, total: eligibleCount })}</p>
+      <p className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+        {question.is_secret ? <EyeOff size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />}
+        {question.is_secret ? dict.voting.secretHint : dict.voting.publicHint}
+      </p>
+
+      {question.has_voted ? (
+        <div className="flex items-start gap-3 rounded-2xl border-2 border-green-600 bg-green-50 p-5 dark:border-green-500 dark:bg-green-950">
+          <CheckCircle2 size={28} className="shrink-0 text-green-600 dark:text-green-400" aria-hidden="true" />
+          <div>
+            <p className="text-lg font-extrabold text-black dark:text-white">{t.votedTitle}</p>
+            <p className="font-medium text-stone-700 dark:text-stone-300">{t.votedText}</p>
+          </div>
+        </div>
+      ) : eligible ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (selected.length) setConfirming(true);
+          }}
+          className="space-y-5"
+        >
+          <fieldset>
+            <legend className="mb-3 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">
+              {multiple ? fmt(t.chooseUpTo, { max: question.max_choices }) : t.chooseOne}
+            </legend>
+            <div className={`grid gap-3 ${question.question_type === 'yes_no_abstain' ? 'sm:grid-cols-3' : ''}`}>
+              {choiceIds(question).map((id) => {
+                const active = selected.includes(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role={multiple && id !== ABSTAIN ? 'checkbox' : 'radio'}
+                    aria-checked={active}
+                    onClick={() => toggle(id)}
+                    className={`min-h-16 rounded-2xl border-2 px-5 py-4 text-left text-lg font-black transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:text-xl ${tone(id, active)} ${
+                      question.question_type === 'yes_no_abstain' ? 'text-center' : ''
+                    }`}
+                  >
+                    {choiceLabel(id, question, lang, fixed)}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <button type="submit" disabled={!selected.length || vote.isPending} className={`${primaryButtonClass} w-full py-4 text-sm`}>
+            <Vote size={18} aria-hidden="true" />
+            {vote.isPending ? t.submitting : t.submit}
+          </button>
+        </form>
+      ) : null}
+
+      {confirming ? (
+        <Dialog open onClose={() => setConfirming(false)} labelledBy={`${titleId}-confirm`}>
+          <div className="space-y-5 p-7 sm:p-10">
+            <h3 id={`${titleId}-confirm`} className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
+              {t.confirmTitle}
+            </h3>
+            <p className="font-medium text-stone-700 dark:text-stone-300">{fmt(t.confirmText, { choice: choiceText })}</p>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setConfirming(false)} className={secondaryButtonClass}>
+                {t.cancel}
+              </button>
+              <button type="button" disabled={vote.isPending} onClick={() => vote.mutate()} className={primaryButtonClass}>
+                {vote.isPending ? t.submitting : t.confirm}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+    </section>
+  );
+}
+
+function ClosedQuestion({ question }: { question: MemberQuestionView }) {
+  const dict = useDictionary();
+  const lang = useLang();
+  const fixed = { yes: dict.voting.yes, no: dict.voting.no, abstain: dict.voting.abstain };
+  const result = question.result;
+  return (
+    <article className="space-y-4 rounded-2xl border-2 border-black p-5 dark:border-white">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-extrabold text-black dark:text-white">{pick(question as unknown as Record<string, unknown>, 'title', lang)}</h3>
+        {result ? (
+          <span className={`inline-flex rounded-full border-2 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] ${verdictTone[result.verdict]}`}>{dict.voting.verdicts[result.verdict]}</span>
+        ) : null}
+      </div>
+      <SecrecyBadge secret={question.is_secret} />
+      {result ? <ResultBars question={question} result={result} /> : null}
+      {question.named_votes && question.named_votes.length ? (
+        <details className="rounded-2xl border-2 border-black p-4 dark:border-white">
+          <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{dict.voting.namedVotes}</summary>
+          <ul className="mt-3 space-y-1 text-sm font-medium text-stone-700 dark:text-stone-300">
+            {question.named_votes.map((v, i) => (
+              <li key={`${v.name}-${i}`}>
+                <strong className="text-black dark:text-white">{v.name}</strong>: {v.selected.map((id) => choiceLabel(id, question, lang, fixed)).join(', ')}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </article>
+  );
+}
+

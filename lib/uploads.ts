@@ -14,6 +14,8 @@ const MULTIPART_OVERHEAD = 64 * 1024;
 const MAX_DIMENSION = 2000;
 const FORMATS = { 'image/jpeg': { format: 'jpeg', ext: 'jpg' }, 'image/png': { format: 'png', ext: 'png' }, 'image/webp': { format: 'webp', ext: 'webp' } } as const;
 
+export type PrivateUploadResult = { ok: true; path: string; size: number } | { ok: false; code: 'invalid_input' | 'invalid_file' | 'file_too_large'; status: number };
+
 export type UploadResult = { ok: true; url: string; size: number; type: string } | { ok: false; code: 'invalid_input' | 'invalid_image' | 'invalid_file' | 'file_too_large'; status: number };
 
 async function readFile(req: Request, maxBytes: number): Promise<File | UploadResult> {
@@ -50,16 +52,38 @@ export async function uploadImage(req: Request, folder: string): Promise<UploadR
   return { ok: true, url: bucket.getPublicUrl(path).data.publicUrl, size: output.length, type: mime };
 }
 
-export async function uploadPdf(req: Request): Promise<UploadResult> {
+async function readPdf(req: Request): Promise<Buffer | { ok: false; code: 'invalid_input' | 'invalid_file' | 'file_too_large'; status: number }> {
   const file = await readFile(req, PDF_MAX_BYTES);
-  if (!(file instanceof File)) return file;
+  if (!(file instanceof File)) {
+    if (file.ok) return { ok: false, code: 'invalid_input', status: 400 };
+    return { ok: false, code: file.code === 'invalid_image' ? 'invalid_file' : file.code, status: file.status };
+  }
   if (file.type !== 'application/pdf') return { ok: false, code: 'invalid_file', status: 400 };
   const buffer = Buffer.from(await file.arrayBuffer());
   if (buffer.subarray(0, 5).toString('latin1') !== '%PDF-') return { ok: false, code: 'invalid_file', status: 400 };
+  return buffer;
+}
+
+export async function uploadPdf(req: Request): Promise<UploadResult> {
+  const buffer = await readPdf(req);
+  if (!Buffer.isBuffer(buffer)) return buffer;
 
   const path = `${new Date().getFullYear()}/${randomUUID()}.pdf`;
   const bucket = getServerSupabase().storage.from(DOCUMENTS_BUCKET);
   const { error } = await bucket.upload(path, buffer, { contentType: 'application/pdf', cacheControl: '86400', upsert: false });
   if (error) throw error;
   return { ok: true, url: bucket.getPublicUrl(path).data.publicUrl, size: buffer.length, type: 'application/pdf' };
+}
+
+/**
+ * Interní PDF Modulu 4 do privátního bucketu member-documents (MEMBER_DOCUMENTS_BUCKET). Vrací cestu, ne URL:
+ * soubor se stahuje jen přes /api/members/documents/[id]/download s podepsaným odkazem.
+ */
+export async function uploadPrivatePdf(req: Request, bucketName: string): Promise<PrivateUploadResult> {
+  const buffer = await readPdf(req);
+  if (!Buffer.isBuffer(buffer)) return buffer;
+  const path = `${new Date().getFullYear()}/${randomUUID()}.pdf`;
+  const { error } = await getServerSupabase().storage.from(bucketName).upload(path, buffer, { contentType: 'application/pdf', upsert: false });
+  if (error) throw error;
+  return { ok: true, path, size: buffer.length };
 }

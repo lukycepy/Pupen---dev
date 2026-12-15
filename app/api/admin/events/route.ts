@@ -3,7 +3,7 @@ import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, require
 import { readJson, uniqueSlug } from '@/lib/admin-content-server';
 import { effectiveAccess } from '@/lib/rbac';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { EVENT_ADMIN_COLUMNS, eventFieldsSchema, newPrivateToken } from './schema';
+import { EVENT_ADMIN_COLUMNS, eventFieldsErrorCode, eventFieldsSchema, newPrivateToken } from './schema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   try {
     const ctx = await requireModulePermission(req, 'events', 'edit');
     const parsed = eventFieldsSchema.safeParse(await readJson(req));
-    if (!parsed.success) return jsonError('invalid_input', 400);
+    if (!parsed.success) return jsonError(eventFieldsErrorCode(parsed.error), 400);
     const fields = parsed.data;
     const slug = await uniqueSlug('events', fields.slug || fields.title_cs);
     const { data, error } = await getServerSupabase()
