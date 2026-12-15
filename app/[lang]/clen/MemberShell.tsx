@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote } from 'lucide-react';
+import { CalendarDays, FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote } from 'lucide-react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { initials } from '@/lib/format';
@@ -21,6 +21,7 @@ export default function MemberShell({
   isMember,
   votingVisible,
   showDocuments,
+  calendarVisible = false,
   isStaff,
   title,
   subtitle,
@@ -32,6 +33,8 @@ export default function MemberShell({
   isMember: boolean;
   votingVisible: boolean;
   showDocuments: boolean;
+  /** Modul Kalendář je pro uživatele čitelný (odkaz na /kalendar). */
+  calendarVisible?: boolean;
   isStaff: boolean;
   title: string;
   subtitle?: string;
@@ -51,6 +54,7 @@ export default function MemberShell({
         votingVisible ? link('hlasovani', Vote, `${base}/hlasovani`) : null,
         showDocuments ? link('dokumenty', FileText) : null,
         isMember ? link('adresar', Users) : null,
+        calendarVisible ? { key: 'kalendar', label: t.sections.kalendar, icon: CalendarDays, href: `/${lang}/kalendar` } : null,
       ].filter((i): i is SidebarItem => i !== null),
     },
     { title: t.groups.account, items: [link('profil', UserCog)] },

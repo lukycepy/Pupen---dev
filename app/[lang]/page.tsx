@@ -8,6 +8,8 @@ import { pick, type SupportContent } from '@/lib/content';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { getContent, getReadableModules, getReaderSupabase, listArticles, listEvents } from '@/lib/public-content';
+import { addDays, formatDay, itemTitle, todayPrague } from '@/lib/calendar';
+import { readCalendarItems } from '@/lib/calendar-server';
 import { buildSpayd, isValidIban } from '@/lib/spayd';
 
 export const dynamic = 'force-dynamic';
@@ -25,12 +27,15 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const contactEmail = dict.footer.contactEmail;
 
   const supabase = await getReaderSupabase();
-  const readable = await getReadableModules(['events', 'news', 'contact'], supabase);
-  const [events, articles, support] = await Promise.all([
+  const readable = await getReadableModules(['events', 'news', 'contact', 'calendar'], supabase);
+  const today = todayPrague();
+  const [events, articles, support, week] = await Promise.all([
     readable.has('events') ? listEvents({ scope: 'upcoming', limit: 3, client: supabase }) : Promise.resolve([]),
     readable.has('news') ? listArticles({ limit: 3, client: supabase }) : Promise.resolve([]),
     getContent('support', supabase),
+    readable.has('calendar') ? readCalendarItems({ from: today, to: addDays(today, 6), lang, client: supabase }) : Promise.resolve([]),
   ]);
+  const weekItems = week.filter((i) => !i.is_background).slice(0, 8);
   const showEvents = readable.has('events');
   const showNews = readable.has('news');
 
@@ -115,6 +120,35 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             </div>
           ) : (
             <EmptyState text={t.eventsEmpty} Icon={Calendar} />
+          )}
+        </HomeSection>
+      ) : null}
+      {readable.has('calendar') ? (
+        <HomeSection id="tento-tyden" badge={dict.calendarPage.badge} title={dict.calendarPage.widgetTitle} moreHref={`/${lang}/kalendar`} moreLabel={dict.calendarPage.widgetAll}>
+          {weekItems.length ? (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {weekItems.map((item) => (
+                <li key={item.key} className="flex items-start gap-4 rounded-2xl border-2 border-black bg-white p-4 dark:border-white dark:bg-black">
+                  <span className="w-24 shrink-0 text-xs font-black uppercase tracking-[0.08em] text-green-700 dark:text-green-400">
+                    {formatDay(item.startDay, lang, { weekday: 'short', day: 'numeric', month: 'numeric' })}
+                    <br />
+                    <span className="text-stone-600 dark:text-stone-300">{item.startTime ?? dict.calendar.allDay}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-extrabold text-black dark:text-white">
+                      {item.is_tentative ? '? ' : ''}
+                      {itemTitle(item, lang)}
+                    </span>
+                    <span className="block text-xs font-medium text-stone-600 dark:text-stone-300">
+                      {dict.calendar.categories[item.category]}
+                      {item.location ? ` · ${item.location}` : ''}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState text={dict.calendarPage.widgetEmpty} Icon={Calendar} />
           )}
         </HomeSection>
       ) : null}

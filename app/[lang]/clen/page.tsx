@@ -25,7 +25,7 @@ import {
 } from '@/lib/members-server';
 import { ensureModuleVisible } from '@/lib/module-page';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
-import { getReaderSupabase } from '@/lib/public-content';
+import { getModuleAccess, getReaderSupabase } from '@/lib/public-content';
 import { ticketPath } from '@/lib/registrations';
 import MemberDocuments from './MemberDocuments';
 import MemberShell, { MEMBER_SECTIONS, type MemberSection } from './MemberShell';
@@ -121,6 +121,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
     : '';
 
   const canDocs = isMember || documents.length > 0;
+  const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
   const requested = (MEMBER_SECTIONS as readonly string[]).includes(String(sekce)) ? (sekce as MemberSection) : 'prehled';
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
   const active: MemberSection =
@@ -134,6 +135,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       isMember={isMember}
       votingVisible={votingVisible}
       showDocuments={canDocs}
+      calendarVisible={calendarVisible}
       isStaff={isStaff(session.profile)}
       title={active === 'prehled' ? fmt(t.title, { name }) : t.sections[active]}
       subtitle={active === 'prehled' ? t.subtitle : undefined}

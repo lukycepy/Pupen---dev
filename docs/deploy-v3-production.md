@@ -1,0 +1,96 @@
+# Přepnutí pupen.org z v2 na `v3-clean`
+
+Stručný postup pro ostrou doménu. Vychází z `Ostatní/scripts/ops/deploy-from-git.sh`, `Ostatní/docs/ops/deploy-z-gitu-a-auto-restart.md` a šablony `Ostatní/deploy/nginx-pupen-apps.conf.template`.
+
+| | Sandbox | Produkce |
+|---|---|---|
+| PM2 proces | `pupen-sandbox` | `pupen-app` |
+| Port | 3001 | 3000 (nginx `proxy_pass http://127.0.0.1:3000`) |
+| Migrace | `npm run db:migrate` / `:staging` | `npm run db:migrate:prod` (`DATABASE_URL_PROD`) |
+
+## ⚠️ Než začneš
+
+- **v2 a v3 nemůžou běžet nad stejnou databází současně.** Migrace `002_auth_rbac.sql` převádí `profiles.is_admin` / `is_superadmin` na `role` a staré sloupce maže. Po migraci produkční DB přestane v2 fungovat. Přepnutí proto dělej v jednom servisním okně a bez návratu na v2 bez obnovy DB.
+- Ověř, že `v3-clean` prošlo v sandboxu: `npx tsc --noEmit`, `npm run lint`, `npm run test:e2e`, ruční kontrola Light/Dark a CZ/EN.
+- Všechny moduly začínají jako `hidden` (CUST-001). Po přepnutí bude veřejně vidět jen homepage, přihlášení a zásady. Moduly se zapínají v Admin → Nastavení & moduly.
+- Rozhodni, co s obsahem v2 (články, akce, uživatelé). Migrace v3 zachovávají `profiles` a `auth.users`. Obsah v2 ve tvaru tabulek v3 neexistuje a v2 (`archive/v2-2026-12-14`) slouží jen jako reference. Pokud se má obsah převést, je to samostatný skript a samostatný krok.
+
+## 1. Záloha (povinné)
+
+```bash
+npm run backup:db          # pg_dump produkce
+npm run backup:storage     # buckety Supabase Storage
+npm run backup:verify      # kontrola, že záloha jde načíst
+```
+
+Ověř obnovu nanečisto (`npm run restore:db` obnovuje do staging). Bez ověřené zálohy nepokračuj.
+
+## 2. Kontrola prostředí produkce
+
+V `.env.production.local` (necommitovat):
+
+- `NEXT_PUBLIC_SITE_URL=https://pupen.org`, `SITE_URL=https://pupen.org`
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` produkčního projektu
+- `DATABASE_URL_PROD` pro migrace
+- `CRON_SECRET` (nová náhodná hodnota, jiná než v sandboxu)
+- `EMAIL_FROM`, `EMAIL_REPLY_TO` (+ `SMTP_*`, pokud se neposílá přímo na MX)
+- **Sandbox vypnout:** `NEXT_PUBLIC_SANDBOX` a `PUPEN_SANDBOX` nenastavovat nebo nastavit `false`, `SANDBOX_IP_WHITELIST_ENABLED=false`. IP whitelist (CUST-003) patří jen do sandboxu.
+- Placené služby (CUST-005) nechat prázdné: `PAYMENT_GATEWAY_*`, `APPLE_WALLET_*`.
+
+```bash
+npm run env:check
+```
+
+## 3. Servisní okno a přepnutí kódu
+
+```bash
+cd <adresář produkce>                # adresář, ze kterého běží pm2 proces pupen-app
+git status                           # musí být čisté
+git fetch --prune origin
+git checkout v3-clean
+git pull --ff-only origin v3-clean
+```
+
+Volitelně zapni v nginx servisní stránku (blok `maintenance` v šabloně), aby uživatelé nepsali do DB během migrace.
+
+## 4. Migrace databáze
+
+```bash
+npm run db:migrate:prod        # 001 … 013 (idempotentní, kontrola checksumu, transakci řídí migrate.js)
+npm run db:drift-check:prod    # schéma odpovídá migracím
+npm run db:rls-check:prod      # všechny tabulky mají zapnuté RLS (SEC-005)
+```
+
+Migrace vytvoří i buckety Storage (`public-assets`, `public-documents`, `member-documents`, `calendar-sources`).
+
+## 5. Build, restart, kontrola
+
+```bash
+./Ostatní/scripts/ops/deploy-from-git.sh --skip-install   # build + pm2 restart pupen-app + health check
+# nebo celé: ./Ostatní/scripts/ops/deploy-from-git.sh      (npm ci, build, restart, health)
+curl -fsS https://pupen.org/api/health                     # očekávej "ok"
+```
+
+`degraded` znamená, že chybí env proměnná. 503 znamená, že je nedostupná DB.
+
+## 6. Po přepnutí
+
+1. Superadmin: pokud po převodu rolí žádný není, `npm run admin:create-superadmin`.
+2. Admin → Nastavení & moduly: zapni moduly, které mají být vidět (`public` / `members`).
+3. Crony (hlavička `Authorization: Bearer $CRON_SECRET`, metoda POST):
+
+   | Endpoint | Interval |
+   |---|---|
+   | `/api/cron/voting` | 5 min |
+   | `/api/cron/events-notifications` | 15 min |
+   | `/api/cron/events-retention` | denně |
+   | `/api/cron/content-retention` | denně |
+   | `/api/cron/audit-retention` | denně |
+
+4. Vypni servisní stránku v nginx a projdi `/cs`, `/en`, `/cs/prihlaseni`, `/sitemap.xml`, `/feed.xml`.
+5. Google Search Console: odešli novou `sitemap.xml`. Staré URL z v2, které v3 nemá, vrací vlastní 404.
+
+## Návrat zpět (rollback)
+
+Kód: `git checkout archive/v2-2026-12-14 && npm ci && npm run build && pm2 restart pupen-app --update-env`.
+Databáze: **v2 nad migrovanou DB nefunguje**, takže je nutná obnova produkční DB ze zálohy z kroku 1. `restore:db` míří na staging, pro produkci se obnova dělá ručně (`pg_restore` do produkční DB) podle `Ostatní/docs/ops/incident-playbook-monitoring.md`. Data zapsaná mezi přepnutím a návratem se ztratí.

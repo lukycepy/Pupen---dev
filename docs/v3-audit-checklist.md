@@ -1,20 +1,22 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `012_audit_todo1_extensions.sql`. Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `013_calendar.sql` (modul Kalendář). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
-- `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4 a doplňky z migrace 012).
+- `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, modul Kalendář z migrace 013).
 - `[EXCLUDED]`: ❌ NE v auditu, nebo v rozporu s pravidly (Discord, ČZU SSO, impersonation `ADM-011`, rezervace a live indikátor kluboven, placené služby `CUST-005`).
 - `[TODO-1]`: chybí, ale rozšiřuje existující Moduly 1–4 (Auth/Admin/GDPR, Obsah, Akce a registrace, Členové a hlasování).
 - `[TODO-2]`: celý nový modul nebo samostatná agenda (kalendář, finance, sklad, e-shop, newsletter, AI, infrastruktura…).
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 108 |
+| `[DONE]` | 143 |
 | `[TODO-1]` | 85 |
-| `[TODO-2]` | 592 |
+| `[TODO-2]` | 557 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
+
+**Kde pokračovat:** moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotový je Kalendář (`013_calendar.sql`, záložka Admin → Kalendář, `/kalendar`, `/api/calendar`, `/api/calendar/ics`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Další modul podle priority Must-have: AI (jen self-hosted), pak Schránka důvěry, Úkoly & Kanban, Veřejné ankety…
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -112,39 +114,39 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-1]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — Statistika účastí v profilu člena.
 - `[DONE]` **EVT-058** (Akce, přihlášky & ticketing) Poznámky organizátorů po akci ('Lessons learned' pro příští ročník) — Poznámky po akci (`lessons_learned`).
 - `[TODO-1]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz na schůzku jen pro registrované.
-- `[TODO-2]` **CAL-001** (Kalendář & PDF harmonogramy) Interaktivní kalendář spolku (měsíční, týdenní, seznamový/agenda pohled) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-002** (Kalendář & PDF harmonogramy) Kompaktní vyhledávatelný kalendář s okamžitým filtrováním fulltextem — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-003** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle fakulty / působnosti (celá ČZU, FAPPZ, jen Pupen) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-004** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle místnosti / lokality (A341, A237, Klub B, Aula, online) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-005** (Kalendář & PDF harmonogramy) Klasifikace událostí v kalendáři (akce, schůze, akademický termín, deadline, PR) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-006** (Kalendář & PDF harmonogramy) Automatické vytěžování termínů z nahraných PDF dokumentů (harmonogram ČZU/FAPPZ) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-007** (Kalendář & PDF harmonogramy) Ochrana proti duplicitnímu importu (duplicate-import guards) při nahrávání PDF/ICS — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-008** (Kalendář & PDF harmonogramy) Mezikrok kontroly a ruční úpravy vytěžených termínů před uložením do DB — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-009** (Kalendář & PDF harmonogramy) Automatické rozpoznání změn při nahrání aktualizované verze PDF harmonogramu (diff) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-010** (Kalendář & PDF harmonogramy) Podpora iCal / WebCal (.ics) odběru celého kalendáře do Google/Apple/Outlook — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-011** (Kalendář & PDF harmonogramy) Personalizované .ics feedy (např. odběr jen vybraných kategorií nebo jen akcí, kam jdu) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-012** (Kalendář & PDF harmonogramy) Import externích .ics kalendářů (např. fakultní kalendář nebo Google Calendar) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-013** (Kalendář & PDF harmonogramy) Detekce kolizí termínů v kalendáři (dvě akce ve stejný čas nebo ve stejné místnosti) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-014** (Kalendář & PDF harmonogramy) Zobrazení akademického roku (výuka, zkouškové, prázdniny, státní svátky) na pozadí — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-015** (Kalendář & PDF harmonogramy) Oddělení veřejného kalendáře a interního kalendáře (schůze výboru, deadliny grantů) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-016** (Kalendář & PDF harmonogramy) Barevné rozlišení kalendáře podle zodpovědného týmu (PR, produkce, vedení, IT) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-017** (Kalendář & PDF harmonogramy) Drag & drop přesouvání událostí v admin kalendáři — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-018** (Kalendář & PDF harmonogramy) Zobrazení deadlinů (např. uzávěrka přihlášek, podání grantu, odevzdání podkladů) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-019** (Kalendář & PDF harmonogramy) Hromadná správa událostí v kalendáři (smazání celého importu, změna kategorie) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-020** (Kalendář & PDF harmonogramy) Historie importů PDF (kdo, kdy a jaký soubor nahrál, možnost rollbacku) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-021** (Kalendář & PDF harmonogramy) Export vybraného měsíce/semestru kalendáře do tisknutelného PDF plakátu — Nový modul Kalendář & import harmonogramů.
+- `[DONE]` **CAL-001** (Kalendář & PDF harmonogramy) Interaktivní kalendář spolku (měsíční, týdenní, seznamový/agenda pohled) — Modul Kalendář (migrace 013): `/kalendar` s pohledy měsíc / týden / seznam, totéž v Admin → Kalendář.
+- `[DONE]` **CAL-002** (Kalendář & PDF harmonogramy) Kompaktní vyhledávatelný kalendář s okamžitým filtrováním fulltextem — Fulltextové filtrování bez diakritiky (název, popis, místo, štítky) okamžitě na klientu.
+- `[DONE]` **CAL-003** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle fakulty / působnosti (celá ČZU, FAPPZ, jen Pupen) — Filtr působnosti Pupen / FAPPZ / celá ČZU (`calendar_entries.scope`).
+- `[DONE]` **CAL-004** (Kalendář & PDF harmonogramy) Filtrování kalendáře podle místnosti / lokality (A341, A237, Klub B, Aula, online) — Filtr místnosti (A341, A237, Klub B, Aula, online; `room_key`).
+- `[DONE]` **CAL-005** (Kalendář & PDF harmonogramy) Klasifikace událostí v kalendáři (akce, schůze, akademický termín, deadline, PR) — Typy akce / schůze / akademický termín / deadline / PR / svátek.
+- `[DONE]` **CAL-006** (Kalendář & PDF harmonogramy) Automatické vytěžování termínů z nahraných PDF dokumentů (harmonogram ČZU/FAPPZ) — Vytěžení termínů z PDF lokálně (unpdf, řádky podle polohy textu, `lib/calendar-parse.ts`), bez placené služby.
+- `[DONE]` **CAL-007** (Kalendář & PDF harmonogramy) Ochrana proti duplicitnímu importu (duplicate-import guards) při nahrávání PDF/ICS — Ochrana proti duplicitám: SHA-256 souboru (unikátní aktivní import) a `dedupe_key` položky.
+- `[DONE]` **CAL-008** (Kalendář & PDF harmonogramy) Mezikrok kontroly a ruční úpravy vytěžených termínů před uložením do DB — Náhled importu s ruční úpravou názvu, data, času a typu před uložením.
+- `[DONE]` **CAL-009** (Kalendář & PDF harmonogramy) Automatické rozpoznání změn při nahrání aktualizované verze PDF harmonogramu (diff) — Porovnání s předchozí verzí stejného zdroje (nové / odstraněné / změněné) a volitelné nahrazení v jedné transakci (`calendar_apply_import`).
+- `[DONE]` **CAL-010** (Kalendář & PDF harmonogramy) Podpora iCal / WebCal (.ics) odběru celého kalendáře do Google/Apple/Outlook — Odběr `/api/calendar/ics` (webcal) pro Google, Apple i Outlook.
+- `[DONE]` **CAL-011** (Kalendář & PDF harmonogramy) Personalizované .ics feedy (např. odběr jen vybraných kategorií nebo jen akcí, kam jdu) — Feed filtrovaný podle typu, působnosti, místnosti a štítku přes parametry URL.
+- `[DONE]` **CAL-012** (Kalendář & PDF harmonogramy) Import externích .ics kalendářů (např. fakultní kalendář nebo Google Calendar) — Import externích .ics (soubor nebo vložený text, UTC/celodenní/zrušené).
+- `[DONE]` **CAL-013** (Kalendář & PDF harmonogramy) Detekce kolizí termínů v kalendáři (dvě akce ve stejný čas nebo ve stejné místnosti) — Detekce kolizí (stejná místnost, nebo dvě akce/schůze Pupenu ve stejný čas) v admin kalendáři.
+- `[DONE]` **CAL-014** (Kalendář & PDF harmonogramy) Zobrazení akademického roku (výuka, zkouškové, prázdniny, státní svátky) na pozadí — Období akademického roku jako podbarvené pozadí (`is_background`).
+- `[DONE]` **CAL-015** (Kalendář & PDF harmonogramy) Oddělení veřejného kalendáře a interního kalendáře (schůze výboru, deadliny grantů) — Viditelnost položky veřejná / přihlášení / interní (výbor), vynucená RLS.
+- `[DONE]` **CAL-016** (Kalendář & PDF harmonogramy) Barevné rozlišení kalendáře podle zodpovědného týmu (PR, produkce, vedení, IT) — Barva podle zodpovědného týmu (`team`).
+- `[DONE]` **CAL-017** (Kalendář & PDF harmonogramy) Drag & drop přesouvání událostí v admin kalendáři — Drag & drop přesun položky na jiný den v měsíčním pohledu adminu.
+- `[DONE]` **CAL-018** (Kalendář & PDF harmonogramy) Zobrazení deadlinů (např. uzávěrka přihlášek, podání grantu, odevzdání podkladů) — Typ Deadline (červeně) v kalendáři.
+- `[DONE]` **CAL-019** (Kalendář & PDF harmonogramy) Hromadná správa událostí v kalendáři (smazání celého importu, změna kategorie) — Hromadné akce (smazat, změnit typ / viditelnost / tým) a smazání celého importu.
+- `[DONE]` **CAL-020** (Kalendář & PDF harmonogramy) Historie importů PDF (kdo, kdy a jaký soubor nahrál, možnost rollbacku) — Historie importů (kdo, kdy, soubor, počet) s rollbackem.
+- `[DONE]` **CAL-021** (Kalendář & PDF harmonogramy) Export vybraného měsíce/semestru kalendáře do tisknutelného PDF plakátu — Tisknutelný plakát měsíce `/kalendar/tisk` (A4 na šířku, PDF přes tisk prohlížeče).
 - `[TODO-2]` **CAL-022** (Kalendář & PDF harmonogramy) Hlasování o termínu schůzky přímo v portálu (á la Doodle / When2meet) — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-023** (Kalendář & PDF harmonogramy) Automatický převod vítězného termínu z ankety přímo na událost v kalendáři — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-024** (Kalendář & PDF harmonogramy) Sledování dostupnosti členů / dovolených / zkouškového pro plánování schůzek — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-025** (Kalendář & PDF harmonogramy) Notifikace při přidání nebo změně důležitého termínu v kalendáři — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-026** (Kalendář & PDF harmonogramy) Odkaz na zdrojový PDF dokument přímo u vytěžené události — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-027** (Kalendář & PDF harmonogramy) Podpora vícedenních a celodenních událostí bez zobrazení času 00:00–23:59 — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-028** (Kalendář & PDF harmonogramy) Správa časových zón (Europe/Prague s korektním letním/zimním časem) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-029** (Kalendář & PDF harmonogramy) Rychlý náhled detailu události v modálním okně bez opuštění kalendáře — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-030** (Kalendář & PDF harmonogramy) Vlastní URL s uloženými filtry kalendáře (sdílitelný odkaz např. jen na FAPPZ akce) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Nový modul Kalendář & import harmonogramů.
+- `[DONE]` **CAL-026** (Kalendář & PDF harmonogramy) Odkaz na zdrojový PDF dokument přímo u vytěžené události — Odkaz na zdrojový PDF/.ics u vytěžené položky (privátní bucket, kontrola přes RLS, podepsaný odkaz 60 s).
+- `[DONE]` **CAL-027** (Kalendář & PDF harmonogramy) Podpora vícedenních a celodenních událostí bez zobrazení času 00:00–23:59 — Celodenní a vícedenní položky jako data bez času.
+- `[DONE]` **CAL-028** (Kalendář & PDF harmonogramy) Správa časových zón (Europe/Prague s korektním letním/zimním časem) — Zadávání i zobrazení v Europe/Prague s letním/zimním časem.
+- `[DONE]` **CAL-029** (Kalendář & PDF harmonogramy) Rychlý náhled detailu události v modálním okně bez opuštění kalendáře — Detail položky v modálním okně.
+- `[DONE]` **CAL-030** (Kalendář & PDF harmonogramy) Vlastní URL s uloženými filtry kalendáře (sdílitelný odkaz např. jen na FAPPZ akce) — Filtry a pohled v URL, tlačítko Sdílet tento pohled.
+- `[TODO-2]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Text (i zkopírovaný z plakátu) hotový v importu Kalendáře; obrázky plakátů vyžadují OCR (zatím ne, jen self-hosted).
+- `[DONE]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Párování místností na známý seznam a kódy učeben (E 105 → E105).
+- `[DONE]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Předběžný termín (`is_tentative`, čárkovaný rámeček, v ICS STATUS:TENTATIVE).
 - `[TODO-2]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Podpis myší u předávacího protokolu (modul Sklad / Dokumenty).
 - `[TODO-2]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
 - `[TODO-2]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Nový modul Schránka důvěry (anonymní, ověření *.czu.cz bez logování, mazání do 5 min).
@@ -299,15 +301,15 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[TODO-1]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na @studenti.czu.cz / @czu.cz (volitelně u akce).
 - `[TODO-2]` **CAL-032** (Kalendář & PDF harmonogramy) Kalendář výpůjček techniky ze skladu A51 jako vrstva v kalendáři — Vazba na Sklad & půjčovnu.
-- `[TODO-2]` **CAL-036** (Kalendář & PDF harmonogramy) Zobrazení 'Dnes na FAPPZ / Tento týden' jako mini-widget na homepage — Nový modul Kalendář & import harmonogramů.
+- `[DONE]` **CAL-036** (Kalendář & PDF harmonogramy) Zobrazení 'Dnes na FAPPZ / Tento týden' jako mini-widget na homepage — Widget Tento týden na homepage, když je modul viditelný.
 - `[TODO-2]` **CAL-037** (Kalendář & PDF harmonogramy) Připomenutí výročí spolku a narozenin členů (opt-in) v interním kalendáři — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-038** (Kalendář & PDF harmonogramy) Propojení kalendáře s redakčním kalendářem PR (kdy vyjde post k dané akci) — Nový modul Kalendář & import harmonogramů.
 - `[TODO-2]` **CAL-039** (Kalendář & PDF harmonogramy) Možnost přihlásit se k odběru notifikací jen pro 1 konkrétní kategorii kalendáře — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-040** (Kalendář & PDF harmonogramy) Automatické skrytí/zašednutí proběhlých událostí s možností přepnout do archivu — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-041** (Kalendář & PDF harmonogramy) Podpora štítků (tags) v kalendáři nezávisle na hlavních kategoriích — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-042** (Kalendář & PDF harmonogramy) Rychlé přidání události pomocí přirozeného textu (např. 'Schůze zítra 18:00 A341') — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-043** (Kalendář & PDF harmonogramy) Validace rozumnosti vytěžených dat z PDF (např. varování na rok 1970 nebo minulost) — Nový modul Kalendář & import harmonogramů.
-- `[TODO-2]` **CAL-044** (Kalendář & PDF harmonogramy) Veřejný JSON/API endpoint kalendáře pro případné studentské mobilní apky — Nový modul Veřejné API & widgety.
+- `[DONE]` **CAL-040** (Kalendář & PDF harmonogramy) Automatické skrytí/zašednutí proběhlých událostí s možností přepnout do archivu — Proběhlé položky zašedlé, v seznamu skryté s přepínačem archivu.
+- `[DONE]` **CAL-041** (Kalendář & PDF harmonogramy) Podpora štítků (tags) v kalendáři nezávisle na hlavních kategoriích — Štítky nezávislé na typech, filtr štítků.
+- `[DONE]` **CAL-042** (Kalendář & PDF harmonogramy) Rychlé přidání události pomocí přirozeného textu (např. 'Schůze zítra 18:00 A341') — Rychlé přidání přirozeným textem (např. Schůze zítra 18:00 A341).
+- `[DONE]` **CAL-043** (Kalendář & PDF harmonogramy) Validace rozumnosti vytěžených dat z PDF (např. varování na rok 1970 nebo minulost) — Varování u neobvyklého roku, minulosti, konce před začátkem a délky nad 200 dní.
+- `[DONE]` **CAL-044** (Kalendář & PDF harmonogramy) Veřejný JSON/API endpoint kalendáře pro případné studentské mobilní apky — Veřejné JSON API `/api/calendar` (jen veřejné položky, CORS).
 - `[TODO-2]` **CAL-045** (Kalendář & PDF harmonogramy) Srovnání hustoty akcí po semestrech (heatmapa kalendáře v analytice) — Nový modul Kalendář & import harmonogramů.
 - `[DONE]` **MEM-001** (Členský portál & evidence) Členský portál s přihlášením pro členy spolku Pupen — Členský portál `/clen`.
 - `[TODO-1]` **MEM-002** (Členský portál & evidence) Kompletní evidence členů (jméno, e-mail, telefon, fakulta, studijní program, role) — Evidence členů: doplnit fakultu.
@@ -636,7 +638,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Modul Kalendář: hlídání a vytěžování PDF harmonogramů.
+- `[DONE]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Vytěžování a třídění termínů z PDF harmonogramů (modul Kalendář, import s kontrolou).
 - `[TODO-2]` **AUT-002** (Automatizace & workflow) Automatický audit stavu implementace roadmapy (kontrola souborů a tabulek v DB) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[DONE]` **AUT-005** (Automatizace & workflow) Automatické připomínky akcí účastníkům (24h a 2h před začátkem) — **Nově (migrace 012):** Viz EVT-030.
 - `[TODO-1]` **AUT-006** (Automatizace & workflow) Automatické rozeslání děkovného e-mailu + dotazníku zpětné vazby 24h po akci — Dotazník zpětné vazby 24 h po akci.

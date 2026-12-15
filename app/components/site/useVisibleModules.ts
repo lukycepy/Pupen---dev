@@ -33,6 +33,7 @@ export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Se
     { key: 'home', href: `/${lang}`, label: dict.home, primary: true },
     visible.has('events') ? { key: 'events', href: `/${lang}/akce`, label: dict.events, primary: true } : null,
     visible.has('news') ? { key: 'news', href: `/${lang}/aktuality`, label: dict.news, primary: true } : null,
+    visible.has('calendar') ? { key: 'calendar', href: `/${lang}/kalendar`, label: dict.calendar, primary: false } : null,
     { key: 'about', href: visible.has('about') ? `/${lang}/o-spolku` : `/${lang}#o-nas`, label: dict.about, primary: true },
     visible.has('documents') ? { key: 'documents', href: `/${lang}/dokumenty`, label: dict.documents, primary: false } : null,
     visible.has('faq') ? { key: 'faq', href: `/${lang}/faq`, label: dict.faq, primary: false } : null,

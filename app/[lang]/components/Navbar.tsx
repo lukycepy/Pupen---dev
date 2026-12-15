@@ -72,7 +72,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   );
 
   return (
-    <nav aria-label={dict.mainLabel} className="sticky top-0 z-[10001] w-full bg-white dark:bg-black border-b-2 border-black dark:border-white">
+    <nav aria-label={dict.mainLabel} className="sticky top-0 z-[10001] w-full print:hidden bg-white dark:bg-black border-b-2 border-black dark:border-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between gap-3">
           {/* LOGO */}

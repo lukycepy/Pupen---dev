@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUser, type AuthContext } from '@/lib/auth';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { canReadMemberDocuments, loadMemberProfile } from '@/lib/members-server';
+import { getModuleAccess } from '@/lib/public-content';
 import { ensureModuleVisible } from '@/lib/module-page';
 import { isStaff } from '@/lib/rbac';
 import MemberShell from '../MemberShell';
@@ -45,6 +46,7 @@ export default async function VotingPage({ params }: { params: Promise<{ lang: s
     console.error('[clen/hlasovani]', error instanceof Error ? error.message : error);
   }
   const name = session.profile.full_name || session.profile.username || session.profile.email || '';
+  const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
 
   return (
     <MemberShell
@@ -54,6 +56,7 @@ export default async function VotingPage({ params }: { params: Promise<{ lang: s
       isMember={isMember}
       votingVisible
       showDocuments={showDocuments}
+      calendarVisible={calendarVisible}
       isStaff={isStaff(session.profile)}
       title={dict.votingPage.title}
       subtitle={dict.votingPage.subtitle}

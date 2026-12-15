@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
-import { CalendarDays, FolderOpen, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
+import { CalendarDays, CalendarRange, FolderOpen, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
 import type { ModuleAccess, Role } from '@/lib/rbac';
+import CalendarTab from './tabs/CalendarTab';
 import ContentTab from './tabs/ContentTab';
 import DashboardTab from './tabs/DashboardTab';
 import EventsTab from './tabs/EventsTab';
@@ -25,6 +26,7 @@ const ICONS: Record<AdminTabKey, typeof Users> = {
   dashboard: LayoutDashboard,
   news: Newspaper,
   events: CalendarDays,
+  calendar: CalendarRange,
   content: FolderOpen,
   members: Vote,
   users: Users,
@@ -57,7 +59,7 @@ export default function AdminShell({
   const groups: SidebarGroup[] = (
     [
       { title: t.groups.overview, keys: ['dashboard'] },
-      { title: t.groups.content, keys: ['news', 'events', 'content'] },
+      { title: t.groups.content, keys: ['news', 'events', 'calendar', 'content'] },
       { title: t.groups.association, keys: ['members', 'users'] },
       { title: t.groups.system, keys: ['settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
@@ -93,6 +95,7 @@ export default function AdminShell({
         {active === 'settings' ? <SettingsTab canEdit={access.settings === 'edit'} /> : null}
         {active === 'news' ? <NewsTab /> : null}
         {active === 'events' ? <EventsTab /> : null}
+        {active === 'calendar' ? <CalendarTab canEdit={access.calendar === 'edit'} /> : null}
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'members' ? <MembersTab access={access} /> : null}
       </section>

@@ -1,11 +1,11 @@
 import { pick, type Lang, type PublicEvent } from '@/lib/content';
 
 /** iCalendar (.ics) pro „Přidat do kalendáře“ (EVT-035). RFC 5545: escapování a skládání řádků po 75 oktetech. */
-function escapeText(value: string) {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export function escapeText(value: string) {
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
-function foldLine(line: string): string {
+export function foldLine(line: string): string {
   const bytes = Buffer.from(line, 'utf8');
   if (bytes.length <= 75) return line;
   const parts: string[] = [];
@@ -25,7 +25,7 @@ function foldLine(line: string): string {
   return parts.join('\r\n ');
 }
 
-function stamp(value: string | Date) {
+export function stamp(value: string | Date) {
   return new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 

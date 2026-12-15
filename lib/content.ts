@@ -11,8 +11,11 @@ export type Lang = 'cs' | 'en';
 /** Klíče modulů z migrace 005 (vše výchozí 'hidden'). */
 export const CONTENT_MODULES = ['news', 'events', 'documents', 'faq', 'contact', 'clubroom', 'links', 'about'] as const;
 export type ContentModule = (typeof CONTENT_MODULES)[number];
-/** Všechny moduly s veřejnou stránkou (Modul 2 + Členský portál a Hlasování z Modulu 4). */
-export type SiteModule = ContentModule | MemberModule;
+/** Moduly s veřejnou stránkou mimo Moduly 2 a 4 (každý má vlastní migraci a řádek v module_settings). */
+export const EXTRA_SITE_MODULES = ['calendar'] as const;
+export type ExtraSiteModule = (typeof EXTRA_SITE_MODULES)[number];
+/** Všechny moduly s veřejnou stránkou (Modul 2, Členský portál a Hlasování z Modulu 4, Kalendář). */
+export type SiteModule = ContentModule | MemberModule | ExtraSiteModule;
 
 /** Moduly spravované v záložce „Obsah & zprávy“. */
 export const CONTENT_TAB_MODULES = ['documents', 'faq', 'links', 'contact', 'about', 'clubroom'] as const;

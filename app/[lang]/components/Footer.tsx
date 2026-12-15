@@ -18,7 +18,7 @@ const SOCIAL_LINKS = [
 
 export default function Footer({ lang, nav, dict }: FooterProps) {
   return (
-    <footer className="bg-black text-white pt-16 pb-16 border-t-2 border-white font-sans">
+    <footer className="bg-black text-white pt-16 pb-16 border-t-2 border-white font-sans print:hidden">
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           {/* Značka a popis */}
