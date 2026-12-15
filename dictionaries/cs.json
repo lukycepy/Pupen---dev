@@ -48,7 +48,26 @@
     "back": "Zpět",
     "close": "Zavřít",
     "externalLink": "(otevře se v novém okně)",
-    "minutesRead": "{count} min čtení"
+    "minutesRead": "{count} min čtení",
+    "share": {
+      "title": "Sdílet",
+      "native": "Sdílet…",
+      "copy": "Kopírovat odkaz",
+      "copied": "Zkopírováno",
+      "copyManual": "Zkopíruj odkaz:",
+      "opensNew": "(otevře se v novém okně)",
+      "print": "Tisk",
+      "qr": "QR kód",
+      "qrAlt": "QR kód s odkazem na tuto stránku"
+    },
+    "helpful": {
+      "question": "Pomohl vám tento text?",
+      "yes": "Ano",
+      "no": "Ne",
+      "thanks": "Díky za zpětnou vazbu.",
+      "error": "Hodnocení se nepodařilo odeslat."
+    },
+    "toc": "Obsah článku"
   },
   "homePage": {
     "heroTitleStart": "Rosteme",
@@ -760,7 +779,7 @@
       "title": "Název",
       "excerpt": "Perex",
       "content": "Text",
-      "contentHint": "Odstavce odděl prázdným řádkem. „## “ na začátku řádku = nadpis, „- “ = odrážka, odkaz: [text](https://…).",
+      "contentHint": "Odstavce odděl prázdným řádkem. Značky: ## nadpis, ### podnadpis, - odrážka, 1. číslovaný seznam, > citát, --- čára, **tučně**, *kurzíva*, `kód`, [odkaz](https://…), ![popis](https://… obrázek) (víc obrázků pod sebou = galerie), [[Text tlačítka|https://…]], upozornění :::info / :::warning / :::success … :::. HTML se nevykresluje. Obsah článku se ukáže od 3 nadpisů ##.",
       "category": "Kategorie",
       "tags": "Štítky",
       "tagsHint": "Oddělené čárkou, nejvýše 12.",
@@ -818,7 +837,9 @@
       "pendingCount": "Ke schválení: {count}",
       "statusFilter": "Stav",
       "allStatuses": "Všechny stavy",
-      "approverOnly": "Publikovaný článek může upravit jen schvalovatel."
+      "approverOnly": "Publikovaný článek může upravit jen schvalovatel.",
+      "colHelpful": "Užitečné",
+      "helpfulCounts": "Ano {yes} / Ne {no}"
     },
     "events": {
       "title": "Akce",

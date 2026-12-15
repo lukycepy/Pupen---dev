@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import QRCode from 'qrcode';
 import { ArrowLeft, Pin, Tag } from 'lucide-react';
+import ArticleToc from '@/app/components/content/ArticleToc';
+import HelpfulRating from '@/app/components/content/HelpfulRating';
+import ShareBar from '@/app/components/content/ShareBar';
 import ArticleCard from '@/app/components/content/ArticleCard';
 import Cover from '@/app/components/content/Cover';
 import { PageShell, pillClass } from '@/app/components/content/PageIntro';
@@ -11,6 +15,9 @@ import { fmt } from '@/lib/format';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
 import { getArticle, relatedArticles } from '@/lib/public-content';
+import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { TOC_MIN_HEADINGS, headingsOf, parseBlocks, readingMinutes } from '@/lib/rich-text';
+import { articleJsonLd, jsonLdString } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/${lang}/aktuality/${slug}`, languages: { cs: `/cs/aktuality/${slug}`, en: `/en/aktuality/${slug}` } },
-    openGraph: { type: 'article', title, description, publishedTime: article.published_at ?? undefined, images: article.cover_image_url ? [{ url: article.cover_image_url }] : undefined },
+    openGraph: { type: 'article', title, description, publishedTime: article.published_at ?? undefined, ...(article.cover_image_url ? { images: [{ url: article.cover_image_url }] } : {}) },
   };
 }
 
@@ -42,7 +49,12 @@ export default async function ArticlePage({ params }: Params) {
   const t = dict.newsPage;
   const related = await relatedArticles(article);
   const content = pick(article, 'content', lang);
-  const minutes = Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 200));
+  const minutes = readingMinutes(content);
+  const headings = headingsOf(parseBlocks(content));
+  const base = getPublicBaseUrl();
+  const url = `${base}/${lang}/aktuality/${slug}`;
+  const qr = await QRCode.toDataURL(url, { margin: 1, width: 240 });
+  const ld = articleJsonLd({ article, title: pick(article, 'title', lang), description: pick(article, 'excerpt', lang), url, base, publisher: 'Studentský spolek Pupen', lang });
 
   return (
     <PageShell narrow>
@@ -76,6 +88,8 @@ export default async function ArticlePage({ params }: Params) {
           <Cover src={article.cover_image_url} className="w-full rounded-[2rem] border-2 border-black dark:border-white" />
         ) : null}
 
+        {headings.length >= TOC_MIN_HEADINGS ? <ArticleToc headings={headings} title={dict.common.toc} /> : null}
+
         <RichText text={content} />
 
         {article.tags.length ? (
@@ -90,6 +104,10 @@ export default async function ArticlePage({ params }: Params) {
           </div>
         ) : null}
       </article>
+
+      <ShareBar url={url} title={pick(article, 'title', lang)} qr={qr} />
+      <HelpfulRating slug={article.slug} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
 
       {related.length ? (
         <section aria-labelledby="related-articles" className="space-y-6 pt-6">

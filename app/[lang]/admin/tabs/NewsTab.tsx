@@ -16,7 +16,8 @@ import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 
-type ListResponse = { items: Article[]; canEdit: boolean; canApprove: boolean };
+type Feedback = Record<string, { yes: number; no: number }>;
+type ListResponse = { items: Article[]; feedback?: Feedback; canEdit: boolean; canApprove: boolean };
 type Action = 'save' | 'submit' | 'publish' | 'reject' | 'unpublish' | 'archive' | 'trash' | 'restore';
 
 const LIST_KEY = ['admin', 'news'] as const;
@@ -39,6 +40,7 @@ export default function NewsTab() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
   const { items, canEdit, canApprove } = query.data;
+  const feedback = query.data.feedback ?? {};
 
   if (editing) {
     return <ArticleEditor initial={editing === 'new' ? null : editing} canEdit={canEdit} canApprove={canApprove} onClose={() => setEditing(null)} onSaved={(a) => setEditing(a)} />;
@@ -60,12 +62,12 @@ export default function NewsTab() {
         }
       />
       {trash ? <TrashHint /> : null}
-      {trash ? <TrashList items={items} canEdit={canEdit} /> : <ArticleList items={items} onEdit={setEditing} />}
+      {trash ? <TrashList items={items} canEdit={canEdit} /> : <ArticleList items={items} feedback={feedback} onEdit={setEditing} />}
     </div>
   );
 }
 
-function ArticleList({ items, onEdit }: { items: Article[]; onEdit: (a: Article) => void }) {
+function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: Feedback; onEdit: (a: Article) => void }) {
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.admin;
@@ -99,7 +101,8 @@ function ArticleList({ items, onEdit }: { items: Article[]; onEdit: (a: Article)
                 <th scope="col" className="py-2 pr-4">{t.news.colTitle}</th>
                 <th scope="col" className="py-2 pr-4">{t.news.colCategory}</th>
                 <th scope="col" className="py-2 pr-4">{t.news.colStatus}</th>
-                <th scope="col" className="py-2">{t.news.colPublished}</th>
+                <th scope="col" className="py-2 pr-4">{t.news.colPublished}</th>
+                <th scope="col" className="py-2">{t.news.colHelpful}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,8 +121,11 @@ function ArticleList({ items, onEdit }: { items: Article[]; onEdit: (a: Article)
                     <td className="py-3 pr-4">
                       <StatusPill tone={STATUS_TONE[a.status]}>{dict.taxonomy.articleStatuses[a.status]}</StatusPill>
                     </td>
-                    <td className="py-3 text-stone-700 dark:text-stone-300">
+                    <td className="py-3 pr-4 text-stone-700 dark:text-stone-300">
                       {scheduled ? fmt(t.news.scheduled, { date: formatDateTime(a.published_at as string, lang) }) : a.published_at && a.status === 'published' ? formatDateTime(a.published_at, lang) : t.news.notPublished}
+                    </td>
+                    <td className="py-3 text-stone-700 dark:text-stone-300">
+                      {feedback[a.id] ? fmt(t.news.helpfulCounts, { yes: feedback[a.id].yes, no: feedback[a.id].no }) : '–'}
                     </td>
                   </tr>
                 );

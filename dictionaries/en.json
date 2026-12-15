@@ -48,7 +48,26 @@
     "back": "Back",
     "close": "Close",
     "externalLink": "(opens in a new window)",
-    "minutesRead": "{count} min read"
+    "minutesRead": "{count} min read",
+    "share": {
+      "title": "Share",
+      "native": "Share…",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyManual": "Copy the link:",
+      "opensNew": "(opens in a new window)",
+      "print": "Print",
+      "qr": "QR code",
+      "qrAlt": "QR code linking to this page"
+    },
+    "helpful": {
+      "question": "Was this helpful?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks for your feedback.",
+      "error": "The rating could not be sent."
+    },
+    "toc": "Contents"
   },
   "homePage": {
     "heroTitleStart": "We grow",
@@ -760,7 +779,7 @@
       "title": "Title",
       "excerpt": "Excerpt",
       "content": "Text",
-      "contentHint": "Separate paragraphs with an empty line. \"## \" at the start of a line = heading, \"- \" = bullet, link: [text](https://…).",
+      "contentHint": "Separate paragraphs with a blank line. Markup: ## heading, ### subheading, - bullet, 1. numbered list, > quote, --- rule, **bold**, *italic*, `code`, [link](https://…), ![caption](https://… image) (several images in a row = gallery), [[Button text|https://…]], callouts :::info / :::warning / :::success … :::. HTML is not rendered. The table of contents appears from 3 ## headings.",
       "category": "Category",
       "tags": "Tags",
       "tagsHint": "Comma separated, at most 12.",
@@ -818,7 +837,9 @@
       "pendingCount": "Pending review: {count}",
       "statusFilter": "Status",
       "allStatuses": "All statuses",
-      "approverOnly": "Only an approver can edit a published article."
+      "approverOnly": "Only an approver can edit a published article.",
+      "colHelpful": "Helpful",
+      "helpfulCounts": "Yes {yes} / No {no}"
     },
     "events": {
       "title": "Events",

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import QRCode from 'qrcode';
+import ShareBar from '@/app/components/content/ShareBar';
 import { AlertTriangle, ArrowLeft, CalendarDays, CalendarPlus, ExternalLink, Lock, MapPin, Navigation, Users } from 'lucide-react';
 import Cover from '@/app/components/content/Cover';
 import EventCard, { EventStatusBadge, eventWhen } from '@/app/components/content/EventCard';
@@ -13,6 +15,8 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
 import { getEvent, getEventRegistrationStats, relatedEvents } from '@/lib/public-content';
 import { registrationWindow } from '@/lib/registrations';
+import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { eventJsonLd, jsonLdString } from '@/lib/seo';
 import RegistrationPanel from './RegistrationPanel';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +44,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description,
     robots: indexable ? undefined : { index: false, follow: false },
     alternates: indexable ? { canonical: `/${lang}/akce/${slug}`, languages: { cs: `/cs/akce/${slug}`, en: `/en/akce/${slug}` } } : undefined,
-    openGraph: indexable ? { title, description, images: event.cover_image_url ? [{ url: event.cover_image_url }] : undefined } : undefined,
+    openGraph: indexable ? { title, description, ...(event.cover_image_url ? { images: [{ url: event.cover_image_url }] } : {}) } : undefined,
   };
 }
 
@@ -59,6 +63,12 @@ export default async function EventPage(props: Props) {
   const regWindow = registrationWindow(event);
   const regStats = regWindow === 'disabled' ? null : await getEventRegistrationStats(event.id);
   const instructions = pick(event, 'location_instructions', lang);
+  // Sdílení a JSON-LD jen u veřejných akcí; tajný odkaz se nikdy nešíří.
+  const isPublic = event.visibility === 'public';
+  const base = getPublicBaseUrl();
+  const shareUrl = `${base}/${lang}/akce/${event.slug}`;
+  const qr = isPublic ? await QRCode.toDataURL(shareUrl, { margin: 1, width: 240 }) : '';
+  const ld = isPublic ? eventJsonLd({ event, title: pick(event, 'title', lang), description: pick(event, 'description', lang).slice(0, 300), url: shareUrl, base, publisher: 'Studentský spolek Pupen', lang }) : null;
   const icsHref = `/api/events/${event.slug}/ics?lang=${lang}${event.visibility === 'private_link' && token ? `&token=${encodeURIComponent(token)}` : ''}`;
   const mapButton =
     'inline-flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.1em] text-black transition hover:border-green-600 hover:bg-green-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-500 dark:hover:text-black';
@@ -91,6 +101,8 @@ export default async function EventPage(props: Props) {
           </header>
           {event.cover_image_url ? <Cover src={event.cover_image_url} className="w-full rounded-[2rem] border-2 border-black dark:border-white" /> : null}
           <RichText text={pick(event, 'description', lang)} />
+          {isPublic ? <ShareBar url={shareUrl} title={pick(event, 'title', lang)} qr={qr} /> : null}
+          {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
 
           {event.co_organizers.length ? (
             <section aria-labelledby="co-organizers" className="rounded-[2rem] border-2 border-black p-6 dark:border-white">

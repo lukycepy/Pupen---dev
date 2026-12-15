@@ -18,8 +18,20 @@ export async function GET(req: Request) {
     query = trash ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
     const { data, error } = await query;
     if (error) throw error;
+    // WEB-040: počty hodnocení užitečnosti (ano / ne) k článkům.
+    const feedback: Record<string, { yes: number; no: number }> = {};
+    const ids = (data ?? []).map((a) => a.id as string);
+    for (let i = 0; i < ids.length; i += 300) {
+      const { data: rows, error: fError } = await getServerSupabase().from('article_feedback').select('article_id, helpful').in('article_id', ids.slice(i, i + 300)).limit(50000);
+      if (fError) throw fError;
+      for (const r of rows ?? []) {
+        const entry = (feedback[r.article_id as string] ??= { yes: 0, no: 0 });
+        if (r.helpful) entry.yes += 1;
+        else entry.no += 1;
+      }
+    }
     return NextResponse.json(
-      { items: data ?? [], canEdit: effectiveAccess(ctx.profile, 'news') === 'edit', canApprove: canApprove(ctx.profile.role) },
+      { items: data ?? [], feedback, canEdit: effectiveAccess(ctx.profile, 'news') === 'edit', canApprove: canApprove(ctx.profile.role) },
       { headers: NO_STORE_HEADERS },
     );
   } catch (error) {

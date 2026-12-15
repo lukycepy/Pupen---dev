@@ -1333,3 +1333,19 @@ html .partner-marquee-wrap:focus-within .partner-marquee.partner-marquee {
 /* Fokusový rámeček: v dark režimu světlejší zelená (kontrast ≥ 3:1 vůči černé). */
 .dark :where(a, button, input, textarea, select, summary, [role="button"], [tabindex]):focus-visible { outline-color: #4ade80; }
 .dark .focus\:ring-green-500:focus, .dark .focus-visible\:ring-green-500:focus-visible { --tw-ring-color: #4ade80; }
+
+/* ---------------------------------------------------------------------------
+   Tisk (WEB-033): články, akce, dokumenty a návody. Černobíle, bez navigace a ovládacích prvků,
+   u externích odkazů se vypíše adresa, aby byla k dispozici i na papíře.
+   --------------------------------------------------------------------------- */
+@media print {
+  @page { margin: 16mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  html.dark body, html.dark main { background: #fff !important; color: #000 !important; }
+  html.dark * { color: #000 !important; border-color: #000 !important; }
+  header[role="banner"], nav[aria-label], footer, [data-print="hide"], button, .skip-link, #accessibility-menu { display: none !important; }
+  main a[href^="https://"]::after { content: " (" attr(href) ")"; font-size: 0.8em; word-break: break-all; }
+  main h1, main h2, main h3 { break-after: avoid; }
+  main img, main blockquote, main aside, main li { break-inside: avoid; }
+  main article { max-width: none !important; }
+}

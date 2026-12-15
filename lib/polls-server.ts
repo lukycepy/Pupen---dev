@@ -4,7 +4,7 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { POLL_COLUMNS, POLL_OPTION_COLUMNS, type Poll, type PollOption, type PollTally } from '@/lib/polls';
 
 /** Tajemství pro HMAC klíče hlasujících (žádné ID účtu ani token zařízení se do DB neukládá v čitelné podobě). */
-function pollSecret(): string | null {
+export function pollSecret(): string | null {
   const s = process.env.POLLS_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
   return s && s.length >= 16 ? s : null;
 }

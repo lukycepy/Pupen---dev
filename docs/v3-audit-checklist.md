@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `017_partners.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `018_article_feedback.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `017_partners.sql` (moduly Kalendář, Schránka
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 164 |
-| `[TODO-1]` | 85 |
+| `[DONE]` | 173 |
+| `[TODO-1]` | 76 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -35,7 +35,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **WEB-017** (Veřejný web, obsah & UX) Sekce 'Partneři a sponzoři' s logy, úrovněmi partnerství a prokliky — Modul Partneři & CRM (migrace 017, klíč `partners`): `/partneri` s logy podle úrovní (generální, zlatí…, mediální, fakulta) a prokliky `rel=sponsored`; ven jdou jen zveřejněná pole přes `public_partners()`.
 - `[DONE]` **WEB-018** (Veřejný web, obsah & UX) Stránka 'Pro partnery / Spolupráce' s media kitem ke stažení — Sekce Spolupráce na `/partneri#spoluprace`: texty z adminu, kontaktní e-mail a media kit PDF ke stažení.
 - `[DONE]` **WEB-019** (Veřejný web, obsah & UX) Často kladené dotazy (FAQ) s vyhledáváním a kategoriemi — `/faq` s vyhledáváním a kategoriemi.
-- `[TODO-1]` **WEB-020** (Veřejný web, obsah & UX) Dynamické Open Graph (OG) obrázky pro sdílení akcí a článků na sociálních sítích — Dynamické OG obrázky akcí a článků (`next/og`, zdarma).
+- `[DONE]` **WEB-020** (Veřejný web, obsah & UX) Dynamické Open Graph (OG) obrázky pro sdílení akcí a článků na sociálních sítích — Dynamické OG obrázky přes `next/og` (zdarma, bez externích služeb): `opengraph-image.tsx` u článků a veřejných akcí bez titulní fotky, česká diakritika ověřena; skryté a tajné akce se nevykreslují (404).
 - `[DONE]` **WEB-021** (Veřejný web, obsah & UX) RSS / Atom feed pro novinky a akce spolku — `/feed.xml` (RSS).
 - `[DONE]` **WEB-022** (Veřejný web, obsah & UX) Banner pro urgentní oznámení v horní části webu (např. změna místa akce) — Urgentní banner `site.banner`.
 - `[TODO-2]` **WEB-023** (Veřejný web, obsah & UX) Stránka s přehledem studentských projektů a iniciativ pod Pupenem (např. Linka od Pupenu) — Nový modul Projekty a iniciativy.
@@ -54,7 +54,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **WEB-049** (Veřejný web, obsah & UX) Stránka 'Podpořte nás' s QR kódem pro dobrovolný dar spolku — Stránka podpory (`content.support`).
 - `[DONE]` **WEB-050** (Veřejný web, obsah & UX) Přehled kontaktních osob podle agendy (nejen jména, ale 'Řešíš X? Napiš Y') — Kontakty podle agendy (`content.contacts`).
 - `[TODO-2]` **WEB-051** (Veřejný web, obsah & UX) Sezónní témata / lehké vizuální úpravy designu (Vánoce, Zahájení semestru, Apríl) — Sezónní témata (rozšíření designu, mimo pevné tokeny jen jako volitelné doplňky).
-- `[TODO-1]` **WEB-052** (Veřejný web, obsah & UX) Související akce a články pod každým detailem — Související akce a články pod detailem.
+- `[DONE]` **WEB-052** (Veřejný web, obsah & UX) Související akce a články pod každým detailem — Související články a akce pod detailem (podle štítků a kategorie / typu) ověřeny a hotové.
 - `[DONE]` **WEB-053** (Veřejný web, obsah & UX) Možnost nastavit u každé stránky/modulu režim 'Veřejné / Jen členové / Skryté' — `module_settings.visibility` hidden / admin_only / members / public.
 - `[DONE]` **WEB-055** (Veřejný web, obsah & UX) Rychlý odkazník typu Linktree na adrese pupen.org/links pro Instagram bio — `/links`.
 - `[DONE]` **EVT-001** (Akce, přihlášky & ticketing) Kompletní správa akcí (název, popis, místo, čas, obrázek, kapacita) — Správa akcí v adminu.
@@ -287,17 +287,17 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **WEB-009** (Veřejný web, obsah & UX) Interaktivní mapa budovy FAPPZ-A a areálu ČZU (klubovny A341, A237, schránka č. 20) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[TODO-2]` **WEB-011** (Veřejný web, obsah & UX) Veřejná časová osa historie a milníků spolku Pupen — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[TODO-2]` **WEB-015** (Veřejný web, obsah & UX) Možnost stahovat fotky z galerie v plném rozlišení nebo jako ZIP celé akce — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
-- `[TODO-1]` **WEB-032** (Veřejný web, obsah & UX) Možnost sdílet akci/článek jedním klikem (kopírovat odkaz, WhatsApp, Messenger, QR) — Sdílení akce/článku (kopírovat, WhatsApp, Messenger, QR).
-- `[TODO-1]` **WEB-033** (Veřejný web, obsah & UX) Tisková verze (print CSS) pro články, stanovy a návody — Print CSS pro články, dokumenty a návody.
+- `[DONE]` **WEB-032** (Veřejný web, obsah & UX) Možnost sdílet akci/článek jedním klikem (kopírovat odkaz, WhatsApp, Messenger, QR) — Sdílení jedním klikem u článků a veřejných akcí: systémové sdílení, kopírovat odkaz, WhatsApp, Messenger (jen mobil), QR kód; bez skriptů třetích stran.
+- `[DONE]` **WEB-033** (Veřejný web, obsah & UX) Tisková verze (print CSS) pro články, stanovy a návody — Print CSS: černobílý tisk bez navigace a ovládacích prvků, u externích odkazů se vypíše adresa; tlačítko Tisk u článků a akcí (platí i pro dokumenty a návody).
 - `[TODO-2]` **WEB-035** (Veřejný web, obsah & UX) Sekce 'Studentské výhody a slevy' pro členy Pupenu — Nový modul Benefity a slevy.
 - `[TODO-2]` **WEB-038** (Veřejný web, obsah & UX) Embedovatelné widgety (např. nejbližší akce Pupenu) pro vložení na web FAPPZ — Nový modul Veřejné API & widgety.
 - `[TODO-2]` **WEB-039** (Veřejný web, obsah & UX) Stránka s podporou a propagací univerzitního esport týmu Verdant ČZU — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-1]` **WEB-040** (Veřejný web, obsah & UX) Hodnocení užitečnosti článků a návodů ('Pomohl vám tento návod? Ano/Ne') — Hodnocení užitečnosti článku Ano/Ne.
-- `[TODO-1]` **WEB-041** (Veřejný web, obsah & UX) Odhadovaná doba čtení a obsah (Table of Contents) u delších článků — Doba čtení a obsah (TOC) u delších článků.
-- `[TODO-1]` **WEB-042** (Veřejný web, obsah & UX) Podpora Markdown + vlastních komponent (upozornění, galerie, tlačítka) v článcích — Markdown + vlastní bloky v článcích (RichText).
+- `[DONE]` **WEB-040** (Veřejný web, obsah & UX) Hodnocení užitečnosti článků a návodů ('Pomohl vám tento návod? Ano/Ne') — „Pomohl vám tento text? Ano / Ne“ pod článkem (migrace 018, jeden hlas na zařízení, HMAC bez IP), počty ve sloupci Užitečné v Admin → Aktuality.
+- `[DONE]` **WEB-041** (Veřejný web, obsah & UX) Odhadovaná doba čtení a obsah (Table of Contents) u delších článků — Doba čtení (bez značek) a obsah (TOC) od 3 nadpisů ## u článků.
+- `[DONE]` **WEB-042** (Veřejný web, obsah & UX) Podpora Markdown + vlastních komponent (upozornění, galerie, tlačítka) v článcích — Bezpečný Markdown (`lib/rich-text.ts`): nadpisy, seznamy, citace, tučné/kurzíva/kód, odkazy, galerie obrázků, tlačítka a upozornění info/warning/success; HTML se nikdy nevykreslí, nápověda v editoru.
 - `[TODO-2]` **WEB-043** (Veřejný web, obsah & UX) Přehledný rozcestník pro volby do Akademického senátu (kandidáti podporovaní Pupenem) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[TODO-2]` **WEB-045** (Veřejný web, obsah & UX) Stránka 'Spolkový slovníček' pro prváky (UIS, FAPPZ, Katedry, KaM, Kolej JIH, Klub B) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-1]` **WEB-046** (Veřejný web, obsah & UX) Automatická generace sitemapy (sitemap.xml) a strukturovaných dat (JSON-LD Event) — Doplnit JSON-LD Event / Article (sitemap už je).
+- `[DONE]` **WEB-046** (Veřejný web, obsah & UX) Automatická generace sitemapy (sitemap.xml) a strukturovaných dat (JSON-LD Event) — JSON-LD `Article` a `Event` (bezpečně serializované) na detailech; sitemap už existovala.
 - `[TODO-2]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
 - `[TODO-1]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na @studenti.czu.cz / @czu.cz (volitelně u akce).
 - `[TODO-2]` **CAL-032** (Kalendář & PDF harmonogramy) Kalendář výpůjček techniky ze skladu A51 jako vrstva v kalendáři — Vazba na Sklad & půjčovnu.
@@ -653,7 +653,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **AUT-021** (Automatizace & workflow) Automatické zálohování databáze Supabase (pg_dump) každý den s šifrovaným přenosem mimo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **AUT-022** (Automatizace & workflow) Automatické zálohování Supabase Storage (fotky, PDF, smlouvy) mimo VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **AUT-023** (Automatizace & workflow) Automatický měsíční test obnovy zálohy (restore test) na testovacím kontejneru — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-1]` **AUT-028** (Automatizace & workflow) Automatické vygenerování OG obrázku při vytvoření nebo úpravě akce/článku — Dynamické OG obrázky akcí a článků (`next/og`, zdarma).
+- `[DONE]` **AUT-028** (Automatizace & workflow) Automatické vygenerování OG obrázku při vytvoření nebo úpravě akce/článku — OG obrázek se generuje automaticky z aktuálního názvu při každém požadavku (nic se nenahrává ručně), takže odpovídá po každé úpravě článku či akce.
 - `[TODO-2]` **AUT-029** (Automatizace & workflow) Automatická kontrola rozbitých odkazů (broken links) na webu jednou týdně — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **AUT-030** (Automatizace & workflow) Automatická synchronizace e-mailových aliasů v Mailcow při změně role člena v RBAC — Synchronizace aliasů v Mailcow (modul Mailcow).
 - `[DONE]` **AUT-031** (Automatizace & workflow) Automatické připomenutí členům, kteří ještě nehlasovali v běžícím hlasování per rollam — **Nově (migrace 012):** Viz VOT-008.
