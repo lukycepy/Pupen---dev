@@ -507,7 +507,12 @@
       "event_registration_auto_cancelled_unconfirmed": "Unconfirmed seat expired",
       "event_registration_confirmed_seat": "Seat confirmed by waitlisted person",
       "event_registration_attendance_viewed": "Attendance sheet viewed",
-      "event_registration_feedback_invited": "Post-event questionnaire sent"
+      "event_registration_feedback_invited": "Post-event questionnaire sent",
+      "member_note_saved": "Member note saved",
+      "member_history_added": "Position history added",
+      "member_history_deleted": "Position history deleted",
+      "member_bulk_updated": "Members bulk updated",
+      "member_exported": "Member registry exported"
     },
     "users": {
       "searchLabel": "Search users",
@@ -1209,7 +1214,8 @@
       "sectionsLabel": "Tab sections",
       "sections": {
         "documents": "Internal documents",
-        "voting": "Meetings & voting"
+        "voting": "Meetings & voting",
+        "registry": "Member registry"
       },
       "documents": {
         "title": "Internal documents & minutes",
@@ -1356,6 +1362,73 @@
         "closesAt": "Voting ends",
         "closesAtHint": "Optional. After this time no votes are accepted and the item closes automatically.",
         "windowInvalid": "The end of voting must be after the automatic opening."
+      },
+      "registry": {
+        "title": "Member registry",
+        "hint": "Members and applicants with status, position, studies and last sign-in. Only the Full member status carries voting rights.",
+        "statuses": {
+          "applicant": "Applicant",
+          "member": "Full member",
+          "paused": "Paused",
+          "inactive": "Inactive",
+          "alumni": "Alumni",
+          "ended": "Ended"
+        },
+        "all": "All statuses",
+        "filterStatus": "Status",
+        "search": "Search (name, e-mail, faculty, position)",
+        "searchButton": "Search",
+        "empty": "No members match the filter.",
+        "select": "Select",
+        "selectRow": "Select {name}",
+        "colName": "Member",
+        "colStatus": "Status",
+        "colStudy": "Studies and skills",
+        "colLastLogin": "Last sign-in",
+        "colActions": "Actions",
+        "never": "never",
+        "stale": "inactive account",
+        "detail": "Detail",
+        "year": "Year {year}",
+        "pausedUntil": "until {date}",
+        "selected": "Members selected: {count}",
+        "bulkStatus": "New status",
+        "noChange": "no change",
+        "bulkPosition": "Position / team",
+        "bulkPositionHint": "Empty = no change",
+        "apply": "Apply to selection",
+        "bulkDone": "Members updated: {count}",
+        "export": "Export CSV",
+        "exported": "The export was downloaded and the leadership was notified.",
+        "prev": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {pages}",
+        "tshirt": "T-shirt size",
+        "dietary": "Allergies / diet",
+        "position": "Position",
+        "since": "Member since",
+        "pauseUntilLabel": "Paused until",
+        "votingRightHint": "Voting rights and the member card apply only to the Full member status. A position can only be held by a full member.",
+        "save": "Save membership",
+        "saved": "The membership was saved.",
+        "note": "Internal leadership note",
+        "noteHint": "Visible only to admins with member access; the member never sees it.",
+        "saveNote": "Save note",
+        "noteSaved": "The note was saved.",
+        "historyTitle": "Position history",
+        "historyEmpty": "No records yet.",
+        "historyNow": "present",
+        "historyFrom": "From",
+        "historyTo": "To (optional)",
+        "historyAdd": "Add",
+        "historyRemove": "Delete record",
+        "consentsTitle": "Consents",
+        "consentsEmpty": "No recorded consents.",
+        "consentTypes": {
+          "bylaws": "Bylaws",
+          "privacy_policy": "Privacy policy"
+        },
+        "close": "Close"
       }
     },
     "minutes": {
@@ -2441,7 +2514,26 @@
       "saving": "Saving…",
       "saved": "Profile saved.",
       "invalid": "Please check the details (phone: digits, spaces and + only).",
-      "error": "The profile could not be saved. Please try again."
+      "error": "The profile could not be saved. Please try again.",
+      "faculty": "Faculty",
+      "tshirt": "T-shirt size",
+      "tshirtNone": "Not specified",
+      "skills": "Skills and interests",
+      "skillsHint": "Separate with commas, e.g. photography, Photoshop, driving licence B, first aid (max. {max}). It helps us build teams for events.",
+      "dietary": "Allergies and dietary restrictions",
+      "dietaryHint": "Optional. Visible only to the leadership and used when planning trips.",
+      "statusLabel": "Membership status",
+      "statuses": {
+        "applicant": "Applicant",
+        "member": "Full member",
+        "paused": "Paused",
+        "inactive": "Inactive",
+        "alumni": "Alumni",
+        "ended": "Ended"
+      },
+      "pausedUntil": "until {date}",
+      "historyTitle": "My positions in the association",
+      "historyNow": "present"
     },
     "directory": {
       "title": "Member directory",
@@ -2450,7 +2542,8 @@
       "selfHidden": "You are not listed. You can opt in under Profile & privacy.",
       "year": "Year {year}",
       "email": "E-mail",
-      "phone": "Phone"
+      "phone": "Phone",
+      "committeeVcf": "Download committee contacts (.vcf)"
     },
     "groups": {
       "overview": "My overview",
@@ -2462,6 +2555,14 @@
     "counts": {
       "tickets": "Registrations: {count}",
       "documents": "Documents: {count}"
+    },
+    "consent": {
+      "title": "Association bylaws",
+      "hint": "Confirm that you have read the bylaws (version {version}). The time and a verification fingerprint of your connection are recorded.",
+      "accept": "I agree to the bylaws",
+      "sending": "Saving…",
+      "accepted": "You agreed to the bylaws (version {version}).",
+      "error": "The consent could not be saved."
     }
   },
   "memberVerify": {

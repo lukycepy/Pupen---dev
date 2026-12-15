@@ -1,6 +1,6 @@
 import { hasModulePermission, isRole, type ModuleVisibility, type Profile } from '@/lib/rbac';
 import type { AuthContext } from '@/lib/auth';
-import { MEMBER_DOCUMENT_COLUMNS, MEMBER_PROFILE_COLUMNS, toMemberProfile, type MemberDocument, type MemberModule, type MemberProfile } from '@/lib/members';
+import { BYLAWS_VERSION, MEMBER_DOCUMENT_COLUMNS, MEMBER_PROFILE_COLUMNS, toMemberProfile, type MemberDocument, type MemberModule, type MemberProfile } from '@/lib/members';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 /**
@@ -117,4 +117,21 @@ export async function countEligibleVoters(): Promise<number> {
   const { count, error } = await getServerSupabase().from('profiles').select('id', { count: 'exact', head: true }).eq('is_member', true).eq('is_active', true);
   if (error) throw error;
   return count ?? 0;
+}
+
+/** MEM-038 / MEM-054: moje historie funkcí a souhlas se stanovami aktuální verze. Chyba = prázdné hodnoty (render nesmí padat). */
+export async function loadMemberExtras(userId: string): Promise<{ history: { id: string; position: string; start_date: string; end_date: string | null }[]; bylawsAccepted: boolean }> {
+  const supabase = getServerSupabase();
+  try {
+    const [history, consent] = await Promise.all([
+      supabase.from('member_position_history').select('id, position, start_date, end_date').eq('profile_id', userId).order('start_date', { ascending: false }).limit(50),
+      supabase.from('user_consents').select('id').eq('user_id', userId).eq('document_type', 'bylaws').eq('document_version', BYLAWS_VERSION).is('revoked_at', null).maybeSingle(),
+    ]);
+    if (history.error) throw history.error;
+    if (consent.error) throw consent.error;
+    return { history: history.data ?? [], bylawsAccepted: !!consent.data };
+  } catch (error) {
+    console.error('[members] extras:', error instanceof Error ? error.message : error);
+    return { history: [], bylawsAccepted: false };
+  }
 }

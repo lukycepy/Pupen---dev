@@ -7,7 +7,7 @@ import { checkboxClass, inputClass, labelClass, primaryButtonClass } from '@/app
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { fmt } from '@/lib/format';
-import { MEMBER_LIMITS, MEMBER_PHONE_RE, type MemberProfile } from '@/lib/members';
+import { MEMBER_LIMITS, MEMBER_PHONE_RE, SKILLS_MAX, TSHIRT_SIZES, normalizeSkills, type MemberProfile, type TshirtSize } from '@/lib/members';
 
 /** Samoobslužná úprava profilu a opt-in přepínače interního adresáře (výchozí vypnuto, CUST-001/002). */
 export default function ProfileForm({ initial, isMember }: { initial: MemberProfile; isMember: boolean }) {
@@ -16,6 +16,10 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
   const [form, setForm] = useState({
     study_program: initial.study_program ?? '',
     study_year: initial.study_year,
+    faculty: initial.faculty ?? '',
+    dietary: initial.dietary ?? '',
+    tshirt_size: initial.tshirt_size as TshirtSize | null,
+    skills: initial.skills.join(', '),
     phone: initial.phone ?? '',
     directory_visible: initial.directory_visible,
     directory_share_email: initial.directory_share_email,
@@ -42,6 +46,10 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
         body: JSON.stringify({
           study_program: form.study_program.trim() || null,
           study_year: form.study_year,
+          faculty: form.faculty.trim() || null,
+          dietary: form.dietary.trim() || null,
+          tshirt_size: form.tshirt_size,
+          skills: normalizeSkills(form.skills),
           phone: phone || null,
           directory_visible: form.directory_visible,
           directory_share_email: form.directory_visible && form.directory_share_email,
@@ -93,6 +101,46 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
           />
           <p id={`${id}-phone-hint`} className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
             {t.phoneHint}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-3">
+        <div>
+          <label htmlFor={`${id}-faculty`} className={labelClass}>
+            {t.faculty}
+          </label>
+          <input id={`${id}-faculty`} value={form.faculty} maxLength={120} onChange={(e) => set('faculty', e.target.value)} className={inputClass} autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor={`${id}-tshirt`} className={labelClass}>
+            {t.tshirt}
+          </label>
+          <select id={`${id}-tshirt`} value={form.tshirt_size ?? ''} onChange={(e) => set('tshirt_size', (e.target.value || null) as TshirtSize | null)} className={inputClass}>
+            <option value="">{t.tshirtNone}</option>
+            {TSHIRT_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="md:col-span-3">
+          <label htmlFor={`${id}-skills`} className={labelClass}>
+            {t.skills}
+          </label>
+          <input id={`${id}-skills`} value={form.skills} onChange={(e) => set('skills', e.target.value)} className={inputClass} autoComplete="off" aria-describedby={`${id}-skills-hint`} />
+          <p id={`${id}-skills-hint`} className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+            {fmt(t.skillsHint, { max: SKILLS_MAX })}
+          </p>
+        </div>
+        <div className="md:col-span-3">
+          <label htmlFor={`${id}-dietary`} className={labelClass}>
+            {t.dietary}
+          </label>
+          <input id={`${id}-dietary`} value={form.dietary} maxLength={300} onChange={(e) => set('dietary', e.target.value)} className={inputClass} autoComplete="off" aria-describedby={`${id}-dietary-hint`} />
+          <p id={`${id}-dietary-hint`} className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+            {t.dietaryHint}
           </p>
         </div>
       </div>

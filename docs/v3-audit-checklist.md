@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `020_event_weather_feedback.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `021_member_evidence.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `020_event_weather_feedback.sql` (moduly Kalend�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 187 |
-| `[TODO-1]` | 62 |
+| `[DONE]` | 201 |
+| `[TODO-1]` | 48 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -312,18 +312,18 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **CAL-044** (Kalendář & PDF harmonogramy) Veřejný JSON/API endpoint kalendáře pro případné studentské mobilní apky — Veřejné JSON API `/api/calendar` (jen veřejné položky, CORS).
 - `[TODO-2]` **CAL-045** (Kalendář & PDF harmonogramy) Srovnání hustoty akcí po semestrech (heatmapa kalendáře v analytice) — Nový modul Kalendář & import harmonogramů.
 - `[DONE]` **MEM-001** (Členský portál & evidence) Členský portál s přihlášením pro členy spolku Pupen — Členský portál `/clen`.
-- `[TODO-1]` **MEM-002** (Členský portál & evidence) Kompletní evidence členů (jméno, e-mail, telefon, fakulta, studijní program, role) — Evidence členů: doplnit fakultu.
+- `[DONE]` **MEM-002** (Členský portál & evidence) Kompletní evidence členů (jméno, e-mail, telefon, fakulta, studijní program, role) — Evidence členů v Admin → Členové: jméno, e-mail, telefon, fakulta, studijní program, ročník, funkce, stav, filtr a hledání, export CSV (migrace 021).
 - `[TODO-2]` **MEM-003** (Členský portál & evidence) Online přihláška za člena spolku s automatickým odesláním potvrzení přes Mailcow — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
 - `[TODO-2]` **MEM-004** (Členský portál & evidence) Schvalovací fronta nových přihlášek do spolku (Schválit / Zamítnout / Doplnit) — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
-- `[TODO-1]` **MEM-005** (Členský portál & evidence) Stavy členství: Čekatel -> Řádný člen -> Neaktivní -> Alumni -> Ukončeno — Stavy členství Čekatel → Řádný → Neaktivní → Alumni → Ukončeno.
+- `[DONE]` **MEM-005** (Členský portál & evidence) Stavy členství: Čekatel -> Řádný člen -> Neaktivní -> Alumni -> Ukončeno — Stavy členství čekatel → řádný člen → pozastaveno → neaktivní → alumni → ukončeno (`membership_status`); hlasovací právo a kartička jen u řádného člena.
 - `[TODO-2]` **MEM-006** (Členský portál & evidence) Evidence členských příspěvků (zaplaceno / po splatnosti / osvobozen) po semestrech/rocích — Nový modul Členské příspěvky.
 - `[TODO-2]` **MEM-007** (Členský portál & evidence) Automatické upomínky nezaplacených členských příspěvků (14 dní, 3 dny, po splatnosti) — Nový modul Členské příspěvky.
 - `[DONE]` **MEM-008** (Členský portál & evidence) Digitální členská kartička v portálu (s QR kódem pro ověření platnosti členství) — Digitální kartička s QR a ověřením.
 - `[TODO-2]` **MEM-009** (Členský portál & evidence) Možnost uložit členskou kartičku do Apple Wallet / Google Wallet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
-- `[TODO-1]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Samoobsluha profilu: fotka a bio (telefon, studium a soukromí už jsou).
+- `[TODO-1]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Hotovo: telefon, studium, fakulta, dovednosti, alergie, tričko, soukromí adresáře a souhlas se stanovami. Chybí: fotka, bio a změna hesla v portálu.
 - `[DONE]` **MEM-011** (Členský portál & evidence) Interní adresář členů (kdo je v jakém týmu, dovednosti, kontakt, Discord nick) — Interní adresář (opt-in).
 - `[DONE]` **MEM-012** (Členský portál & evidence) Nastavení soukromí profilu (co ze svých údajů chci sdílet s ostatními členy) — Nastavení soukromí profilu.
-- `[TODO-1]` **MEM-013** (Členský portál & evidence) Katalog dovedností a zájmů členů (např. Photoshop, focení, řidičák B, první pomoc, IT) — Katalog dovedností a zájmů.
+- `[DONE]` **MEM-013** (Členský portál & evidence) Katalog dovedností a zájmů členů (např. Photoshop, focení, řidičák B, první pomoc, IT) — Dovednosti a zájmy člena (až 20 štítků) v profilu, vidí je vedení v evidenci.
 - `[TODO-2]` **MEM-014** (Členský portál & evidence) Evidence odpracovaných hodin a dobrovolnických směn na akcích — Nový modul Dobrovolnické směny (navazuje na směny akcí).
 - `[TODO-2]` **MEM-015** (Členský portál & evidence) Gamifikace: body, úrovně a odznaky za pomoc na akcích a aktivitu ve spolku — Nový modul Gamifikace a Wrapped.
 - `[TODO-2]` **MEM-016** (Členský portál & evidence) Interní žebříček aktivity (volitelně opt-in) za semestr — Nový modul Gamifikace a Wrapped.
@@ -342,25 +342,25 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **MEM-032** (Členský portál & evidence) Přihlášení do portálu pomocí Magic Link (jednorázový odkaz na e-mail bez hesla) — Magic link (přepínač v Nastavení).
 - `[TODO-2]` **MEM-034** (Členský portál & evidence) Možnost člena nahrát vlastní fakturu / účtenku k proplacení v portálu — Součást modulu Finance (proplácení účtenek).
 - `[TODO-1]` **MEM-035** (Členský portál & evidence) Žádost o ukončení členství v portálu (s automatickým offboarding checklistem) — Žádost o ukončení členství z portálu.
-- `[TODO-1]` **MEM-036** (Členský portál & evidence) Evidence zdravotních/stravovacích preferencí (alergie) v profilu pro výjezdní akce — Alergie a velikost trička v profilu (opt-in).
-- `[TODO-1]` **MEM-037** (Členský portál & evidence) Velikost trička v profilu člena pro rychlé objednávání spolkového merche — Alergie a velikost trička v profilu (opt-in).
-- `[TODO-1]` **MEM-038** (Členský portál & evidence) Historie funkcí člena ve spolku (např. 2024–2025 PR, 2025–2026 Místopředseda) — Historie funkcí člena.
+- `[DONE]` **MEM-036** (Členský portál & evidence) Evidence zdravotních/stravovacích preferencí (alergie) v profilu pro výjezdní akce — Alergie a stravovací omezení v profilu (nepovinné), vidí jen správci s oprávněním členy upravovat.
+- `[DONE]` **MEM-037** (Členský portál & evidence) Velikost trička v profilu člena pro rychlé objednávání spolkového merche — Velikost trička v profilu, vidí jen správci s oprávněním členy upravovat.
+- `[DONE]` **MEM-038** (Členský portál & evidence) Historie funkcí člena ve spolku (např. 2024–2025 PR, 2025–2026 Místopředseda) — Historie funkcí člena: automatický zápis při změně funkce, ruční doplnění dřívějších období, člen vidí svou historii v portálu.
 - `[TODO-2]` **MEM-039** (Členský portál & evidence) Automatické zaslání uvítacího balíčku (e-mail + PDF příručka) po schválení člena — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
 - `[TODO-2]` **MEM-040** (Členský portál & evidence) Možnost udělit členovi 'pochvalu / kudos' od ostatních členů — Nový modul Gamifikace a Wrapped.
 - `[TODO-2]` **MEM-041** (Členský portál & evidence) Evidence školení a certifikací členů (např. BOZP, první pomoc, řidičák, fotograf) — Nový modul Školení a certifikace členů.
 - `[TODO-2]` **MEM-042** (Členský portál & evidence) Přehled spolkových benefitů a slevových kódů viditelný jen aktivním členům — Nový modul Benefity a slevy.
-- `[TODO-1]` **MEM-043** (Členský portál & evidence) Možnost pozastavit členství (např. při výjezdu na Erasmus) — Pozastavení členství (Erasmus).
+- `[DONE]` **MEM-043** (Členský portál & evidence) Možnost pozastavit členství (např. při výjezdu na Erasmus) — Pozastavení členství (stav Pozastaveno s volitelným datem konce), po dobu pozastavení bez hlasovacího práva.
 - `[TODO-2]` **MEM-044** (Členský portál & evidence) Automatická kontrola duplicitních přihlášek podle e-mailu nebo jména — Nový modul Přihlášky za člena a onboarding (bez Discord rolí).
 - `[TODO-2]` **MEM-045** (Členský portál & evidence) Interní znalostní báze (Wiki) pro členy: jak uspořádat akci, jak žádat o místnost na FAPPZ — Nový modul Wiki.
 - `[TODO-2]` **MEM-046** (Členský portál & evidence) Kontakty na klíčové osoby na FAPPZ/ČZU (děkanát, CPIS, KaM, tajemník) v členské zóně — Kontakty na FAPPZ/ČZU v členské zóně (rozšíření obsahu, navazuje na Linku od Pupenu).
-- `[TODO-1]` **MEM-047** (Členský portál & evidence) Možnost stáhnout si vCard (.vcf) celého výboru do telefonu — vCard výboru.
+- `[DONE]` **MEM-047** (Členský portál & evidence) Možnost stáhnout si vCard (.vcf) celého výboru do telefonu — vCard (.vcf) výboru z interního adresáře: jen členové s funkcí, kteří sdílejí kontakt (opt-in).
 - `[TODO-2]` **MEM-048** (Členský portál & evidence) Týmové cíle a milníky na semestr viditelné v portálu — Nový modul Pracovní týmy.
 - `[TODO-2]` **MEM-049** (Členský portál & evidence) Evidence zapůjčených věcí u konkrétního člena přímo na jeho profilu — Součást modulu Sklad & půjčovna.
 - `[TODO-2]` **MEM-050** (Členský portál & evidence) Možnost pro člena navrhnout bod na příští schůzi výboru — Návrh bodu na schůzi výboru (modul Schůze výboru; u hlasování už návrhy jsou).
-- `[TODO-1]` **MEM-051** (Členský portál & evidence) Přehled posledního přihlášení člena (pro detekci neaktivních účtů) — Poslední přihlášení člena v adminu.
-- `[TODO-1]` **MEM-052** (Členský portál & evidence) Možnost hromadně přiřadit roli nebo tým vybraným členům — Hromadné přiřazení role / týmu.
-- `[TODO-1]` **MEM-053** (Členský portál & evidence) Poznámka administrátora u profilu člena (viditelná jen vedení) — Interní poznámka u profilu člena.
-- `[TODO-1]` **MEM-054** (Členský portál & evidence) Souhlas se stanovami a GDPR verzovaný s datem a IP/časovým razítkem — Registr účelů zpracování a verzovaných souhlasů (rozšíření `user_consents`).
+- `[DONE]` **MEM-051** (Členský portál & evidence) Přehled posledního přihlášení člena (pro detekci neaktivních účtů) — Poslední přihlášení člena v evidenci (z auth.users přes DB funkci jen pro service role) a štítek neaktivního účtu po 180 dnech.
+- `[DONE]` **MEM-052** (Členský portál & evidence) Možnost hromadně přiřadit roli nebo tým vybraným členům — Hromadná změna stavu a funkce vybraných členů (až 200), jeden záznam v audit logu.
+- `[DONE]` **MEM-053** (Členský portál & evidence) Poznámka administrátora u profilu člena (viditelná jen vedení) — Interní poznámka vedení k profilu člena v samostatné tabulce bez politik, člen ji nikdy nevidí.
+- `[DONE]` **MEM-054** (Členský portál & evidence) Souhlas se stanovami a GDPR verzovaný s datem a IP/časovým razítkem — Souhlas se stanovami verzovaný s časem a HMAC otiskem IP (`user_consents`, verze `BYLAWS_VERSION`), vedení vidí souhlasy v detailu člena.
 - `[TODO-2]` **MEM-055** (Členský portál & evidence) Osobní roční shrnutí člena ('Pupen Wrapped') na konci akademického roku — Nový modul Gamifikace a Wrapped.
 - `[TODO-2]` **DOC-001** (Dokumenty, PDF & certifikáty) Generování PDF potvrzení o činnosti ve spolku v moderních šablonách — Nový modul Dokumenty, PDF & certifikáty.
 - `[TODO-2]` **DOC-002** (Dokumenty, PDF & certifikáty) Vizuální správa a konfigurace PDF šablon přímo v admin panelu (bez editace kódu) — Nový modul Dokumenty, PDF & certifikáty.
@@ -641,7 +641,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Vytěžování a třídění termínů z PDF harmonogramů (modul Kalendář, import s kontrolou).
 - `[TODO-2]` **AUT-002** (Automatizace & workflow) Automatický audit stavu implementace roadmapy (kontrola souborů a tabulek v DB) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[DONE]` **AUT-005** (Automatizace & workflow) Automatické připomínky akcí účastníkům (24h a 2h před začátkem) — **Nově (migrace 012):** Viz EVT-030.
-- `[TODO-1]` **AUT-006** (Automatizace & workflow) Automatické rozeslání děkovného e-mailu + dotazníku zpětné vazby 24h po akci — Dotazník zpětné vazby 24 h po akci.
+- `[DONE]` **AUT-006** (Automatizace & workflow) Automatické rozeslání děkovného e-mailu + dotazníku zpětné vazby 24h po akci — Hotovo v rámci EVT-031: cron `events-notifications` den po akci rozešle poděkování s odkazem na dotazník zpětné vazby (jen u akcí s `feedback_enabled`).
 - `[DONE]` **AUT-007** (Automatizace & workflow) Automatické přesunutí proběhlé akce do archivu a vypnutí registrací po skončení — **Nově (migrace 012):** Cron přepne proběhlou akci na `finished` (zavře registrace), audit `event.auto_finished`.
 - `[DONE]` **AUT-008** (Automatizace & workflow) Automatický posun waitlistu (když někdo zruší nebo nezaplatí, pozve dalšího v pořadí) — Posun waitlistu triggerem + e-mail.
 - `[TODO-2]` **AUT-012** (Automatizace & workflow) Automatické upomínky nevrácených věcí z půjčovny (1 den předem, v den vrácení, po termínu) — Modul Sklad & půjčovna.
@@ -734,7 +734,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SEC-026** (Supabase, bezpečnost & GDPR) Pravidlo záloh 3-2-1 (3 kopie, 2 média, 1 mimo Contabo – např. Cloudflare R2 / Backblaze) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-027** (Supabase, bezpečnost & GDPR) Šifrování záloh před nahráním do externího úložiště (age / GPG / Restic) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-1]` **SEC-028** (Supabase, bezpečnost & GDPR) Archivní log bezpečnostních událostí (neúspěšná přihlášení, změny rolí, exporty PII) — Archivní log bezpečnostních událostí (neúspěšná přihlášení).
-- `[TODO-1]` **SEC-029** (Supabase, bezpečnost & GDPR) Omezení hromadného exportu osobních údajů členů jen na nejvyšší role + notifikace vedení — Hromadný export osobních údajů jen pro nejvyšší role + notifikace vedení.
+- `[DONE]` **SEC-029** (Supabase, bezpečnost & GDPR) Omezení hromadného exportu osobních údajů členů jen na nejvyšší role + notifikace vedení — Export osobních údajů členů jen pro role admin a superadmin s oprávněním členy upravovat, audit log a e-mailové upozornění superadminům při každém exportu.
 - `[DONE]` **SEC-030** (Supabase, bezpečnost & GDPR) Ochrana proti CSRF u všech mutujících operací — Zapisující API jen s Bearer tokenem (cookie se nepřijímá).
 - `[TODO-2]` **SEC-031** (Supabase, bezpečnost & GDPR) Čisté oddělení tajemství (.env) mezi sandboxem a produkcí (žádné sdílené klíče) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-032** (Supabase, bezpečnost & GDPR) Anonymizace produkčních dat při kopírování do pupen-sandbox (maskování e-mailů a telefonů) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.

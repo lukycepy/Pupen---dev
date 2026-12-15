@@ -15,14 +15,15 @@ import type { AdminAccess } from '../AdminShell';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, EditorCard, SelectField } from './editor';
 import { LoadError, Loading, cardClass } from './shared';
+import MemberRegistry from './MemberRegistry';
 import VotingAdmin from './VotingAdmin';
 
-type Section = 'documents' | 'voting';
+type Section = 'registry' | 'documents' | 'voting';
 
 /** Záložka Členové & hlasování (Modul 4): interní dokumenty (modul members) a schůze s hlasováním (modul voting). */
 export default function MembersTab({ access }: { access: AdminAccess }) {
   const t = useDictionary().admin.members;
-  const sections = ([access.members ? 'documents' : null, access.voting ? 'voting' : null] as const).filter((s): s is Section => s !== null);
+  const sections = ([access.members ? 'registry' : null, access.members ? 'documents' : null, access.voting ? 'voting' : null] as const).filter((s): s is Section => s !== null);
   const [active, setActive] = useState<Section>(sections[0] ?? 'documents');
   if (!sections.length) return null;
 
@@ -44,6 +45,7 @@ export default function MembersTab({ access }: { access: AdminAccess }) {
           ))}
         </div>
       ) : null}
+      {active === 'registry' && access.members ? <MemberRegistry canEdit={access.members === 'edit'} /> : null}
       {active === 'documents' && access.members ? <MemberDocumentsAdmin canEdit={access.members === 'edit'} /> : null}
       {active === 'voting' && access.voting ? <VotingAdmin canEdit={access.voting === 'edit'} /> : null}
     </div>

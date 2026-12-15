@@ -507,7 +507,12 @@
       "event_registration_auto_cancelled_unconfirmed": "Propadnutí nepotvrzeného místa",
       "event_registration_confirmed_seat": "Potvrzení místa náhradníkem",
       "event_registration_attendance_viewed": "Zobrazení prezenční listiny",
-      "event_registration_feedback_invited": "Rozeslání dotazníku po akci"
+      "event_registration_feedback_invited": "Rozeslání dotazníku po akci",
+      "member_note_saved": "Uložení poznámky k členovi",
+      "member_history_added": "Přidání historie funkce",
+      "member_history_deleted": "Smazání historie funkce",
+      "member_bulk_updated": "Hromadná úprava členů",
+      "member_exported": "Export evidence členů"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -1209,7 +1214,8 @@
       "sectionsLabel": "Části záložky",
       "sections": {
         "documents": "Interní dokumenty",
-        "voting": "Schůze & hlasování"
+        "voting": "Schůze & hlasování",
+        "registry": "Evidence členů"
       },
       "documents": {
         "title": "Interní dokumenty a zápisy",
@@ -1356,6 +1362,73 @@
         "closesAt": "Konec hlasování",
         "closesAtHint": "Nepovinné. Po tomto čase se hlasy nepřijímají a bod se automaticky uzavře.",
         "windowInvalid": "Konec hlasování musí být po automatickém otevření."
+      },
+      "registry": {
+        "title": "Evidence členů",
+        "hint": "Členové a čekatelé se stavem, funkcí, studiem a posledním přihlášením. Hlasovací právo má jen stav Řádný člen.",
+        "statuses": {
+          "applicant": "Čekatel",
+          "member": "Řádný člen",
+          "paused": "Pozastaveno",
+          "inactive": "Neaktivní",
+          "alumni": "Alumni",
+          "ended": "Ukončeno"
+        },
+        "all": "Všechny stavy",
+        "filterStatus": "Stav",
+        "search": "Hledat (jméno, e-mail, fakulta, funkce)",
+        "searchButton": "Hledat",
+        "empty": "Žádní členové neodpovídají filtru.",
+        "select": "Výběr",
+        "selectRow": "Vybrat {name}",
+        "colName": "Člen",
+        "colStatus": "Stav",
+        "colStudy": "Studium a dovednosti",
+        "colLastLogin": "Poslední přihlášení",
+        "colActions": "Akce",
+        "never": "nikdy",
+        "stale": "neaktivní účet",
+        "detail": "Detail",
+        "year": "{year}. ročník",
+        "pausedUntil": "do {date}",
+        "selected": "Vybráno členů: {count}",
+        "bulkStatus": "Nový stav",
+        "noChange": "beze změny",
+        "bulkPosition": "Funkce / tým",
+        "bulkPositionHint": "Prázdné = beze změny",
+        "apply": "Použít na výběr",
+        "bulkDone": "Upraveno členů: {count}",
+        "export": "Export CSV",
+        "exported": "Export byl stažen a vedení bylo upozorněno.",
+        "prev": "Předchozí",
+        "next": "Další",
+        "pageOf": "Strana {page} z {pages}",
+        "tshirt": "Velikost trička",
+        "dietary": "Alergie / strava",
+        "position": "Funkce",
+        "since": "Členem od",
+        "pauseUntilLabel": "Pozastaveno do",
+        "votingRightHint": "Hlasovací právo a členská kartička platí jen ve stavu Řádný člen. Funkci lze držet jen jako řádný člen.",
+        "save": "Uložit členství",
+        "saved": "Členství bylo uloženo.",
+        "note": "Interní poznámka vedení",
+        "noteHint": "Vidí jen správci s přístupem k členům, člen ji nikdy neuvidí.",
+        "saveNote": "Uložit poznámku",
+        "noteSaved": "Poznámka byla uložena.",
+        "historyTitle": "Historie funkcí",
+        "historyEmpty": "Zatím žádné záznamy.",
+        "historyNow": "dosud",
+        "historyFrom": "Od",
+        "historyTo": "Do (volitelné)",
+        "historyAdd": "Přidat",
+        "historyRemove": "Smazat záznam",
+        "consentsTitle": "Souhlasy",
+        "consentsEmpty": "Žádné zaznamenané souhlasy.",
+        "consentTypes": {
+          "bylaws": "Stanovy",
+          "privacy_policy": "Zásady ochrany osobních údajů"
+        },
+        "close": "Zavřít"
       }
     },
     "minutes": {
@@ -2441,7 +2514,26 @@
       "saving": "Ukládám…",
       "saved": "Profil je uložený.",
       "invalid": "Zkontroluj prosím vyplněné údaje (telefon jen číslice, mezery a +).",
-      "error": "Profil se nepodařilo uložit. Zkus to prosím znovu."
+      "error": "Profil se nepodařilo uložit. Zkus to prosím znovu.",
+      "faculty": "Fakulta",
+      "tshirt": "Velikost trička",
+      "tshirtNone": "Neuvedeno",
+      "skills": "Dovednosti a zájmy",
+      "skillsHint": "Oddělte čárkou, např. focení, Photoshop, řidičák B, první pomoc (max. {max}). Pomůže nám sestavit tým na akce.",
+      "dietary": "Alergie a stravovací omezení",
+      "dietaryHint": "Nepovinné. Vidí jen vedení a používá se při plánování výjezdních akcí.",
+      "statusLabel": "Stav členství",
+      "statuses": {
+        "applicant": "Čekatel",
+        "member": "Řádný člen",
+        "paused": "Pozastaveno",
+        "inactive": "Neaktivní",
+        "alumni": "Alumni",
+        "ended": "Ukončeno"
+      },
+      "pausedUntil": "do {date}",
+      "historyTitle": "Moje funkce ve spolku",
+      "historyNow": "dosud"
     },
     "directory": {
       "title": "Adresář členů",
@@ -2450,7 +2542,8 @@
       "selfHidden": "Ty v adresáři vidět nejsi. Zapnout to můžeš v sekci Profil & soukromí.",
       "year": "{year}. ročník",
       "email": "E-mail",
-      "phone": "Telefon"
+      "phone": "Telefon",
+      "committeeVcf": "Stáhnout kontakty výboru (.vcf)"
     },
     "groups": {
       "overview": "Můj přehled",
@@ -2462,6 +2555,14 @@
     "counts": {
       "tickets": "Registrací: {count}",
       "documents": "Dokumentů: {count}"
+    },
+    "consent": {
+      "title": "Stanovy spolku",
+      "hint": "Potvrďte, že jste se seznámili se stanovami (verze {version}). Zaznamená se čas a ověřovací otisk připojení.",
+      "accept": "Souhlasím se stanovami",
+      "sending": "Ukládám…",
+      "accepted": "Se stanovami (verze {version}) jste souhlasili.",
+      "error": "Souhlas se nepodařilo uložit."
     }
   },
   "memberVerify": {

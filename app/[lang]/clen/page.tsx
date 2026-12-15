@@ -19,6 +19,7 @@ import {
   listMemberDocuments,
   listMyRegistrations,
   loadMemberCardToken,
+  loadMemberExtras,
   loadMemberProfile,
   moduleVisibleFor,
   type MyRegistration,
@@ -29,6 +30,7 @@ import { getModuleAccess, getReaderSupabase } from '@/lib/public-content';
 import { ticketPath } from '@/lib/registrations';
 import MemberDocuments from './MemberDocuments';
 import MemberShell, { MEMBER_SECTIONS, type MemberSection } from './MemberShell';
+import ConsentCard from './ConsentCard';
 import ProfileForm from './ProfileForm';
 
 export const dynamic = 'force-dynamic';
@@ -91,9 +93,11 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   let documents: MemberDocument[] = [];
   let cardToken: string | null = null;
   let votingVisible = false;
+  let extras: Awaited<ReturnType<typeof loadMemberExtras>> = { history: [], bylawsAccepted: false };
   let loadFailed = false;
   try {
     member = await loadMemberProfile(session.user.id);
+    extras = await loadMemberExtras(session.user.id);
     const isMember = member.is_member;
     const [regs, docs, token, votingVisibility] = await Promise.all([
       listMyRegistrations(session.user.id).catch((error) => {
@@ -269,12 +273,36 @@ export default async function MemberPortalPage({ params, searchParams }: { param
         <section aria-label={t.profile.title} className={sectionClass}>
           <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.profile.hint}</p>
           {member ? <ProfileForm initial={member} isMember={isMember} /> : null}
+          {member && member.membership_status !== 'applicant' ? (
+            <p className="text-sm font-bold text-black dark:text-white">
+              {t.profile.statusLabel}: {t.profile.statuses[member.membership_status]}
+              {member.membership_status === 'paused' && member.paused_until ? ` · ${fmt(t.profile.pausedUntil, { date: formatDate(member.paused_until, lang) })}` : ''}
+            </p>
+          ) : null}
+          {isMember ? <ConsentCard accepted={extras.bylawsAccepted} /> : null}
+          {extras.history.length ? (
+            <div className="space-y-2 rounded-2xl border-2 border-black p-5 dark:border-white">
+              <h3 className="text-sm font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.profile.historyTitle}</h3>
+              <ul className="space-y-1 text-sm font-medium text-stone-700 dark:text-stone-300">
+                {extras.history.map((h) => (
+                  <li key={h.id}>
+                    <span className="font-bold text-black dark:text-white">{h.position}</span> · {formatDate(h.start_date, lang)} – {h.end_date ? formatDate(h.end_date, lang) : t.profile.historyNow}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
       {active === 'adresar' ? (
         <section aria-label={t.directory.title} className="space-y-4">
           <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.directory.hint}</p>
+          {directory.some((m) => m.member_position) ? (
+            <a href="/api/members/committee" download className="inline-flex items-center gap-2 rounded-xl border-2 border-black px-4 py-2 text-[11px] font-black uppercase tracking-[0.1em] text-black hover:border-green-600 hover:text-green-700 dark:border-white dark:text-white dark:hover:border-green-500 dark:hover:text-green-400">
+              {t.directory.committeeVcf}
+            </a>
+          ) : null}
           {!member?.directory_visible ? (
             <Notice tone="info">
               {t.directory.selfHidden}{' '}
