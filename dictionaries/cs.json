@@ -344,7 +344,8 @@
       "analytics": "Analytika & provoz",
       "automation": "Automatizace",
       "community": "Spolkový život",
-      "integrations": "Integrace"
+      "integrations": "Integrace",
+      "admintools": "Nástroje správy"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -391,7 +392,8 @@
       "analytics": "Analytika & provoz",
       "automation": "Automatizace",
       "community": "Spolkový život",
-      "integrations": "Integrace"
+      "integrations": "Integrace",
+      "admintools": "Nástroje správy"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -684,7 +686,18 @@
       "integrations_key_revoke": "Zrušení API klíče",
       "integrations_hook_create": "Nový webhook",
       "integrations_hook_delete": "Smazání webhooku",
-      "integrations_canva": "Odkaz na Canva"
+      "integrations_canva": "Odkaz na Canva",
+      "admintools_save": "Nástroje: uložení",
+      "admintools_delete": "Nástroje: smazání",
+      "admintools_comment": "Interní komentář",
+      "admintools_ticket": "Úprava tiketu",
+      "admintools_meeting_vote": "Hlasování na schůzi",
+      "admintools_roadmap_vote": "Hlas pro funkci",
+      "admintools_bug_resolve": "Vyřešená chyba",
+      "admintools_test_mail": "Zkušební e-mail",
+      "admintools_draw": "Losování",
+      "admintools_crop": "Ořez obrázku",
+      "admintools_archive": "Export archivu"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3464,6 +3477,121 @@
         "cloudflare": "Cloudflare",
         "backup": "Zálohy mimo server"
       }
+    },
+    "tools": {
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "deleteConfirm": "Opravdu smazat?",
+      "nothing": "Zatím nic.",
+      "send": "Odeslat",
+      "comment": "Komentář (@uživatel)",
+      "mentionHint": "@přezdívka upozorní kolegu.",
+      "tickets": "Zprávy z kontaktního formuláře",
+      "adminOnly": "Zprávy vidí jen admin a superadmin.",
+      "late": "čeká déle než 3 dny",
+      "eventComments": "Poznámky k akcím",
+      "meetings": "Schůze výboru",
+      "attendance": "Docházka",
+      "templates": "E-mailové šablony",
+      "templatesHint": "Prázdné pole = výchozí text. Proměnné {title}, {name}, {note}, {url}.",
+      "testMail": "Zkušební e-mail na moji adresu",
+      "sendTest": "Poslat zkoušku",
+      "emailLog": "Odeslané e-maily (30 dní)",
+      "redirects": "Krátké odkazy a QR (/go/…)",
+      "nav": "Vlastní odkazy v menu",
+      "texts": "Úprava textů webu",
+      "textsHint": "Klíč je cesta ve slovníku, např. nav.home. Změna se projeví do minuty.",
+      "handover": "Předání funkce",
+      "grants": "Granty a dotace",
+      "priorities": "Priority nových funkcí (roadmapa)",
+      "draws": "Soutěže a losování",
+      "draw": "Vylosovat",
+      "mediaHint": "Obrázky z veřejného úložiště. Ořez vytvoří novou kopii.",
+      "copy": "Kopírovat adresu",
+      "copied": "Zkopírováno.",
+      "usage": "Vytížení",
+      "usageRow": "Databáze {db}, spojení: {connections}",
+      "archive": "Stáhnout archiv obsahu (ZIP)",
+      "bugs": "Nahlášené chyby",
+      "screenshot": "Screenshot",
+      "resolve": "Vyřešeno",
+      "sections": {
+        "tickets": "Zprávy a poznámky",
+        "meetings": "Schůze",
+        "mail": "E-maily",
+        "web": "Web",
+        "team": "Tým",
+        "media": "Média",
+        "system": "Systém"
+      },
+      "ticketStatus": {
+        "new": "nová",
+        "in_progress": "řeší se",
+        "resolved": "vyřešená"
+      },
+      "votes": {
+        "yes": "Pro",
+        "no": "Proti",
+        "abstain": "Zdržuji se"
+      },
+      "grantStatus": {
+        "idea": "nápad",
+        "writing": "píšeme",
+        "submitted": "podáno",
+        "granted": "přiděleno",
+        "rejected": "zamítnuto",
+        "settled": "vyúčtováno"
+      },
+      "sources": {
+        "members": "všichni členové",
+        "event": "účastníci akce"
+      },
+      "fields": {
+        "title": "Název",
+        "date": "Datum",
+        "place": "Místo",
+        "points": "Body programu (každý na řádek)",
+        "minutes": "Zápis",
+        "key": "Šablona",
+        "lang": "Jazyk",
+        "subject": "Předmět",
+        "body": "Text",
+        "slug": "Zkratka (/go/…)",
+        "target": "Cíl (https:// nebo /cesta)",
+        "active": "Aktivní",
+        "label_cs": "Popisek česky",
+        "label_en": "Popisek anglicky",
+        "href": "Odkaz",
+        "position": "Pořadí",
+        "textKey": "Klíč textu",
+        "value": "Nový text",
+        "role": "Funkce",
+        "done": "Hotovo",
+        "provider": "Poskytovatel",
+        "deadline": "Termín podání",
+        "amount": "Částka (Kč)",
+        "status": "Stav",
+        "note": "Poznámka",
+        "assignee": "Řeší",
+        "source": "Z koho losovat",
+        "event": "Akce",
+        "count": "Počet výherců"
+      },
+      "templateNames": {
+        "ticket.registered": "Vstupenka: přihláška",
+        "ticket.promoted": "Vstupenka: posun z náhradníků",
+        "ticket.paid": "Vstupenka: zaplaceno",
+        "ticket.cancelled": "Vstupenka: zrušení",
+        "ticket.reminder": "Vstupenka: připomínka",
+        "ticket.expired": "Vstupenka: propadnutí",
+        "community.received": "Přihláška: přijata",
+        "community.approved": "Přihláška: schválena",
+        "community.rejected": "Přihláška: zamítnuta",
+        "community.info": "Přihláška: doplnit"
+      }
     }
   },
   "errorPage": {
@@ -5315,6 +5443,32 @@
     "videos": {
       "title": "Videa Pupenu",
       "empty": "Zatím tu žádná videa nejsou."
+    }
+  },
+  "adminToolsPage": {
+    "presence": "Tuhle záložku má otevřenou i: {names}",
+    "bell": {
+      "title": "Upozornění",
+      "label": "Upozornění, nepřečtených: {n}",
+      "readAll": "Vše přečteno",
+      "empty": "Nic nového.",
+      "email": "Posílat i e-mailem",
+      "quiet_from": "Ticho od",
+      "quiet_to": "do"
+    },
+    "bug": {
+      "button": "Nahlásit chybu",
+      "body": "Co se stalo?",
+      "file": "Screenshot (nepovinný)",
+      "send": "Odeslat",
+      "sent": "Díky, chyba je nahlášená.",
+      "error": "Nahlášení se nepovedlo."
+    },
+    "shifts": {
+      "title": "Dobrovolnické směny",
+      "claim": "Beru",
+      "release": "Odhlásit se",
+      "error": "Směnu se nepodařilo změnit, možná ji už někdo vzal."
     }
   }
 }

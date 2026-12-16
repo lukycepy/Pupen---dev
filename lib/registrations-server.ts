@@ -1,4 +1,5 @@
 import { requireUser, type AuthContext } from '@/lib/auth';
+import { mailTemplate } from '@/lib/admin-tools-server';
 import { formatDate, pick, type Lang } from '@/lib/content';
 import { getDictionary } from '@/lib/get-dictionary';
 import { fmt } from '@/lib/format';
@@ -159,7 +160,9 @@ export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration
     cancelled: t.statusCancelled,
   }[reg.status];
 
-  const lines: string[] = [fmt(t.greeting, { name: reg.full_name }), '', t.intro[kind], '', `${t.event}: ${title}`, `${t.when}: ${when}`];
+  // Úvod a předmět jde upravit v Nástrojích správy.
+  const custom = await mailTemplate(`ticket.${kind}`, lang);
+  const lines: string[] = [fmt(t.greeting, { name: reg.full_name }), '', custom.body ?? t.intro[kind], '', `${t.event}: ${title}`, `${t.when}: ${when}`];
   if (place) lines.push(`${t.where}: ${place}`);
   lines.push(`${t.status}: ${statusLine}`);
 
@@ -180,7 +183,7 @@ export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration
 
   try {
     const attachments = kind === 'paid' ? await paymentReceipt(reg, title, lang).catch(() => undefined) : undefined;
-    await sendMail({ to: [reg.email], allowDirect: true, retry: true, attachments, subject: fmt(t.subject[kind], { title }), text: lines.join('\n') });
+    await sendMail({ to: [reg.email], allowDirect: true, retry: true, attachments, subject: fmt(custom.subject ?? t.subject[kind], { title }), text: lines.join('\n') });
     return true;
   } catch (error) {
     console.error(`[registrations] E-mail (${kind}) se nepodařilo odeslat:`, error instanceof Error ? error.message : error);

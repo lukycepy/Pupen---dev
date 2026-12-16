@@ -10,9 +10,11 @@ import type { Dictionary, Locale } from '@/lib/dictionary-types';
  * takže se odkaz na skrytý modul nikdy neukáže (CUST-001). Klíč query obsahuje uživatele: po přihlášení
  * se objeví i moduly „jen pro členy“.
  */
-export function useVisibleModules() {
+export type NavLink = { label_cs: string; label_en: string; href: string };
+
+function useSiteModules() {
   const { status, user } = useAuth();
-  const query = useQuery<{ modules: SiteModule[] }>({
+  return useQuery<{ modules: SiteModule[]; links?: NavLink[] }>({
     queryKey: ['site-modules', status === 'authenticated' ? user?.id ?? 'user' : 'anon'],
     queryFn: async () => {
       const res = await fetch('/api/site/modules', { cache: 'no-store', credentials: 'same-origin' });
@@ -22,13 +24,20 @@ export function useVisibleModules() {
     enabled: status !== 'loading',
     staleTime: 60_000,
   });
-  return new Set(query.data?.modules ?? []);
+}
+
+export function useVisibleModules() {
+  return new Set(useSiteModules().data?.modules ?? []);
+}
+
+export function useNavLinks() {
+  return useSiteModules().data?.links ?? [];
 }
 
 export type NavItem = { key: string; href: string; label: string; primary: boolean };
 
 /** Položky navigace: Domů + viditelné moduly. O spolku a Kontakt bez modulu vedou na sekce homepage. */
-export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Set<SiteModule>): NavItem[] {
+export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Set<SiteModule>, links: NavLink[] = []): NavItem[] {
   const items: (NavItem | null)[] = [
     { key: 'home', href: `/${lang}`, label: dict.home, primary: true },
     visible.has('events') ? { key: 'events', href: `/${lang}/akce`, label: dict.events, primary: true } : null,
@@ -51,7 +60,8 @@ export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Se
     visible.has('clubroom') ? { key: 'clubroom', href: `/${lang}/klubovna`, label: dict.clubroom, primary: false } : null,
     { key: 'contact', href: visible.has('contact') ? `/${lang}/kontakt` : `/${lang}#kontakt`, label: dict.contact, primary: true },
   ];
-  return items.filter((i): i is NavItem => i !== null);
+  const custom = links.map((l) => ({ key: `link:${l.href}`, href: l.href, label: (lang === 'en' && l.label_en) || l.label_cs, primary: false }));
+  return [...items.filter((i): i is NavItem => i !== null), ...custom];
 }
 
 export function isActiveNav(item: NavItem, pathname: string, lang: Locale) {

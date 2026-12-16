@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `042_integrations.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `043_admin_tools.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,9 +10,9 @@ Stav k 16. 12. 2026, po migraci `042_integrations.sql` (moduly Kalendář, Schr�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 596 |
+| `[DONE]` | 623 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 188 |
+| `[TODO-2]` | 161 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
@@ -156,46 +156,46 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-010** (Administrace, RBAC & řízení) Dočasná delegace oprávnění / zastupování (např. plná moc od do) — Dočasné zastupování od–do; nikdy nedá víc, než předávající trvale má, a po termínu zanikne.
 - `[DONE]` **ADM-012** (Administrace, RBAC & řízení) Interní správa úkolů / Kanban board (K udělání -> Rozpracováno -> Hotovo) pro tým — Modul Úkoly & Kanban (migrace 015, klíč `tasks`): Admin → Úkoly, sloupce K udělání / Rozpracováno / Hotovo, drag & drop i ovládání klávesnicí, filtr „jen moje“ a podle týmu.
 - `[DONE]` **ADM-013** (Administrace, RBAC & řízení) Přiřazování termínů, priorit a zodpovědných osob k úkolům s upomínkami — Termín, priorita, tým a až 10 zodpovědných osob; cron `POST /api/cron/tasks` (denně ráno) pošle zodpovědným souhrn úkolů s termínem zítra nebo po termínu, nejvýš jednou denně.
-- `[TODO-2]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
+- `[DONE]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
 - `[DONE]` **ADM-015** (Administrace, RBAC & řízení) Centrální správa nastavení webu přes UI (název, kontakty, sociální sítě, feature flags) — Admin → Nastavení (název, kontakt, banner).
 - `[DONE]` **ADM-016** (Administrace, RBAC & řízení) Feature flags (zapínání a vypínání celých modulů: e-shop, půjčovna, hlasování, AI) — Feature flagy modulů.
 - `[DONE]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby v Admin → Nastavení (migrace 023, `site.maintenance`, výchozí vypnuto): proxy vrací HTML 503 s vlastní zprávou CZ/EN, admin, přihlášení, health a cron zůstávají dostupné.
-- `[TODO-2]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Nový modul Přesměrování & dynamické QR.
+- `[DONE]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
 - `[DONE]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš pro články i akce s obnovou (akce `trash`/`restore`, automatické smazání po 30 dnech cronem content-retention); členové se nemažou, ale převádějí do stavu inactive/ended (obnovitelné, evidence členů).
 - `[DONE]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v tabulkách uživatelů a aktualit (stav, koš, export CSV); evidence členů a kalendář je už měly.
 - `[DONE]` **ADM-021** (Administrace, RBAC & řízení) Ukládání vlastních pohledů a filtrů v admin tabulkách — Uložené pohledy (filtry) v tabulkách uživatelů a aktualit.
-- `[TODO-2]` **ADM-022** (Administrace, RBAC & řízení) Průvodce předáním funkce (Handover checklist) při změně vedení spolku — Nový modul Předání funkce (handover).
-- `[TODO-2]` **ADM-023** (Administrace, RBAC & řízení) Správa e-mailových šablon (uvítací mail, potvrzení akce, upomínka) přímo v adminu — Nový modul E-mailové šablony & fronta odesílání.
-- `[TODO-2]` **ADM-024** (Administrace, RBAC & řízení) Testovací odeslání e-mailové šablony na vlastní adresu přímo z editoru — Nový modul E-mailové šablony & fronta odesílání.
-- `[TODO-2]` **ADM-025** (Administrace, RBAC & řízení) Přehled fronty a logu odeslaných e-mailů (úspěch / chyba / znovuposlání) — Nový modul E-mailové šablony & fronta odesílání.
-- `[TODO-2]` **ADM-026** (Administrace, RBAC & řízení) Správa překladů (CZ/EN) statických textů webu přímo z admin rozhraní — Nový modul Správa překladů z adminu.
-- `[TODO-2]` **ADM-027** (Administrace, RBAC & řízení) Správa menu a navigace webu (přidávání odkazů, změna pořadí drag & drop) — Nový modul Správa menu.
-- `[TODO-2]` **ADM-028** (Administrace, RBAC & řízení) Správce médií (Media library) pro nahrávání, ořez a znovupoužití obrázků — Nový modul Media library.
+- `[DONE]` **ADM-022** (Administrace, RBAC & řízení) Průvodce předáním funkce (Handover checklist) při změně vedení spolku — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-023** (Administrace, RBAC & řízení) Správa e-mailových šablon (uvítací mail, potvrzení akce, upomínka) přímo v adminu — Úprava předmětu a úvodního textu u e-mailů vstupenek a přihlášek; ostatní e-maily mají texty ze slovníku.
+- `[DONE]` **ADM-024** (Administrace, RBAC & řízení) Testovací odeslání e-mailové šablony na vlastní adresu přímo z editoru — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-025** (Administrace, RBAC & řízení) Přehled fronty a logu odeslaných e-mailů (úspěch / chyba / znovuposlání) — Deník odeslaných e-mailů (30 dní, maskovaní příjemci); opakování řeší fronta v Automatizaci.
+- `[DONE]` **ADM-026** (Administrace, RBAC & řízení) Správa překladů (CZ/EN) statických textů webu přímo z admin rozhraní — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-027** (Administrace, RBAC & řízení) Správa menu a navigace webu (přidávání odkazů, změna pořadí drag & drop) — Vlastní odkazy v menu s pořadím číslem (bez drag & drop).
+- `[DONE]` **ADM-028** (Administrace, RBAC & řízení) Správce médií (Media library) pro nahrávání, ořez a znovupoužití obrázků — Galerie veřejných obrázků s kopírováním adresy a středovým ořezem (bez ručního výběru výřezu).
 - `[DONE]` **ADM-029** (Administrace, RBAC & řízení) Interní CRM pro kontakty na partnery, sponzory, dodavatele a fakultní úředníky — Interní CRM v Admin → Partneři: organizace (typ, fáze, IČO/DIČ, zodpovědná osoba, poznámky), kontaktní osoby a historie komunikace; čtení jen s partners/view.
 - `[DONE]` **ADM-030** (Administrace, RBAC & řízení) Připomínky follow-upů u sponzorů a partnerů ('Ozvěte se za 14 dní') — Termín follow-upu u organizace (rychlé volby 14/30/90 dní); cron `POST /api/cron/partners` pošle zodpovědné osobě připomínku (bez ní správcům s partners/edit).
-- `[TODO-2]` **ADM-031** (Administrace, RBAC & řízení) Správa stížností, podnětů a zpráv z kontaktního formuláře jako ticketovací systém — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
-- `[TODO-2]` **ADM-032** (Administrace, RBAC & řízení) Sledování SLA / neřešených zpráv (upozornění, pokud zpráva čeká déle než 3 dny) — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
+- `[DONE]` **ADM-031** (Administrace, RBAC & řízení) Správa stížností, podnětů a zpráv z kontaktního formuláře jako ticketovací systém — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-032** (Administrace, RBAC & řízení) Sledování SLA / neřešených zpráv (upozornění, pokud zpráva čeká déle než 3 dny) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
 - `[DONE]` **ADM-033** (Administrace, RBAC & řízení) Rychlé klávesové zkratky a Command Palette (Ctrl+K) v administraci — Command palette v administraci (Ctrl+K / ⌘K nebo tlačítko „Rychlý přechod“): hledání sekcí bez ohledu na diakritiku, ovládání šipkami a Enterem, jen sekce s oprávněním.
-- `[TODO-2]` **ADM-034** (Administrace, RBAC & řízení) Možnost přidávat interní komentáře a @zmínky kolegů pod akce, přihlášky a tikety — Nový modul Notifikace, komentáře a @zmínky.
-- `[TODO-2]` **ADM-035** (Administrace, RBAC & řízení) Preference notifikací pro každého admina (co chci do e-mailu, co na Discord, co jen v appce) — Nový modul Preference notifikací (bez Discordu).
+- `[DONE]` **ADM-034** (Administrace, RBAC & řízení) Možnost přidávat interní komentáře a @zmínky kolegů pod akce, přihlášky a tikety — Komentáře se @zmínkami u zpráv, akcí a schůzí; u jednotlivých přihlášek ne.
+- `[DONE]` **ADM-035** (Administrace, RBAC & řízení) Preference notifikací pro každého admina (co chci do e-mailu, co na Discord, co jen v appce) — E-mail ano/ne a tiché hodiny; Discord se nenapojuje.
 - `[DONE]` **ADM-036** (Administrace, RBAC & řízení) Přehled aktivních přihlášení (sessions) s možností odhlásit cizí zařízení — Přehled aktivních přihlášení na /ochrana-osobnich-udaju (migrace 024, SQL funkce `my_auth_sessions()` a `revoke_my_auth_session()` jen pro vlastní sessions, IP zkrácená): odhlášení jednoho zařízení i všech ostatních.
 - `[DONE]` **ADM-037** (Administrace, RBAC & řízení) Plně responzivní mobilní administrace (nejen pro desktop) — Mobilní pravidla pro administraci a portál (16px pole, dotykové cíle 44 px, zalamování, posuvné tabulky); přihlášené obrazovky zatím ručně neproklikané.
-- `[TODO-2]` **ADM-038** (Administrace, RBAC & řízení) Správa QR kódů spolku na jednom místě (dynamické QR, u kterých jde změnit cíl) — Nový modul Přesměrování & dynamické QR.
-- `[TODO-2]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Nový modul Granty & dotace.
-- `[TODO-2]` **ADM-040** (Administrace, RBAC & řízení) Správa dobrovolnických příležitostí (vypsání směn na akci, členové se hlásí sami) — Nový modul Dobrovolnické směny (navazuje na směny akcí).
-- `[TODO-2]` **ADM-041** (Administrace, RBAC & řízení) Interní plánovač rozpočtů a schvalování výdajů nad určitou částku (např. nad 2 000 Kč) — Součást modulu Finance (schvalování výdajů).
+- `[DONE]` **ADM-038** (Administrace, RBAC & řízení) Správa QR kódů spolku na jednom místě (dynamické QR, u kterých jde změnit cíl) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Žádosti o granty s termíny v Nástrojích; vyúčtování čerpání je v modulu Finance.
+- `[DONE]` **ADM-040** (Administrace, RBAC & řízení) Správa dobrovolnických příležitostí (vypsání směn na akci, členové se hlásí sami) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-041** (Administrace, RBAC & řízení) Interní plánovač rozpočtů a schvalování výdajů nad určitou částku (např. nad 2 000 Kč) — Už v modulu Finance: rozpočty a dvojí schválení proplácení (bez zvláštního limitu částky).
 - `[DONE]` **ADM-043** (Administrace, RBAC & řízení) Automatické ukládání konceptů (autosave) při psaní článků a akcí v adminu — Autosave konceptů článků a akcí do localStorage prohlížeče (hook `useDraftAutosave`, 1,5 s po psaní, nabídka obnovy při dalším otevření, mazání po uložení, platnost 14 dní).
-- `[TODO-2]` **ADM-044** (Administrace, RBAC & řízení) Správa a zobrazení vývojové roadmapy webu přímo v adminu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
-- `[TODO-2]` **ADM-045** (Administrace, RBAC & řízení) Automatický audit stavu implementace roadmapy (kontrola souborů a DB tabulek) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
-- `[TODO-2]` **ADM-046** (Administrace, RBAC & řízení) Možnost pro členy výboru hlasovat o prioritách nových funkcí webu v roadmapě — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
-- `[TODO-2]` **ADM-047** (Administrace, RBAC & řízení) Tlačítko 'Nahlásit chybu na webu' přímo v adminu (uloží URL, roli, prohlížeč, screenshot) — Nový modul Hlášení chyb.
+- `[DONE]` **ADM-044** (Administrace, RBAC & řízení) Správa a zobrazení vývojové roadmapy webu přímo v adminu — Už v modulu Analytika (roadmapa v adminu).
+- `[DONE]` **ADM-045** (Administrace, RBAC & řízení) Automatický audit stavu implementace roadmapy (kontrola souborů a DB tabulek) — Skripty audit-checklist.mjs a npm run db:drift-check.
+- `[DONE]` **ADM-046** (Administrace, RBAC & řízení) Možnost pro členy výboru hlasovat o prioritách nových funkcí webu v roadmapě — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-047** (Administrace, RBAC & řízení) Tlačítko 'Nahlásit chybu na webu' přímo v adminu (uloží URL, roli, prohlížeč, screenshot) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
 - `[DONE]` **ADM-048** (Administrace, RBAC & řízení) Zápisník / sdílené poznámky výboru v adminu (rychlý scratchpad) — Zápisník výboru v Admin → Úkoly (`task_notes`): připnuté poznámky, ochrana proti přepsání cizí změny (409 conflict).
-- `[TODO-2]` **ADM-049** (Administrace, RBAC & řízení) Export celého obsahu adminu pro archivaci na konci funkčního období výboru — Nový modul Archivace funkčního období (export).
-- `[TODO-2]` **ADM-050** (Administrace, RBAC & řízení) Nastavení pracovní doby / tichých hodin pro nekritické notifikace — Nový modul Preference notifikací (bez Discordu).
+- `[DONE]` **ADM-049** (Administrace, RBAC & řízení) Export celého obsahu adminu pro archivaci na konci funkčního období výboru — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-050** (Administrace, RBAC & řízení) Nastavení pracovní doby / tichých hodin pro nekritické notifikace — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
 - `[DONE]` **ADM-051** (Administrace, RBAC & řízení) Kontrola kvality před publikací akce/článku (chybí obrázek, krátký popis, chybí EN překlad) — Kontrola kvality článku před publikací.
 - `[DONE]` **ADM-052** (Administrace, RBAC & řízení) Evidence klíčových smluvních partnerů a termínů prodloužení spolupráce — Smlouvy s partnery (hodnota, platnost, PDF v privátním bucketu `partner-contracts`, stažení podepsaným odkazem), štítek „Smlouva končí“ v přehledu.
-- `[TODO-2]` **ADM-053** (Administrace, RBAC & řízení) Modul pro správu soutěží a giveaway (losování výherce z účastníků/členů) — Nový modul Soutěže & giveaway.
-- `[TODO-2]` **ADM-054** (Administrace, RBAC & řízení) Rychlý přehled vytížení databáze, úložiště a API limitů přímo v technickém adminu — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
+- `[DONE]` **ADM-053** (Administrace, RBAC & řízení) Modul pro správu soutěží a giveaway (losování výherce z účastníků/členů) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-054** (Administrace, RBAC & řízení) Rychlý přehled vytížení databáze, úložiště a API limitů přímo v technickém adminu — Velikost databáze, spojení a úložiště; limity externích API se nesledují.
 - `[DONE]` **VOT-002** (Hlasování, ankety & komunita) Podpora tajného hlasování (systém ví, že jsi hlasoval, ale ne jak jsi hlasoval) — Tajné hlasování (oddělení účasti a hlasu).
 - `[DONE]` **VOT-003** (Hlasování, ankety & komunita) Podpora veřejného jmenovitého hlasování (všichni vidí, kdo hlasoval Pro/Proti/Zdržel se) — Jmenovité hlasování.
 - `[DONE]` **VOT-004** (Hlasování, ankety & komunita) Automatický výpočet kvóra (usnášeníschopnosti) podle počtu aktivních členů/výboru — Kvórum z počtu členů.
@@ -406,8 +406,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DOC-043** (Dokumenty, PDF & certifikáty) Šablona děkovného listu pro partnery, přednášející a fakultu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-045** (Dokumenty, PDF & certifikáty) Možnost přiložit ke každému dokumentu datum platnosti a zodpovědnou osobu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **ADM-001** (Administrace, RBAC & řízení) Granulární systém rolí a oprávnění (RBAC) v administraci — RBAC member / moderator / admin / superadmin + `module_permissions`.
-- `[TODO-2]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Nový modul Notifikace, komentáře a @zmínky.
-- `[TODO-2]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Nový modul Notifikace, komentáře a @zmínky.
+- `[DONE]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Modul Nástroje správy (`043_admin_tools.sql`, Admin → Nástroje správy), výchozí skrytý.
+- `[DONE]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Ukazuje, kdo má otevřenou stejnou záložku administrace.
 - `[DONE]` **ADM-055** (Administrace, RBAC & řízení) Možnost zapnout 'Demo / Sandbox banner' v testovacím prostředí pupen-sandbox — Volitelný žlutý banner „Testovací prostředí“ (`sandbox.banner`, výchozí vypnuto) zapínaný v Admin → Nastavení.
 - `[DONE]` **INV-001** (Sklad, půjčovna & klubovny) Evidence spolkového majetku a skladu (místnost A51, A341, A237) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
 - `[DONE]` **INV-002** (Sklad, půjčovna & klubovny) Online půjčovna spolkového vybavení přes web (katalog + žádost o výpůjčku) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.

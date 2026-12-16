@@ -255,6 +255,7 @@ export async function proxy(req: NextRequest) {
   const isPublicFile = /\.[^/]+$/.test(pathname);
   if (
     pathname.startsWith('/api') ||
+    pathname.startsWith('/go/') ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/.well-known') ||

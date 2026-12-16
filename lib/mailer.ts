@@ -1,5 +1,7 @@
 import { resolveMx } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
+import { logMail } from '@/lib/admin-tools-server';
+import { queueMail } from '@/lib/mail-outbox';
 import { getPublicHost } from '@/lib/public-base-url';
 
 /**
@@ -72,9 +74,10 @@ function isRejectedEnvelope(error: unknown) {
 export async function sendMail(options: MailOptions) {
   try {
     await deliver(options);
+    await logMail(options.to, options.subject);
   } catch (error) {
+    await logMail(options.to, options.subject, error);
     if (!options.retry) throw error;
-    const { queueMail } = await import('@/lib/mail-outbox');
     // Zařazeno do fronty = volající může pokračovat; jinak chyba jde dál.
     if (!(await queueMail(options, error))) throw error;
   }

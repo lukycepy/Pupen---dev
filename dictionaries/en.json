@@ -344,7 +344,8 @@
       "analytics": "Analytics & operations",
       "automation": "Automation",
       "community": "Member life",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "admintools": "Admin tools"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -391,7 +392,8 @@
       "analytics": "Analytics & operations",
       "automation": "Automation",
       "community": "Member life",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "admintools": "Admin tools"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -684,7 +686,18 @@
       "integrations_key_revoke": "API key revoked",
       "integrations_hook_create": "Webhook created",
       "integrations_hook_delete": "Webhook deleted",
-      "integrations_canva": "Canva link"
+      "integrations_canva": "Canva link",
+      "admintools_save": "Tools: saved",
+      "admintools_delete": "Tools: deleted",
+      "admintools_comment": "Internal comment",
+      "admintools_ticket": "Ticket updated",
+      "admintools_meeting_vote": "Meeting vote",
+      "admintools_roadmap_vote": "Feature vote",
+      "admintools_bug_resolve": "Bug resolved",
+      "admintools_test_mail": "Test e-mail",
+      "admintools_draw": "Prize draw",
+      "admintools_crop": "Image cropped",
+      "admintools_archive": "Archive export"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3464,6 +3477,121 @@
         "cloudflare": "Cloudflare",
         "backup": "Off-site backups"
       }
+    },
+    "tools": {
+      "saved": "Saved.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete?",
+      "nothing": "Nothing yet.",
+      "send": "Send",
+      "comment": "Comment (@username)",
+      "mentionHint": "@username notifies a colleague.",
+      "tickets": "Contact form messages",
+      "adminOnly": "Only admins and superadmins see messages.",
+      "late": "waiting over 3 days",
+      "eventComments": "Event notes",
+      "meetings": "Committee meetings",
+      "attendance": "Attendance",
+      "templates": "E-mail templates",
+      "templatesHint": "Empty field = default text. Variables {title}, {name}, {note}, {url}.",
+      "testMail": "Test e-mail to my address",
+      "sendTest": "Send test",
+      "emailLog": "Sent e-mails (30 days)",
+      "redirects": "Short links and QR (/go/…)",
+      "nav": "Custom menu links",
+      "texts": "Edit site texts",
+      "textsHint": "Key is the dictionary path, e.g. nav.home. Changes show within a minute.",
+      "handover": "Role handover",
+      "grants": "Grants",
+      "priorities": "Feature priorities (roadmap)",
+      "draws": "Giveaways",
+      "draw": "Draw",
+      "mediaHint": "Images from public storage. Cropping creates a new copy.",
+      "copy": "Copy URL",
+      "copied": "Copied.",
+      "usage": "Usage",
+      "usageRow": "Database {db}, connections: {connections}",
+      "archive": "Download content archive (ZIP)",
+      "bugs": "Bug reports",
+      "screenshot": "Screenshot",
+      "resolve": "Resolved",
+      "sections": {
+        "tickets": "Messages and notes",
+        "meetings": "Meetings",
+        "mail": "E-mails",
+        "web": "Website",
+        "team": "Team",
+        "media": "Media",
+        "system": "System"
+      },
+      "ticketStatus": {
+        "new": "new",
+        "in_progress": "in progress",
+        "resolved": "resolved"
+      },
+      "votes": {
+        "yes": "For",
+        "no": "Against",
+        "abstain": "Abstain"
+      },
+      "grantStatus": {
+        "idea": "idea",
+        "writing": "writing",
+        "submitted": "submitted",
+        "granted": "granted",
+        "rejected": "rejected",
+        "settled": "settled"
+      },
+      "sources": {
+        "members": "all members",
+        "event": "event participants"
+      },
+      "fields": {
+        "title": "Title",
+        "date": "Date",
+        "place": "Place",
+        "points": "Agenda points (one per line)",
+        "minutes": "Minutes",
+        "key": "Template",
+        "lang": "Language",
+        "subject": "Subject",
+        "body": "Text",
+        "slug": "Slug (/go/…)",
+        "target": "Target (https:// or /path)",
+        "active": "Active",
+        "label_cs": "Czech label",
+        "label_en": "English label",
+        "href": "Link",
+        "position": "Order",
+        "textKey": "Text key",
+        "value": "New text",
+        "role": "Role",
+        "done": "Done",
+        "provider": "Provider",
+        "deadline": "Deadline",
+        "amount": "Amount (CZK)",
+        "status": "Status",
+        "note": "Note",
+        "assignee": "Assignee",
+        "source": "Draw from",
+        "event": "Event",
+        "count": "Number of winners"
+      },
+      "templateNames": {
+        "ticket.registered": "Ticket: registration",
+        "ticket.promoted": "Ticket: promoted",
+        "ticket.paid": "Ticket: paid",
+        "ticket.cancelled": "Ticket: cancelled",
+        "ticket.reminder": "Ticket: reminder",
+        "ticket.expired": "Ticket: expired",
+        "community.received": "Application: received",
+        "community.approved": "Application: approved",
+        "community.rejected": "Application: rejected",
+        "community.info": "Application: more info"
+      }
     }
   },
   "errorPage": {
@@ -5315,6 +5443,32 @@
     "videos": {
       "title": "Pupen videos",
       "empty": "No videos yet."
+    }
+  },
+  "adminToolsPage": {
+    "presence": "Also viewing this tab: {names}",
+    "bell": {
+      "title": "Notifications",
+      "label": "Notifications, {n} unread",
+      "readAll": "Mark all read",
+      "empty": "Nothing new.",
+      "email": "Also send by e-mail",
+      "quiet_from": "Quiet from",
+      "quiet_to": "until"
+    },
+    "bug": {
+      "button": "Report a bug",
+      "body": "What happened?",
+      "file": "Screenshot (optional)",
+      "send": "Send",
+      "sent": "Thanks, the bug is reported.",
+      "error": "Reporting failed."
+    },
+    "shifts": {
+      "title": "Volunteer shifts",
+      "claim": "Take it",
+      "release": "Cancel",
+      "error": "Could not change the shift; someone may have taken it."
     }
   }
 }

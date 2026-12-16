@@ -1,3 +1,4 @@
+import { mailTemplate } from '@/lib/admin-tools-server';
 import { academicYearStart, badges, level, points, semesterStart } from '@/lib/community';
 import { todayPrague } from '@/lib/calendar';
 import { fmt } from '@/lib/format';
@@ -102,7 +103,8 @@ export async function mailApplication(kind: 'received' | 'approved' | 'rejected'
   const values = { name: app.full_name, note: app.admin_note ?? '', url: `${getPublicBaseUrl()}/${lang}/${kind === 'approved' ? 'clen/spolek' : 'registrace'}` };
   // Uvítací balíček (MEM-039): e-mail a krátká PDF příručka.
   const attachments = kind === 'approved' ? [{ filename: 'uvitaci-prirucka.pdf', content: await renderPdf({ title: t.guideTitle, body: t.guideBody }), contentType: 'application/pdf' }] : undefined;
-  await send(app.email, t.subject[kind], fmt(t.body[kind], values), attachments);
+  const custom = await mailTemplate(`community.${kind}`, lang);
+  await send(app.email, custom.subject ?? t.subject[kind], fmt(custom.body ?? t.body[kind], values), attachments);
 }
 
 /** Schválené přihlášce s ověřeným účtem stejného e-mailu přidělí členství. */

@@ -12,7 +12,7 @@ import ThemeToggleButton from '@/app/components/ThemeToggleButton';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
 import { NavbarAuthDesktop, NavbarAuthMobile } from './NavbarAuth';
 import { SiteName } from '@/app/components/site/SiteText';
-import { buildNavItems, isActiveNav, useVisibleModules } from '@/app/components/site/useVisibleModules';
+import { buildNavItems, isActiveNav, useVisibleModules, useNavLinks } from '@/app/components/site/useVisibleModules';
 
 interface NavbarProps {
   lang: Locale;
@@ -41,7 +41,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
 
   // Odkazy jen na moduly, které nejsou skryté (WEB-053). Desktop: hlavní položky + vedlejší v nabídce „Více“,
   // mobilní menu všechny.
-  const items = buildNavItems(lang, dict, useVisibleModules());
+  const items = buildNavItems(lang, dict, useVisibleModules(), useNavLinks());
   const primaryItems = items.filter((item) => item.primary);
   const secondaryItems = items.filter((item) => !item.primary);
   const secondaryActive = secondaryItems.some((item) => isActiveNav(item, pathname, lang));
