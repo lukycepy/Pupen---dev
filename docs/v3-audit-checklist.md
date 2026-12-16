@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schr�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 760 |
+| `[DONE]` | 761 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 24 |
+| `[TODO-2]` | 23 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: hesla na PDF (knihovna `@cantoo/pdf-lib`), zásahy do serveru a zálohy (na serveru chybí `pg_dump` v PATH), data ČZU a rozhodnutí správce; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: hesla na PDF (knihovna `@cantoo/pdf-lib`), zásahy do serveru a zálohy podle `docs/provoz-vps.md` (na serveru chybí `pg_dump` v PATH), data ČZU a rozhodnutí správce; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -631,7 +631,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-033** (Integrace & externí služby) Integrace s Cloudflare Turnstile (neinvazivní ochrana formulářů proti spamu místo reCAPTCHA) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **INT-034** (Integrace & externí služby) Integrace s QR/PDF fakturační službou nebo propojení zkušeností z projektu Vulpi — Faktury s QR platbou už jsou v modulu Finance.
 - `[DONE]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
-- `[TODO-2]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Karaoke fronta / Spotify: samostatný modul Live akce.
+- `[DONE]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Bez Spotify API: hlasování o písničkách (fronta v modulu Nástěnka) a sdílené odkazy na playlisty.
 - `[DONE]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Napojení na Open-Meteo (zdarma, bez klíče, cache 1 h, timeout 3 s) pro předpověď u venkovních akcí.
 - `[DONE]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Vystavená PDF a schválené fotky z galerie se kopírují do S3 úložiště po doplnění `S3_*`; neověřeno proti skutečnému úložišti.
 - `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
