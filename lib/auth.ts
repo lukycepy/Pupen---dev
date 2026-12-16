@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import { getServerSupabase } from '@/lib/supabase-server';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/auth-cookie';
 import { redactSensitive } from '@/lib/redact';
-import { PROFILE_COLUMNS, hasModulePermission, toProfile, type ModuleAccess, type Profile } from '@/lib/rbac';
+import { PROFILE_COLUMNS, hasModulePermission, toProfile, type ModuleAccess, type Profile, normalizePermissions } from '@/lib/rbac';
 
 /**
  * Serverová autentizace a guardy (jen pro server: route handlery a serverové komponenty).
@@ -75,7 +75,21 @@ async function resolveToken(token: string): Promise<AuthContext | null> {
   if (profileError) throw profileError;
   if (!row) return null;
 
-  return { user: data.user, profile: toProfile(row as Record<string, unknown>) };
+  const profile = toProfile(row as Record<string, unknown>);
+  // ADM-009/010: k přímým oprávněním se přičítají vlastní role a platné delegace (stejný výpočet jako v DB).
+  // Trvalá oprávnění zůstávají zvlášť, aby se dočasná práva nedala natrvalo rozdávat dál.
+  if (profile.role === 'admin' || profile.role === 'moderator') {
+    const [own, effective] = await Promise.all([
+      supabase.rpc('own_module_permissions', { p_user: profile.id }),
+      supabase.rpc('effective_module_permissions', { p_user: profile.id }),
+    ]);
+    if (own.error || effective.error) console.error('[auth] rozšířená oprávnění:', (own.error ?? effective.error)?.message);
+    else {
+      profile.own_permissions = normalizePermissions(own.data);
+      profile.module_permissions = normalizePermissions(effective.data);
+    }
+  }
+  return { user: data.user, profile };
 }
 
 /**

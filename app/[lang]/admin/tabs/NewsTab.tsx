@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import FormField from '@/app/components/ui/FormField';
 import Notice from '@/app/components/ui/Notice';
-import { dangerButtonClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
+import { checkboxClass, dangerButtonClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { useToast } from '@/app/context/ToastContext';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
@@ -16,6 +16,8 @@ import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { useDraftAutosave } from './useDraftAutosave';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
+import SavedViews from './SavedViews';
+import { BulkBar, downloadCsv, useSelection } from './bulk';
 
 type Feedback = Record<string, { yes: number; no: number }>;
 type ListResponse = { items: Article[]; feedback?: Feedback; canEdit: boolean; canApprove: boolean };
@@ -63,12 +65,14 @@ export default function NewsTab() {
         }
       />
       {trash ? <TrashHint /> : null}
-      {trash ? <TrashList items={items} canEdit={canEdit} /> : <ArticleList items={items} feedback={feedback} onEdit={setEditing} />}
+      {trash ? <TrashList items={items} canEdit={canEdit} /> : <ArticleList items={items} feedback={feedback} onEdit={setEditing} canEdit={canEdit} canApprove={canApprove} />}
     </div>
   );
 }
 
-function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: Feedback; onEdit: (a: Article) => void }) {
+function ArticleList({ items, feedback, onEdit, canEdit, canApprove }: { items: Article[]; feedback: Feedback; onEdit: (a: Article) => void; canEdit: boolean; canApprove: boolean }) {
+  const selection = useSelection();
+  const queryClient = useQueryClient();
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.admin;
@@ -79,6 +83,13 @@ function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: 
     return items.filter((a) => (!status || a.status === status) && (!q || `${a.title_cs} ${a.title_en} ${a.slug} ${a.tags.join(' ')}`.toLowerCase().includes(q)));
   }, [items, status, search]);
   const pending = items.filter((a) => a.status === 'pending_review').length;
+  // Hromadně jen to, co je zrovna vidět po filtrování.
+  const chosen = filtered.filter((a) => selection.selected.includes(a.id));
+  const act = (action: 'publish' | 'archive' | 'trash') => () => chosen.map((a) => authFetch(`/api/admin/news/${a.id}`, { method: 'PATCH', body: JSON.stringify({ action }) }));
+  const bulkActions = [
+    ...(canEdit && canApprove ? (['publish', 'archive'] as const) : []),
+    ...(canEdit ? (['trash'] as const) : []),
+  ].map((action) => ({ label: t.bulk[action], confirm: fmt(t.bulk.confirm, { action: t.bulk[action], count: chosen.length }), run: act(action) }));
 
   return (
     <div className={cardClass}>
@@ -91,6 +102,27 @@ function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: 
           options={[{ value: '' as const, label: t.news.allStatuses }, ...ARTICLE_STATUSES.map((s) => ({ value: s, label: dict.taxonomy.articleStatuses[s] }))]}
         />
       </div>
+      <div className="mb-4 space-y-3">
+        <SavedViews
+          tableKey="views.news"
+          current={{ q: search, status }}
+          onApply={(f) => {
+            setSearch(f.q ?? '');
+            setStatus((f.status ?? '') as ArticleStatus | '');
+          }}
+        />
+        <BulkBar
+          count={chosen.length}
+          actions={[
+            ...bulkActions,
+            { label: t.bulk.exportCsv, run: () => downloadCsv('aktuality.csv', [[t.news.colTitle, 'slug', t.news.colStatus], ...chosen.map((a) => [a.title_cs, a.slug, dict.taxonomy.articleStatuses[a.status]])]) },
+          ]}
+          onDone={() => {
+            selection.clear();
+            void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+          }}
+        />
+      </div>
       {pending ? <p className="mb-4 text-xs font-black uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">{fmt(t.news.pendingCount, { count: pending })}</p> : null}
       {filtered.length === 0 ? (
         <p className="text-sm font-medium text-stone-500 dark:text-stone-400">{t.editor.emptyList}</p>
@@ -99,6 +131,9 @@ function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: 
           <table className="w-full min-w-[40rem] text-left text-sm">
             <thead>
               <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
+                <th scope="col" className="w-10 py-2">
+                  <input type="checkbox" className={checkboxClass} aria-label={t.bulk.selectAll} checked={chosen.length === filtered.length} onChange={(e) => selection.setAll(filtered.map((a) => a.id), e.target.checked)} />
+                </th>
                 <th scope="col" className="py-2 pr-4">{t.news.colTitle}</th>
                 <th scope="col" className="py-2 pr-4">{t.news.colCategory}</th>
                 <th scope="col" className="py-2 pr-4">{t.news.colStatus}</th>
@@ -111,6 +146,9 @@ function ArticleList({ items, feedback, onEdit }: { items: Article[]; feedback: 
                 const scheduled = a.status === 'published' && isFuture(a.published_at);
                 return (
                   <tr key={a.id} className="border-b border-stone-200 last:border-0 dark:border-stone-800">
+                    <td className="py-3">
+                      <input type="checkbox" className={checkboxClass} aria-label={fmt(t.bulk.selectRow, { name: a.title_cs })} checked={selection.selected.includes(a.id)} onChange={() => selection.toggle(a.id)} />
+                    </td>
                     <td className="py-3 pr-4">
                       <button type="button" onClick={() => onEdit(a)} className="text-left font-bold text-black hover:text-green-700 hover:underline dark:text-white dark:hover:text-green-400">
                         {a.title_cs}

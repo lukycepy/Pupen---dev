@@ -29,6 +29,8 @@ export type Profile = {
   full_name: string | null;
   role: Role;
   module_permissions: ModulePermissions;
+  /** Trvalá oprávnění (přímá + vlastní role) bez delegací; vyplňuje jen server. */
+  own_permissions?: ModulePermissions;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

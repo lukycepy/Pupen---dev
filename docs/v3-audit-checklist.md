@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `029_voting_extensions.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `030_admin_roles_delegations.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `029_voting_extensions.sql` (moduly Kalendář, 
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 235 |
-| `[TODO-1]` | 14 |
+| `[DONE]` | 240 |
+| `[TODO-1]` | 9 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývající `[TODO-1]` (14): týmové a vícedenní přihlášky (EVT-009/022/023), admin (ADM-007/009/010/020/021/037), plné moci (VOT-023), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývající `[TODO-1]` (9): týmové a vícedenní přihlášky (EVT-009/022/023), admin (ADM-037), plné moci (VOT-023), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -151,9 +151,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Obousměrné vlákno přes přístupový kód (`/schranka-duvery/podnet`, kód jen ve fragmentu URL a v těle POST, v DB HMAC).
 - `[DONE]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Obsah vidí jen 1–2 pověřené osoby (`trustbox_handlers`, limit triggerem); superadmin jen jmenuje řešitele; každé otevření podnětu v auditu bez obsahu.
 - `[DONE]` **ADM-006** (Administrace, RBAC & řízení) Přehledný admin dashboard s klíčovými metrikami (členové, nejbližší akce, úkoly, finance) — Admin dashboard (`DashboardTab`, `/api/admin/overview`).
-- `[TODO-1]` **ADM-007** (Administrace, RBAC & řízení) Přizpůsobitelný dashboard (každý admin si může zapnout/vypnout widgety podle své role) — Přizpůsobitelný dashboard (widgety podle role).
-- `[TODO-1]` **ADM-009** (Administrace, RBAC & řízení) Editor vlastních rolí a oprávnění přímo v UI (matice modul × akce: číst/psát/mazat) — Matice oprávnění modul × čtení/zápis existuje v Uživatelé & role; chybí vlastní pojmenované role.
-- `[TODO-1]` **ADM-010** (Administrace, RBAC & řízení) Dočasná delegace oprávnění / zastupování (např. plná moc od do) — Dočasná delegace oprávnění (od–do).
+- `[DONE]` **ADM-007** (Administrace, RBAC & řízení) Přizpůsobitelný dashboard (každý admin si může zapnout/vypnout widgety podle své role) — Přehled administrace si každý správce upraví (skrytí widgetů, ukládá se k účtu).
+- `[DONE]` **ADM-009** (Administrace, RBAC & řízení) Editor vlastních rolí a oprávnění přímo v UI (matice modul × akce: číst/psát/mazat) — Vlastní pojmenované role s maticí modul × čtení/zápis (zápis zahrnuje mazání); definuje superadmin v Uživatelé & role.
+- `[DONE]` **ADM-010** (Administrace, RBAC & řízení) Dočasná delegace oprávnění / zastupování (např. plná moc od do) — Dočasné zastupování od–do; nikdy nedá víc, než předávající trvale má, a po termínu zanikne.
 - `[DONE]` **ADM-012** (Administrace, RBAC & řízení) Interní správa úkolů / Kanban board (K udělání -> Rozpracováno -> Hotovo) pro tým — Modul Úkoly & Kanban (migrace 015, klíč `tasks`): Admin → Úkoly, sloupce K udělání / Rozpracováno / Hotovo, drag & drop i ovládání klávesnicí, filtr „jen moje“ a podle týmu.
 - `[DONE]` **ADM-013** (Administrace, RBAC & řízení) Přiřazování termínů, priorit a zodpovědných osob k úkolům s upomínkami — Termín, priorita, tým a až 10 zodpovědných osob; cron `POST /api/cron/tasks` (denně ráno) pošle zodpovědným souhrn úkolů s termínem zítra nebo po termínu, nejvýš jednou denně.
 - `[TODO-2]` **ADM-014** (Administrace, RBAC & řízení) Správa schůzí výboru (plánování agendy, hlasování o bodech, zápis, docházka) — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
@@ -162,8 +162,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby v Admin → Nastavení (migrace 023, `site.maintenance`, výchozí vypnuto): proxy vrací HTML 503 s vlastní zprávou CZ/EN, admin, přihlášení, health a cron zůstávají dostupné.
 - `[TODO-2]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Nový modul Přesměrování & dynamické QR.
 - `[DONE]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš pro články i akce s obnovou (akce `trash`/`restore`, automatické smazání po 30 dnech cronem content-retention); členové se nemažou, ale převádějí do stavu inactive/ended (obnovitelné, evidence členů).
-- `[TODO-1]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v admin tabulkách.
-- `[TODO-1]` **ADM-021** (Administrace, RBAC & řízení) Ukládání vlastních pohledů a filtrů v admin tabulkách — Uložené pohledy a filtry v admin tabulkách.
+- `[DONE]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v tabulkách uživatelů a aktualit (stav, koš, export CSV); evidence členů a kalendář je už měly.
+- `[DONE]` **ADM-021** (Administrace, RBAC & řízení) Ukládání vlastních pohledů a filtrů v admin tabulkách — Uložené pohledy (filtry) v tabulkách uživatelů a aktualit.
 - `[TODO-2]` **ADM-022** (Administrace, RBAC & řízení) Průvodce předáním funkce (Handover checklist) při změně vedení spolku — Nový modul Předání funkce (handover).
 - `[TODO-2]` **ADM-023** (Administrace, RBAC & řízení) Správa e-mailových šablon (uvítací mail, potvrzení akce, upomínka) přímo v adminu — Nový modul E-mailové šablony & fronta odesílání.
 - `[TODO-2]` **ADM-024** (Administrace, RBAC & řízení) Testovací odeslání e-mailové šablony na vlastní adresu přímo z editoru — Nový modul E-mailové šablony & fronta odesílání.

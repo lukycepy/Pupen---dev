@@ -15,6 +15,9 @@ import { ROLES, accessRank, roleRank, type ModuleAccess, type ModulePermissions,
 import type { AdminViewer } from '../AdminShell';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import AccessReview from './AccessReview';
+import RolesPanel from './RolesPanel';
+import SavedViews from './SavedViews';
+import { BulkBar, downloadCsv, useSelection } from './bulk';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { LoadError, Loading, cardClass, useModuleName } from './shared';
 
@@ -52,7 +55,12 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
   const [editing, setEditing] = useState<Profile | null>(null);
   const [editingMembership, setEditingMembership] = useState<Profile | null>(null);
 
+  const selection = useSelection();
+  const clearSelection = selection.clear;
+
   useEffect(() => setPage(1), [q]);
+  // Výběr platí jen pro právě zobrazenou stránku.
+  useEffect(() => clearSelection(), [q, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = useQuery({
     queryKey: ['admin', 'users', q, page],
@@ -104,6 +112,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
       {!canEdit ? <Notice tone="info">{t.states.readOnly}</Notice> : null}
 
       {viewer.role === 'admin' || viewer.role === 'superadmin' ? <AccessReview /> : null}
+      <RolesPanel />
 
       <div className={cardClass}>
         <label htmlFor="admin-user-search" className="sr-only">
@@ -122,6 +131,9 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
           />
         </div>
         {data ? <p className="mt-3 text-xs font-bold text-stone-500 dark:text-stone-400">{fmt(t.users.total, { count: data.total })}</p> : null}
+        <div className="mt-3">
+          <SavedViews tableKey="views.users" current={{ q: search }} onApply={(f) => setSearch(f.q ?? '')} />
+        </div>
       </div>
 
       {query.isPending ? (
@@ -131,10 +143,41 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
       ) : !data || data.users.length === 0 ? (
         <div className={`${cardClass} text-center text-sm font-bold text-stone-500 dark:text-stone-400`}>{t.users.empty}</div>
       ) : (
+        <>
+        <BulkBar
+          count={selection.selected.length}
+          onDone={() => {
+            selection.clear();
+            void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+          }}
+          actions={[
+            ...(['activate', 'deactivate'] as const)
+              .filter(() => canEdit)
+              .map((kind) => ({
+                label: t.users[kind],
+                confirm: fmt(t.bulk.confirm, { action: t.users[kind], count: selection.selected.length }),
+                run: () =>
+                  data.users
+                    .filter((u) => selection.selected.includes(u.id) && canManage(u))
+                    .map((u) => authFetch(`/api/admin/users/${u.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: kind === 'activate' }) })),
+              })),
+            {
+              label: t.bulk.exportCsv,
+              run: () =>
+                downloadCsv('uzivatele.csv', [
+                  [t.users.colUser, 'e-mail', t.users.colRole, t.users.colStatus],
+                  ...data.users.filter((u) => selection.selected.includes(u.id)).map((u) => [displayName(u), u.email ?? '', t.roles[u.role], u.is_active ? t.users.active : t.users.inactive]),
+                ]),
+            },
+          ]}
+        />
         <div className={`${cardClass} overflow-x-auto p-0 sm:p-0`}>
           <table className="w-full min-w-[52rem] text-left text-sm">
             <thead>
               <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
+                <th scope="col" className="w-10 py-4 pl-6">
+                  <input type="checkbox" className={checkboxClass} aria-label={t.bulk.selectAll} checked={selection.selected.length === data.users.length} onChange={(e) => selection.setAll(data.users.map((u) => u.id), e.target.checked)} />
+                </th>
                 <th scope="col" className="px-6 py-4">{t.users.colUser}</th>
                 <th scope="col" className="px-4 py-4">{t.users.colRole}</th>
                 <th scope="col" className="px-4 py-4">{t.users.colStatus}</th>
@@ -149,6 +192,9 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                 const busy = mutation.isPending && mutation.variables?.id === user.id;
                 return (
                   <tr key={user.id} className="border-b border-stone-200 last:border-0 dark:border-stone-800">
+                    <td className="py-4 pl-6">
+                      <input type="checkbox" className={checkboxClass} aria-label={fmt(t.bulk.selectRow, { name: displayName(user) })} checked={selection.selected.includes(user.id)} onChange={() => selection.toggle(user.id)} />
+                    </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-600 text-[11px] font-black text-white dark:bg-green-500 dark:text-black" aria-hidden="true">
@@ -240,6 +286,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {data && pages > 1 ? (

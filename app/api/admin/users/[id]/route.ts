@@ -6,7 +6,6 @@ import {
   PROFILE_COLUMNS,
   ROLES,
   accessRank,
-  effectiveAccess,
   roleRank,
   toProfile,
   type ModulePermissions,
@@ -85,7 +84,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           const before = target.module_permissions[key];
           const after = nextPermissions[key];
           if (before === after) continue;
-          const own = accessRank(effectiveAccess(actor.profile, key));
+          // Dočasně delegovaná práva se nedají udělit natrvalo (ADM-010).
+          const own = actor.profile.role === 'superadmin' ? 2 : accessRank((actor.profile.own_permissions ?? actor.profile.module_permissions)[key]);
           if (accessRank(before) > own || accessRank(after) > own) return jsonError('permission_exceeds', 403);
         }
       }

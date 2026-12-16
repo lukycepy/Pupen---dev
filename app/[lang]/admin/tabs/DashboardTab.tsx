@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, UserX, Users } from 'lucide-react';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import Notice from '@/app/components/ui/Notice';
+import { checkboxClass } from '@/app/components/ui/formStyles';
 import { authFetch } from '@/lib/auth-fetch';
 import { fmt } from '@/lib/format';
 import { ROLES, type Role } from '@/lib/rbac';
@@ -46,7 +47,19 @@ function Stat({ icon: Icon, label, value, sub }: { icon: typeof Users; label: st
   );
 }
 
+/** ADM-007: widgety, které si správce může skrýt. */
+const WIDGETS = ['usersTotal', 'inactiveUsers', 'modules', 'byRole', 'audit'] as const;
+const PREF_KEY = ['admin', 'preferences', 'dashboard'];
+
 export default function DashboardTab() {
+  const queryClient = useQueryClient();
+  const prefs = useQuery({ queryKey: PREF_KEY, queryFn: () => authFetch<{ value: { hidden: string[] } | null }>('/api/admin/preferences?key=dashboard'), retry: false });
+  const hidden = prefs.data?.value?.hidden ?? [];
+  const show = (w: (typeof WIDGETS)[number]) => !hidden.includes(w);
+  const savePrefs = useMutation({
+    mutationFn: (next: string[]) => authFetch('/api/admin/preferences', { method: 'PUT', body: JSON.stringify({ key: 'dashboard', value: { hidden: next } }) }),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: PREF_KEY }),
+  });
   const lang = useLang();
   const t = useDictionary().admin;
   const actions = t.auditActions as Record<string, string>;
@@ -64,13 +77,27 @@ export default function DashboardTab() {
 
   return (
     <div className="space-y-6">
+      {!prefs.isError ? (
+        <details className={cardClass}>
+          <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.dashboard.customize}</summary>
+          <div className="mt-4 flex flex-wrap gap-4">
+            {WIDGETS.map((w) => (
+              <label key={w} className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
+                <input type="checkbox" className={checkboxClass} checked={show(w)} disabled={savePrefs.isPending} onChange={() => savePrefs.mutate(show(w) ? [...hidden, w] : hidden.filter((h) => h !== w))} />
+                {t.dashboard.widgets[w]}
+              </label>
+            ))}
+          </div>
+        </details>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat icon={Users} label={t.dashboard.usersTotal} value={data.users.total} />
-        <Stat icon={UserX} label={t.dashboard.inactiveUsers} value={data.users.inactive} />
-        <Stat icon={Boxes} label={t.dashboard.modulesEnabled} value={data.modules.enabled} sub={fmt(t.dashboard.modulesOf, { total: data.modules.total })} />
+        {show('usersTotal') ? <Stat icon={Users} label={t.dashboard.usersTotal} value={data.users.total} /> : null}
+        {show('inactiveUsers') ? <Stat icon={UserX} label={t.dashboard.inactiveUsers} value={data.users.inactive} /> : null}
+        {show('modules') ? <Stat icon={Boxes} label={t.dashboard.modulesEnabled} value={data.modules.enabled} sub={fmt(t.dashboard.modulesOf, { total: data.modules.total })} /> : null}
       </div>
 
-      <div className={cardClass}>
+      <div className={show('byRole') ? cardClass : 'hidden'}>
         <h2 className={cardTitleClass}>{t.dashboard.byRoleTitle}</h2>
         <dl className="mt-5 space-y-3">
           {ROLES.map((role) => {
@@ -88,7 +115,7 @@ export default function DashboardTab() {
         </dl>
       </div>
 
-      <div className={cardClass}>
+      <div className={show('audit') ? cardClass : 'hidden'}>
         <h2 className={cardTitleClass}>{t.dashboard.auditTitle}</h2>
         <div className="mt-5">
           {data.audit === null ? (

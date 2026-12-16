@@ -390,7 +390,15 @@
       "colAction": "Akce",
       "colTarget": "Cíl",
       "system": "Systém",
-      "unknownActor": "Neznámý účet"
+      "unknownActor": "Neznámý účet",
+      "customize": "Přizpůsobit přehled",
+      "widgets": {
+        "usersTotal": "Počet uživatelů",
+        "inactiveUsers": "Neaktivní účty",
+        "modules": "Zapnuté moduly",
+        "byRole": "Uživatelé podle rolí",
+        "audit": "Poslední akce"
+      }
     },
     "auditActions": {
       "user_role_changed": "Změna role",
@@ -536,7 +544,12 @@
       "event_registration_transferred": "Předání vstupenky",
       "voting_group_updated": "Úprava okruhu hlasujících",
       "voting_question_follow_up": "Úkol nebo termín z hlasování",
-      "voting_comment_deleted": "Smazání příspěvku v diskuzi"
+      "voting_comment_deleted": "Smazání příspěvku v diskuzi",
+      "permissions_delegated": "Delegace oprávnění",
+      "permissions_revoked": "Ukončení delegace",
+      "permissions_role_saved": "Úprava vlastní role",
+      "permissions_role_deleted": "Smazání vlastní role",
+      "permissions_role_assigned": "Přiřazení vlastní role"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -2067,6 +2080,50 @@
       "linked": "Navázáno: {list}",
       "hasTask": "úkol",
       "hasEvent": "termín v kalendáři"
+    },
+    "savedViews": {
+      "title": "Uložené pohledy",
+      "name": "Název pohledu",
+      "save": "Uložit pohled",
+      "remove": "Smazat pohled"
+    },
+    "bulk": {
+      "title": "Hromadné akce",
+      "selected": "Vybráno: {count}",
+      "selectAll": "Vybrat vše",
+      "selectRow": "Vybrat: {name}",
+      "result": "Hotovo: {ok}, neúspěšně: {failed}",
+      "confirm": "{action}: opravdu provést u {count} položek?",
+      "exportCsv": "Export CSV",
+      "publish": "Publikovat",
+      "archive": "Archivovat",
+      "trash": "Do koše"
+    },
+    "rolesPanel": {
+      "rolesTitle": "Vlastní role",
+      "rolesHint": "Pojmenovaná sada oprávnění přidaná k těm přímým. Platí pro adminy a moderátory; upravuje ji jen superadmin.",
+      "noRoles": "Zatím žádná vlastní role.",
+      "newRole": "Nová role",
+      "roleName": "Název role",
+      "members": "Komu je přiřazená",
+      "moduleCount": "(modulů: {count})",
+      "edit": "Upravit",
+      "remove": "Smazat roli",
+      "confirmRemove": "Opravdu smazat roli? Přiřazení lidé o její oprávnění přijdou.",
+      "none": "Bez přístupu",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "saved": "Uloženo.",
+      "delegationTitle": "Zastupování",
+      "delegationHint": "Dočasné předání oprávnění od–do. Po uplynutí zanikne samo a nikdy nedá víc, než předávající sám má.",
+      "noDelegations": "Žádné platné ani naplánované zastupování.",
+      "newDelegation": "Nové zastupování",
+      "from": "Kdo předává",
+      "to": "Komu",
+      "startsAt": "Od",
+      "endsAt": "Do",
+      "note": "Poznámka",
+      "revoke": "Ukončit"
     }
   },
   "errorPage": {

@@ -390,7 +390,15 @@
       "colAction": "Action",
       "colTarget": "Target",
       "system": "System",
-      "unknownActor": "Unknown account"
+      "unknownActor": "Unknown account",
+      "customize": "Customise overview",
+      "widgets": {
+        "usersTotal": "User count",
+        "inactiveUsers": "Inactive accounts",
+        "modules": "Enabled modules",
+        "byRole": "Users by role",
+        "audit": "Recent actions"
+      }
     },
     "auditActions": {
       "user_role_changed": "Role changed",
@@ -536,7 +544,12 @@
       "event_registration_transferred": "Ticket transferred",
       "voting_group_updated": "Voter group updated",
       "voting_question_follow_up": "Task or date created from a vote",
-      "voting_comment_deleted": "Discussion post deleted"
+      "voting_comment_deleted": "Discussion post deleted",
+      "permissions_delegated": "Permissions delegated",
+      "permissions_revoked": "Delegation ended",
+      "permissions_role_saved": "Custom role saved",
+      "permissions_role_deleted": "Custom role deleted",
+      "permissions_role_assigned": "Custom role assignment"
     },
     "users": {
       "searchLabel": "Search users",
@@ -2067,6 +2080,50 @@
       "linked": "Linked: {list}",
       "hasTask": "task",
       "hasEvent": "calendar date"
+    },
+    "savedViews": {
+      "title": "Saved views",
+      "name": "View name",
+      "save": "Save view",
+      "remove": "Delete view"
+    },
+    "bulk": {
+      "title": "Bulk actions",
+      "selected": "Selected: {count}",
+      "selectAll": "Select all",
+      "selectRow": "Select: {name}",
+      "result": "Done: {ok}, failed: {failed}",
+      "confirm": "{action}: apply to {count} items?",
+      "exportCsv": "Export CSV",
+      "publish": "Publish",
+      "archive": "Archive",
+      "trash": "Move to trash"
+    },
+    "rolesPanel": {
+      "rolesTitle": "Custom roles",
+      "rolesHint": "A named permission set added to direct ones. Applies to admins and moderators; only a superadmin edits it.",
+      "noRoles": "No custom roles yet.",
+      "newRole": "New role",
+      "roleName": "Role name",
+      "members": "Assigned to",
+      "moduleCount": "(modules: {count})",
+      "edit": "Edit",
+      "remove": "Delete role",
+      "confirmRemove": "Delete the role? Assigned people lose its permissions.",
+      "none": "No access",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved.",
+      "delegationTitle": "Delegation",
+      "delegationHint": "Temporary hand-over of permissions from–to. It expires by itself and never grants more than the giver holds.",
+      "noDelegations": "No active or planned delegation.",
+      "newDelegation": "New delegation",
+      "from": "From",
+      "to": "To",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "note": "Note",
+      "revoke": "End"
     }
   },
   "errorPage": {

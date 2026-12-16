@@ -61,7 +61,8 @@ export async function GET(req: Request) {
           id: ctx.user.id,
           role: ctx.profile.role,
           canEdit: effectiveAccess(ctx.profile, 'users') === 'edit',
-          permissions: Object.fromEntries(permissionKeys.map((key) => [key, effectiveAccess(ctx.profile, key)])),
+          // Udělovat jde jen trvalá oprávnění, ne dočasně delegovaná (ADM-010).
+          permissions: Object.fromEntries(permissionKeys.map((key) => [key, effectiveAccess({ ...ctx.profile, module_permissions: ctx.profile.own_permissions ?? ctx.profile.module_permissions }, key)])),
         },
       },
       { headers: NO_STORE_HEADERS },
