@@ -38,7 +38,8 @@
     "notices": "Notices and mail",
     "app": "App",
     "community": "Join us",
-    "integrations": "Service status"
+    "integrations": "Service status",
+    "showcase": "Explore"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -345,7 +346,8 @@
       "automation": "Automation",
       "community": "Member life",
       "integrations": "Integrations",
-      "admintools": "Admin tools"
+      "admintools": "Admin tools",
+      "showcase": "Association website"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -393,7 +395,8 @@
       "automation": "Automation",
       "community": "Member life",
       "integrations": "Integrations",
-      "admintools": "Admin tools"
+      "admintools": "Admin tools",
+      "showcase": "Association website"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -697,7 +700,13 @@
       "admintools_test_mail": "Test e-mail",
       "admintools_draw": "Prize draw",
       "admintools_crop": "Image cropped",
-      "admintools_archive": "Archive export"
+      "admintools_archive": "Archive export",
+      "showcase_config": "Website settings",
+      "showcase_entry": "Page saved",
+      "showcase_album": "Album saved",
+      "showcase_photo": "Photo uploaded",
+      "showcase_delete": "Website content deleted",
+      "showcase_idea": "Idea decision"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3592,6 +3601,68 @@
         "community.rejected": "Application: rejected",
         "community.info": "Application: more info"
       }
+    },
+    "showcase": {
+      "saved": "Saved.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete?",
+      "nothing": "Nothing yet.",
+      "open": "View on site",
+      "upload": "Upload photos",
+      "uploading": "Uploading {n} of {total}…",
+      "photos": "photos: {n}",
+      "pagesHint": "Text pages use the slug prvaci, esport, senat or schranka. “Extra” is the year for history, a place for the map, or an https link for projects.",
+      "galleryHint": "Photos get a watermark and lose metadata. Publish only photos you have consent for.",
+      "ideasHint": "An accepted idea becomes a task.",
+      "embedHint": "Widget: <iframe src=\"https://pupen.org/embed/akce\" width=\"320\" height=\"260\"></iframe> (czu.cz sites only).",
+      "sections": {
+        "pages": "Pages",
+        "gallery": "Gallery",
+        "ideas": "Ideas",
+        "settings": "Settings"
+      },
+      "kinds": {
+        "project": "Project",
+        "position": "Open position",
+        "timeline": "History milestone",
+        "glossary": "Glossary",
+        "place": "Place",
+        "page": "Text page",
+        "perk": "Student perk"
+      },
+      "fields": {
+        "kind": "Type",
+        "slug": "Slug",
+        "title_cs": "Title (Czech)",
+        "title_en": "Title (English)",
+        "body_cs": "Text (Czech)",
+        "body_en": "Text (English)",
+        "meta": "Extra",
+        "position": "Order",
+        "published": "Published",
+        "taken_on": "Event date",
+        "season": "Seasonal stripe",
+        "finance_public": "Publish finance summary",
+        "embed": "Allow events widget"
+      },
+      "seasons": {
+        "none": "none",
+        "christmas": "Christmas",
+        "semester": "New semester",
+        "april": "April Fools"
+      },
+      "ideaStatus": {
+        "new": "new",
+        "accepted": "accepted",
+        "rejected": "rejected"
+      },
+      "decide": {
+        "accepted": "Accept",
+        "rejected": "Reject"
+      }
     }
   },
   "errorPage": {
@@ -5469,6 +5540,68 @@
       "claim": "Take it",
       "release": "Cancel",
       "error": "Could not change the shift; someone may have taken it."
+    }
+  },
+  "showcasePage": {
+    "title": "Explore Pupen",
+    "gallery": "Photo gallery",
+    "noAlbums": "No albums yet.",
+    "downloadAll": "Download whole album (ZIP)",
+    "map": "Show on map",
+    "more": "More information",
+    "apply": "I want to join in",
+    "sections": {
+      "prvaci": "Freshers’ guide",
+      "slovnicek": "Glossary",
+      "mapa": "Where to find us",
+      "historie": "Our history",
+      "projekty": "Student projects",
+      "zapoj-se": "Get involved",
+      "esport": "Verdant CZU esports",
+      "senat": "Academic Senate elections",
+      "schranka": "Mailbox no. 20",
+      "vyhody": "Student perks"
+    },
+    "seasons": {
+      "christmas": "Merry Christmas from Pupen!",
+      "semester": "Welcome to the new semester!",
+      "april": "Beware, it is April Fools’ Day."
+    },
+    "embed": {
+      "title": "Upcoming Pupen events",
+      "empty": "Nothing planned yet."
+    },
+    "finance": {
+      "title": "Our finances",
+      "intro": "Yearly totals from our books by category. Individual payments and names are not published.",
+      "income": "Income",
+      "expense": "Expenses",
+      "categories": {
+        "refreshments": "Refreshments",
+        "equipment": "Equipment",
+        "print_pr": "Print and PR",
+        "it": "IT",
+        "rent": "Rent",
+        "gifts": "Gifts",
+        "travel": "Travel",
+        "fees": "Fees",
+        "tickets": "Tickets",
+        "merch": "Merchandise",
+        "membership": "Membership fees",
+        "grant": "Grants",
+        "sponsorship": "Sponsorship",
+        "other": "Other"
+      }
+    },
+    "ideas": {
+      "title": "Suggest an event or idea",
+      "intro": "Tell us what Pupen should do. A name is optional.",
+      "name": "Your idea in one line",
+      "body": "Details",
+      "author": "Name or contact (optional)",
+      "send": "Send idea",
+      "done": "Thanks, we got your idea.",
+      "error": "Sending failed, try again later."
     }
   }
 }

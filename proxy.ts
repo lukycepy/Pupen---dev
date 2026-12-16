@@ -256,6 +256,7 @@ export async function proxy(req: NextRequest) {
   if (
     pathname.startsWith('/api') ||
     pathname.startsWith('/go/') ||
+    pathname.startsWith('/embed/') ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/.well-known') ||

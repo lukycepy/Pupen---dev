@@ -1,4 +1,5 @@
 // app/[lang]/layout.tsx
+import SeasonStripe from '@/app/components/site/SeasonStripe';
 import AppShell from '@/app/components/pwa/AppShell';
 import SkipLink from './components/SkipLink';
 import { notFound } from 'next/navigation';
@@ -109,6 +110,7 @@ export default async function RootLayout({
         <SkipLink label={dict.common.skipToContent} />
         <Navbar lang={locale} dict={dict.nav} />
         <SiteBanner />
+        <SeasonStripe lang={locale} />
         <SiteSearch />
         <AppShell />
         <div className="flex flex-col min-h-screen">

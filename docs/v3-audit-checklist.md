@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `043_admin_tools.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `044_showcase.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,9 +10,9 @@ Stav k 16. 12. 2026, po migraci `043_admin_tools.sql` (moduly Kalendář, Schrá
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 623 |
+| `[DONE]` | 643 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 161 |
+| `[TODO-2]` | 141 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
@@ -29,31 +29,31 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **WEB-006** (Veřejný web, obsah & UX) Plánované publikování článků a aktualit na konkrétní datum a čas — Plánovaná publikace článků.
 - `[DONE]` **WEB-010** (Veřejný web, obsah & UX) Stránka 'O spolku' s představením výboru, historie a poslání Pupenu — `/o-spolku`.
 - `[DONE]` **WEB-012** (Veřejný web, obsah & UX) Veřejná sekce povinných dokumentů (stanovy, výroční zprávy, etický kodex) — `/dokumenty` (stanovy, výroční zprávy, etický kodex).
-- `[TODO-2]` **WEB-013** (Veřejný web, obsah & UX) Widget transparentního účtu / přehled hospodaření pro veřejnost — Transparentní účet a sbírky (modul Finance).
-- `[TODO-2]` **WEB-014** (Veřejný web, obsah & UX) Fotogalerie z proběhlých akcí přímo na webu (místo jen odkazu na Zoneramu/Drive) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
-- `[TODO-2]` **WEB-016** (Veřejný web, obsah & UX) Vodoznak Pupenu automaticky aplikovaný na nahrané fotky v galerii — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[DONE]` **WEB-013** (Veřejný web, obsah & UX) Widget transparentního účtu / přehled hospodaření pro veřejnost — /hospodareni: roční součty po kategoriích z Financí, zapíná admin.
+- `[DONE]` **WEB-014** (Veřejný web, obsah & UX) Fotogalerie z proběhlých akcí přímo na webu (místo jen odkazu na Zoneramu/Drive) — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
+- `[DONE]` **WEB-016** (Veřejný web, obsah & UX) Vodoznak Pupenu automaticky aplikovaný na nahrané fotky v galerii — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-017** (Veřejný web, obsah & UX) Sekce 'Partneři a sponzoři' s logy, úrovněmi partnerství a prokliky — Modul Partneři & CRM (migrace 017, klíč `partners`): `/partneri` s logy podle úrovní (generální, zlatí…, mediální, fakulta) a prokliky `rel=sponsored`; ven jdou jen zveřejněná pole přes `public_partners()`.
 - `[DONE]` **WEB-018** (Veřejný web, obsah & UX) Stránka 'Pro partnery / Spolupráce' s media kitem ke stažení — Sekce Spolupráce na `/partneri#spoluprace`: texty z adminu, kontaktní e-mail a media kit PDF ke stažení.
 - `[DONE]` **WEB-019** (Veřejný web, obsah & UX) Často kladené dotazy (FAQ) s vyhledáváním a kategoriemi — `/faq` s vyhledáváním a kategoriemi.
 - `[DONE]` **WEB-020** (Veřejný web, obsah & UX) Dynamické Open Graph (OG) obrázky pro sdílení akcí a článků na sociálních sítích — Dynamické OG obrázky přes `next/og` (zdarma, bez externích služeb): `opengraph-image.tsx` u článků a veřejných akcí bez titulní fotky, česká diakritika ověřena; skryté a tajné akce se nevykreslují (404).
 - `[DONE]` **WEB-021** (Veřejný web, obsah & UX) RSS / Atom feed pro novinky a akce spolku — `/feed.xml` (RSS).
 - `[DONE]` **WEB-022** (Veřejný web, obsah & UX) Banner pro urgentní oznámení v horní části webu (např. změna místa akce) — Urgentní banner `site.banner`.
-- `[TODO-2]` **WEB-023** (Veřejný web, obsah & UX) Stránka s přehledem studentských projektů a iniciativ pod Pupenem (např. Linka od Pupenu) — Nový modul Projekty a iniciativy.
+- `[DONE]` **WEB-023** (Veřejný web, obsah & UX) Stránka s přehledem studentských projektů a iniciativ pod Pupenem (např. Linka od Pupenu) — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-024** (Veřejný web, obsah & UX) Archiv minulých akcí s počtem účastníků, fotkami a krátkým shrnutím — Archiv proběhlých akcí s počtem účastníků a shrnutím (Admin → Akce, sekce Shrnutí, dotazy a vstupenky). Fotky až s modulem Fotogalerie, zatím titulní obrázek.
-- `[TODO-2]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Nový modul Chci se zapojit (volné pozice).
+- `[DONE]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-026** (Veřejný web, obsah & UX) Kontaktní stránka s kontaktním formulářem a mapou sídla na FAPPZ — `/kontakt` s formulářem a mapou (bez iframe).
 - `[DONE]` **WEB-027** (Veřejný web, obsah & UX) Chytré směrování kontaktního formuláře podle tématu (PR, členství, IT, fakturace) — Směrování podle `contact.routing`.
 - `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — axe kontrola běží (DEV-029) a prochází bez porušení kromě kontrastu. Zbývá designové rozhodnutí: značková zelená green-600 má na bílé jen 3,21:1 (AA chce 4,5:1); po změně odeber `color-contrast` z DISABLED_RULES v `a11y-axe.spec.ts`.
 - `[DONE]` **WEB-029** (Veřejný web, obsah & UX) Vlastní 404 a 500 chybové stránky v grafice Pupenu s užitečnými odkazy — Vlastní 404 / 500.
-- `[TODO-2]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Nový modul Status služeb (Uptime Kuma self-hosted).
+- `[DONE]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Už v modulu Integrace: /stav.
 - `[DONE]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Ověřeno: web používá jen technicky nezbytné cookies a localStorage (jazyk, přihlášení, režim, koncepty v adminu), což uvádí sekce Cookies v zásadách; cookie lištu nevyžaduje, přibude až s analytikou.
 - `[DONE]` **WEB-036** (Veřejný web, obsah & UX) Stránka s pravidly a provozním řádem klubovny (A341 / A237) — `/klubovna` (pravidla a provozní řád).
-- `[TODO-2]` **WEB-044** (Veřejný web, obsah & UX) Veřejný formulář 'Navrhni akci nebo nápad pro Pupen' — Nový modul Box nápadů.
+- `[DONE]` **WEB-044** (Veřejný web, obsah & UX) Veřejný formulář 'Navrhni akci nebo nápad pro Pupen' — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-047** (Veřejný web, obsah & UX) Možnost připnout důležitý článek nebo akci na začátek výpisu (Featured / Pinned) — `is_featured` u akcí a článků.
-- `[TODO-2]` **WEB-048** (Veřejný web, obsah & UX) Katalog videí / záznamů z přednášek a aftermovies (napojení na YouTube) — Nový modul Videa (YouTube).
+- `[DONE]` **WEB-048** (Veřejný web, obsah & UX) Katalog videí / záznamů z přednášek a aftermovies (napojení na YouTube) — Už v modulu Integrace: /videa.
 - `[DONE]` **WEB-049** (Veřejný web, obsah & UX) Stránka 'Podpořte nás' s QR kódem pro dobrovolný dar spolku — Stránka podpory (`content.support`).
 - `[DONE]` **WEB-050** (Veřejný web, obsah & UX) Přehled kontaktních osob podle agendy (nejen jména, ale 'Řešíš X? Napiš Y') — Kontakty podle agendy (`content.contacts`).
-- `[TODO-2]` **WEB-051** (Veřejný web, obsah & UX) Sezónní témata / lehké vizuální úpravy designu (Vánoce, Zahájení semestru, Apríl) — Sezónní témata (rozšíření designu, mimo pevné tokeny jen jako volitelné doplňky).
+- `[DONE]` **WEB-051** (Veřejný web, obsah & UX) Sezónní témata / lehké vizuální úpravy designu (Vánoce, Zahájení semestru, Apríl) — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-052** (Veřejný web, obsah & UX) Související akce a články pod každým detailem — Související články a akce pod detailem (podle štítků a kategorie / typu) ověřeny a hotové.
 - `[DONE]` **WEB-053** (Veřejný web, obsah & UX) Možnost nastavit u každé stránky/modulu režim 'Veřejné / Jen členové / Skryté' — `module_settings.visibility` hidden / admin_only / members / public.
 - `[DONE]` **WEB-055** (Veřejný web, obsah & UX) Rychlý odkazník typu Linktree na adrese pupen.org/links pro Instagram bio — `/links`.
@@ -264,7 +264,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 
 - `[DONE]` **WEB-003** (Veřejný web, obsah & UX) Globální vyhledávání napříč celým webem (akce, články, dokumenty, kontakty) — **Zadání:** Pouze přes Ctrl+K — Globální vyhledávání přes Ctrl+K / ⌘K (`SiteSearch`, `/api/search`, `lib/site-search.ts`): aktuality, akce, dokumenty a FAQ jen podle toho, co návštěvník smí vidět (RLS), bez diakritiky, limit 60/min.
 - `[DONE]` **WEB-007** (Veřejný web, obsah & UX) Přepínač tmavého a světlého režimu (Dark / Light mode) na veřejném webu — **Zadání:** Ano, ale opravdu plně kompatibilní se všemi texty, modaly, styly apod — Light/Dark (`ThemeSync`, `dark:` třídy).
-- `[TODO-2]` **WEB-031** (Veřejný web, obsah & UX) Veřejný changelog / 'Co je nového na webu' napojený na roadmapu — **Zadání:** Pouze v sandboxu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
+- `[DONE]` **WEB-031** (Veřejný web, obsah & UX) Veřejný changelog / 'Co je nového na webu' napojený na roadmapu — **Zadání:** Pouze v sandboxu — Už v modulu Analytika: /novinky-webu.
 - `[DONE]` **MEM-019** (Členský portál & evidence) Samoobslužná žádost o vystavení potvrzení o činnosti v členském portálu — **Zadání:** v adminu možnost přidat razítko nebo podpis na dokumenty — Žádost o potvrzení v /clen/spolek; dokument pak správce vystaví v modulu Dokumenty.
 - `[DONE]` **MEM-021** (Členský portál & evidence) Evidence ISIC / studentského průkazu ČZU (pro ověření statusu studenta) — **Zadání:** ověření studenta volitelné přes studentský mail — Člen zadá číslo průkazu, správce ověří; bez napojení na ČZU.
 - `[DONE]` **MEM-033** (Členský portál & evidence) Přihlášení přes Google / Microsoft (ČZU účet) nebo Discord OAuth — **Zadání:** Možnost přihlásit se přes google, passkey, username/heslo, mail/heslo, magic link — E-mail/heslo, username/heslo, magic link, Google. Passkeys čekají na vlastní modul (SEC-009).
@@ -283,22 +283,22 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 
 ## 👍 ANO – Nice-to-have (528)
 
-- `[TODO-2]` **WEB-008** (Veřejný web, obsah & UX) Dedikovaná podstránka 'Průvodce pro prváky FAPPZ' — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-2]` **WEB-009** (Veřejný web, obsah & UX) Interaktivní mapa budovy FAPPZ-A a areálu ČZU (klubovny A341, A237, schránka č. 20) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-2]` **WEB-011** (Veřejný web, obsah & UX) Veřejná časová osa historie a milníků spolku Pupen — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-2]` **WEB-015** (Veřejný web, obsah & UX) Možnost stahovat fotky z galerie v plném rozlišení nebo jako ZIP celé akce — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
+- `[DONE]` **WEB-008** (Veřejný web, obsah & UX) Dedikovaná podstránka 'Průvodce pro prváky FAPPZ' — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
+- `[DONE]` **WEB-009** (Veřejný web, obsah & UX) Interaktivní mapa budovy FAPPZ-A a areálu ČZU (klubovny A341, A237, schránka č. 20) — /objevuj/mapa: seznam míst s popisem a odkazem na Mapy.cz (bez interaktivního plánku budovy a bez iframe).
+- `[DONE]` **WEB-011** (Veřejný web, obsah & UX) Veřejná časová osa historie a milníků spolku Pupen — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
+- `[DONE]` **WEB-015** (Veřejný web, obsah & UX) Možnost stahovat fotky z galerie v plném rozlišení nebo jako ZIP celé akce — Fotky jednotlivě nebo ZIP alba (nejvýš 100 fotek); plné rozlišení = 2560 px s vodoznakem.
 - `[DONE]` **WEB-032** (Veřejný web, obsah & UX) Možnost sdílet akci/článek jedním klikem (kopírovat odkaz, WhatsApp, Messenger, QR) — Sdílení jedním klikem u článků a veřejných akcí: systémové sdílení, kopírovat odkaz, WhatsApp, Messenger (jen mobil), QR kód; bez skriptů třetích stran.
 - `[DONE]` **WEB-033** (Veřejný web, obsah & UX) Tisková verze (print CSS) pro články, stanovy a návody — Print CSS: černobílý tisk bez navigace a ovládacích prvků, u externích odkazů se vypíše adresa; tlačítko Tisk u článků a akcí (platí i pro dokumenty a návody).
-- `[TODO-2]` **WEB-035** (Veřejný web, obsah & UX) Sekce 'Studentské výhody a slevy' pro členy Pupenu — Nový modul Benefity a slevy.
-- `[TODO-2]` **WEB-038** (Veřejný web, obsah & UX) Embedovatelné widgety (např. nejbližší akce Pupenu) pro vložení na web FAPPZ — Nový modul Veřejné API & widgety.
-- `[TODO-2]` **WEB-039** (Veřejný web, obsah & UX) Stránka s podporou a propagací univerzitního esport týmu Verdant ČZU — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[DONE]` **WEB-035** (Veřejný web, obsah & UX) Sekce 'Studentské výhody a slevy' pro členy Pupenu — /objevuj/vyhody jen pro přihlášené členy.
+- `[DONE]` **WEB-038** (Veřejný web, obsah & UX) Embedovatelné widgety (např. nejbližší akce Pupenu) pro vložení na web FAPPZ — /embed/akce (iframe jen pro weby czu.cz), zapíná admin.
+- `[DONE]` **WEB-039** (Veřejný web, obsah & UX) Stránka s podporou a propagací univerzitního esport týmu Verdant ČZU — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-040** (Veřejný web, obsah & UX) Hodnocení užitečnosti článků a návodů ('Pomohl vám tento návod? Ano/Ne') — „Pomohl vám tento text? Ano / Ne“ pod článkem (migrace 018, jeden hlas na zařízení, HMAC bez IP), počty ve sloupci Užitečné v Admin → Aktuality.
 - `[DONE]` **WEB-041** (Veřejný web, obsah & UX) Odhadovaná doba čtení a obsah (Table of Contents) u delších článků — Doba čtení (bez značek) a obsah (TOC) od 3 nadpisů ## u článků.
 - `[DONE]` **WEB-042** (Veřejný web, obsah & UX) Podpora Markdown + vlastních komponent (upozornění, galerie, tlačítka) v článcích — Bezpečný Markdown (`lib/rich-text.ts`): nadpisy, seznamy, citace, tučné/kurzíva/kód, odkazy, galerie obrázků, tlačítka a upozornění info/warning/success; HTML se nikdy nevykreslí, nápověda v editoru.
-- `[TODO-2]` **WEB-043** (Veřejný web, obsah & UX) Přehledný rozcestník pro volby do Akademického senátu (kandidáti podporovaní Pupenem) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
-- `[TODO-2]` **WEB-045** (Veřejný web, obsah & UX) Stránka 'Spolkový slovníček' pro prváky (UIS, FAPPZ, Katedry, KaM, Kolej JIH, Klub B) — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[DONE]` **WEB-043** (Veřejný web, obsah & UX) Přehledný rozcestník pro volby do Akademického senátu (kandidáti podporovaní Pupenem) — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
+- `[DONE]` **WEB-045** (Veřejný web, obsah & UX) Stránka 'Spolkový slovníček' pro prváky (UIS, FAPPZ, Katedry, KaM, Kolej JIH, Klub B) — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-046** (Veřejný web, obsah & UX) Automatická generace sitemapy (sitemap.xml) a strukturovaných dat (JSON-LD Event) — JSON-LD `Article` a `Event` (bezpečně serializované) na detailech; sitemap už existovala.
-- `[TODO-2]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Nové obsahové stránky (průvodce prváka, mapa, časová osa, AS volby, slovníček, schránka č. 20, Verdant).
+- `[DONE]` **WEB-054** (Veřejný web, obsah & UX) Stránka s odkazem na oficiální schránku č. 20 v budově FAPPZ-A a instrukcemi pro doručování — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **EVT-055** (Akce, přihlášky & ticketing) Omezení registrace pouze na univerzitní e-maily (@studenti.czu.cz / @czu.cz) — Omezení registrace na e-mailové domény (včetně poddomén) u akce, kontrola v API i v DB funkci.
 - `[TODO-2]` **CAL-032** (Kalendář & PDF harmonogramy) Kalendář výpůjček techniky ze skladu A51 jako vrstva v kalendáři — Vazba na Sklad & půjčovnu.
 - `[DONE]` **CAL-036** (Kalendář & PDF harmonogramy) Zobrazení 'Dnes na FAPPZ / Tento týden' jako mini-widget na homepage — Widget Tento týden na homepage, když je modul viditelný.

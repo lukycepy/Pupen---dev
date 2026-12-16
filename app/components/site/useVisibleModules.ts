@@ -56,6 +56,7 @@ export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Se
     visible.has('analytics') ? { key: 'analytics', href: `/${lang}/aplikace`, label: dict.app, primary: false } : null,
     visible.has('community') ? { key: 'community', href: `/${lang}/prihlaska`, label: dict.community, primary: false } : null,
     visible.has('integrations') ? { key: 'integrations', href: `/${lang}/stav`, label: dict.integrations, primary: false } : null,
+    visible.has('showcase') ? { key: 'showcase', href: `/${lang}/objevuj`, label: dict.showcase, primary: false } : null,
     visible.has('polls') ? { key: 'polls', href: `/${lang}/ankety`, label: dict.polls, primary: false } : null,
     visible.has('clubroom') ? { key: 'clubroom', href: `/${lang}/klubovna`, label: dict.clubroom, primary: false } : null,
     { key: 'contact', href: visible.has('contact') ? `/${lang}/kontakt` : `/${lang}#kontakt`, label: dict.contact, primary: true },

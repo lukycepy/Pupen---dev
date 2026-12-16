@@ -38,7 +38,8 @@
     "notices": "Oznámení a pošta",
     "app": "Aplikace",
     "community": "Přihláška",
-    "integrations": "Stav služeb"
+    "integrations": "Stav služeb",
+    "showcase": "Objevuj"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -345,7 +346,8 @@
       "automation": "Automatizace",
       "community": "Spolkový život",
       "integrations": "Integrace",
-      "admintools": "Nástroje správy"
+      "admintools": "Nástroje správy",
+      "showcase": "Web spolku"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -393,7 +395,8 @@
       "automation": "Automatizace",
       "community": "Spolkový život",
       "integrations": "Integrace",
-      "admintools": "Nástroje správy"
+      "admintools": "Nástroje správy",
+      "showcase": "Web spolku"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -697,7 +700,13 @@
       "admintools_test_mail": "Zkušební e-mail",
       "admintools_draw": "Losování",
       "admintools_crop": "Ořez obrázku",
-      "admintools_archive": "Export archivu"
+      "admintools_archive": "Export archivu",
+      "showcase_config": "Nastavení webu spolku",
+      "showcase_entry": "Úprava stránky",
+      "showcase_album": "Úprava alba",
+      "showcase_photo": "Nahraná fotka",
+      "showcase_delete": "Smazání obsahu webu",
+      "showcase_idea": "Rozhodnutí o nápadu"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3592,6 +3601,68 @@
         "community.rejected": "Přihláška: zamítnuta",
         "community.info": "Přihláška: doplnit"
       }
+    },
+    "showcase": {
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "deleteConfirm": "Opravdu smazat?",
+      "nothing": "Zatím nic.",
+      "open": "Zobrazit na webu",
+      "upload": "Nahrát fotky",
+      "uploading": "Nahrávám {n} z {total}…",
+      "photos": "fotek: {n}",
+      "pagesHint": "Textové stránky mají zkratku prvaci, esport, senat nebo schranka. Pole „doplněk“: rok u historie, místo na mapě, https odkaz u projektů.",
+      "galleryHint": "Fotky dostanou vodoznak a zbaví se metadat. Zveřejni jen fotky, ke kterým máš souhlas.",
+      "ideasHint": "Přijatý nápad se založí jako úkol.",
+      "embedHint": "Widget: <iframe src=\"https://pupen.org/embed/akce\" width=\"320\" height=\"260\"></iframe> (jen na webech czu.cz).",
+      "sections": {
+        "pages": "Stránky",
+        "gallery": "Galerie",
+        "ideas": "Nápady",
+        "settings": "Nastavení"
+      },
+      "kinds": {
+        "project": "Projekt",
+        "position": "Volná pozice",
+        "timeline": "Milník historie",
+        "glossary": "Slovníček",
+        "place": "Místo",
+        "page": "Textová stránka",
+        "perk": "Studentská výhoda"
+      },
+      "fields": {
+        "kind": "Druh",
+        "slug": "Zkratka (a-z, 0-9, -)",
+        "title_cs": "Název (česky)",
+        "title_en": "Název (anglicky)",
+        "body_cs": "Text (česky)",
+        "body_en": "Text (anglicky)",
+        "meta": "Doplněk",
+        "position": "Pořadí",
+        "published": "Zveřejnit",
+        "taken_on": "Datum akce",
+        "season": "Sezónní proužek",
+        "finance_public": "Zveřejnit přehled hospodaření",
+        "embed": "Povolit widget akcí"
+      },
+      "seasons": {
+        "none": "žádný",
+        "christmas": "Vánoce",
+        "semester": "Začátek semestru",
+        "april": "Apríl"
+      },
+      "ideaStatus": {
+        "new": "nový",
+        "accepted": "přijatý",
+        "rejected": "zamítnutý"
+      },
+      "decide": {
+        "accepted": "Přijmout",
+        "rejected": "Zamítnout"
+      }
     }
   },
   "errorPage": {
@@ -5469,6 +5540,68 @@
       "claim": "Beru",
       "release": "Odhlásit se",
       "error": "Směnu se nepodařilo změnit, možná ji už někdo vzal."
+    }
+  },
+  "showcasePage": {
+    "title": "Objevuj Pupen",
+    "gallery": "Fotogalerie",
+    "noAlbums": "Zatím tu nejsou žádná alba.",
+    "downloadAll": "Stáhnout celé album (ZIP)",
+    "map": "Ukázat na mapě",
+    "more": "Více informací",
+    "apply": "Chci se zapojit",
+    "sections": {
+      "prvaci": "Průvodce pro prváky",
+      "slovnicek": "Spolkový slovníček",
+      "mapa": "Kde nás najdeš",
+      "historie": "Historie spolku",
+      "projekty": "Studentské projekty",
+      "zapoj-se": "Chci se zapojit",
+      "esport": "Esport Verdant ČZU",
+      "senat": "Volby do Akademického senátu",
+      "schranka": "Schránka č. 20",
+      "vyhody": "Studentské výhody"
+    },
+    "seasons": {
+      "christmas": "Veselé Vánoce od Pupenu!",
+      "semester": "Vítej v novém semestru!",
+      "april": "Dnes pozor, je apríl."
+    },
+    "embed": {
+      "title": "Nejbližší akce Pupenu",
+      "empty": "Zatím nic naplánovaného."
+    },
+    "finance": {
+      "title": "Jak hospodaříme",
+      "intro": "Roční součty z účetní evidence spolku po kategoriích. Jednotlivé platby ani jména nezveřejňujeme.",
+      "income": "Příjmy",
+      "expense": "Výdaje",
+      "categories": {
+        "refreshments": "Občerstvení",
+        "equipment": "Vybavení",
+        "print_pr": "Tisk a propagace",
+        "it": "IT",
+        "rent": "Nájem",
+        "gifts": "Dárky",
+        "travel": "Cestovné",
+        "fees": "Poplatky",
+        "tickets": "Vstupné",
+        "merch": "Merch",
+        "membership": "Členské příspěvky",
+        "grant": "Granty",
+        "sponsorship": "Sponzoring",
+        "other": "Ostatní"
+      }
+    },
+    "ideas": {
+      "title": "Navrhni akci nebo nápad",
+      "intro": "Napiš, co by v Pupenu mělo být. Jméno uvádět nemusíš.",
+      "name": "Nápad v jedné větě",
+      "body": "Podrobnosti",
+      "author": "Jméno nebo kontakt (nepovinné)",
+      "send": "Odeslat nápad",
+      "done": "Díky, nápad máme.",
+      "error": "Odeslání se nepovedlo, zkus to za chvíli."
     }
   }
 }

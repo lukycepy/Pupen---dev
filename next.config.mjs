@@ -109,8 +109,17 @@ const nextConfig = {
         source: '/api/health',
         headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }],
       },
+      // Widget akcí smí do rámu jen weby ČZU; ostatní stránky do rámu nepatří.
       {
-        source: '/:path*',
+        source: '/embed/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'self' https://czu.cz https://*.czu.cz" },
+        ],
+      },
+      {
+        source: '/:path((?!embed/).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
