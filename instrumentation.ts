@@ -21,4 +21,10 @@ export async function register() {
  * Zachytí chyby ze serverových route handlerů, server actions a RSC renderu
  * a odešle je do Sentry (no-op, pokud není nastaveno DSN).
  */
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError: typeof Sentry.captureRequestError = async (...args) => {
+  Sentry.captureRequestError(...args);
+  if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.NODE_ENV !== 'production') return;
+  const [error, request] = args;
+  const { recordError } = await import('./lib/error-log');
+  await recordError(error instanceof Error ? error.message : String(error), request.path);
+};

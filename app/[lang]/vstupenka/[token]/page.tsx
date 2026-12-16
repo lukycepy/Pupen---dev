@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kódy jsou lokálně vygenerované data URI */
+import KeepOffline from '@/app/components/pwa/KeepOffline';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -174,6 +175,7 @@ export default async function TicketPage({ params }: Props) {
               <CheckCircle2 size={22} className="text-green-600 dark:text-green-400" aria-hidden="true" />
               {t.validTitle}
             </h2>
+            <KeepOffline title={t.qrAlt} image={ticketQr} />
             {ticketQr ? <img src={ticketQr} alt={t.qrAlt} width={320} height={320} className="mx-auto w-full max-w-xs rounded-2xl border-2 border-black bg-white p-2 dark:border-white" /> : null}
             {ticket.checked_in_at ? (
               <p className="text-sm font-bold text-green-700 dark:text-green-400">{fmt(t.checkedIn, { date: formatDate(ticket.checked_in_at, lang) })}</p>

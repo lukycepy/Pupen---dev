@@ -1,5 +1,6 @@
 'use client';
 
+import { OFFLINE_KEY } from '@/lib/offline-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { EmailOtpType, Session, User } from '@supabase/supabase-js';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -93,6 +94,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
+      // Uložené vstupenky a průkaz na sdíleném zařízení nezůstávají (DEV-008).
+      localStorage.removeItem(OFFLINE_KEY);
       await getSupabase().auth.signOut();
     } finally {
       writeAccessTokenCookie(null);

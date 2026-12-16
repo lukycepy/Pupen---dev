@@ -1,4 +1,5 @@
 // app/[lang]/layout.tsx
+import AppShell from '@/app/components/pwa/AppShell';
 import SkipLink from './components/SkipLink';
 import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
@@ -109,6 +110,7 @@ export default async function RootLayout({
         <Navbar lang={locale} dict={dict.nav} />
         <SiteBanner />
         <SiteSearch />
+        <AppShell />
         <div className="flex flex-col min-h-screen">
           <main id="main-content" className="flex-grow">
             {children}

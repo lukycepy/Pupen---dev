@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/track-client';
 import { teamMembers, teamSizeOk } from '@/lib/event-program';
 import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
@@ -151,6 +152,7 @@ export default function RegistrationPanel({ newsletter, event, window: regWindow
         }),
       });
       setResult(res);
+      track('register_click');
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'server_error';
       const messages: Record<string, string> = {

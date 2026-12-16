@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `037_comms.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `038_analytics.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `037_comms.sql` (moduly Kalendář, Schránka d�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 465 |
+| `[DONE]` | 496 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 319 |
+| `[TODO-2]` | 288 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); u komunikace chybí push/SMS (COM-025) a interní chat (COM-043, čeká na rozhodnutí). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); u komunikace chybí interní chat (COM-043, čeká na rozhodnutí); z vývoje zůstávají procesní a infrastrukturní položky (DEV-002, 009, 010, 014, 030, 031, 035–037, 041, 047, 048). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -564,7 +564,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **COM-022** (Mailcow, newslettery & PR) Webový klient / rychlý odkaz na SOGo webmail přímo v členské liště portálu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[DONE]` **COM-023** (Mailcow, newslettery & PR) Generátor jednotných e-mailových podpisů pro členy výboru (HTML pro Outlook/Thunderbird/Apple Mail) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[DONE]` **COM-024** (Mailcow, newslettery & PR) Návod a automatický konfigurační profil (Autodiscover / .mobileconfig) pro nastavení mailu Pupen — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
-- `[TODO-2]` **COM-025** (Mailcow, newslettery & PR) Interní oznamovací SMS / Push notifikace pro urgentní situace na akci — Nový modul Newsletter, PR & Mailcow.
+- `[DONE]` **COM-025** (Mailcow, newslettery & PR) Interní oznamovací SMS / Push notifikace pro urgentní situace na akci — Push oznámení z Analytiky (VAPID), SMS se neposílají.
 - `[DONE]` **COM-026** (Mailcow, newslettery & PR) Správa kontaktů na média, fakultní PR a ostatní spolky ČZU na jednom místě — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[DONE]` **COM-027** (Mailcow, newslettery & PR) Automatické sestavení měsíčního newsletteru z nově přidaných akcí a článků na webu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[DONE]` **COM-028** (Mailcow, newslettery & PR) Náhled, jak bude PR příspěvek vypadat na Instagramu / Facebooku / LinkedInu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
@@ -761,56 +761,56 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SEC-053** (Supabase, bezpečnost & GDPR) Bezpečné zpracování platebních dat (nikdy neukládat čísla karet na vlastním serveru – PCI DSS) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
 - `[TODO-2]` **SEC-054** (Supabase, bezpečnost & GDPR) Interní registr zpracování osobních údajů a smluv se zpracovateli (Contabo, Vercel, Cloudflare, AI) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
 - `[TODO-2]` **SEC-055** (Supabase, bezpečnost & GDPR) Audit přístupů k souborům a databázi při odchodu technického správce (rotace všech klíčů) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **DEV-001** (Analytika, výkon & vývoj) Pokročilá interní analytika v adminu s generováním PDF reportů — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-001** (Analytika, výkon & vývoj) Pokročilá interní analytika v adminu s generováním PDF reportů — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[TODO-2]` **DEV-002** (Analytika, výkon & vývoj) Vývoj řízený automatizovanými vlnami v Claude Code se strukturovanými specifikacemi — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-003** (Analytika, výkon & vývoj) Databázově řízená roadmapa propojená s changelogem a automatickým audit skriptem — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
-- `[TODO-2]` **DEV-004** (Analytika, výkon & vývoj) Privacy-friendly webová analytika (self-hosted Umami nebo Plausible místo Google Analytics) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-005** (Analytika, výkon & vývoj) Sledování konverzního trychtýře (návštěva akce -> klik na registraci -> dokončení -> check-in) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-006** (Analytika, výkon & vývoj) PWA (Progressive Web App) – instalace pupen.org na plochu mobilu jako aplikace — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-007** (Analytika, výkon & vývoj) Web Push notifikace v PWA (upozornění na blížící se akci nebo novou zprávu v portálu) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-008** (Analytika, výkon & vývoj) Offline podpora v PWA pro členskou kartičku, zakoupené QR vstupenky a check-in čtečku — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-003** (Analytika, výkon & vývoj) Databázově řízená roadmapa propojená s changelogem a automatickým audit skriptem — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-004** (Analytika, výkon & vývoj) Privacy-friendly webová analytika (self-hosted Umami nebo Plausible místo Google Analytics) — Vlastní měření bez cookies (jen denní součty, respektuje DNT/GPC) místo Umami/Plausible.
+- `[DONE]` **DEV-005** (Analytika, výkon & vývoj) Sledování konverzního trychtýře (návštěva akce -> klik na registraci -> dokončení -> check-in) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-006** (Analytika, výkon & vývoj) PWA (Progressive Web App) – instalace pupen.org na plochu mobilu jako aplikace — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-007** (Analytika, výkon & vývoj) Web Push notifikace v PWA (upozornění na blížící se akci nebo novou zprávu v portálu) — Web Push bez knihovny; potřebuje VAPID klíče, neověřeno na skutečném zařízení.
+- `[DONE]` **DEV-008** (Analytika, výkon & vývoj) Offline podpora v PWA pro členskou kartičku, zakoupené QR vstupenky a check-in čtečku — Vstupenky a průkaz se ukládají do zařízení (/aplikace); čtečka check-in funguje offline jen z už otevřené stránky.
 - `[TODO-2]` **DEV-009** (Analytika, výkon & vývoj) Optimalizace Core Web Vitals (LCP < 2.5s, CLS < 0.1) a Lighthouse skóre 90+ na mobilu — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-010** (Analytika, výkon & vývoj) Chytré cachování veřejných stránek (Next.js ISR / on-demand revalidation při změně v adminu) — Vývoj, analytika a infrastruktura.
 - `[DONE]` **DEV-011** (Analytika, výkon & vývoj) Automatizované E2E testy klíčových cest (Playwright: registrace na akci, přihlášení, admin, platba) — Playwright testy v `Ostatní/tests`.
-- `[TODO-2]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Testy kvóra, čtení bankovních výpisů a kontroly duplicit importu kalendáře.
 - `[DONE]` **DEV-013** (Analytika, výkon & vývoj) CI/CD pipeline v GitHub Actions (lint, typecheck, build, testy před každým mergem do main) — GitHub Actions CI.
 - `[TODO-2]` **DEV-014** (Analytika, výkon & vývoj) Preview deploymenty pro každý Pull Request (náhled nové funkce na testovací URL) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-015** (Analytika, výkon & vývoj) Zátěžový test (Load testing – např. k6) pro registraci na nejžádanější akce semestru — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-016** (Analytika, výkon & vývoj) Error tracking (Sentry / self-hosted GlitchTip) s upozorněním na Discord při 500 chybě — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-015** (Analytika, výkon & vývoj) Zátěžový test (Load testing – např. k6) pro registraci na nejžádanější akce semestru — Skript Ostatní/scripts/load-register.mjs (bez k6); zatím nespuštěný, produkci odmítá.
+- `[DONE]` **DEV-016** (Analytika, výkon & vývoj) Error tracking (Sentry / self-hosted GlitchTip) s upozorněním na Discord při 500 chybě — Sentry (s DSN) a vlastní evidence serverových chyb s e-mailem superadminům; Discord se nenapojuje.
 - `[DONE]` **DEV-017** (Analytika, výkon & vývoj) Veřejný / interní health endpoint (/api/health) vracející stav DB, storage, Mailcow a verze — `/api/health`.
 - `[DONE]` **DEV-018** (Analytika, výkon & vývoj) Seeding skript pro vývoj a sandbox (jedním příkazem naplní realistická testovací data) — `scripts/seed-sandbox.mjs`.
-- `[TODO-2]` **DEV-019** (Analytika, výkon & vývoj) Kompletní technická dokumentace (architektura, nasazení, env proměnné, DB schéma) v repozitáři — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-020** (Analytika, výkon & vývoj) Uživatelská dokumentace / video návody pro netechnické členy výboru (PR, pokladník, správce skladu) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-019** (Analytika, výkon & vývoj) Kompletní technická dokumentace (architektura, nasazení, env proměnné, DB schéma) v repozitáři — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-020** (Analytika, výkon & vývoj) Uživatelská dokumentace / video návody pro netechnické členy výboru (PR, pokladník, správce skladu) — Písemná příručka docs/uzivatelska-prirucka.md (bez videí).
 - `[DONE]` **DEV-021** (Analytika, výkon & vývoj) Kontextový soubor (CLAUDE.md / ARCHITECTURE.md) udržovaný aktuální pro AI coding agenty — `CLAUDE.md`.
-- `[TODO-2]` **DEV-022** (Analytika, výkon & vývoj) Design systém a jednotná knihovna UI komponent (např. shadcn/ui + Pupen design tokens) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-023** (Analytika, výkon & vývoj) Storybook nebo interní přehled UI komponent pro rychlou kontrolu vzhledu v dark/light modu — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-024** (Analytika, výkon & vývoj) Měření adopce funkcí (které moduly v adminu členové reálně používají a které leží ladem) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-025** (Analytika, výkon & vývoj) Analytika retence členů a účastníků (kolik studentů přijde na 2. a 3. akci Pupenu) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-026** (Analytika, výkon & vývoj) Analytika nejúspěšnějších dnů a časů pro pořádání akcí na FAPPZ — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-027** (Analytika, výkon & vývoj) Analytika demografie účastníků podle ročníku / studijního programu (anonymizovaně) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-022** (Analytika, výkon & vývoj) Design systém a jednotná knihovna UI komponent (např. shadcn/ui + Pupen design tokens) — Stávající sdílené komponenty app/components/ui (nový design systém se nezavádí).
+- `[DONE]` **DEV-023** (Analytika, výkon & vývoj) Storybook nebo interní přehled UI komponent pro rychlou kontrolu vzhledu v dark/light modu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-024** (Analytika, výkon & vývoj) Měření adopce funkcí (které moduly v adminu členové reálně používají a které leží ladem) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-025** (Analytika, výkon & vývoj) Analytika retence členů a účastníků (kolik studentů přijde na 2. a 3. akci Pupenu) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-026** (Analytika, výkon & vývoj) Analytika nejúspěšnějších dnů a časů pro pořádání akcí na FAPPZ — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-027** (Analytika, výkon & vývoj) Analytika demografie účastníků podle ročníku / studijního programu (anonymizovaně) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — Automatická kontrola přístupnosti axe-core (WCAG 2.0/2.1 A + AA) v Playwright testu `a11y-axe.spec.ts` pro veřejné stránky ve světlém i tmavém režimu, běží v CI (`playwright.yml`).
 - `[TODO-2]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-034** (Analytika, výkon & vývoj) A/B testování layoutu nebo CTA tlačítek na homepage (např. nábor členů vs. nejbližší akce) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-034** (Analytika, výkon & vývoj) A/B testování layoutu nebo CTA tlačítek na homepage (např. nábor členů vs. nejbližší akce) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[TODO-2]` **DEV-035** (Analytika, výkon & vývoj) Open-source zveřejnění části kódu (nebo celého jádra webu pod MIT licencí) jako vizitka Pupenu a tvého CV — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-036** (Analytika, výkon & vývoj) Multi-tenant / šablonovatelná příprava, kdyby podobný portál chtěl časem jiný spolek na ČZU — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-037** (Analytika, výkon & vývoj) Mobilní testování na reálných zařízeních (iOS Safari + Android Chrome) jako povinný krok před releasem — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
-- `[TODO-2]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[TODO-2]` **DEV-041** (Analytika, výkon & vývoj) Automatický screenshot test klíčových stránek (visual regression) při velkém redesignu — Vývoj, analytika a infrastruktura.
 - `[DONE]` **DEV-042** (Analytika, výkon & vývoj) Standardizované chybové hlášky v češtině/angličtině pro uživatele (žádné surové 'Error 500' nebo SQL) — Chybové kódy přeložené přes slovník.
 - `[DONE]` **DEV-043** (Analytika, výkon & vývoj) Skeleton loadery a optimistické UI aktualizace (aplikace působí okamžitě a svižně) — Skeleton loadery (`app/components/ui/Skeleton.tsx`) v administraci (sdílené `Loading`) i v hlasovací kabině člena; animace respektuje „omezit pohyb“, čtečka dostane text.
-- `[TODO-2]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Reporty „Pupen v číslech“ (modul Analytika).
-- `[TODO-2]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Referral a konverze náboru (modul Přihlášky).
-- `[TODO-2]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Reporty „Pupen v číslech“ (modul Analytika).
+- `[DONE]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
+- `[DONE]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[TODO-2]` **DEV-047** (Analytika, výkon & vývoj) Využití GitHub Issues / Projects jako zrcadla roadmapy pro snadné zapojení dalších studentů-vývojářů — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-048** (Analytika, výkon & vývoj) Jednoduchý lokální dev setup přes `docker compose up` na 1 příkaz — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-049** (Analytika, výkon & vývoj) Pravidlo 'Každý nový modul musí mít svého vlastníka ve výboru, který ho bude reálně používat' — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-050** (Analytika, výkon & vývoj) Pravidelná pololetní revize funkcí webu ('Co používáme, co zrušit, co zjednodušit') — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-049** (Analytika, výkon & vývoj) Pravidlo 'Každý nový modul musí mít svého vlastníka ve výboru, který ho bude reálně používat' — Vlastníka modulu lze nastavit v Analytice; dodržování je organizační pravidlo.
+- `[DONE]` **DEV-050** (Analytika, výkon & vývoj) Pravidelná pololetní revize funkcí webu ('Co používáme, co zrušit, co zjednodušit') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 
 ## ⏳ POZDĚJI (V2 / Backlog) (4)
 

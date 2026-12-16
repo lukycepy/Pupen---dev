@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kód je lokálně vygenerované data URI */
+import KeepOffline from '@/app/components/pwa/KeepOffline';
 import type { SiteModule } from '@/lib/content';
 import type React from 'react';
 import type { Metadata } from 'next';
@@ -198,6 +199,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
                   </dl>
                   <p className="mt-5 inline-flex rounded-full border-2 border-white px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] dark:border-black">{t.card.valid}</p>
                 </div>
+                {qr ? <KeepOffline title={t.card.qrAlt} image={qr} /> : null}
                 {qr ? (
                   <figure className="mx-auto w-full max-w-[14rem] space-y-3">
                     <img src={qr} alt={t.card.qrAlt} width={480} height={480} className="w-full rounded-xl border-2 border-black bg-white dark:border-white" />

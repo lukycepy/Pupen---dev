@@ -1,3 +1,4 @@
+import { debugLog } from '@/lib/debug-log';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
@@ -152,6 +153,7 @@ export function getUserScopedSupabase(req: Request): SupabaseClient {
  */
 export async function requireModulePermission(req: Request, moduleKey: string, level: ModuleAccess = 'view'): Promise<AuthContext> {
   const ctx = await requireUser(req);
+  void debugLog(req, moduleKey);
   if (!hasModulePermission(ctx.profile, moduleKey, level)) throw new AuthFailure('Forbidden');
   return ctx;
 }

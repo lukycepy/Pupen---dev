@@ -35,7 +35,8 @@
     "shop": "Shop",
     "office": "Certificates & assets",
     "newsletter": "Newsletter",
-    "notices": "Notices and mail"
+    "notices": "Notices and mail",
+    "app": "App"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -337,7 +338,8 @@
       "finance": "Finance",
       "shop": "Shop",
       "office": "Documents & certificates",
-      "newsletter": "Newsletter & PR"
+      "newsletter": "Newsletter & PR",
+      "analytics": "Analytics & operations"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -380,7 +382,8 @@
       "finance": "Finance",
       "shop": "Shop",
       "office": "Documents & certificates",
-      "newsletter": "Newsletter & PR"
+      "newsletter": "Newsletter & PR",
+      "analytics": "Analytics & operations"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -650,7 +653,15 @@
       "pr_mailbox": "Mailbox created",
       "pr_mailbox_active": "Mailbox toggled",
       "pr_alias": "Alias created",
-      "pr_alias_delete": "Alias deleted"
+      "pr_alias_delete": "Alias deleted",
+      "analytics_roadmap": "Roadmap saved",
+      "analytics_roadmap_delete": "Roadmap item deleted",
+      "analytics_owner": "Module owner",
+      "analytics_experiment": "A/B test",
+      "analytics_share": "Shared dashboard",
+      "analytics_debug": "Debug logging",
+      "analytics_error_clear": "Error resolved",
+      "analytics_push": "Push notification"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3128,6 +3139,106 @@
         "month": "Month",
         "team": "Audience"
       }
+    },
+    "analytics": {
+      "saved": "Saved.",
+      "pushed": "Sent to devices: {n}",
+      "period": "Period",
+      "days": "{n} days",
+      "nothing": "No data yet.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete?",
+      "funnel": "Event funnel",
+      "recruitment": "Recruitment",
+      "recruitmentRow": "Sign-up page: {views} views, new accounts: {accounts}",
+      "pages": "Top pages",
+      "sources": "Sources and UTM campaigns",
+      "retention": "Participant retention",
+      "slots": "Best days and times (average attendance)",
+      "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+      "demography": "Participant demographics",
+      "demographyHint": "Groups smaller than 5 are merged.",
+      "tooFew": "Too little data for an anonymous view.",
+      "other": "other",
+      "vitals": "Core Web Vitals (average)",
+      "experiment": "Homepage button A/B test",
+      "experimentRow": "Variant {variant} ({views} views), clicks",
+      "enabled": "Enabled",
+      "feedback": "Website feedback",
+      "push": "Urgent push notification",
+      "pushMissing": "Push is not configured (VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY).",
+      "pushSend": "Send to all subscribed devices",
+      "pushConfirm": "Really send the notification?",
+      "share": "Shared dashboard for the faculty",
+      "shareHint": "Totals only; anyone with the link can see them.",
+      "shareOn": "Create link",
+      "shareOff": "Revoke link",
+      "system": "System diagnostics",
+      "latency": "DB latency {n} ms",
+      "uptime": "up {n} h",
+      "never": "never run",
+      "debug": "Enable debug logging for 15 minutes",
+      "debugUntil": "Logging on until {date}",
+      "components": "Component preview",
+      "errors": "Server errors",
+      "resolve": "Resolved",
+      "adoption": "Module adoption and owners",
+      "adoptionHint": "Admin actions in the audit log for the period.",
+      "noOwner": "no owner",
+      "sections": {
+        "overview": "Overview",
+        "people": "People",
+        "web": "Web",
+        "roadmap": "Roadmap",
+        "system": "System"
+      },
+      "funnelSteps": {
+        "views": "Event views",
+        "clicks": "Sign-up clicks",
+        "registrations": "Confirmed registrations",
+        "attended": "Check-ins"
+      },
+      "retentionSteps": {
+        "one": "1+ events",
+        "two": "2+ events",
+        "three": "3+ events"
+      },
+      "experimentFields": {
+        "a_cs": "Label A (Czech)",
+        "a_en": "Label A (English)",
+        "a_href": "Link A",
+        "b_cs": "Label B (Czech)",
+        "b_en": "Label B (English)",
+        "b_href": "Link B"
+      },
+      "pushFields": {
+        "title": "Title",
+        "body": "Text (no personal data)",
+        "url": "Site path (starts with /)"
+      },
+      "roadmapFields": {
+        "title_cs": "Title (Czech)",
+        "title_en": "Title (English)",
+        "note_cs": "Note (Czech)",
+        "note_en": "Note (English)",
+        "phase": "Phase",
+        "status": "Status",
+        "done_on": "Done on",
+        "is_public": "Publish on the web"
+      },
+      "phases": {
+        "mvp": "MVP",
+        "v15": "V1.5 operations",
+        "v2": "V2 extras"
+      },
+      "statuses": {
+        "planned": "planned",
+        "doing": "in progress",
+        "done": "done"
+      }
     }
   },
   "errorPage": {
@@ -4722,5 +4833,65 @@
       "boardEvents": "Events in the next 14 days:"
     },
     "instagram": "From our Instagram"
+  },
+  "analyticsPage": {
+    "feedback": {
+      "button": "How do you like the site?",
+      "title": "How do you like the new site?",
+      "note": "What to improve (optional, no personal data)",
+      "send": "Send",
+      "thanks": "Thanks!",
+      "error": "Sending failed."
+    },
+    "app": {
+      "title": "Pupen app",
+      "install": "You can add the site to your home screen: choose “Add to Home Screen” or “Install app” in your browser.",
+      "saved": "Saved for offline use",
+      "nothing": "Nothing yet. Open your ticket or member card and it will be saved here.",
+      "push": "Notifications",
+      "pushOn": "Turn notifications on",
+      "pushOff": "Turn notifications off",
+      "pushError": "Notifications could not be set up.",
+      "changelog": "What’s new on the site"
+    },
+    "changelog": {
+      "title": "What’s new and what’s coming",
+      "empty": "Nothing here yet.",
+      "doing": "In progress",
+      "planned": "Planned",
+      "done": "Done"
+    },
+    "health": {
+      "title": "Association health, last 12 months",
+      "events": "events held",
+      "members": "members",
+      "registrations": "confirmed registrations",
+      "attended": "check-ins",
+      "participants": "people at events",
+      "returning": "came more than once"
+    },
+    "components": {
+      "primary": "Primary button",
+      "small": "Secondary button",
+      "input": "Text field",
+      "info": "Information",
+      "success": "Success",
+      "error": "Error"
+    },
+    "pdf": {
+      "title": "Pupen analytics report",
+      "intro": "Anonymised data for the last {days} days.",
+      "events": "Events: {n}, members: {members}",
+      "views": "Page views: {n}",
+      "funnel": "Funnel: event views {views}, sign-up clicks {clicks}, registrations {registrations}, check-ins {attended}",
+      "retention": "{one} people attended 1 event, {two} two or more, {three} three or more.",
+      "pages": "Top pages",
+      "sources": "Traffic sources",
+      "years": "Participants by study year",
+      "programs": "Study programmes",
+      "other": "other",
+      "reviewSubject": "Pupen: semi-annual feature review",
+      "reviewText": "Review what we use, what to drop and what to simplify (Analytics tab):"
+    }
   }
 }

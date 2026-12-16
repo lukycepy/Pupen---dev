@@ -1,7 +1,7 @@
-const CACHE_NAME = "pupen-shell-v5";
-// Volitelně předkešované stránky (selhání nesmí zablokovat instalaci SW).
-const OPTIONAL_PRECACHE_URLS = ["/cs/harmonogram", "/en/harmonogram"];
-const PRECACHE_URLS = ["/", "/offline", "/manifest.json", "/logo.png"];
+const CACHE_NAME = "pupen-shell-v6";
+// Offline stránka se službami a uloženými vstupenkami.
+const OPTIONAL_PRECACHE_URLS = ["/cs/aplikace", "/en/aplikace"];
+const PRECACHE_URLS = ["/manifest.json", "/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   // Chráněné sekce se nikdy nekešují; bez signálu ale místo chyby prohlížeče ukážeme /offline
   // (tam jsou vstupenky uložené v zařízení).
   if (isNavigation && /\/(admin|clen)(\/|$)/i.test(url.pathname)) {
-    event.respondWith(fetch(req).catch(() => caches.match("/offline")));
+    event.respondWith(fetch(req).catch(() => caches.match("/cs/aplikace")));
     return;
   }
 
@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/auth/") ||
     req.headers.has("authorization") ||
-    /\/(admin|clen|login|forgot|reset-password|schranka-duvery)(\/|$)/i.test(url.pathname)
+    /\/(admin|clen|login|forgot|reset-password|schranka-duvery|vstupenka|zdravi-spolku|overeni|eshop\/objednavka|newsletter\/(potvrdit|odhlasit))(\/|$)/i.test(url.pathname)
   ) {
     return;
   }
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
         .catch(async () => {
           const cache = await caches.open(CACHE_NAME);
           const cached = await cache.match(req);
-          return cached || cache.match("/offline");
+          return cached || cache.match("/cs/aplikace");
         }),
     );
     return;
@@ -95,19 +95,17 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Web Push: zprávy bez payloadu (VAPID) i s JSON payloadem { title, body, url }.
+// Web Push bez payloadu (VAPID).
 self.addEventListener("push", (event) => {
-  let data = {};
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch (e) {
-    data = { body: event.data ? event.data.text() : "" };
-  }
-  const title = typeof data.title === "string" && data.title ? data.title : "Pupen";
-  const body = typeof data.body === "string" && data.body ? data.body : "Máte nové upozornění v členské sekci.";
-  const target = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/cs/clen";
   event.waitUntil(
-    self.registration.showNotification(title, { body, icon: "/logo.png", badge: "/logo.png", data: { url: target }, tag: data.tag || "pupen" }),
+    fetch("/api/push")
+      .then((res) => (res.ok ? res.json() : {}))
+      .catch(() => ({}))
+      .then((json) => {
+        const data = (json && json.latest) || {};
+        const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/cs/clen";
+        return self.registration.showNotification(data.title || "Pupen", { body: data.body || "", icon: "/logo.png", badge: "/logo.png", data: { url }, tag: "pupen" });
+      }),
   );
 });
 

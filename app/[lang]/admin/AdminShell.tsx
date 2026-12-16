@@ -2,29 +2,33 @@
 
 import React, { useState } from 'react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
-import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
+import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, Activity, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
 import type { ModuleAccess, Role } from '@/lib/rbac';
 import CommandPalette from './CommandPalette';
-import CalendarTab from './tabs/CalendarTab';
-import ContentTab from './tabs/ContentTab';
+import dynamic from 'next/dynamic';
 import DashboardTab from './tabs/DashboardTab';
-import EventsTab from './tabs/EventsTab';
-import MembersTab from './tabs/MembersTab';
-import NewsTab from './tabs/NewsTab';
-import UsersTab from './tabs/UsersTab';
-import SettingsTab from './tabs/SettingsTab';
-import PrTab from './tabs/PrTab';
-import OfficeTab from './tabs/OfficeTab';
-import ShopTab from './tabs/ShopTab';
-import FinanceTab from './tabs/FinanceTab';
-import InventoryTab from './tabs/InventoryTab';
-import PartnersTab from './tabs/PartnersTab';
-import PollsTab from './tabs/PollsTab';
-import TasksTab from './tabs/TasksTab';
-import TrustboxTab from './tabs/TrustboxTab';
+
+// Záložky se stahují až při otevření.
+const CalendarTab = dynamic(() => import('./tabs/CalendarTab'));
+const ContentTab = dynamic(() => import('./tabs/ContentTab'));
+const EventsTab = dynamic(() => import('./tabs/EventsTab'));
+const MembersTab = dynamic(() => import('./tabs/MembersTab'));
+const NewsTab = dynamic(() => import('./tabs/NewsTab'));
+const UsersTab = dynamic(() => import('./tabs/UsersTab'));
+const SettingsTab = dynamic(() => import('./tabs/SettingsTab'));
+const PrTab = dynamic(() => import('./tabs/PrTab'));
+const OfficeTab = dynamic(() => import('./tabs/OfficeTab'));
+const ShopTab = dynamic(() => import('./tabs/ShopTab'));
+const FinanceTab = dynamic(() => import('./tabs/FinanceTab'));
+const InventoryTab = dynamic(() => import('./tabs/InventoryTab'));
+const PartnersTab = dynamic(() => import('./tabs/PartnersTab'));
+const PollsTab = dynamic(() => import('./tabs/PollsTab'));
+const TasksTab = dynamic(() => import('./tabs/TasksTab'));
+const TrustboxTab = dynamic(() => import('./tabs/TrustboxTab'));
+const AnalyticsTab = dynamic(() => import('./tabs/AnalyticsTab'));
 
 export type AdminViewer = { id: string; name: string; role: Role };
 
@@ -48,6 +52,7 @@ const ICONS: Record<AdminTabKey, typeof Users> = {
   shop: ShoppingBag,
   office: FileBadge,
   newsletter: Send,
+  analytics: Activity,
   users: Users,
   settings: Settings,
 };
@@ -81,7 +86,7 @@ export default function AdminShell({
     [
       { title: t.groups.overview, keys: ['dashboard'] },
       { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content'] },
-      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'trustbox', 'users'] },
+      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'trustbox', 'users'] },
       { title: t.groups.system, keys: ['settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
   )
@@ -121,6 +126,7 @@ export default function AdminShell({
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'inventory' ? <InventoryTab canEdit={access.inventory === 'edit'} /> : null}
         {active === 'finance' ? <FinanceTab /> : null}
+        {active === 'analytics' ? <AnalyticsTab canEdit={access.analytics === 'edit'} /> : null}
         {active === 'newsletter' ? <PrTab canEdit={access.newsletter === 'edit'} /> : null}
         {active === 'office' ? <OfficeTab canEdit={access.office === 'edit'} /> : null}
         {active === 'shop' ? <ShopTab canEdit={access.shop === 'edit'} /> : null}

@@ -35,7 +35,8 @@
     "shop": "E-shop",
     "office": "Potvrzení & grafika",
     "newsletter": "Newsletter",
-    "notices": "Oznámení a pošta"
+    "notices": "Oznámení a pošta",
+    "app": "Aplikace"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -337,7 +338,8 @@
       "finance": "Finance",
       "shop": "E-shop",
       "office": "Dokumenty & certifikáty",
-      "newsletter": "Newsletter & PR"
+      "newsletter": "Newsletter & PR",
+      "analytics": "Analytika & provoz"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -380,7 +382,8 @@
       "finance": "Finance",
       "shop": "E-shop",
       "office": "Dokumenty & certifikáty",
-      "newsletter": "Newsletter & PR"
+      "newsletter": "Newsletter & PR",
+      "analytics": "Analytika & provoz"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -650,7 +653,15 @@
       "pr_mailbox": "Nová schránka",
       "pr_mailbox_active": "Zapnutí/vypnutí schránky",
       "pr_alias": "Nový alias",
-      "pr_alias_delete": "Smazání aliasu"
+      "pr_alias_delete": "Smazání aliasu",
+      "analytics_roadmap": "Úprava roadmapy",
+      "analytics_roadmap_delete": "Smazání z roadmapy",
+      "analytics_owner": "Vlastník modulu",
+      "analytics_experiment": "A/B test",
+      "analytics_share": "Sdílený přehled",
+      "analytics_debug": "Podrobné logování",
+      "analytics_error_clear": "Vyřešená chyba",
+      "analytics_push": "Push oznámení"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3128,6 +3139,106 @@
         "month": "Měsíc",
         "team": "Komu"
       }
+    },
+    "analytics": {
+      "saved": "Uloženo.",
+      "pushed": "Odesláno zařízením: {n}",
+      "period": "Období",
+      "days": "{n} dní",
+      "nothing": "Zatím žádná data.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "deleteConfirm": "Opravdu smazat?",
+      "funnel": "Trychtýř akcí",
+      "recruitment": "Nábor",
+      "recruitmentRow": "Stránka registrace: {views} zobrazení, nové účty: {accounts}",
+      "pages": "Nejčtenější stránky",
+      "sources": "Zdroje a UTM kampaně",
+      "retention": "Návratnost účastníků",
+      "slots": "Nejúspěšnější dny a časy (průměrná účast)",
+      "weekdays": "po,út,st,čt,pá,so,ne",
+      "demography": "Demografie účastníků",
+      "demographyHint": "Skupiny menší než 5 lidí se slučují.",
+      "tooFew": "Málo dat pro anonymní přehled.",
+      "other": "ostatní",
+      "vitals": "Core Web Vitals (průměr)",
+      "experiment": "A/B test tlačítka na homepage",
+      "experimentRow": "Varianta {variant} ({views} zobrazení), kliknutí",
+      "enabled": "Zapnuto",
+      "feedback": "Zpětná vazba k webu",
+      "push": "Urgentní push oznámení",
+      "pushMissing": "Push není nastavený (VAPID_PUBLIC_KEY a VAPID_PRIVATE_KEY).",
+      "pushSend": "Odeslat všem přihlášeným zařízením",
+      "pushConfirm": "Opravdu odeslat oznámení?",
+      "share": "Sdílený přehled pro děkanát",
+      "shareHint": "Jen souhrnná čísla; kdo má odkaz, ten je vidí.",
+      "shareOn": "Vytvořit odkaz",
+      "shareOff": "Zrušit odkaz",
+      "system": "Diagnostika systému",
+      "latency": "DB odpověď {n} ms",
+      "uptime": "běží {n} h",
+      "never": "zatím neběželo",
+      "debug": "Zapnout podrobné logování na 15 minut",
+      "debugUntil": "Logování zapnuté do {date}",
+      "components": "Přehled komponent",
+      "errors": "Chyby serveru",
+      "resolve": "Vyřešeno",
+      "adoption": "Používání modulů a jejich vlastníci",
+      "adoptionHint": "Počet akcí správců v auditu za zvolené období.",
+      "noOwner": "bez vlastníka",
+      "sections": {
+        "overview": "Přehled",
+        "people": "Lidé",
+        "web": "Web",
+        "roadmap": "Roadmapa",
+        "system": "Systém"
+      },
+      "funnelSteps": {
+        "views": "Zobrazení akce",
+        "clicks": "Kliknutí na registraci",
+        "registrations": "Potvrzené přihlášky",
+        "attended": "Check-in"
+      },
+      "retentionSteps": {
+        "one": "aspoň 1 akce",
+        "two": "aspoň 2 akce",
+        "three": "aspoň 3 akce"
+      },
+      "experimentFields": {
+        "a_cs": "Text A (česky)",
+        "a_en": "Text A (anglicky)",
+        "a_href": "Odkaz A",
+        "b_cs": "Text B (česky)",
+        "b_en": "Text B (anglicky)",
+        "b_href": "Odkaz B"
+      },
+      "pushFields": {
+        "title": "Nadpis",
+        "body": "Text (bez osobních údajů)",
+        "url": "Odkaz na webu (začíná /)"
+      },
+      "roadmapFields": {
+        "title_cs": "Název (česky)",
+        "title_en": "Název (anglicky)",
+        "note_cs": "Popis (česky)",
+        "note_en": "Popis (anglicky)",
+        "phase": "Fáze",
+        "status": "Stav",
+        "done_on": "Hotovo dne",
+        "is_public": "Zveřejnit na webu"
+      },
+      "phases": {
+        "mvp": "MVP",
+        "v15": "V1.5 provoz",
+        "v2": "V2 rozšíření"
+      },
+      "statuses": {
+        "planned": "plánováno",
+        "doing": "rozpracováno",
+        "done": "hotovo"
+      }
     }
   },
   "errorPage": {
@@ -4722,5 +4833,65 @@
       "boardEvents": "Akce v příštích 14 dnech:"
     },
     "instagram": "Z našeho Instagramu"
+  },
+  "analyticsPage": {
+    "feedback": {
+      "button": "Jak se ti líbí web?",
+      "title": "Jak se ti líbí nový web?",
+      "note": "Co zlepšit (nepovinné, nepiš osobní údaje)",
+      "send": "Odeslat",
+      "thanks": "Díky!",
+      "error": "Odeslání se nepovedlo."
+    },
+    "app": {
+      "title": "Aplikace Pupen",
+      "install": "Web si můžeš přidat na plochu: v prohlížeči zvol „Přidat na plochu“ nebo „Instalovat aplikaci“.",
+      "saved": "Uložené pro čtení bez signálu",
+      "nothing": "Zatím nic. Otevři svou vstupenku nebo členský průkaz a uloží se sem.",
+      "push": "Upozornění",
+      "pushOn": "Zapnout upozornění",
+      "pushOff": "Vypnout upozornění",
+      "pushError": "Upozornění se nepodařilo nastavit.",
+      "changelog": "Co je na webu nového"
+    },
+    "changelog": {
+      "title": "Co je nového a co chystáme",
+      "empty": "Zatím tu nic není.",
+      "doing": "Právě děláme",
+      "planned": "Chystáme",
+      "done": "Hotovo"
+    },
+    "health": {
+      "title": "Zdraví spolku za poslední rok",
+      "events": "uspořádaných akcí",
+      "members": "členů",
+      "registrations": "potvrzených přihlášek",
+      "attended": "účastí",
+      "participants": "lidí na akcích",
+      "returning": "přišlo víckrát"
+    },
+    "components": {
+      "primary": "Hlavní tlačítko",
+      "small": "Vedlejší tlačítko",
+      "input": "Textové pole",
+      "info": "Informace",
+      "success": "Úspěch",
+      "error": "Chyba"
+    },
+    "pdf": {
+      "title": "Analytický report Pupenu",
+      "intro": "Anonymizované údaje za posledních {days} dní.",
+      "events": "Akce: {n}, členové: {members}",
+      "views": "Zobrazení stránek: {n}",
+      "funnel": "Trychtýř: zobrazení akce {views}, kliknutí na registraci {clicks}, přihlášky {registrations}, účast {attended}",
+      "retention": "Na 1 akci přišlo {one} lidí, na 2 a více {two}, na 3 a více {three}.",
+      "pages": "Nejčtenější stránky",
+      "sources": "Zdroje návštěv",
+      "years": "Ročníky účastníků",
+      "programs": "Studijní programy",
+      "other": "ostatní",
+      "reviewSubject": "Pupen: pololetní revize funkcí webu",
+      "reviewText": "Projděte, co používáme, co zrušit a co zjednodušit (záložka Analytika & provoz):"
+    }
   }
 }

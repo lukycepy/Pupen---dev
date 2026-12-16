@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import ExperimentCta from '@/app/components/pwa/ExperimentCta';
+import { loadAnalyticsConfig } from '@/lib/analytics-server';
 import Image from 'next/image';
 import QRCode from 'qrcode';
 import { ArrowRight, Calendar, ExternalLink, HeartHandshake, Leaf, Mail, Newspaper, Users } from 'lucide-react';
@@ -14,6 +16,17 @@ import { getServerSupabase } from '@/lib/supabase-server';
 import { buildSpayd, isValidIban } from '@/lib/spayd';
 
 export const dynamic = 'force-dynamic';
+
+async function loadExperiment(lang: Locale) {
+  try {
+    const e = (await loadAnalyticsConfig()).experiment;
+    const variant = (v: 'a' | 'b') => ({ label: (lang === 'en' && e[`${v}_en`]) || e[`${v}_cs`], href: e[`${v}_href`] });
+    const out = { a: variant('a'), b: variant('b') };
+    return e.enabled && out.a.label && out.a.href && out.b.label && out.b.href ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 async function loadSocialPicks(): Promise<{ title: string; image: string; url: string }[]> {
   // Vědomá výjimka z pravidla 7: jen zveřejněné příspěvky označené pro homepage; chyba = bez sekce.
@@ -38,7 +51,8 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const contactEmail = dict.footer.contactEmail;
 
   const supabase = await getReaderSupabase();
-  const readable = await getReadableModules(['events', 'news', 'contact', 'calendar', 'newsletter'], supabase);
+  const readable = await getReadableModules(['events', 'news', 'contact', 'calendar', 'newsletter', 'analytics'], supabase);
+  const experiment = readable.has('analytics') ? await loadExperiment(lang) : null;
   // Ručně vybrané příspěvky z Instagramu (COM-049); bez napojení na cizí API.
   const social = readable.has('newsletter') ? await loadSocialPicks() : [];
   const today = todayPrague();
@@ -207,6 +221,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           <span className="block text-green-600 dark:text-green-400 font-bold uppercase tracking-widest text-xs sm:text-sm mb-4">{t.ctaBadge}</span>
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-black dark:text-white mb-8 leading-tight tracking-tight">{t.ctaTitle}</h2>
           <p className="text-stone-500 dark:text-stone-400 text-base sm:text-xl mb-12 leading-relaxed max-w-2xl mx-auto px-4 font-light">{t.ctaSub}</p>
+          {experiment ? <ExperimentCta a={experiment.a} b={experiment.b} /> : null}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-6">
             <a
               href={readable.has('contact') ? `/${lang}/kontakt` : `mailto:${contactEmail}`}
