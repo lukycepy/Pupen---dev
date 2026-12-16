@@ -28,6 +28,7 @@ import {
 } from '@/lib/registrations';
 
 type Props = {
+  newsletter?: boolean;
   event: Pick<
     PublicEvent,
     'slug' | 'capacity' | 'price_czk' | 'price_member_czk' | 'waitlist_enabled' | 'custom_fields' | 'registration_opens_at' | 'registration_closes_at' | 'registration_retention_days' | 'status' | 'registration_rules'
@@ -44,7 +45,7 @@ type Result = { status: RegistrationStatus; ticket_token: string; mailed: boolea
  * Registrace na akci (EVT-002/003/005/008/036/038/039, CUST-002). Funguje bez účtu; přihlášenému
  * se údaje předvyplní a platí členská cena. Honeypot je skrytý pro lidi i čtečky.
  */
-export default function RegistrationPanel({ event, window: regWindow, stats, privateToken }: Props) {
+export default function RegistrationPanel({ newsletter, event, window: regWindow, stats, privateToken }: Props) {
   const lang = useLang();
   const dict = useDictionary();
   const t = dict.eventsPage.registration;
@@ -59,6 +60,7 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
   const [guestNames, setGuestNames] = useState('');
   const [teamName, setTeamName] = useState('');
   const [photoConsent, setPhotoConsent] = useState(false);
+  const [optIn, setOptIn] = useState(false);
   const [code, setCode] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -144,6 +146,7 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
           ...(rules.require_photo_consent ? { photo_consent: photoConsent } : {}),
           ...(code.trim() ? { code: code.trim().toUpperCase() } : {}),
           ...(privateToken ? { token: privateToken } : {}),
+          ...(optIn ? { newsletter: true } : {}),
           [REGISTRATION_HONEYPOT]: honeypot,
         }),
       });
@@ -327,6 +330,12 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
               </label>
               {errors.photo ? <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{errors.photo}</p> : null}
             </div>
+          ) : null}
+          {newsletter ? (
+            <label className="flex items-start gap-3 text-sm font-bold text-black dark:text-white">
+              <input type="checkbox" className={`${checkboxClass} mt-0.5`} checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
+              <span>{t.newsletterOptIn}</span>
+            </label>
           ) : null}
           <div>
             <label htmlFor={ids.consent} className="flex items-start gap-3 text-sm font-bold text-black dark:text-white">

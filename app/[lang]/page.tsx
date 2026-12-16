@@ -10,9 +10,20 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { getContent, getReadableModules, getReaderSupabase, listArticles, listEvents } from '@/lib/public-content';
 import { addDays, formatDay, itemTitle, todayPrague } from '@/lib/calendar';
 import { readCalendarItems } from '@/lib/calendar-server';
+import { getServerSupabase } from '@/lib/supabase-server';
 import { buildSpayd, isValidIban } from '@/lib/spayd';
 
 export const dynamic = 'force-dynamic';
+
+async function loadSocialPicks(): Promise<{ title: string; image: string; url: string }[]> {
+  // Vědomá výjimka z pravidla 7: jen zveřejněné příspěvky označené pro homepage; chyba = bez sekce.
+  try {
+    const { data } = await getServerSupabase().from('pr_posts').select('title, image, url').eq('show_on_home', true).eq('stage', 'published').neq('image', '').neq('url', '').order('publish_at', { ascending: false }).limit(9);
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Homepage (WEB-001, WEB-049): hero, nejbližší akce a nejnovější aktuality (jen když je modul pro návštěvníka
@@ -27,7 +38,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const contactEmail = dict.footer.contactEmail;
 
   const supabase = await getReaderSupabase();
-  const readable = await getReadableModules(['events', 'news', 'contact', 'calendar'], supabase);
+  const readable = await getReadableModules(['events', 'news', 'contact', 'calendar', 'newsletter'], supabase);
+  // Ručně vybrané příspěvky z Instagramu (COM-049); bez napojení na cizí API.
+  const social = readable.has('newsletter') ? await loadSocialPicks() : [];
   const today = todayPrague();
   const [events, articles, support, week] = await Promise.all([
     readable.has('events') ? listEvents({ scope: 'upcoming', limit: 3, client: supabase }) : Promise.resolve([]),
@@ -167,6 +180,22 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       ) : null}
 
       {support ? <SupportSection support={support} lang={lang} dict={dict} /> : null}
+
+      {social.length ? (
+        <section aria-labelledby="instagram-title" className="mx-auto max-w-6xl px-6 py-14">
+          <h2 id="instagram-title" className="mb-6 text-3xl font-extrabold tracking-tight text-black dark:text-white">{dict.newsletterPage.instagram}</h2>
+          <ul className="grid grid-cols-3 gap-3">
+            {social.map((post) => (
+              <li key={post.url}>
+                <a href={post.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border-2 border-black hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- adresa obrázku ze správy PR */}
+                  <img src={post.image} alt={post.title} loading="lazy" className="aspect-square w-full object-cover" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* --- CTA / KONTAKT --- */}
       <section

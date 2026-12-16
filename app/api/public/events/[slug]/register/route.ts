@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import type { SiteModule } from '@/lib/content';
+import { subscribe } from '@/lib/newsletter-server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
@@ -30,6 +32,7 @@ const Body = z
     guest_names: z.string().trim().max(500).optional(),
     team_name: z.string().trim().min(2).max(60).optional(),
     photo_consent: z.boolean().optional(),
+    newsletter: z.boolean().optional(),
     code: z.string().trim().toUpperCase().regex(CODE_RE).optional().or(z.literal('')),
     /** Tajný token neveřejné akce (EVT-037). */
     token: z.string().max(64).optional(),
@@ -154,6 +157,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (regError) throw regError;
     const ticketEvent = await loadTicketEvent(event.id);
     const mailed = ticketEvent ? await sendTicketMail('registered', reg, ticketEvent) : false;
+
+    // Dobrovolný odběr novinek (COM-030): jen se zapnutým modulem a vždy s potvrzením e-mailem.
+    if (body.newsletter && (await getModuleAccess('newsletter' as SiteModule)) === 'ok') {
+      await subscribe({ email: body.email, name: body.full_name, lang: body.lang, source: 'event' }).catch((e) => console.error('[events/register] newsletter:', e instanceof Error ? e.message : e));
+    }
 
     await logSystemAction({ action: 'event_registration.created', targetType: 'event', targetId: event.id, details: { registration_id: result.id, status: result.status, mailed } });
     return NextResponse.json({ ok: true, status: result.status, ticket_token: result.ticket_token, mailed }, { status: 201, headers: NO_STORE_HEADERS });

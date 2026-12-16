@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `036_office.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `037_comms.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `036_office.sql` (moduly Kalendář, Schránka d
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 420 |
+| `[DONE]` | 465 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 364 |
+| `[TODO-2]` | 319 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); u komunikace chybí push/SMS (COM-025) a interní chat (COM-043, čeká na rozhodnutí). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -276,7 +276,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
 - `[DONE]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Kredit členů z přeplatků a refundací; pokladník jím uhradí další registraci (merch až s e-shopem).
 - `[TODO-2]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — E2E šifrovaný chat (nový modul).
-- `[TODO-2]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Instagram feed na homepage (Meta API zdarma; nový modul).
+- `[DONE]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Ručně vybrané příspěvky (obrázek a odkaz) na homepage, bez napojení na Instagram API.
 - `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
 - `[TODO-2]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
 - `[DONE]` **VOT-023** (Hlasování, ankety & komunita) Zapisování a správa plných mocí pro hlasování na valné hromadě (kdo zastupuje koho) — **Zadání:** nastavení volitelné v adminu — Plné moci pro schůzi (volitelné, nejvýš dvě na zmocněnce), hlas za zmocnitele vynucuje cast_vote().
@@ -541,52 +541,52 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **FIN-049** (Finance, platby & účetnictví) Archivace účetních dokladů se zákonnou dobou uchování (5–10 let) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-050** (Finance, platby & účetnictví) Jednoduchý přehled 'Kolik nás stojí provoz webu a IT ročně' v adminu — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **COM-001** (Mailcow, newslettery & PR) Spolehlivé odesílání transakčních e-mailů z webu přes vlastní Mailcow (mail.pupen.org) — Transakční e-maily přes Mailcow / SMTP (`lib/mailer.ts`).
-- `[TODO-2]` **COM-002** (Mailcow, newslettery & PR) Newsletter systém na webu (přihlášení k odběru, správa kontaktů, rozesílky) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-003** (Mailcow, newslettery & PR) Redakční kalendář pro PR aktivity (plánování postů na IG, FB, web, Discord, nástěnky) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-004** (Mailcow, newslettery & PR) Správa PR aktivit a kampaní (přiřazení grafika, copywritera, schválení textů) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-005** (Mailcow, newslettery & PR) Propojení s Mailcow API pro zakládání a správu e-mailových schránek (@pupen.org) z adminu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-006** (Mailcow, newslettery & PR) Správa e-mailových aliasů a distribučních skupin (např. vybor@pupen.org, pr@pupen.org) z adminu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-007** (Mailcow, newslettery & PR) Monitoring stavu Mailcow, SSL certifikátů a doručitelnosti (SPF/DKIM/DMARC/blacklisty) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-008** (Mailcow, newslettery & PR) Double opt-in (potvrzení e-mailu) a snadné odhlášení jedním klikem (List-Unsubscribe) u newsletteru — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-009** (Mailcow, newslettery & PR) Segmentace odběratelů newsletteru (členové, prváci, studenti FAPPZ, alumni, partneři) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-010** (Mailcow, newslettery & PR) Vizuální drag & drop nebo blokový editor newsletterů přímo v adminu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-011** (Mailcow, newslettery & PR) Statistiky newsletterů (počet doručených, open rate, prokliky na odkazy, odhlášení) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-012** (Mailcow, newslettery & PR) A/B testování předmětu newsletteru na malém vzorku odběratelů — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-013** (Mailcow, newslettery & PR) Throttling (postupné rozesílání hromadných mailů v dávkách) pro ochranu Mailcow IP — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-014** (Mailcow, newslettery & PR) Automatické zpracování nedoručitelných e-mailů (hard bounce -> označit kontakt jako neplatný) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-015** (Mailcow, newslettery & PR) Plánování odeslání newsletteru na konkrétní datum a hodinu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-016** (Mailcow, newslettery & PR) Archiv minulých newsletterů dostupný online na webu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-017** (Mailcow, newslettery & PR) Workflow pro tvorbu PR příspěvku: Zadání -> Grafika -> Text -> Schválení -> Publikováno — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-018** (Mailcow, newslettery & PR) Knihovna schválených hashtagů, bio textů a popisků pro Instagram/Facebook/LinkedIn — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-019** (Mailcow, newslettery & PR) Generátor UTM odkazů přímo v PR modulu (pro měření, kolik lidí přišlo z IG vs. plakátu) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-020** (Mailcow, newslettery & PR) Evidence fyzických plakátů a nástěnek na FAPPZ/kolejích (kde co visí a kdy sundat) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-021** (Mailcow, newslettery & PR) Tiskové zprávy a podklady pro oddělení komunikace FAPPZ (Mgr. Nejedlá) / iZUN — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-022** (Mailcow, newslettery & PR) Webový klient / rychlý odkaz na SOGo webmail přímo v členské liště portálu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-023** (Mailcow, newslettery & PR) Generátor jednotných e-mailových podpisů pro členy výboru (HTML pro Outlook/Thunderbird/Apple Mail) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-024** (Mailcow, newslettery & PR) Návod a automatický konfigurační profil (Autodiscover / .mobileconfig) pro nastavení mailu Pupen — Nový modul Newsletter, PR & Mailcow.
+- `[DONE]` **COM-002** (Mailcow, newslettery & PR) Newsletter systém na webu (přihlášení k odběru, správa kontaktů, rozesílky) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-003** (Mailcow, newslettery & PR) Redakční kalendář pro PR aktivity (plánování postů na IG, FB, web, Discord, nástěnky) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-004** (Mailcow, newslettery & PR) Správa PR aktivit a kampaní (přiřazení grafika, copywritera, schválení textů) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-005** (Mailcow, newslettery & PR) Propojení s Mailcow API pro zakládání a správu e-mailových schránek (@pupen.org) z adminu — Správa schránek a aliasů přes Mailcow API (jen superadmin); potřebuje MAILCOW_API_URL a MAILCOW_API_KEY, bez nich je vypnutá. Neověřeno proti živému serveru.
+- `[DONE]` **COM-006** (Mailcow, newslettery & PR) Správa e-mailových aliasů a distribučních skupin (např. vybor@pupen.org, pr@pupen.org) z adminu — Správa schránek a aliasů přes Mailcow API (jen superadmin); potřebuje MAILCOW_API_URL a MAILCOW_API_KEY, bez nich je vypnutá. Neověřeno proti živému serveru.
+- `[DONE]` **COM-007** (Mailcow, newslettery & PR) Monitoring stavu Mailcow, SSL certifikátů a doručitelnosti (SPF/DKIM/DMARC/blacklisty) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-008** (Mailcow, newslettery & PR) Double opt-in (potvrzení e-mailu) a snadné odhlášení jedním klikem (List-Unsubscribe) u newsletteru — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-009** (Mailcow, newslettery & PR) Segmentace odběratelů newsletteru (členové, prváci, studenti FAPPZ, alumni, partneři) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-010** (Mailcow, newslettery & PR) Vizuální drag & drop nebo blokový editor newsletterů přímo v adminu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-011** (Mailcow, newslettery & PR) Statistiky newsletterů (počet doručených, open rate, prokliky na odkazy, odhlášení) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-012** (Mailcow, newslettery & PR) A/B testování předmětu newsletteru na malém vzorku odběratelů — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-013** (Mailcow, newslettery & PR) Throttling (postupné rozesílání hromadných mailů v dávkách) pro ochranu Mailcow IP — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-014** (Mailcow, newslettery & PR) Automatické zpracování nedoručitelných e-mailů (hard bounce -> označit kontakt jako neplatný) — Zpracování hlášení o nedoručení z IMAP (BOUNCE_IMAP_*); neověřeno proti živé schránce.
+- `[DONE]` **COM-015** (Mailcow, newslettery & PR) Plánování odeslání newsletteru na konkrétní datum a hodinu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-016** (Mailcow, newslettery & PR) Archiv minulých newsletterů dostupný online na webu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-017** (Mailcow, newslettery & PR) Workflow pro tvorbu PR příspěvku: Zadání -> Grafika -> Text -> Schválení -> Publikováno — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-018** (Mailcow, newslettery & PR) Knihovna schválených hashtagů, bio textů a popisků pro Instagram/Facebook/LinkedIn — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-019** (Mailcow, newslettery & PR) Generátor UTM odkazů přímo v PR modulu (pro měření, kolik lidí přišlo z IG vs. plakátu) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-020** (Mailcow, newslettery & PR) Evidence fyzických plakátů a nástěnek na FAPPZ/kolejích (kde co visí a kdy sundat) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-021** (Mailcow, newslettery & PR) Tiskové zprávy a podklady pro oddělení komunikace FAPPZ (Mgr. Nejedlá) / iZUN — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-022** (Mailcow, newslettery & PR) Webový klient / rychlý odkaz na SOGo webmail přímo v členské liště portálu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-023** (Mailcow, newslettery & PR) Generátor jednotných e-mailových podpisů pro členy výboru (HTML pro Outlook/Thunderbird/Apple Mail) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-024** (Mailcow, newslettery & PR) Návod a automatický konfigurační profil (Autodiscover / .mobileconfig) pro nastavení mailu Pupen — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[TODO-2]` **COM-025** (Mailcow, newslettery & PR) Interní oznamovací SMS / Push notifikace pro urgentní situace na akci — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-026** (Mailcow, newslettery & PR) Správa kontaktů na média, fakultní PR a ostatní spolky ČZU na jednom místě — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-027** (Mailcow, newslettery & PR) Automatické sestavení měsíčního newsletteru z nově přidaných akcí a článků na webu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-028** (Mailcow, newslettery & PR) Náhled, jak bude PR příspěvek vypadat na Instagramu / Facebooku / LinkedInu — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-029** (Mailcow, newslettery & PR) Evidence spoluprací s influencery / studentskými ambasadory a iZUN — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-030** (Mailcow, newslettery & PR) Možnost sbírat e-maily do newsletteru přímo při registraci na akci (opt-in checkbox) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-031** (Mailcow, newslettery & PR) Automatická uvítací série (2–3 e-maily) pro nové odběratele / prváky — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-032** (Mailcow, newslettery & PR) Správa interních oznámení pro členy (oddělené od veřejného newsletteru) — Nový modul Interní nástěnka s potvrzením přečtení.
-- `[TODO-2]` **COM-033** (Mailcow, newslettery & PR) Potvrzení doručení pozvánky na valnou hromadu (log odeslání dle stanov) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-034** (Mailcow, newslettery & PR) Sdílená schránka (Shared Inbox) v adminu pro vyřizování info@pupen.org více lidmi — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
-- `[TODO-2]` **COM-035** (Mailcow, newslettery & PR) Předpřipravené rychlé odpovědi (Canned responses) pro časté dotazy na info@pupen.org — Nový modul Tikety (kontaktní zprávy jako ticketing, SLA).
-- `[TODO-2]` **COM-036** (Mailcow, newslettery & PR) Přehled PR výkonnosti jednotlivých akcí (dosah, prokliky, konverze na přihlášku) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-037** (Mailcow, newslettery & PR) Knihovna fotek a videí pro PR s vyhledáváním podle štítků ('lidé', 'pivo', 'přednáška', 'FAPPZ') — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-038** (Mailcow, newslettery & PR) Hlídání souhlasu se zveřejněním u fotek v PR knihovně — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-039** (Mailcow, newslettery & PR) Kalendář významných dnů a svátků pro PR inspiraci (Den studentstva, Den zvířat, Den Země) — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-041** (Mailcow, newslettery & PR) Automatické generování 'Save the date' grafiky a textů po založení nové akce — Modul PR & redakční kalendář.
-- `[TODO-2]` **COM-042** (Mailcow, newslettery & PR) Sledování zmínek o Pupenu na webu/médiích (archiv odkazů a článků 'Napsali o nás') — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-044** (Mailcow, newslettery & PR) Možnost poslat zprávu všem členům konkrétního pracovního týmu z jednoho formuláře — Nový modul Pracovní týmy.
-- `[TODO-2]` **COM-045** (Mailcow, newslettery & PR) Automatické zasílání shrnutí týdne ('Weekly digest') členům výboru každé pondělí ráno — Weekly digest pro výbor e-mailem (bez Discordu); modul Notifikace.
+- `[DONE]` **COM-026** (Mailcow, newslettery & PR) Správa kontaktů na média, fakultní PR a ostatní spolky ČZU na jednom místě — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-027** (Mailcow, newslettery & PR) Automatické sestavení měsíčního newsletteru z nově přidaných akcí a článků na webu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-028** (Mailcow, newslettery & PR) Náhled, jak bude PR příspěvek vypadat na Instagramu / Facebooku / LinkedInu — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-029** (Mailcow, newslettery & PR) Evidence spoluprací s influencery / studentskými ambasadory a iZUN — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-030** (Mailcow, newslettery & PR) Možnost sbírat e-maily do newsletteru přímo při registraci na akci (opt-in checkbox) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-031** (Mailcow, newslettery & PR) Automatická uvítací série (2–3 e-maily) pro nové odběratele / prváky — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-032** (Mailcow, newslettery & PR) Správa interních oznámení pro členy (oddělené od veřejného newsletteru) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-033** (Mailcow, newslettery & PR) Potvrzení doručení pozvánky na valnou hromadu (log odeslání dle stanov) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-034** (Mailcow, newslettery & PR) Sdílená schránka (Shared Inbox) v adminu pro vyřizování info@pupen.org více lidmi — Sdílená schránka info@ přes IMAP (INBOX_IMAP_*) s přidělením, odpovědí a stavem; neověřeno proti živé schránce.
+- `[DONE]` **COM-035** (Mailcow, newslettery & PR) Předpřipravené rychlé odpovědi (Canned responses) pro časté dotazy na info@pupen.org — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-036** (Mailcow, newslettery & PR) Přehled PR výkonnosti jednotlivých akcí (dosah, prokliky, konverze na přihlášku) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-037** (Mailcow, newslettery & PR) Knihovna fotek a videí pro PR s vyhledáváním podle štítků ('lidé', 'pivo', 'přednáška', 'FAPPZ') — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-038** (Mailcow, newslettery & PR) Hlídání souhlasu se zveřejněním u fotek v PR knihovně — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-039** (Mailcow, newslettery & PR) Kalendář významných dnů a svátků pro PR inspiraci (Den studentstva, Den zvířat, Den Země) — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-041** (Mailcow, newslettery & PR) Automatické generování 'Save the date' grafiky a textů po založení nové akce — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-042** (Mailcow, newslettery & PR) Sledování zmínek o Pupenu na webu/médiích (archiv odkazů a článků 'Napsali o nás') — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-044** (Mailcow, newslettery & PR) Možnost poslat zprávu všem členům konkrétního pracovního týmu z jednoho formuláře — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-045** (Mailcow, newslettery & PR) Automatické zasílání shrnutí týdne ('Weekly digest') členům výboru každé pondělí ráno — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[DONE]` **COM-046** (Mailcow, newslettery & PR) Podpora rich-text / obrázků v hlášení ze schránky důvěry — Obrázky v podnětu i odpovědích (max. 3, překódování přes sharp bez EXIF/GPS, šifrované); text s odstavci, bez HTML editoru (záměrně kvůli bezpečnosti).
-- `[TODO-2]` **COM-047** (Mailcow, newslettery & PR) Export kontaktů odběratelů do CSV s respektem k GDPR souhlasům — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-048** (Mailcow, newslettery & PR) Automatické vypnutí newsletteru neaktivním kontaktům, kteří rok neotevřeli žádný mail — Nový modul Newsletter, PR & Mailcow.
-- `[TODO-2]` **COM-050** (Mailcow, newslettery & PR) Šablona pro oslovovací e-mail sponzorům s možností sledovat, zda si ho otevřeli — Nový modul Newsletter, PR & Mailcow.
+- `[DONE]` **COM-047** (Mailcow, newslettery & PR) Export kontaktů odběratelů do CSV s respektem k GDPR souhlasům — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-048** (Mailcow, newslettery & PR) Automatické vypnutí newsletteru neaktivním kontaktům, kteří rok neotevřeli žádný mail — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
+- `[DONE]` **COM-050** (Mailcow, newslettery & PR) Šablona pro oslovovací e-mail sponzorům s možností sledovat, zda si ho otevřeli — Modul Newsletter & PR (`037_comms.sql`, `/newsletter`, Admin → Newsletter & PR), výchozí skrytý.
 - `[TODO-2]` **VOT-015** (Hlasování, ankety & komunita) Studentský 'Box nápadů' s hlasováním (upvotes) pro nejlepší návrhy akcí a zlepšení — Nový modul Box nápadů.
 - `[TODO-2]` **VOT-016** (Hlasování, ankety & komunita) Komunitní nástěnka / inzerce pro studenty FAPPZ (spolubydlení, doučování, spolujízda) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-2]` **VOT-018** (Hlasování, ankety & komunita) Hodnocení a recenze volitelných předmětů na FAPPZ studenty — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).

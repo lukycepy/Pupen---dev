@@ -30,6 +30,8 @@ type MailOptions = {
   attachments?: { filename: string; content: string | Buffer; contentType: string }[];
   /** Adresa pro odpověď (např. odesílatel kontaktního formuláře). */
   replyTo?: string;
+  /** Další hlavičky (List-Unsubscribe u newsletteru). */
+  headers?: Record<string, string>;
 };
 
 async function createTransport(options: MailOptions) {
@@ -70,6 +72,7 @@ export async function sendMail(options: MailOptions) {
     text: options.text,
     html: options.html,
     attachments: options.attachments,
+    headers: options.headers,
     replyTo: options.replyTo,
   };
   try {

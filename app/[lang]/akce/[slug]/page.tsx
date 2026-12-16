@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import type { SiteModule } from '@/lib/content';
+import { getModuleAccess } from '@/lib/public-content';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
@@ -56,6 +58,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /** Detail akce (EVT-042, EVT-035, EVT-037, EVT-045): mapová karta bez vložených map třetích stran, .ics, spolupořadatelé. */
 export default async function EventPage(props: Props) {
+  const newsletterVisible = (await getModuleAccess('newsletter' as SiteModule)) === 'ok';
   const { lang: rawLang, slug } = await props.params;
   const lang = normalizeLocale(rawLang);
   await ensureModuleVisible('events', lang, `/${lang}/akce/${slug}`);
@@ -161,7 +164,7 @@ export default async function EventPage(props: Props) {
 
         <aside className="space-y-6">
           {regWindow !== 'disabled' ? (
-            <RegistrationPanel event={event} window={regWindow} stats={regStats} privateToken={event.visibility === 'private_link' ? token : null} />
+            <RegistrationPanel newsletter={newsletterVisible} event={event} window={regWindow} stats={regStats} privateToken={event.visibility === 'private_link' ? token : null} />
           ) : null}
           <div className="space-y-5 rounded-[2rem] border-2 border-black p-6 dark:border-white">
             <div>

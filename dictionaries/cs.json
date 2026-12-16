@@ -33,7 +33,9 @@
     "inventory": "Půjčovna",
     "finance": "Sbírky",
     "shop": "E-shop",
-    "office": "Potvrzení & grafika"
+    "office": "Potvrzení & grafika",
+    "newsletter": "Newsletter",
+    "notices": "Oznámení a pošta"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -334,7 +336,8 @@
       "inventory": "Sklad & půjčovna",
       "finance": "Finance",
       "shop": "E-shop",
-      "office": "Dokumenty & certifikáty"
+      "office": "Dokumenty & certifikáty",
+      "newsletter": "Newsletter & PR"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -376,7 +379,8 @@
       "inventory": "Sklad & půjčovna",
       "finance": "Finance",
       "shop": "E-shop",
-      "office": "Dokumenty & certifikáty"
+      "office": "Dokumenty & certifikáty",
+      "newsletter": "Newsletter & PR"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -632,7 +636,21 @@
       "office_badges": "Jmenovky",
       "office_flyer": "Letáčky",
       "office_annual": "Výroční zpráva",
-      "office_minutes_pdf": "Zápis do PDF"
+      "office_minutes_pdf": "Zápis do PDF",
+      "pr_save": "Úprava v PR",
+      "pr_delete": "Smazání v PR",
+      "pr_subscribe": "Pozvání k odběru",
+      "pr_test": "Zkušební e-mail",
+      "pr_send": "Rozeslání zprávy",
+      "pr_compose": "Sestavení přehledu",
+      "pr_notice_mail": "Oznámení e-mailem",
+      "pr_team": "Úprava týmu",
+      "pr_reply": "Odpověď z info@",
+      "pr_inbox": "Stav zprávy",
+      "pr_mailbox": "Nová schránka",
+      "pr_mailbox_active": "Zapnutí/vypnutí schránky",
+      "pr_alias": "Nový alias",
+      "pr_alias_delete": "Smazání aliasu"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -2906,6 +2924,210 @@
         "budova": "Budova",
         "osoby": "Osoby"
       }
+    },
+    "pr": {
+      "segmentNames": {
+        "members": "členové",
+        "freshmen": "prváci",
+        "fappz": "studenti FAPPZ",
+        "alumni": "alumni",
+        "partners": "partneři"
+      },
+      "saved": "Uloženo.",
+      "sentCount": "Zařazeno nebo odesláno: {n}",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "duplicate": "Kopie",
+      "deleteConfirm": "Opravdu smazat?",
+      "newCampaign": "Nová zpráva",
+      "compose": "Sestavit měsíční přehled",
+      "sendAt": "Naplánovat na (prázdné = odeslat hned)",
+      "kind": "Typ",
+      "subject": "Předmět",
+      "subjectB": "Předmět B (A/B test, nepovinné)",
+      "abPercent": "Vzorek pro každou variantu (% odběratelů)",
+      "segments": "Segmenty",
+      "recipients": "Adresáti (oddělené čárkou nebo řádkem)",
+      "useTemplate": "Vložit šablonu…",
+      "blockText": "Text bloku",
+      "blockUrl": "Adresa",
+      "up": "Posunout nahoru",
+      "down": "Posunout dolů",
+      "preview": "Náhled",
+      "publicArchive": "Zveřejnit v archivu na webu",
+      "stats": "odesláno {sent} · chyby {failed} · otevřeno {opened} · prokliky {clicked} · odhlášení {unsub}",
+      "test": "Poslat zkušebně mně",
+      "send": "Odeslat",
+      "schedule": "Naplánovat",
+      "sendConfirm": "Opravdu rozeslat?",
+      "scheduleConfirm": "Naplánovat rozeslání?",
+      "deliveryLog": "Log doručení (CSV)",
+      "invite": "Poslat potvrzovací e-mail",
+      "email": "E-mail",
+      "name": "Jméno",
+      "export": "Export aktivních odběratelů (CSV)",
+      "search": "Hledat",
+      "unsubscribe": "Odhlásit",
+      "newPost": "Nový příspěvek",
+      "title": "Název",
+      "campaignName": "Kampaň",
+      "stage": "Fáze",
+      "publishAt": "Termín publikace",
+      "event": "Akce",
+      "designer": "Grafik",
+      "writer": "Copywriter",
+      "brief": "Zadání",
+      "copy": "Text",
+      "hashtags": "Hashtagy",
+      "imageUrl": "Adresa obrázku",
+      "postUrl": "Odkaz na publikovaný příspěvek",
+      "reach": "Dosah",
+      "clicks": "Prokliky",
+      "showOnHome": "Ukázat ve výběru z Instagramu na homepage",
+      "performance": "Výkonnost akcí",
+      "performanceRow": "{title}: dosah {reach}, prokliky {clicks}, přihlášky {registrations}, konverze {rate} %",
+      "saveTheDate": "Save the date",
+      "copyText": "Kopírovat text",
+      "saveTheDateText": "Save the date! {title}. Více: {url}",
+      "utm": "Generátor UTM odkazů",
+      "snippets": "Hashtagy, popisky, rychlé odpovědi a šablony",
+      "tagSearch": "Hledat v knihovně médií (štítek)",
+      "media": "Knihovna fotek a videí",
+      "places": "Plakáty a nástěnky",
+      "overdue": "sundat",
+      "contacts": "Kontakty (média, fakulta, spolky, ambasadoři, sponzoři)",
+      "press": "Tiskové zprávy a „Napsali o nás“",
+      "days": "Významné dny (nejbližší nahoře)",
+      "inboxMissing": "Stahování z info@ není nastavené (INBOX_IMAP_* v prostředí serveru).",
+      "assignee": "Řeší…",
+      "reply": "Odpovědět",
+      "done": "Vyřízeno",
+      "allMembers": "všichni členové",
+      "emailed": "odesláno e-mailem",
+      "emailNow": "Poslat e-mailem",
+      "teams": "Pracovní týmy",
+      "monitoring": "Stav pošty",
+      "missing": "chybí",
+      "certUnknown": "Certifikát se nepodařilo ověřit.",
+      "certDays": "Certifikát platí ještě {n} dní.",
+      "listed": "na blacklistu",
+      "notListed": "v pořádku",
+      "webmail": "Webmail",
+      "mailboxes": "Schránky a aliasy (jen superadmin)",
+      "mailcowMissing": "Mailcow API není nastavené (MAILCOW_API_URL a MAILCOW_API_KEY).",
+      "password": "Heslo nové schránky (zobrazí se jen teď):",
+      "createMailbox": "Založit schránku",
+      "createAlias": "Založit alias",
+      "localPart": "Část před @pupen.org",
+      "alias": "Adresa aliasu",
+      "aliasTargets": "Doručovat na (čárkou)",
+      "toggleConfirm": "Změnit stav schránky?",
+      "disable": "Vypnout",
+      "enable": "Zapnout",
+      "sections": {
+        "campaigns": "Zprávy",
+        "subscribers": "Odběratelé",
+        "posts": "PR plán",
+        "library": "Podklady",
+        "inbox": "info@",
+        "notices": "Oznámení",
+        "mail": "Pošta"
+      },
+      "kinds": {
+        "newsletter": "newsletter",
+        "welcome1": "uvítání 1",
+        "welcome2": "uvítání 2",
+        "welcome3": "uvítání 3",
+        "assembly": "pozvánka na valnou hromadu",
+        "outreach": "oslovení sponzorů"
+      },
+      "statuses": {
+        "draft": "koncept",
+        "scheduled": "naplánováno",
+        "sending": "odesílá se",
+        "sent": "odesláno"
+      },
+      "blocks": {
+        "heading": "Nadpis",
+        "text": "Text",
+        "button": "Tlačítko",
+        "image": "Obrázek",
+        "divider": "Oddělovač"
+      },
+      "subscriberStatuses": {
+        "pending": "čeká na potvrzení",
+        "active": "aktivní",
+        "unsubscribed": "odhlášen",
+        "bounced": "nedoručitelný",
+        "inactive": "neaktivní"
+      },
+      "channels": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "web": "Web",
+        "board": "Nástěnka"
+      },
+      "stages": {
+        "brief": "zadání",
+        "design": "grafika",
+        "copy": "text",
+        "approval": "schválení",
+        "published": "publikováno"
+      },
+      "snippetKinds": {
+        "hashtag": "hashtagy",
+        "bio": "bio",
+        "caption": "popisek",
+        "reply": "rychlá odpověď",
+        "outreach": "oslovení sponzora"
+      },
+      "consents": {
+        "unknown": "souhlas neověřen",
+        "granted": "souhlas máme",
+        "forbidden": "nezveřejňovat"
+      },
+      "contactKinds": {
+        "media": "média",
+        "faculty": "fakulta",
+        "club": "spolek",
+        "ambassador": "ambasador",
+        "sponsor": "sponzor"
+      },
+      "pressKinds": {
+        "release": "tisková zpráva",
+        "mention": "napsali o nás"
+      },
+      "inboxStatuses": {
+        "new": "nová",
+        "open": "řeší se",
+        "done": "vyřízeno"
+      },
+      "fields": {
+        "kind": "Typ",
+        "title": "Název",
+        "body": "Text",
+        "url": "Adresa (https://)",
+        "tags": "Štítky (čárkou)",
+        "consent": "Souhlas se zveřejněním",
+        "note": "Poznámka",
+        "place": "Místo",
+        "what": "Co visí",
+        "hungOn": "Vyvěšeno",
+        "removeOn": "Sundat",
+        "removed": "Sundáno",
+        "name": "Jméno",
+        "org": "Organizace",
+        "email": "E-mail",
+        "phone": "Telefon",
+        "date": "Datum",
+        "public": "Zveřejnit na webu",
+        "day": "Den",
+        "month": "Měsíc",
+        "team": "Komu"
+      }
     }
   },
   "errorPage": {
@@ -3160,7 +3382,8 @@
       "teamNameError": "Vyplň název týmu.",
       "teamSizeError": "Uveď {min} až {max} jmen dalších členů.",
       "errorTeam": "Zkontroluj název týmu a počet členů.",
-      "errorTeamTaken": "Tým s tímto názvem už je přihlášený."
+      "errorTeamTaken": "Tým s tímto názvem už je přihlášený.",
+      "newsletterOptIn": "Chci dostávat novinky Pupenu e-mailem (potvrdíš odkazem, odhlásit jde kdykoli)."
     },
     "filterLabel": "Filtr akcí",
     "dateFrom": "Od data",
@@ -4436,5 +4659,68 @@
       "expirySubject": "Pupen: končí platnost dokumentu {title}",
       "expiryText": "Dokument „{title}“ platí do {date}. {url}"
     }
+  },
+  "newsletterPage": {
+    "title": "Newsletter Pupenu",
+    "email": "E-mail",
+    "name": "Jméno (nepovinné)",
+    "about": "Co tě zajímá",
+    "consent": "Souhlasím se zasíláním novinek. U zpráv měříme otevření a prokliky; odhlásit se můžu jedním klikem.",
+    "subscribe": "Přihlásit k odběru",
+    "checkMail": "Zkontroluj e-mail a potvrď odběr odkazem.",
+    "error": "Něco se nepovedlo, zkus to později.",
+    "badLink": "Odkaz už neplatí.",
+    "archive": "Starší vydání",
+    "noticesTitle": "Oznámení a pošta",
+    "noNotices": "Žádná oznámení.",
+    "webmail": "Otevřít webmail",
+    "signature": "Generátor e-mailového podpisu",
+    "download": "Stáhnout HTML",
+    "mailSetup": "Nastavení pošty v telefonu a počítači",
+    "mailSetupText": "Příchozí: IMAP, mail.pupen.org, port 993, SSL.\nOdchozí: SMTP, mail.pupen.org, port 465, SSL.\nJméno je celá adresa (např. jana@pupen.org).\nOutlook a Thunderbird si nastavení většinou najdou samy (Autodiscover).",
+    "appleProfile": "Profil pro iPhone a Mac",
+    "confirm": {
+      "title": "Potvrzení odběru",
+      "button": "Potvrdit odběr",
+      "done": "Hotovo, budeme psát."
+    },
+    "unsubscribe": {
+      "title": "Odhlášení z odběru",
+      "button": "Odhlásit",
+      "done": "Odhlášeno."
+    },
+    "press": {
+      "release": "Tiskové zprávy",
+      "mention": "Napsali o nás"
+    },
+    "signatureFields": {
+      "name": "Jméno",
+      "role": "Funkce",
+      "email": "E-mail",
+      "phone": "Telefon"
+    },
+    "segments": {
+      "members": "členové",
+      "freshmen": "prváci",
+      "fappz": "studenti FAPPZ",
+      "alumni": "alumni",
+      "partners": "partneři"
+    },
+    "mail": {
+      "confirmSubject": "Potvrď odběr novinek Pupenu",
+      "confirmText": "Odběr potvrdíš na odkazu níže. Pokud jsi o něj nežádal(a), zprávu ignoruj.",
+      "footer": "Tento e-mail dostáváš, protože odebíráš novinky Pupenu.",
+      "unsubscribe": "Odhlásit odběr",
+      "more": "Více",
+      "digestSubject": "Co chystá Pupen",
+      "digestEvents": "Nadcházející akce",
+      "digestNews": "Z aktualit",
+      "boardSubject": "Pupen: přehled týdne",
+      "boardRegistrations": "Nové přihlášky na akce za týden: {n}",
+      "boardInbox": "Nevyřízené zprávy v info@: {n}",
+      "boardTasks": "Úkoly s termínem do týdne:",
+      "boardEvents": "Akce v příštích 14 dnech:"
+    },
+    "instagram": "Z našeho Instagramu"
   }
 }
