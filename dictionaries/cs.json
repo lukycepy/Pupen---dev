@@ -30,7 +30,8 @@
     "trustbox": "Schránka důvěry",
     "polls": "Ankety",
     "partners": "Partneři",
-    "inventory": "Půjčovna"
+    "inventory": "Půjčovna",
+    "finance": "Sbírky"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -328,7 +329,8 @@
       "tasks": "Úkoly",
       "polls": "Ankety",
       "partners": "Partneři",
-      "inventory": "Sklad & půjčovna"
+      "inventory": "Sklad & půjčovna",
+      "finance": "Finance"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -367,7 +369,8 @@
       "tasks": "Úkoly",
       "polls": "Ankety",
       "partners": "Partneři",
-      "inventory": "Sklad & půjčovna"
+      "inventory": "Sklad & půjčovna",
+      "finance": "Finance"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -567,7 +570,30 @@
       "inventory_wish_delete": "Smazání z nákupního seznamu",
       "inventory_config": "Nastavení půjčovny",
       "inventory_loan": "Výpůjčka",
-      "inventory_export": "Export inventury"
+      "inventory_export": "Export inventury",
+      "finance_account": "Úprava účtu",
+      "finance_tx": "Nová transakce",
+      "finance_classify": "Zařazení transakce",
+      "finance_storno": "Storno transakce",
+      "finance_match": "Spárování platby",
+      "finance_overpay": "Řešení přeplatku",
+      "finance_underpaid": "Upozornění na nedoplatek",
+      "finance_refund": "Refundace",
+      "finance_credit_apply": "Úhrada z kreditu",
+      "finance_invoice": "Úprava faktury",
+      "finance_invoice_status": "Stav faktury",
+      "finance_invoice_send": "Odeslání faktury",
+      "finance_reimbursement": "Proplácení",
+      "finance_recurring": "Opakovaný náklad",
+      "finance_recurring_book": "Zaúčtování opakovaného nákladu",
+      "finance_budget": "Rozpočet",
+      "finance_grant": "Grant",
+      "finance_collection": "Sbírka",
+      "finance_event_cash": "Pokladna akce",
+      "finance_lock": "Uzávěrka období",
+      "finance_config": "Nastavení financí",
+      "finance_import": "Import výpisu",
+      "finance_export": "Export financí"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -849,7 +875,18 @@
       "overdue_block": "Nejdřív vrať věci po termínu.",
       "too_many_loans": "Byl dosažen limit aktivních výpůjček.",
       "training_required": "Potvrď nejdřív zaškolení.",
-      "invalid_iban": "IBAN není platný."
+      "invalid_iban": "IBAN není platný.",
+      "period_locked": "Toto účetní období je uzavřené.",
+      "archived_record": "Doklady se nemažou, použij storno.",
+      "insufficient_credit": "Kredit nestačí.",
+      "already_exists": "Takový záznam už existuje.",
+      "no_account": "U registrace není uživatelský účet, kredit nejde připsat.",
+      "mail_failed": "E-mail se nepodařilo odeslat.",
+      "invalid_account": "Číslo účtu nebo IBAN není platné.",
+      "own_request": "Vlastní žádost musí vyřídit někdo jiný.",
+      "second_approver": "Druhé schválení patří předsedkyni (nebo superadminovi), ne stejné osobě.",
+      "empty_statement": "Ve výpisu nebyl nalezen žádný pohyb.",
+      "nothing_to_pay": "Není co proplatit (nebo chybí platná čísla účtů)."
     },
     "editor": {
       "new": "Nový",
@@ -2373,6 +2410,210 @@
       },
       "missing": "Chybí: {list}",
       "listFormat": "Inventurní seznam"
+    },
+    "finance": {
+      "categories": {
+        "refreshments": "Občerstvení",
+        "equipment": "Technika a vybavení",
+        "print_pr": "Tisk a PR",
+        "it": "IT a hosting",
+        "rent": "Pronájmy",
+        "gifts": "Dary",
+        "travel": "Cestovné",
+        "fees": "Poplatky",
+        "tickets": "Vstupné",
+        "merch": "Merch",
+        "membership": "Členské příspěvky",
+        "grant": "Granty",
+        "sponsorship": "Sponzoring",
+        "other": "Ostatní"
+      },
+      "sections": {
+        "overview": "Přehled",
+        "transactions": "Transakce",
+        "payments": "Párování a vratky",
+        "invoices": "Faktury",
+        "claims": "Proplácení",
+        "budget": "Rozpočty",
+        "registers": "Evidence a nastavení"
+      },
+      "activities": {
+        "main": "hlavní (neziskovou)",
+        "side": "vedlejší (hospodářskou)"
+      },
+      "donations": {
+        "money": "finanční dar",
+        "in_kind": "věcný dar",
+        "sponsorship": "sponzorský příspěvek"
+      },
+      "directions": {
+        "issued": "Vydaná",
+        "received": "Přijatá"
+      },
+      "invoiceStatuses": {
+        "open": "otevřená",
+        "paid": "zaplacená",
+        "cancelled": "zrušená"
+      },
+      "claimKinds": {
+        "receipt": "účtenka",
+        "travel": "cestovní náhrada",
+        "advance": "záloha"
+      },
+      "claimStatuses": {
+        "submitted": "podáno",
+        "treasurer": "schválil pokladník",
+        "approved": "k proplacení",
+        "paid": "proplaceno",
+        "settled": "vyúčtováno",
+        "rejected": "zamítnuto"
+      },
+      "kinds": {
+        "bank": "bankovní účet",
+        "cash": "hotovostní pokladna"
+      },
+      "periods": {
+        "monthly": "měsíčně",
+        "yearly": "ročně"
+      },
+      "registers": {
+        "account": "Účty a pokladny",
+        "grant": "Granty a dotace",
+        "collection": "Sbírky",
+        "recurring": "Opakované náklady"
+      },
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "add": "Přidat",
+      "edit": "Upravit",
+      "year": "Rok",
+      "report": "Zpráva pro valnou hromadu",
+      "reportTitle": "Finanční zpráva za rok {year}",
+      "exportError": "Export se nepodařil.",
+      "uploadError": "Přílohu se nepodařilo nahrát.",
+      "imported": "Načteno {added}, přeskočeno {skipped}, spárováno {matched}, v uzavřeném období {locked}.",
+      "nothing": "Nic tu není.",
+      "balances": "Zůstatky",
+      "vat": "Obrat vedlejší činnosti: {turnover} z limitu {limit}.",
+      "vatWarning": "Blíží se limit pro registraci k DPH",
+      "itCost": "Provoz webu a IT: utraceno {spent}, plánováno ročně {planned}.",
+      "cashflowMonths": "Cashflow po měsících",
+      "cashflowSemesters": "Cashflow po semestrech",
+      "income": "Příjmy",
+      "expense": "Výdaje",
+      "result": "Výsledek",
+      "receivables": "Pohledávky",
+      "payables": "Závazky",
+      "exports": "Export pro účetní",
+      "period": "Období (RRRR nebo RRRR-MM)",
+      "exportCsv": "CSV pohyby",
+      "exportZip": "ZIP s doklady",
+      "newTx": "Nový pohyb",
+      "account": "Účet",
+      "date": "Datum",
+      "signedAmount": "Částka (výdaj se záporným znaménkem)",
+      "amount": "Částka",
+      "description": "Popis",
+      "counterparty": "Protistrana",
+      "vs": "Variabilní symbol",
+      "category": "Kategorie",
+      "activity": "Činnost",
+      "event": "Akce",
+      "project": "Projekt / středisko",
+      "grant": "Grant",
+      "eligible": "Uznatelný náklad grantu",
+      "collection": "Sbírka",
+      "donation": "Dar",
+      "importTitle": "Import bankovního výpisu",
+      "importHint": "CSV, GPC (ABO) nebo MT940. Duplicity se přeskočí, platby se spárují podle VS.",
+      "format": "Formát",
+      "search": "Hledat",
+      "attachment": "Příloha {n}",
+      "addAttachment": "Přidat přílohu",
+      "classify": "Zařadit",
+      "storno": "Storno",
+      "stornoConfirm": "Vytvořit opačný zápis k této transakci?",
+      "unmatched": "Nespárované příchozí platby",
+      "matchWith": "Spárovat s",
+      "match": "Spárovat",
+      "differences": "Přeplatky a nedoplatky",
+      "overpaid": "přeplatek",
+      "underpaid": "nedoplatek",
+      "toCredit": "Připsat jako kredit",
+      "refundDiff": "Zaevidovat vrácení",
+      "notify": "Upozornit e-mailem",
+      "refundsTitle": "Refundace za zrušené registrace",
+      "refundToAccount": "Zaevidovat vrácení z účtu",
+      "reason": "Důvod refundace",
+      "creditTitle": "Kredit členů",
+      "creditBalance": "kredit {amount}",
+      "payByCredit": "Uhradit z kreditu",
+      "creditTotal": "Nevyčerpaný kredit celkem: {amount}",
+      "newInvoice": "Nová faktura / výzva k platbě",
+      "direction": "Směr",
+      "number": "Číslo",
+      "partner": "Partner",
+      "email": "E-mail",
+      "ico": "IČO",
+      "accountNumber": "Číslo účtu",
+      "issuedOn": "Vystaveno",
+      "dueOn": "Splatnost",
+      "sepa": "Hromadný příkaz (SEPA XML)",
+      "print": "Tisk",
+      "send": "Poslat e-mailem",
+      "markPaid": "Zaplaceno z vybraného účtu",
+      "cancelInvoice": "Zrušit fakturu",
+      "invoiceTitle": "Faktura / výzva k platbě",
+      "payQr": "QR platba",
+      "claimsHint": "Dvě schválení: pokladník a potom předsedkyně. Vlastní žádost vyřizuje někdo jiný.",
+      "approveTreasurer": "Schválit (pokladník)",
+      "approveChair": "Schválit (předsedkyně)",
+      "reject": "Zamítnout",
+      "pay": "Proplaceno z vybraného účtu",
+      "settle": "Vyúčtovat zálohu",
+      "settlePrompt": "Kolik se ze zálohy skutečně utratilo (Kč)?",
+      "duplicate": "Možná duplicita: stejná částka a datum",
+      "wholeYear": "Roční rozpočet {year}",
+      "planned": "Plán",
+      "over": "Překročeno",
+      "eventResult": "Akce: příjmy {income}, výdaje {expense}.",
+      "eventCash": "Pokladna akce a bod zvratu",
+      "breakEven": "K pokrytí nákladů je potřeba prodat nejméně {n} lístků.",
+      "neverBreakEven": "Při této ceně se náklady nepokryjí.",
+      "cashBefore": "Stav pokladny před akcí",
+      "cashRevenue": "Tržba na akci",
+      "cashDeposited": "Odvedeno do banky",
+      "ticketPrice": "Cena lístku",
+      "unitCost": "Náklad na osobu",
+      "note": "Poznámka",
+      "name": "Název",
+      "kind": "Typ",
+      "iban": "IBAN",
+      "opening": "Počáteční zůstatek",
+      "active": "Aktivní",
+      "provider": "Poskytovatel",
+      "from": "Od",
+      "to": "Do",
+      "grantDrawn": "čerpáno {used} z {total}",
+      "titleCs": "Název (česky)",
+      "titleEn": "Název (anglicky)",
+      "descriptionCs": "Popis (česky)",
+      "descriptionEn": "Popis (anglicky)",
+      "target": "Cílová částka",
+      "isPublic": "Zveřejnit",
+      "periodicity": "Perioda",
+      "book": "Zaúčtovat z účtu",
+      "locking": "Uzavřená období",
+      "lockingHint": "Uzavřený měsíc nejde měnit. Odemknout ho smí jen superadmin.",
+      "lock": "Uzavřít měsíc",
+      "unlock": "Odemknout",
+      "settings": "Nastavení financí",
+      "treasurerEmails": "E-maily pokladníka (oddělené čárkou)",
+      "chair": "Předsedkyně (druhé schválení)",
+      "vatLimit": "Limit obratu pro DPH",
+      "travelRate": "Cestovní náhrada (Kč/km)",
+      "creditorName": "Název spolku na dokladech"
     }
   },
   "errorPage": {
@@ -3665,6 +3906,89 @@
       "returnSoon": "Zítra končí výpůjčka, nezapomeň vrátit.",
       "overdue": "Výpůjčka je po termínu, vrať prosím věci.",
       "term": "Termín: {from} – {to}"
+    }
+  },
+  "claimsPage": {
+    "categories": {
+      "refreshments": "Občerstvení",
+      "equipment": "Technika a vybavení",
+      "print_pr": "Tisk a PR",
+      "it": "IT a hosting",
+      "rent": "Pronájmy",
+      "gifts": "Dary",
+      "travel": "Cestovné",
+      "fees": "Poplatky",
+      "tickets": "Vstupné",
+      "merch": "Merch",
+      "membership": "Členské příspěvky",
+      "grant": "Granty",
+      "sponsorship": "Sponzoring",
+      "other": "Ostatní"
+    },
+    "title": "Proplácení a zálohy",
+    "signIn": "Přihlas se a podej žádost.",
+    "loading": "Načítám…",
+    "membersOnly": "Proplácení je jen pro členy spolku.",
+    "credit": "Máš u spolku kredit {amount}.",
+    "kind": "Druh žádosti",
+    "km": "Ujeté kilometry ({rate} Kč/km)",
+    "amount": "Částka (Kč)",
+    "category": "Kategorie",
+    "date": "Datum nákupu nebo cesty",
+    "event": "Akce",
+    "account": "Číslo účtu",
+    "note": "Za co to bylo",
+    "receipts": "Fotky nebo PDF účtenek",
+    "submit": "Odeslat žádost",
+    "sent": "Žádost odeslána.",
+    "duplicateConfirm": "Žádost se stejnou částkou a datem už existuje. Odeslat i tak?",
+    "kinds": {
+      "receipt": "Proplacení účtenky",
+      "travel": "Cestovní náhrada",
+      "advance": "Záloha na nákup"
+    },
+    "statuses": {
+      "submitted": "čeká na pokladníka",
+      "treasurer": "čeká na předsedkyni",
+      "approved": "schváleno, čeká na platbu",
+      "paid": "proplaceno",
+      "settled": "vyúčtováno",
+      "rejected": "zamítnuto"
+    },
+    "errors": {
+      "generic": "Něco se nepovedlo.",
+      "invalid_input": "Zkontroluj zadané údaje.",
+      "invalid_account": "Číslo účtu není platné.",
+      "duplicate": "Žádost nebyla odeslána.",
+      "rate_limited": "Příliš mnoho pokusů, zkus to později.",
+      "file_too_large": "Soubory jsou příliš velké."
+    }
+  },
+  "collectionsPage": {
+    "title": "Sbírky",
+    "empty": "Zrovna žádná sbírka neběží.",
+    "raised": "Vybráno {raised} z {target} ({percent} %)"
+  },
+  "financeMail": {
+    "underpaid": {
+      "subject": "Pupen: chybí část platby",
+      "text": "Ahoj, u platby s VS {vs} chybí {amount}. Pošli prosím doplatek se stejným variabilním symbolem."
+    },
+    "reminder": {
+      "subject": "Pupen: faktura po splatnosti",
+      "text": "Dobrý den, faktura {number} na {amount} byla splatná {due} (VS {vs}). Prosíme o úhradu. Pokud už odešla, zprávu neřešte."
+    },
+    "invoice": {
+      "subject": "Pupen: výzva k platbě",
+      "text": "Dobrý den, posíláme výzvu k platbě {number}: {amount}, splatnost {due}, účet {account}, VS {vs}. Děkujeme."
+    },
+    "payable": {
+      "subject": "Pupen: čeká platba",
+      "text": "Čeká {what} na {amount}, datum {due}. Najdeš ji v Administrace → Finance."
+    },
+    "recurring": {
+      "subject": "Pupen: blíží se opakovaný náklad",
+      "text": "{name}: {amount}, splatnost {due}."
     }
   }
 }

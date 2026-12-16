@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kód je lokálně vygenerované data URI */
+import type { SiteModule } from '@/lib/content';
 import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -134,6 +135,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
 
   const canDocs = isMember || documents.length > 0;
   const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
+  const financeVisible = (await getModuleAccess('finance' as SiteModule)) === 'ok';
   const requested = parseMemberSection(sekce);
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
   const active: MemberSection =
@@ -149,6 +151,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       votingVisible={votingVisible}
       showDocuments={canDocs}
       calendarVisible={calendarVisible}
+      financeVisible={financeVisible}
       isStaff={isStaff(session.profile)}
       title={active === 'prehled' ? fmt(t.title, { name }) : t.sections[active]}
       subtitle={active === 'prehled' ? t.subtitle : undefined}

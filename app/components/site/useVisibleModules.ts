@@ -40,6 +40,7 @@ export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Se
     visible.has('trustbox') ? { key: 'trustbox', href: `/${lang}/schranka-duvery`, label: dict.trustbox, primary: false } : null,
     visible.has('partners') ? { key: 'partners', href: `/${lang}/partneri`, label: dict.partners, primary: false } : null,
     visible.has('inventory') ? { key: 'inventory', href: `/${lang}/pujcovna`, label: dict.inventory, primary: false } : null,
+    visible.has('finance') ? { key: 'finance', href: `/${lang}/sbirky`, label: dict.finance, primary: false } : null,
     visible.has('polls') ? { key: 'polls', href: `/${lang}/ankety`, label: dict.polls, primary: false } : null,
     visible.has('clubroom') ? { key: 'clubroom', href: `/${lang}/klubovna`, label: dict.clubroom, primary: false } : null,
     { key: 'contact', href: visible.has('contact') ? `/${lang}/kontakt` : `/${lang}#kontakt`, label: dict.contact, primary: true },

@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `033_inventory.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `034_finance.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `033_inventory.sql` (moduly Kalendář, Schránk
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 293 |
+| `[DONE]` | 338 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 491 |
+| `[TODO-2]` | 446 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); INV-050 se udělá s e-shopem. Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); INV-050 se udělá s e-shopem; FIN-021/022 (platební brána) jsou placená služba (CUST-005). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -272,9 +272,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Modul Schránka důvěry (migrace 014): `/schranka-duvery` bez přihlášení, e-mail *.czu.cz se neukládá (jen se na něj pošle kód, který zároveň ověřuje), výzva řešitele k dobrovolnému doplnění údajů (formulář s vybranými poli).
 - `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
 - `[TODO-2]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Nový modul E-shop včetně předobjednávek.
-- `[TODO-2]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[DONE]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Napojení na Fio API (jen s FIO_API_TOKEN); na živém API neověřeno.
 - `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
-- `[TODO-2]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[DONE]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Kredit členů z přeplatků a refundací; pokladník jím uhradí další registraci (merch až s e-shopem).
 - `[TODO-2]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — E2E šifrovaný chat (nový modul).
 - `[TODO-2]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Instagram feed na homepage (Meta API zdarma; nový modul).
 - `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
@@ -496,50 +496,50 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SHP-043** (E-shop, merch & poukazy) Automatický export prodejů za měsíc do účetního modulu — Nový modul E-shop & poukazy.
 - `[TODO-2]` **SHP-044** (E-shop, merch & poukazy) Hlasování studentů o příštím designu merche přímo v sekci e-shopu — Nový modul E-shop & poukazy.
 - `[TODO-2]` **SHP-045** (E-shop, merch & poukazy) Možnost celý e-shop mimo sezónu jedním klikem přepnout do režimu 'Připravujeme další drop' — Nový modul E-shop & poukazy.
-- `[TODO-2]` **FIN-001** (Finance, platby & účetnictví) Základní integrace plateb a párování plateb v systému — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-002** (Finance, platby & účetnictví) Interní nástroje pro evidenci financí a účetnictví spolku — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-003** (Finance, platby & účetnictví) Generování českých QR plateb (SPAYD) s unikátním variabilním symbolem pro každou platbu — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-004** (Finance, platby & účetnictví) Automatické párování příchozích plateb přes IMAP parsování bankovních e-mailů (např. Air Bank / Fio) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-006** (Finance, platby & účetnictví) Evidence hotovostní pokladny spolku (příjmové a výdajové pokladní doklady) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-007** (Finance, platby & účetnictví) Modul proplácení účtenek členům (nahrání fotky účtenky, částka, akce, číslo účtu člena) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-008** (Finance, platby & účetnictví) Schvalovací workflow pro proplácení účtenek (Pokladník -> Předsedkyně -> Proplaceno) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-009** (Finance, platby & účetnictví) Generování hromadného platebního příkazu (ABO / SEPA XML) pro import do banky — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-010** (Finance, platby & účetnictví) Přiřazování příjmů a výdajů k jednotlivým akcím a projektům (střediskové účetnictví) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-011** (Finance, platby & účetnictví) Plánování rozpočtu akce vs. skutečné čerpání v reálném čase (s varováním při překročení) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-012** (Finance, platby & účetnictví) Roční rozpočet celého spolku s přehledem čerpání po kategoriích — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-013** (Finance, platby & účetnictví) Vystavování faktur / výzev k platbě (např. sponzorům, partnerům za propagaci) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-014** (Finance, platby & účetnictví) Hlídání splatnosti vystavených faktur a automatické upomínky partnerům — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-015** (Finance, platby & účetnictví) Evidence přijatých faktur od dodavatelů s termínem splatnosti a upozorněním pokladníkovi — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-016** (Finance, platby & účetnictví) Sledování čerpání grantů a dotací z FAPPZ/ČZU včetně uznatelných nákladů — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-017** (Finance, platby & účetnictví) Export všech dokladů a tabulky pohybů do ZIP balíčku pro účetní (měsíční/roční uzávěrka) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-018** (Finance, platby & účetnictví) Ruční párování nespárovaných plateb (když student zapomene nebo splete variabilní symbol) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-019** (Finance, platby & účetnictví) Řešení přeplatků a nedoplatků (upozornění, vrácení rozdílu nebo kredit) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-020** (Finance, platby & účetnictví) Podpora více bankovních účtů (např. běžný účet, transparentní účet, spořicí účet) — Nový modul Finance & účetnictví.
+- `[DONE]` **FIN-001** (Finance, platby & účetnictví) Základní integrace plateb a párování plateb v systému — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-002** (Finance, platby & účetnictví) Interní nástroje pro evidenci financí a účetnictví spolku — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-003** (Finance, platby & účetnictví) Generování českých QR plateb (SPAYD) s unikátním variabilním symbolem pro každou platbu — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-004** (Finance, platby & účetnictví) Automatické párování příchozích plateb přes IMAP parsování bankovních e-mailů (např. Air Bank / Fio) — Párování z bankovních e-mailů přes IMAP (jen s FIN_IMAP_* a zadaným odesílatelem); na skutečném e-mailu banky neověřeno.
+- `[DONE]` **FIN-006** (Finance, platby & účetnictví) Evidence hotovostní pokladny spolku (příjmové a výdajové pokladní doklady) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-007** (Finance, platby & účetnictví) Modul proplácení účtenek členům (nahrání fotky účtenky, částka, akce, číslo účtu člena) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-008** (Finance, platby & účetnictví) Schvalovací workflow pro proplácení účtenek (Pokladník -> Předsedkyně -> Proplaceno) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-009** (Finance, platby & účetnictví) Generování hromadného platebního příkazu (ABO / SEPA XML) pro import do banky — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-010** (Finance, platby & účetnictví) Přiřazování příjmů a výdajů k jednotlivým akcím a projektům (střediskové účetnictví) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-011** (Finance, platby & účetnictví) Plánování rozpočtu akce vs. skutečné čerpání v reálném čase (s varováním při překročení) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-012** (Finance, platby & účetnictví) Roční rozpočet celého spolku s přehledem čerpání po kategoriích — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-013** (Finance, platby & účetnictví) Vystavování faktur / výzev k platbě (např. sponzorům, partnerům za propagaci) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-014** (Finance, platby & účetnictví) Hlídání splatnosti vystavených faktur a automatické upomínky partnerům — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-015** (Finance, platby & účetnictví) Evidence přijatých faktur od dodavatelů s termínem splatnosti a upozorněním pokladníkovi — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-016** (Finance, platby & účetnictví) Sledování čerpání grantů a dotací z FAPPZ/ČZU včetně uznatelných nákladů — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-017** (Finance, platby & účetnictví) Export všech dokladů a tabulky pohybů do ZIP balíčku pro účetní (měsíční/roční uzávěrka) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-018** (Finance, platby & účetnictví) Ruční párování nespárovaných plateb (když student zapomene nebo splete variabilní symbol) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-019** (Finance, platby & účetnictví) Řešení přeplatků a nedoplatků (upozornění, vrácení rozdílu nebo kredit) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-020** (Finance, platby & účetnictví) Podpora více bankovních účtů (např. běžný účet, transparentní účet, spořicí účet) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[TODO-2]` **FIN-022** (Finance, platby & účetnictví) Automatické účtování a sledování poplatků platební brány — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-023** (Finance, platby & účetnictví) Evidence darů a sponzorských příspěvků (finančních i věcných) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-024** (Finance, platby & účetnictví) Grafy cashflow (příjmy vs. výdaje po měsících a semestrech) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-025** (Finance, platby & účetnictví) Kontrola limitu pro povinnou registraci k DPH / vedlejší činnost spolku (hlídání obratu) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-026** (Finance, platby & účetnictví) Rozlišení hlavní (neziskové) a vedlejší (hospodářské – např. merch) činnosti u každé položky — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-027** (Finance, platby & účetnictví) Uzamykání uzavřených účetních období (nelze zpětně měnit už zaúčtované měsíce) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-028** (Finance, platby & účetnictví) Evidence záloh poskytnutých členům na nákupy před akcí a jejich vyúčtování — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-029** (Finance, platby & účetnictví) Generování finanční zprávy pro valnou hromadu do PDF — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-030** (Finance, platby & účetnictví) Podpora refundací (vrácení platby) s evidencí důvodu a propojením na storno vstupenky — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-031** (Finance, platby & účetnictví) Kontrola bankovního účtu dodavatele / člena (validace formátu českého účtu / IBAN) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-032** (Finance, platby & účetnictví) Opakované pravidelné náklady spolku (VPS Contabo, doména pupen.org, bankovní poplatky) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-033** (Finance, platby & účetnictví) Kategorizace výdajů (občerstvení, technika, tisk/PR, IT/hosting, pronájmy, dary) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-034** (Finance, platby & účetnictví) Kontrola duplicitních účtenek (upozornění na stejnou částku a datum) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-036** (Finance, platby & účetnictví) Přehled nezaplacených závazků a pohledávek na jedné obrazovce — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-037** (Finance, platby & účetnictví) Import bankovních výpisů (CSV / GPC / MT940) jako záložní varianta k automatice — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-038** (Finance, platby & účetnictví) Export podkladů ve formátu pro běžné české účetní programy (Pohoda / Money S3 / CSV) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-039** (Finance, platby & účetnictví) Omezení přístupu k detailům financí striktně na role Pokladník / Předsednictvo / Revizní komise — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-040** (Finance, platby & účetnictví) Role 'Revizní / kontrolní komise' s přístupem pouze pro čtení ke všem financím a dokladům — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-041** (Finance, platby & účetnictví) Sledování pokladny po akcích (stav před akcí, tržba na akci, odvod do banky) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-042** (Finance, platby & účetnictví) Výpočet bodu zvratu (break-even) u plánované placené akce ('Potřebujeme prodat min. 35 lístků') — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-043** (Finance, platby & účetnictví) Evidence cestovních náhrad (pokud člen jede vlastním autem pro věci na akci) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-046** (Finance, platby & účetnictví) Možnost přikládat k jedné transakci více příloh (faktura + smlouva + dodací list) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-047** (Finance, platby & účetnictví) Veřejný teploměr / progress bar pro sbírku na konkrétní projekt (např. nové vybavení klubovny) — Transparentní účet a sbírky (modul Finance).
-- `[TODO-2]` **FIN-049** (Finance, platby & účetnictví) Archivace účetních dokladů se zákonnou dobou uchování (5–10 let) — Nový modul Finance & účetnictví.
-- `[TODO-2]` **FIN-050** (Finance, platby & účetnictví) Jednoduchý přehled 'Kolik nás stojí provoz webu a IT ročně' v adminu — Nový modul Finance & účetnictví.
+- `[DONE]` **FIN-023** (Finance, platby & účetnictví) Evidence darů a sponzorských příspěvků (finančních i věcných) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-024** (Finance, platby & účetnictví) Grafy cashflow (příjmy vs. výdaje po měsících a semestrech) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-025** (Finance, platby & účetnictví) Kontrola limitu pro povinnou registraci k DPH / vedlejší činnost spolku (hlídání obratu) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-026** (Finance, platby & účetnictví) Rozlišení hlavní (neziskové) a vedlejší (hospodářské – např. merch) činnosti u každé položky — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-027** (Finance, platby & účetnictví) Uzamykání uzavřených účetních období (nelze zpětně měnit už zaúčtované měsíce) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-028** (Finance, platby & účetnictví) Evidence záloh poskytnutých členům na nákupy před akcí a jejich vyúčtování — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-029** (Finance, platby & účetnictví) Generování finanční zprávy pro valnou hromadu do PDF — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-030** (Finance, platby & účetnictví) Podpora refundací (vrácení platby) s evidencí důvodu a propojením na storno vstupenky — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-031** (Finance, platby & účetnictví) Kontrola bankovního účtu dodavatele / člena (validace formátu českého účtu / IBAN) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-032** (Finance, platby & účetnictví) Opakované pravidelné náklady spolku (VPS Contabo, doména pupen.org, bankovní poplatky) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-033** (Finance, platby & účetnictví) Kategorizace výdajů (občerstvení, technika, tisk/PR, IT/hosting, pronájmy, dary) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-034** (Finance, platby & účetnictví) Kontrola duplicitních účtenek (upozornění na stejnou částku a datum) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-036** (Finance, platby & účetnictví) Přehled nezaplacených závazků a pohledávek na jedné obrazovce — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-037** (Finance, platby & účetnictví) Import bankovních výpisů (CSV / GPC / MT940) jako záložní varianta k automatice — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-038** (Finance, platby & účetnictví) Export podkladů ve formátu pro běžné české účetní programy (Pohoda / Money S3 / CSV) — Export pohybů do CSV pro účetní programy; nativní formát Pohoda XML / Money S3 se negeneruje.
+- `[DONE]` **FIN-039** (Finance, platby & účetnictví) Omezení přístupu k detailům financí striktně na role Pokladník / Předsednictvo / Revizní komise — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-040** (Finance, platby & účetnictví) Role 'Revizní / kontrolní komise' s přístupem pouze pro čtení ke všem financím a dokladům — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-041** (Finance, platby & účetnictví) Sledování pokladny po akcích (stav před akcí, tržba na akci, odvod do banky) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-042** (Finance, platby & účetnictví) Výpočet bodu zvratu (break-even) u plánované placené akce ('Potřebujeme prodat min. 35 lístků') — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-043** (Finance, platby & účetnictví) Evidence cestovních náhrad (pokud člen jede vlastním autem pro věci na akci) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-046** (Finance, platby & účetnictví) Možnost přikládat k jedné transakci více příloh (faktura + smlouva + dodací list) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-047** (Finance, platby & účetnictví) Veřejný teploměr / progress bar pro sbírku na konkrétní projekt (např. nové vybavení klubovny) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-049** (Finance, platby & účetnictví) Archivace účetních dokladů se zákonnou dobou uchování (5–10 let) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
+- `[DONE]` **FIN-050** (Finance, platby & účetnictví) Jednoduchý přehled 'Kolik nás stojí provoz webu a IT ročně' v adminu — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **COM-001** (Mailcow, newslettery & PR) Spolehlivé odesílání transakčních e-mailů z webu přes vlastní Mailcow (mail.pupen.org) — Transakční e-maily přes Mailcow / SMTP (`lib/mailer.ts`).
 - `[TODO-2]` **COM-002** (Mailcow, newslettery & PR) Newsletter systém na webu (přihlášení k odběru, správa kontaktů, rozesílky) — Nový modul Newsletter, PR & Mailcow.
 - `[TODO-2]` **COM-003** (Mailcow, newslettery & PR) Redakční kalendář pro PR aktivity (plánování postů na IG, FB, web, Discord, nástěnky) — Nový modul Newsletter, PR & Mailcow.

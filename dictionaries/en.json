@@ -30,7 +30,8 @@
     "trustbox": "Trust box",
     "polls": "Polls",
     "partners": "Partners",
-    "inventory": "Rental"
+    "inventory": "Rental",
+    "finance": "Fundraisers"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -328,7 +329,8 @@
       "tasks": "Tasks",
       "polls": "Polls",
       "partners": "Partners",
-      "inventory": "Storage & rental"
+      "inventory": "Storage & rental",
+      "finance": "Finance"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -367,7 +369,8 @@
       "tasks": "Tasks",
       "polls": "Polls",
       "partners": "Partners",
-      "inventory": "Storage & rental"
+      "inventory": "Storage & rental",
+      "finance": "Finance"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -567,7 +570,30 @@
       "inventory_wish_delete": "Wishlist item removed",
       "inventory_config": "Rental settings",
       "inventory_loan": "Loan",
-      "inventory_export": "Inventory export"
+      "inventory_export": "Inventory export",
+      "finance_account": "Account saved",
+      "finance_tx": "Transaction added",
+      "finance_classify": "Transaction classified",
+      "finance_storno": "Transaction reversed",
+      "finance_match": "Payment matched",
+      "finance_overpay": "Overpayment handled",
+      "finance_underpaid": "Underpayment notice",
+      "finance_refund": "Refund",
+      "finance_credit_apply": "Paid by credit",
+      "finance_invoice": "Invoice saved",
+      "finance_invoice_status": "Invoice status",
+      "finance_invoice_send": "Invoice sent",
+      "finance_reimbursement": "Reimbursement",
+      "finance_recurring": "Recurring cost",
+      "finance_recurring_book": "Recurring cost booked",
+      "finance_budget": "Budget",
+      "finance_grant": "Grant",
+      "finance_collection": "Fundraiser",
+      "finance_event_cash": "Event cash",
+      "finance_lock": "Period lock",
+      "finance_config": "Finance settings",
+      "finance_import": "Statement import",
+      "finance_export": "Finance export"
     },
     "users": {
       "searchLabel": "Search users",
@@ -849,7 +875,18 @@
       "overdue_block": "Return overdue items first.",
       "too_many_loans": "The limit of active loans is reached.",
       "training_required": "Confirm the training first.",
-      "invalid_iban": "The IBAN is not valid."
+      "invalid_iban": "The IBAN is not valid.",
+      "period_locked": "This accounting period is locked.",
+      "archived_record": "Records are not deleted, use a reversal.",
+      "insufficient_credit": "Not enough credit.",
+      "already_exists": "Such a record already exists.",
+      "no_account": "The registration has no user account, credit cannot be added.",
+      "mail_failed": "The e-mail could not be sent.",
+      "invalid_account": "The account number or IBAN is not valid.",
+      "own_request": "Someone else has to handle your own request.",
+      "second_approver": "The second approval belongs to the chair (or a superadmin), not the same person.",
+      "empty_statement": "No transaction found in the statement.",
+      "nothing_to_pay": "Nothing to pay (or valid account numbers are missing)."
     },
     "editor": {
       "new": "New",
@@ -2373,6 +2410,210 @@
       },
       "missing": "Missing: {list}",
       "listFormat": "Inventory list"
+    },
+    "finance": {
+      "categories": {
+        "refreshments": "Refreshments",
+        "equipment": "Equipment",
+        "print_pr": "Print and PR",
+        "it": "IT and hosting",
+        "rent": "Rent",
+        "gifts": "Gifts",
+        "travel": "Travel",
+        "fees": "Fees",
+        "tickets": "Tickets",
+        "merch": "Merch",
+        "membership": "Membership fees",
+        "grant": "Grants",
+        "sponsorship": "Sponsorship",
+        "other": "Other"
+      },
+      "sections": {
+        "overview": "Overview",
+        "transactions": "Transactions",
+        "payments": "Matching and refunds",
+        "invoices": "Invoices",
+        "claims": "Reimbursements",
+        "budget": "Budgets",
+        "registers": "Registers and settings"
+      },
+      "activities": {
+        "main": "main (non-profit)",
+        "side": "side (commercial)"
+      },
+      "donations": {
+        "money": "cash donation",
+        "in_kind": "in-kind donation",
+        "sponsorship": "sponsorship"
+      },
+      "directions": {
+        "issued": "Issued",
+        "received": "Received"
+      },
+      "invoiceStatuses": {
+        "open": "open",
+        "paid": "paid",
+        "cancelled": "cancelled"
+      },
+      "claimKinds": {
+        "receipt": "receipt",
+        "travel": "travel",
+        "advance": "advance"
+      },
+      "claimStatuses": {
+        "submitted": "submitted",
+        "treasurer": "treasurer approved",
+        "approved": "approved",
+        "paid": "paid",
+        "settled": "settled",
+        "rejected": "rejected"
+      },
+      "kinds": {
+        "bank": "bank account",
+        "cash": "cash box"
+      },
+      "periods": {
+        "monthly": "monthly",
+        "yearly": "yearly"
+      },
+      "registers": {
+        "account": "Accounts and cash boxes",
+        "grant": "Grants",
+        "collection": "Fundraisers",
+        "recurring": "Recurring costs"
+      },
+      "saved": "Saved.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "add": "Add",
+      "edit": "Edit",
+      "year": "Year",
+      "report": "General meeting report",
+      "reportTitle": "Financial report for {year}",
+      "exportError": "Export failed.",
+      "uploadError": "The attachment could not be uploaded.",
+      "imported": "Added {added}, skipped {skipped}, matched {matched}, locked period {locked}.",
+      "nothing": "Nothing here.",
+      "balances": "Balances",
+      "vat": "Side activity turnover: {turnover} of the {limit} limit.",
+      "vatWarning": "Approaching the VAT registration limit",
+      "itCost": "Web and IT: spent {spent}, planned yearly {planned}.",
+      "cashflowMonths": "Monthly cash flow",
+      "cashflowSemesters": "Cash flow by semester",
+      "income": "Income",
+      "expense": "Expenses",
+      "result": "Result",
+      "receivables": "Receivables",
+      "payables": "Payables",
+      "exports": "Accountant export",
+      "period": "Period (YYYY or YYYY-MM)",
+      "exportCsv": "CSV transactions",
+      "exportZip": "ZIP with documents",
+      "newTx": "New transaction",
+      "account": "Account",
+      "date": "Date",
+      "signedAmount": "Amount (expense negative)",
+      "amount": "Amount",
+      "description": "Description",
+      "counterparty": "Counterparty",
+      "vs": "Variable symbol",
+      "category": "Category",
+      "activity": "Activity",
+      "event": "Event",
+      "project": "Project / cost centre",
+      "grant": "Grant",
+      "eligible": "Eligible grant cost",
+      "collection": "Fundraiser",
+      "donation": "Donation",
+      "importTitle": "Bank statement import",
+      "importHint": "CSV, GPC (ABO) or MT940. Duplicates are skipped, payments matched by VS.",
+      "format": "Format",
+      "search": "Search",
+      "attachment": "Attachment {n}",
+      "addAttachment": "Add attachment",
+      "classify": "Classify",
+      "storno": "Reverse",
+      "stornoConfirm": "Create a reversing entry for this transaction?",
+      "unmatched": "Unmatched incoming payments",
+      "matchWith": "Match with",
+      "match": "Match",
+      "differences": "Over- and underpayments",
+      "overpaid": "overpaid",
+      "underpaid": "underpaid",
+      "toCredit": "Add as credit",
+      "refundDiff": "Record refund",
+      "notify": "Notify by e-mail",
+      "refundsTitle": "Refunds for cancelled registrations",
+      "refundToAccount": "Record refund from account",
+      "reason": "Refund reason",
+      "creditTitle": "Member credit",
+      "creditBalance": "credit {amount}",
+      "payByCredit": "Pay with credit",
+      "creditTotal": "Total unused credit: {amount}",
+      "newInvoice": "New invoice / payment request",
+      "direction": "Direction",
+      "number": "Number",
+      "partner": "Partner",
+      "email": "E-mail",
+      "ico": "Company ID",
+      "accountNumber": "Account number",
+      "issuedOn": "Issued on",
+      "dueOn": "Due",
+      "sepa": "Batch payment (SEPA XML)",
+      "print": "Print",
+      "send": "Send by e-mail",
+      "markPaid": "Paid via selected account",
+      "cancelInvoice": "Cancel invoice",
+      "invoiceTitle": "Invoice / payment request",
+      "payQr": "Payment QR code",
+      "claimsHint": "Two approvals: treasurer, then chair. Someone else handles your own request.",
+      "approveTreasurer": "Approve (treasurer)",
+      "approveChair": "Approve (chair)",
+      "reject": "Reject",
+      "pay": "Paid from selected account",
+      "settle": "Settle advance",
+      "settlePrompt": "How much of the advance was spent (CZK)?",
+      "duplicate": "Possible duplicate: same amount and date",
+      "wholeYear": "Annual budget {year}",
+      "planned": "Planned",
+      "over": "Over budget",
+      "eventResult": "Event: income {income}, expenses {expense}.",
+      "eventCash": "Event cash and break-even",
+      "breakEven": "At least {n} tickets are needed to cover costs.",
+      "neverBreakEven": "Costs are never covered at this price.",
+      "cashBefore": "Cash before the event",
+      "cashRevenue": "Event takings",
+      "cashDeposited": "Deposited to bank",
+      "ticketPrice": "Ticket price",
+      "unitCost": "Cost per person",
+      "note": "Note",
+      "name": "Name",
+      "kind": "Type",
+      "iban": "IBAN",
+      "opening": "Opening balance",
+      "active": "Active",
+      "provider": "Provider",
+      "from": "From",
+      "to": "To",
+      "grantDrawn": "drawn {used} of {total}",
+      "titleCs": "Title (Czech)",
+      "titleEn": "Title (English)",
+      "descriptionCs": "Description (Czech)",
+      "descriptionEn": "Description (English)",
+      "target": "Target",
+      "isPublic": "Publish",
+      "periodicity": "Period",
+      "book": "Book from account",
+      "locking": "Locked periods",
+      "lockingHint": "A locked month cannot be changed. Only a superadmin can unlock it.",
+      "lock": "Lock month",
+      "unlock": "Unlock",
+      "settings": "Finance settings",
+      "treasurerEmails": "Treasurer e-mails (comma separated)",
+      "chair": "Chair (second approval)",
+      "vatLimit": "VAT turnover limit",
+      "travelRate": "Travel rate (CZK/km)",
+      "creditorName": "Association name on documents"
     }
   },
   "errorPage": {
@@ -3665,6 +3906,89 @@
       "returnSoon": "Your loan ends soon, remember to return it.",
       "overdue": "Your loan is overdue, please return the items.",
       "term": "Term: {from} – {to}"
+    }
+  },
+  "claimsPage": {
+    "categories": {
+      "refreshments": "Refreshments",
+      "equipment": "Equipment",
+      "print_pr": "Print and PR",
+      "it": "IT and hosting",
+      "rent": "Rent",
+      "gifts": "Gifts",
+      "travel": "Travel",
+      "fees": "Fees",
+      "tickets": "Tickets",
+      "merch": "Merch",
+      "membership": "Membership fees",
+      "grant": "Grants",
+      "sponsorship": "Sponsorship",
+      "other": "Other"
+    },
+    "title": "Reimbursements and advances",
+    "signIn": "Sign in to file a request.",
+    "loading": "Loading…",
+    "membersOnly": "Reimbursements are for members only.",
+    "credit": "You have {amount} of credit with the association.",
+    "kind": "Request type",
+    "km": "Kilometres driven ({rate} CZK/km)",
+    "amount": "Amount (CZK)",
+    "category": "Category",
+    "date": "Purchase or trip date",
+    "event": "Event",
+    "account": "Account number",
+    "note": "What it was for",
+    "receipts": "Receipt photos or PDF",
+    "submit": "Submit request",
+    "sent": "Request sent.",
+    "duplicateConfirm": "A request with the same amount and date already exists. Send anyway?",
+    "kinds": {
+      "receipt": "Receipt reimbursement",
+      "travel": "Travel expenses",
+      "advance": "Advance for a purchase"
+    },
+    "statuses": {
+      "submitted": "awaiting treasurer",
+      "treasurer": "awaiting chair",
+      "approved": "approved, awaiting payment",
+      "paid": "paid",
+      "settled": "settled",
+      "rejected": "rejected"
+    },
+    "errors": {
+      "generic": "Something went wrong.",
+      "invalid_input": "Check the entered data.",
+      "invalid_account": "The account number is not valid.",
+      "duplicate": "The request was not sent.",
+      "rate_limited": "Too many attempts, try later.",
+      "file_too_large": "The files are too large."
+    }
+  },
+  "collectionsPage": {
+    "title": "Fundraisers",
+    "empty": "No fundraiser is running right now.",
+    "raised": "Raised {raised} of {target} ({percent} %)"
+  },
+  "financeMail": {
+    "underpaid": {
+      "subject": "Pupen: part of your payment is missing",
+      "text": "Hi, {amount} is missing for VS {vs}. Please send the rest with the same variable symbol."
+    },
+    "reminder": {
+      "subject": "Pupen: invoice overdue",
+      "text": "Hello, invoice {number} for {amount} was due {due} (VS {vs}). Please pay it; ignore this if already sent."
+    },
+    "invoice": {
+      "subject": "Pupen: payment request",
+      "text": "Hello, payment request {number}: {amount}, due {due}, account {account}, VS {vs}. Thank you."
+    },
+    "payable": {
+      "subject": "Pupen: payment waiting",
+      "text": "Waiting: {what} for {amount}, date {due}. See Admin → Finance."
+    },
+    "recurring": {
+      "subject": "Pupen: recurring cost due",
+      "text": "{name}: {amount}, due {due}."
     }
   }
 }
