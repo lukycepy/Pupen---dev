@@ -30,6 +30,7 @@ const Body = z
     directory_visible: z.boolean(),
     directory_share_email: z.boolean(),
     directory_share_phone: z.boolean(),
+    bio: optionalText(500).optional(),
   })
   .strict();
 

@@ -13,12 +13,16 @@ const Body = z
   .object({
     question_id: z.string().uuid(),
     selected: z.array(z.string().regex(/^[a-z0-9]{2,16}$/)).min(1).max(20),
+    /** VOT-023: hlas za zmocnitele. */
+    on_behalf: z.string().uuid().optional(),
   })
   .strict();
 
 const STATUS: Record<string, number> = {
   not_member: 403,
   not_eligible: 403,
+  no_proxy: 403,
+  proxy_granted: 409,
   module_hidden: 404,
   question_not_found: 404,
   question_not_open: 409,
@@ -44,6 +48,7 @@ export async function POST(req: Request) {
     const { data, error } = await getUserScopedSupabase(req).rpc('cast_vote', {
       p_question_id: parsed.data.question_id,
       p_selected_options: parsed.data.selected,
+      ...(parsed.data.on_behalf ? { p_on_behalf: parsed.data.on_behalf } : {}),
     });
     if (error) {
       const code = voteErrorCode(error.message);

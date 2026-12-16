@@ -304,7 +304,8 @@
       "revoked": "The device was signed out.",
       "revokedOthers": "The other devices were signed out.",
       "error": "Signing out failed, please try again."
-    }
+    },
+    "registerTitle": "Register of processing purposes"
   },
   "admin": {
     "metaTitle": "Administration",
@@ -550,7 +551,10 @@
       "permissions_role_saved": "Custom role saved",
       "permissions_role_deleted": "Custom role deleted",
       "permissions_role_assigned": "Custom role assignment",
-      "event_program_updated": "Event programme updated"
+      "event_program_updated": "Event programme updated",
+      "settings_admin_2fa_changed": "Required 2FA changed",
+      "processing_saved": "Processing register updated",
+      "voting_session_proxies_changed": "Proxies changed"
     },
     "users": {
       "searchLabel": "Search users",
@@ -825,7 +829,9 @@
       "limit_reached": "The maximum number of items was reached.",
       "too_early": "The questionnaire is available after the event starts.",
       "already_answered": "The questionnaire was already submitted.",
-      "invalid_option": "This choice is not allowed for the decision."
+      "invalid_option": "This choice is not allowed for the decision.",
+      "mfa_required": "Verify your session with a second factor first.",
+      "proxy_limit": "This member already holds the maximum number of proxies."
     },
     "editor": {
       "new": "New",
@@ -2083,7 +2089,14 @@
       "created": "Created.",
       "linked": "Linked: {list}",
       "hasTask": "task",
-      "hasEvent": "calendar date"
+      "hasEvent": "calendar date",
+      "proxiesTitle": "Proxies",
+      "proxiesHint": "Who represents whom at this meeting. A holder may have at most two; whoever handed over their vote does not vote.",
+      "proxiesEnabled": "Allow proxies",
+      "proxyRemove": "Revoke",
+      "proxyFrom": "Grantor",
+      "proxyTo": "Proxy holder",
+      "proxyAdd": "Record proxy"
     },
     "savedViews": {
       "title": "Saved views",
@@ -2147,6 +2160,49 @@
       "save": "Save",
       "cancel": "Cancel",
       "signups": "{taken}/{capacity} signed up"
+    },
+    "mfa": {
+      "title": "Two-factor authentication",
+      "hint": "An authenticator app (TOTP). Requiring it for the admin area is off by default.",
+      "needed": "This session needs two-factor verification.",
+      "verified": "This session is verified with a second factor.",
+      "enroll": "Set up an authenticator app",
+      "scan": "Scan the QR code in your authenticator (or type the key) and enter the six-digit code.",
+      "qrAlt": "QR code for the authenticator app",
+      "code": "Code from the app",
+      "verify": "Verify",
+      "wrongCode": "The code does not match, try the next one.",
+      "error": "Verification could not be started.",
+      "require": "Require 2FA for the admin area",
+      "requireHint": "Can only be turned on from a verified superadmin session. Others set it up when entering the admin area."
+    },
+    "processing": {
+      "title": "Register of processing purposes",
+      "hint": "Purposes, legal bases and versioned consents. Public entries appear on the privacy page.",
+      "add": "Add purpose",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved.",
+      "version": "version {n}",
+      "consentCount": "consent {version}: {active} active, {revoked} revoked",
+      "key": "Key (plain letters)",
+      "nameCs": "Name (Czech)",
+      "nameEn": "Name (English)",
+      "legalBasis": "Legal basis",
+      "categories": "Data categories",
+      "recipients": "Recipients",
+      "retention": "Retention",
+      "consentType": "Consent type (optional)",
+      "isPublic": "Publish on the privacy page",
+      "bases": {
+        "consent": "consent",
+        "contract": "contract",
+        "legal_obligation": "legal obligation",
+        "vital_interest": "vital interest",
+        "public_task": "public task",
+        "legitimate_interest": "legitimate interest"
+      }
     }
   },
   "errorPage": {
@@ -2841,7 +2897,8 @@
       "pausedUntil": "until {date}",
       "historyTitle": "My positions in the association",
       "historyNow": "present",
-      "meetingsAttended": "Meetings where you voted: {count}"
+      "meetingsAttended": "Meetings where you voted: {count}",
+      "bio": "About me (visible to members in the directory)"
     },
     "directory": {
       "title": "Member directory",
@@ -2882,6 +2939,25 @@
       "pending": "You requested ending your membership on {date}. It is waiting for an organiser.",
       "withdraw": "Withdraw request",
       "error": "The request could not be sent or withdrawn."
+    },
+    "account": {
+      "photoTitle": "Profile photo",
+      "photoAlt": "My profile photo",
+      "photoUpload": "Upload a photo",
+      "photoHint": "JPEG, PNG or WebP up to 5 MB. Others see it only if you are visible in the directory.",
+      "photoRemove": "Delete photo",
+      "photoError": "The photo could not be saved.",
+      "passwordTitle": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password (at least 8 characters)",
+      "passwordSubmit": "Change password",
+      "passwordSaved": "Password changed.",
+      "passwordHint": "If you sign in only with Google or an e-mail link, use password reset instead.",
+      "passwordErrors": {
+        "wrong": "The current password is wrong.",
+        "short": "The new password is too short.",
+        "error": "The password could not be changed."
+      }
     }
   },
   "memberVerify": {
@@ -2927,7 +3003,9 @@
       "rate_limited": "Too many attempts, please wait.",
       "server_error": "The vote could not be sent. Please try again.",
       "session_paused": "The session is temporarily paused. Voting will continue once it is resumed.",
-      "not_eligible": "This item is not open to your group."
+      "not_eligible": "This item is not open to your group.",
+      "no_proxy": "The proxy is not valid.",
+      "proxy_granted": "You handed your vote over by proxy."
     },
     "pausedTitle": "The session is temporarily paused",
     "pausedText": "Voting resumes automatically as soon as the chair resumes the session. No need to refresh the page.",
@@ -3003,7 +3081,10 @@
       "send": "Post",
       "delete": "Delete post",
       "error": "The discussion could not be loaded or saved."
-    }
+    },
+    "voteAs": "Voting",
+    "voteAsMe": "for myself",
+    "proxyGranted": "You handed your vote over by proxy, so you do not vote."
   },
   "projection": {
     "metaTitle": "Live voting projection",

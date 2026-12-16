@@ -33,7 +33,7 @@ import {
 } from '@/lib/voting';
 import { VOTING_TEMPLATE_KEYS, applyVotingTemplate, type VotingTemplateKey } from '@/lib/voting-templates';
 import type { MemberDocument } from '@/lib/members';
-import { FollowUp, VotingGroups } from './VotingExtras';
+import { FollowUp, VotingGroups, VotingProxies } from './VotingExtras';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, SelectField, StatusPill, TextArea } from './editor';
@@ -518,6 +518,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
       </EditorCard>
 
       <VotingGroups canEdit={canEdit} />
+      <VotingProxies sessionId={session.id} enabled={session.allow_proxies} canEdit={canEdit} />
 
       <EditorCard title={t.projectionTitle} hint={t.projectionHint}>
         {!projection.live ? <Notice tone="info">{t.notLive}</Notice> : null}

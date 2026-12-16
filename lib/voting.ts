@@ -56,6 +56,8 @@ export type VotingSession = {
   allow_member_proposals: boolean;
   /** VOT-008: upozornit nehlasující 24 h před koncem okna (CUST-001: výchozí false). */
   remind_non_voters: boolean;
+  /** VOT-023: plné moci (výchozí false). */
+  allow_proxies: boolean;
   quorum_required: number;
   closed_at: string | null;
   created_at: string;
@@ -106,7 +108,7 @@ export type VotingQuestion = {
 export type VotingAttachment = { document_id: string };
 export const ATTACHMENTS_MAX = 10;
 
-export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, remind_non_voters, quorum_required, closed_at, created_at, updated_at';
+export const SESSION_COLUMNS = 'id, title_cs, title_en, description_cs, description_en, starts_at, status, pause_reason, allow_member_proposals, remind_non_voters, allow_proxies, quorum_required, closed_at, created_at, updated_at';
 export const QUESTION_COLUMNS =
   'id, session_id, sort_order, title_cs, title_en, description_cs, description_en, question_type, options, max_choices, is_secret, status, opened_at, closed_at, round_number, parent_question_id, proposed_by, annulled_reason, annulled_at, opens_at, closes_at, allow_vote_change, tiebreak_option, attachments, audience_group, eligible_snapshot, discussion_enabled, follow_up_task_id, follow_up_entry_id';
 
@@ -327,6 +329,8 @@ export type MemberQuestionView = Omit<VotingQuestion, 'session_id'> & {
   has_voted: boolean;
   /** VOT-006: patřím do okruhu tohoto bodu. */
   can_vote: boolean;
+  /** VOT-023: za které zmocnitele už jsem u bodu hlasoval. */
+  proxy_voted: string[];
   participants: number;
   result: QuestionResult | null;
   /** Jmenovité hlasy jen u uzavřeného veřejného hlasování (VOT-003). */
@@ -338,6 +342,9 @@ export type MemberVotingPayload = {
   eligibleCount: number;
   session: VotingSession | null;
   questions: MemberQuestionView[];
+  /** VOT-023: koho zastupuji a zda jsem svůj hlas předal. */
+  proxies?: { id: string; name: string }[];
+  proxy_granted?: boolean;
 };
 
 /** Data 16:9 projekce. Průběžné výsledky se nikdy neposílají, jen počet hlasujících. */

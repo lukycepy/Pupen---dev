@@ -8,6 +8,7 @@ import { ADMIN_MODULE_KEYS, effectiveAccess } from '@/lib/rbac';
 import { ADMIN_TABS, type AdminTabKey } from '@/lib/admin-tabs';
 import AdminShell, { type AdminAccess } from './AdminShell';
 import AdminState from './AdminState';
+import MfaPanel from './MfaPanel';
 import { isTrustboxHandler } from '@/lib/trustbox-server';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,13 @@ export default async function AdminPage({
 
   if (!session) redirect(`/${lang}/prihlaseni?next=${encodeURIComponent(`/${lang}/admin`)}`);
   if (!session.profile.is_active) return <AdminState kind="inactive" />;
+  // SEC-008: povinné 2FA. Dokud relace není ověřená, z administrace se nezobrazí nic.
+  if (session.profile.mfa_pending)
+    return (
+      <div className="mx-auto max-w-md p-6">
+        <MfaPanel />
+      </div>
+    );
 
   // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2 a 4 + Kalendář).
   const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', 'calendar', 'tasks', 'polls', 'partners', 'trustbox', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];

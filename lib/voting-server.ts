@@ -111,6 +111,26 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
   const groupRows = await getServerSupabase().from('voting_group_members').select('group_key').eq('user_id', userId);
   if (groupRows.error) console.error('[voting] okruhy:', groupRows.error.message);
   const myGroups = new Set((groupRows.data ?? []).map((r) => r.group_key as string));
+  // VOT-023: plné moci aktivní schůze (jen když jsou povolené).
+  let proxies: { id: string; name: string }[] = [];
+  let proxyGranted = false;
+  const proxyVoted = new Map<string, string[]>();
+  if (session.allow_proxies && eligible) {
+    const { data: rows, error } = await getServerSupabase().from('voting_proxies').select('from_user, to_user').eq('session_id', session.id).or(`from_user.eq.${userId},to_user.eq.${userId}`);
+    if (error) throw error;
+    proxyGranted = (rows ?? []).some((r) => r.from_user === userId);
+    const grantors = (rows ?? []).filter((r) => r.to_user === userId).map((r) => r.from_user as string);
+    if (grantors.length) {
+      const [{ data: people, error: peopleError }, { data: done, error: doneError }] = await Promise.all([
+        getServerSupabase().from('profiles').select('id, full_name, username').in('id', grantors),
+        getServerSupabase().from('voting_participation').select('question_id, user_id').in('user_id', grantors).in('question_id', ids),
+      ]);
+      if (peopleError) throw peopleError;
+      if (doneError) throw doneError;
+      proxies = (people ?? []).map((p) => ({ id: p.id as string, name: (p.full_name as string) || (p.username as string) || '—' }));
+      for (const row of done ?? []) proxyVoted.set(row.question_id as string, [...(proxyVoted.get(row.question_id as string) ?? []), row.user_id as string]);
+    }
+  }
   const voted = new Set((mine.data ?? []).map((r) => r.question_id as string));
   const docIds = Array.from(new Set(questions.flatMap((q) => q.attachments.map((a) => a.document_id))));
   const docTitles = new Map<string, { id: string; title_cs: string; title_en: string }>();
@@ -132,13 +152,14 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
         attachment_docs: q.attachments.map((a) => docTitles.get(a.document_id)).filter((d): d is { id: string; title_cs: string; title_en: string } => !!d),
         has_voted: voted.has(q.id),
         can_vote: canVote,
+        proxy_voted: proxyVoted.get(q.id) ?? [],
         participants: participants.get(q.id) ?? 0,
         result,
         named_votes: closed ? await loadNamedVotes(q) : null,
       };
     }),
   );
-  return { eligible, eligibleCount, session, questions: views };
+  return { eligible, eligibleCount, session, questions: views, proxies, proxy_granted: proxyGranted };
 }
 
 /** Data 16:9 projekce: otevřený bod (jen počet hlasujících), jinak poslední uzavřený bod s výsledkem. */
@@ -187,7 +208,7 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
 
 /** Kód chyby z cast_vote() (raise exception '<kód>') → kód pro UI. */
 export function voteErrorCode(message: string | undefined): string {
-  const known = ['not_eligible', 'session_paused', 'receipt_invalid', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
+  const known = ['no_proxy', 'proxy_granted', 'not_eligible', 'session_paused', 'receipt_invalid', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
   const hit = known.find((code) => (message ?? '').includes(code));
   return hit ?? 'server_error';
 }

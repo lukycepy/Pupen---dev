@@ -6,6 +6,8 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { fmt } from '@/lib/format';
 import { PRIVACY_POLICY_EFFECTIVE_DATE, PRIVACY_POLICY_VERSION } from '@/lib/legal';
 import MyDataPanel from './MyDataPanel';
+import { PURPOSE_COLUMNS, type ProcessingPurpose } from '@/lib/processing';
+import { getReaderSupabase } from '@/lib/public-content';
 import SessionsPanel from './SessionsPanel';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -47,12 +49,27 @@ function List({ items }: { items: string[] }) {
   );
 }
 
-/** Zásady ochrany osobních údajů (informace dle čl. 13 GDPR). Statická stránka bez dotazů do DB; samoobsluha GDPR je klientský panel. */
+/** Veřejné účely z registru (SEC-012); chyba DB nebo chybějící tabulka = sekce se neukáže. */
+async function loadPurposes(): Promise<ProcessingPurpose[]> {
+  try {
+    const supabase = await getReaderSupabase();
+    if (!supabase) return [];
+    const { data, error } = await supabase.from('processing_purposes').select(PURPOSE_COLUMNS).eq('is_public', true).order('key').abortSignal(AbortSignal.timeout(3000));
+    if (error) throw error;
+    return (data ?? []) as ProcessingPurpose[];
+  } catch (error) {
+    console.error('[ochrana-udaju]', error instanceof Error ? error.message : error);
+    return [];
+  }
+}
+
+/** Zásady ochrany osobních údajů (informace dle čl. 13 GDPR). Samoobsluha GDPR je klientský panel. */
 export default async function PrivacyPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: rawLang } = await params;
   const lang = normalizeLocale(rawLang);
   const dict = await getDictionary(lang);
   const t = dict.privacy;
+  const purposes = await loadPurposes();
   const email = dict.footer.contactEmail;
   const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'long' }).format(new Date(PRIVACY_POLICY_EFFECTIVE_DATE));
 
@@ -79,6 +96,11 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
           <Section title={t.purposesTitle}>
             <List items={t.purposesItems} />
           </Section>
+          {purposes.length ? (
+            <Section title={t.registerTitle}>
+              <List items={purposes.map((p) => [lang === 'en' ? p.name_en || p.name_cs : p.name_cs, p.data_categories, p.retention].filter(Boolean).join(' · '))} />
+            </Section>
+          ) : null}
           <Section title={t.legalBasisTitle}>
             <List items={t.legalBasisItems} />
           </Section>

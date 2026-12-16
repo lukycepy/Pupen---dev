@@ -10,7 +10,7 @@ import { fmt } from '@/lib/format';
 import { MEMBER_LIMITS, MEMBER_PHONE_RE, SKILLS_MAX, TSHIRT_SIZES, normalizeSkills, type MemberProfile, type TshirtSize } from '@/lib/members';
 
 /** Samoobslužná úprava profilu a opt-in přepínače interního adresáře (výchozí vypnuto, CUST-001/002). */
-export default function ProfileForm({ initial, isMember }: { initial: MemberProfile; isMember: boolean }) {
+export default function ProfileForm({ initial, isMember, bio }: { initial: MemberProfile; isMember: boolean; bio: string }) {
   const t = useDictionary().memberPortal.profile;
   const id = useId();
   const [form, setForm] = useState({
@@ -21,6 +21,7 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
     tshirt_size: initial.tshirt_size as TshirtSize | null,
     skills: initial.skills.join(', '),
     phone: initial.phone ?? '',
+    bio,
     directory_visible: initial.directory_visible,
     directory_share_email: initial.directory_share_email,
     directory_share_phone: initial.directory_share_phone,
@@ -51,6 +52,7 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
           tshirt_size: form.tshirt_size,
           skills: normalizeSkills(form.skills),
           phone: phone || null,
+          bio: form.bio.trim() || null,
           directory_visible: form.directory_visible,
           directory_share_email: form.directory_visible && form.directory_share_email,
           directory_share_phone: form.directory_visible && !!phone && form.directory_share_phone,
@@ -64,6 +66,12 @@ export default function ProfileForm({ initial, isMember }: { initial: MemberProf
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
+      <div>
+        <label htmlFor={`${id}-bio`} className={labelClass}>
+          {t.bio}
+        </label>
+        <textarea id={`${id}-bio`} rows={3} maxLength={500} value={form.bio} onChange={(e) => set('bio', e.target.value)} className={inputClass} />
+      </div>
       <div className="grid gap-5 md:grid-cols-3">
         <div className="md:col-span-2">
           <label htmlFor={`${id}-program`} className={labelClass}>

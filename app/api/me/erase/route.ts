@@ -1,3 +1,5 @@
+import { getServerSupabase } from '@/lib/supabase-server';
+import { AVATAR_BUCKET, avatarPath } from '@/lib/avatars-server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logSystemAction, requireUser } from '@/lib/auth';
@@ -27,6 +29,9 @@ export async function POST(req: Request) {
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
     const summary = await erasePersonalData(ctx);
+    // Profilová fotka (MEM-010) leží ve storage, kaskáda účtu ji nesmaže.
+    const { error: avatarError } = await getServerSupabase().storage.from(AVATAR_BUCKET).remove([avatarPath(ctx.user.id)]);
+    if (avatarError) console.error('[me/erase] fotka:', avatarError.message);
     await logSystemAction({ action: 'gdpr.account_erased', targetType: 'profile', targetId: ctx.user.id, details: summary });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {

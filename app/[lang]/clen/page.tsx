@@ -35,6 +35,8 @@ import ConsentCard from './ConsentCard';
 import { countMeetingsAttended } from '@/lib/voting-server';
 import EndMembershipCard from './EndMembershipCard';
 import ProfileForm from './ProfileForm';
+import AccountExtras from './AccountExtras';
+import { loadBioAndAvatar, signAvatars } from '@/lib/avatars-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -124,6 +126,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
 
   const isMember = member?.is_member === true;
   const directory = isMember ? await loadDirectory() : [];
+  const avatars = await signAvatars(directory.map((m) => m.avatar_path));
   const name = session.profile.full_name || session.profile.username || session.profile.email || '';
   const qr = cardToken
     ? await QRCode.toDataURL(`${getPublicBaseUrl()}${memberCardPath(lang, cardToken)}`, { width: 480, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }).catch(() => '')
@@ -135,6 +138,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
   const active: MemberSection =
     (requested === 'dokumenty' && !canDocs) || (requested === 'adresar' && !isMember) || requested === 'hlasovani' ? 'prehled' : requested;
+  const account = active === 'profil' ? await loadBioAndAvatar(session.user.id) : { bio: '', avatarUrl: null };
 
   return (
     <MemberShell
@@ -277,7 +281,8 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       {active === 'profil' ? (
         <section aria-label={t.profile.title} className={sectionClass}>
           <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.profile.hint}</p>
-          {member ? <ProfileForm initial={member} isMember={isMember} /> : null}
+          {member ? <ProfileForm initial={member} isMember={isMember} bio={account.bio} /> : null}
+          <AccountExtras email={session.profile.email ?? ''} avatarUrl={account.avatarUrl} />
           {member && member.membership_status !== 'applicant' ? (
             <p className="text-sm font-bold text-black dark:text-white">
               {t.profile.statusLabel}: {t.profile.statuses[member.membership_status]}
@@ -324,7 +329,11 @@ export default async function MemberPortalPage({ params, searchParams }: { param
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {directory.map((m) => (
                 <li key={m.id} className="space-y-2 rounded-2xl border-2 border-black p-4 dark:border-white">
+                  {m.avatar_path && avatars.get(m.avatar_path) ? (
+                    <img src={avatars.get(m.avatar_path)} alt="" width={64} height={64} className="rounded-xl border-2 border-black dark:border-white" />
+                  ) : null}
                   <p className="font-extrabold text-black dark:text-white">{m.full_name}</p>
+                  {m.bio ? <p className="whitespace-pre-line text-sm font-medium text-stone-700 dark:text-stone-300">{m.bio}</p> : null}
                   {m.member_position ? <p className="text-xs font-black uppercase tracking-[0.12em] text-green-700 dark:text-green-400">{m.member_position}</p> : null}
                   {m.study_program || m.study_year ? (
                     <p className="text-sm font-medium text-stone-700 dark:text-stone-300">

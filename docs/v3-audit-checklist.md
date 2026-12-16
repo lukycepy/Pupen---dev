@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `031_event_teams_program.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `032_mfa_gdpr_profile_proxies.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `031_event_teams_program.sql` (moduly Kalendář
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 243 |
-| `[TODO-1]` | 6 |
+| `[DONE]` | 247 |
+| `[TODO-1]` | 2 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývající `[TODO-1]` (6): admin (ADM-037), plné moci (VOT-023), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývající `[TODO-1]` (2): ADM-037 (mobilní administrace) a WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -247,11 +247,11 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-005** (Supabase, bezpečnost & GDPR) Striktní Row Level Security (RLS) politiky zapnuté na 100 % tabulek v Supabase — RLS na všech tabulkách.
 - `[DONE]` **SEC-006** (Supabase, bezpečnost & GDPR) Idempotentní SQL migrace verzované v Gitu pro každou změnu databáze — Idempotentní migrace v Gitu.
 - `[DONE]` **SEC-007** (Supabase, bezpečnost & GDPR) Oddělené testovací prostředí (pupen-sandbox) se samostatnou DB před nasazením na produkci — Sandbox se samostatnou DB.
-- `[TODO-1]` **SEC-008** (Supabase, bezpečnost & GDPR) Povinné dvoufázové ověření (2FA / TOTP / Passkeys) pro všechny role s přístupem do adminu — Povinné 2FA (TOTP) pro admin role (flag v DB je připravený, výchozí vypnuto).
+- `[DONE]` **SEC-008** (Supabase, bezpečnost & GDPR) Povinné dvoufázové ověření (2FA / TOTP / Passkeys) pro všechny role s přístupem do adminu — Dvoufázové ověření TOTP a volitelná povinnost pro administraci (výchozí vypnuto; vynucuje server i databáze). Passkeys zatím ne.
 - `[TODO-2]` **SEC-009** (Supabase, bezpečnost & GDPR) Podpora Passkeys (otisk prstu / Face ID) pro bezheslové přihlášení do portálu — Nový modul Passkeys (WebAuthn); flag `auth.methods.passkeys` je připravený a vypnutý.
 - `[TODO-2]` **SEC-010** (Supabase, bezpečnost & GDPR) Cloudflare Zero Trust / Access před citlivými interními rozhraními (např. Supabase Studio) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-011** (Supabase, bezpečnost & GDPR) Šifrování vysoce citlivých polí na aplikační úrovni (např. obsah schránky důvěry, čísla účtů) — Hotové pro Schránku důvěry (AES-256-GCM, `lib/trustbox-crypto.ts`); čísla účtů dostanou šifrování s modulem Finance.
-- `[TODO-1]` **SEC-012** (Supabase, bezpečnost & GDPR) Kompletní GDPR modul: evidence účelů zpracování a verzovaných souhlasů uživatelů — Registr účelů zpracování a verzovaných souhlasů (rozšíření `user_consents`).
+- `[DONE]` **SEC-012** (Supabase, bezpečnost & GDPR) Kompletní GDPR modul: evidence účelů zpracování a verzovaných souhlasů uživatelů — Registr účelů zpracování s verzemi a počty udělených souhlasů; veřejné účely na stránce o ochraně údajů.
 - `[DONE]` **SEC-013** (Supabase, bezpečnost & GDPR) Samoobslužný export všech osobních dat uživatele ('Stáhnout moje data' – JSON/PDF) dle GDPR — **Nově (migrace 012):** `GET /api/me/export` (JSON), panel „Moje data“ na stránce ochrany údajů, přepínač `gdpr.self_service.export` (výchozí false).
 - `[DONE]` **SEC-014** (Supabase, bezpečnost & GDPR) Automatizovaný proces 'Právo být zapomenut' (anonymizace účtu při zachování účetních dokladů) — **Nově (migrace 012):** `POST /api/me/erase` + `anonymize_user_personal_data()`, účetní údaje zůstávají, admin/superadmin blokováni, přepínač výchozí false.
 - `[DONE]` **CUST-001** (Veřejný web, obsah & UX) Vše vypnuto — **Zadání:** Všechny nové implementace budou v základu vypnuté, aby se omylem nestalo že třeba bude na školní web najednou milion požadavků a měl jsem z toho problém — Moduly `hidden`, přepínače `false`.
@@ -279,7 +279,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Instagram feed na homepage (Meta API zdarma; nový modul).
 - `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
 - `[TODO-2]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
-- `[TODO-1]` **VOT-023** (Hlasování, ankety & komunita) Zapisování a správa plných mocí pro hlasování na valné hromadě (kdo zastupuje koho) — **Zadání:** nastavení volitelné v adminu — Plné moci na valné hromadě (volitelné v adminu).
+- `[DONE]` **VOT-023** (Hlasování, ankety & komunita) Zapisování a správa plných mocí pro hlasování na valné hromadě (kdo zastupuje koho) — **Zadání:** nastavení volitelné v adminu — Plné moci pro schůzi (volitelné, nejvýš dvě na zmocněnce), hlas za zmocnitele vynucuje cast_vote().
 
 ## 👍 ANO – Nice-to-have (528)
 
@@ -320,7 +320,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **MEM-007** (Členský portál & evidence) Automatické upomínky nezaplacených členských příspěvků (14 dní, 3 dny, po splatnosti) — Nový modul Členské příspěvky.
 - `[DONE]` **MEM-008** (Členský portál & evidence) Digitální členská kartička v portálu (s QR kódem pro ověření platnosti členství) — Digitální kartička s QR a ověřením.
 - `[TODO-2]` **MEM-009** (Členský portál & evidence) Možnost uložit členskou kartičku do Apple Wallet / Google Wallet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
-- `[TODO-1]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Hotovo: telefon, studium, fakulta, dovednosti, alergie, tričko, soukromí adresáře a souhlas se stanovami. Chybí: fotka, bio a změna hesla v portálu.
+- `[DONE]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Člen si v portálu upraví fotku, telefon, bio a heslo; souhlas se stanovami už byl.
 - `[DONE]` **MEM-011** (Členský portál & evidence) Interní adresář členů (kdo je v jakém týmu, dovednosti, kontakt, Discord nick) — Interní adresář (opt-in).
 - `[DONE]` **MEM-012** (Členský portál & evidence) Nastavení soukromí profilu (co ze svých údajů chci sdílet s ostatními členy) — Nastavení soukromí profilu.
 - `[DONE]` **MEM-013** (Členský portál & evidence) Katalog dovedností a zájmů členů (např. Photoshop, focení, řidičák B, první pomoc, IT) — Dovednosti a zájmy člena (až 20 štítků) v profilu, vidí je vedení v evidenci.

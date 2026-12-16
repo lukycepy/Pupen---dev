@@ -108,3 +108,56 @@ export function FollowUp({ question, onDone }: { question: Pick<VotingQuestion, 
     </div>
   );
 }
+
+/** Plné moci pro schůzi (VOT-023): zapnutí a evidence „kdo zastupuje koho“. */
+export function VotingProxies({ sessionId, enabled, canEdit }: { sessionId: string; enabled: boolean; canEdit: boolean }) {
+  const t = useDictionary().admin.votingExtras;
+  const errorMessage = useAdminErrorMessage();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const key = ['admin', 'voting-proxies', sessionId];
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const query = useQuery({ queryKey: key, queryFn: () => authFetch<{ enabled: boolean; items: { from_user: string; to_user: string }[]; members: { id: string; name: string }[] }>(`/api/admin/voting/sessions/${sessionId}/proxies`) });
+  const post = useMutation({
+    mutationFn: (body: Record<string, unknown>) => authFetch(`/api/admin/voting/sessions/${sessionId}/proxies`, { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setFrom('');
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    onError: (e) => showToast(errorMessage(e), 'error'),
+  });
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
+  const { items, members } = query.data;
+  const on = query.data.enabled ?? enabled;
+  const name = (id: string) => members.find((m) => m.id === id)?.name ?? '—';
+  const options = [{ value: '', label: '—' }, ...members.map((m) => ({ value: m.id, label: m.name }))];
+
+  return (
+    <EditorCard title={t.proxiesTitle} hint={t.proxiesHint}>
+      <CheckboxField label={t.proxiesEnabled} checked={on} disabled={!canEdit || post.isPending} onChange={(v) => post.mutate({ action: 'toggle', enabled: v })} />
+      {on ? (
+        <>
+          <ul className="space-y-2">
+            {items.map((p) => (
+              <li key={p.from_user} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black p-3 text-sm font-bold text-black dark:border-white dark:text-white">
+                {name(p.to_user)} ← {name(p.from_user)}
+                {canEdit ? (
+                  <button type="button" className={smallButtonClass} disabled={post.isPending} onClick={() => post.mutate({ action: 'remove', from_user: p.from_user })}>{t.proxyRemove}</button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {canEdit ? (
+            <div className="space-y-3">
+              <SelectField label={t.proxyFrom} value={from} options={options} onChange={setFrom} />
+              <SelectField label={t.proxyTo} value={to} options={options.filter((o) => o.value !== from || !o.value)} onChange={setTo} />
+              <button type="button" className={smallButtonClass} disabled={!from || !to || from === to || post.isPending} onClick={() => post.mutate({ action: 'add', from_user: from, to_user: to })}>{t.proxyAdd}</button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </EditorCard>
+  );
+}

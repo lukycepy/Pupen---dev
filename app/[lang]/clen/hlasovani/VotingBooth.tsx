@@ -206,7 +206,7 @@ export default function VotingBooth() {
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
               {open ? (
-                <OpenQuestion key={open.id} question={open} eligible={data.eligible} eligibleCount={data.eligibleCount} paused={paused} />
+                <OpenQuestion key={open.id} question={open} eligible={data.eligible} eligibleCount={data.eligibleCount} paused={paused} proxies={data.proxies ?? []} proxyGranted={!!data.proxy_granted} />
               ) : (
                 <section className="rounded-2xl border-2 border-dashed border-black/30 p-6 text-center dark:border-white/30">
                   <h2 className="text-lg font-extrabold text-black dark:text-white">{t.waitingTitle}</h2>
@@ -279,7 +279,10 @@ function RoundBadges({ question }: { question: Pick<MemberQuestionView, 'round_n
   );
 }
 
-function OpenQuestion({ question, eligible, eligibleCount, paused }: { question: MemberQuestionView; eligible: boolean; eligibleCount: number; paused: boolean }) {
+function OpenQuestion({ question: original, eligible, eligibleCount, paused, proxies, proxyGranted }: { question: MemberQuestionView; eligible: boolean; eligibleCount: number; paused: boolean; proxies: { id: string; name: string }[]; proxyGranted: boolean }) {
+  // VOT-023: prázdné = hlasuji za sebe; u zmocnitele se stav „hlasováno“ bere podle něj.
+  const [behalf, setBehalf] = useState('');
+  const question = behalf ? { ...original, has_voted: original.proxy_voted.includes(behalf), allow_vote_change: false, can_vote: true } : original;
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.votingPage;
@@ -300,7 +303,7 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
   useEffect(() => setError(null), [selected]);
 
   const vote = useMutation({
-    mutationFn: () => authFetch<{ receipt: string | null; changed: boolean }>('/api/voting/vote', { method: 'POST', body: JSON.stringify({ question_id: question.id, selected }) }),
+    mutationFn: () => authFetch<{ receipt: string | null; changed: boolean }>('/api/voting/vote', { method: 'POST', body: JSON.stringify({ question_id: question.id, selected, ...(behalf ? { on_behalf: behalf } : {}) }) }),
     onSuccess: (res) => {
       setConfirming(false);
       setChanging(false);
@@ -364,6 +367,26 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
       ) : null}
       <p className="text-sm font-bold text-stone-600 dark:text-stone-300">{fmt(dict.voting.participation, { count: question.participants, total: question.eligible_snapshot ?? eligibleCount })}</p>
       {question.discussion_enabled ? <Discussion questionId={question.id} /> : null}
+      {proxyGranted ? <Notice tone="info">{t.proxyGranted}</Notice> : null}
+      {proxies.length ? (
+        <label className={labelClass}>
+          {t.voteAs}
+          <select
+            value={behalf}
+            onChange={(e) => {
+              setBehalf(e.target.value);
+              setSelected([]);
+              setReceipt(null);
+            }}
+            className={inputClass}
+          >
+            <option value="">{t.voteAsMe}</option>
+            {proxies.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <p className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
         {question.is_secret ? <EyeOff size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />}
         {question.is_secret ? dict.voting.secretHint : dict.voting.publicHint}
@@ -404,7 +427,7 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         </div>
       ) : expired && !question.has_voted ? (
         <Notice tone="info">{t.windowEnded}</Notice>
-      ) : eligible && !question.can_vote ? (
+      ) : proxyGranted && !behalf ? null : eligible && !question.can_vote ? (
         <Notice tone="info">{fmt(t.notInGroup, { group: dict.voting.groups[question.audience_group!] })}</Notice>
       ) : eligible ? (
         <form

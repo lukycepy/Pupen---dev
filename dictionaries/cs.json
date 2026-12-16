@@ -304,7 +304,8 @@
       "revoked": "Zařízení bylo odhlášeno.",
       "revokedOthers": "Ostatní zařízení byla odhlášena.",
       "error": "Odhlášení se nepodařilo, zkuste to znovu."
-    }
+    },
+    "registerTitle": "Registr účelů zpracování"
   },
   "admin": {
     "metaTitle": "Administrace",
@@ -550,7 +551,10 @@
       "permissions_role_saved": "Úprava vlastní role",
       "permissions_role_deleted": "Smazání vlastní role",
       "permissions_role_assigned": "Přiřazení vlastní role",
-      "event_program_updated": "Úprava programu akce"
+      "event_program_updated": "Úprava programu akce",
+      "settings_admin_2fa_changed": "Změna povinného 2FA",
+      "processing_saved": "Úprava registru zpracování",
+      "voting_session_proxies_changed": "Změna plných mocí"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -825,7 +829,9 @@
       "limit_reached": "Dosažen maximální počet položek.",
       "too_early": "Dotazník je dostupný až po začátku akce.",
       "already_answered": "Dotazník už byl vyplněn.",
-      "invalid_option": "Tato volba není pro rozhodnutí povolená."
+      "invalid_option": "Tato volba není pro rozhodnutí povolená.",
+      "mfa_required": "Nejdřív ověř svou relaci druhým faktorem.",
+      "proxy_limit": "Tento člen už má nejvyšší počet plných mocí."
     },
     "editor": {
       "new": "Nový",
@@ -2083,7 +2089,14 @@
       "created": "Založeno.",
       "linked": "Navázáno: {list}",
       "hasTask": "úkol",
-      "hasEvent": "termín v kalendáři"
+      "hasEvent": "termín v kalendáři",
+      "proxiesTitle": "Plné moci",
+      "proxiesHint": "Kdo zastupuje koho na této schůzi. Zmocněnec smí mít nejvýš dvě moci; kdo hlas předal, sám nehlasuje.",
+      "proxiesEnabled": "Povolit plné moci",
+      "proxyRemove": "Zrušit moc",
+      "proxyFrom": "Zmocnitel",
+      "proxyTo": "Zmocněnec",
+      "proxyAdd": "Zapsat plnou moc"
     },
     "savedViews": {
       "title": "Uložené pohledy",
@@ -2147,6 +2160,49 @@
       "save": "Uložit",
       "cancel": "Zrušit",
       "signups": "přihlášeno {taken}/{capacity}"
+    },
+    "mfa": {
+      "title": "Dvoufázové ověření",
+      "hint": "Aplikace v telefonu (TOTP). Povinnost pro administraci je ve výchozím stavu vypnutá.",
+      "needed": "Pro tuto relaci je potřeba dvoufázové ověření.",
+      "verified": "Tato relace je ověřená druhým faktorem.",
+      "enroll": "Nastavit ověřovací aplikaci",
+      "scan": "Naskenuj QR kód v ověřovací aplikaci (nebo opiš klíč) a zadej šestimístný kód.",
+      "qrAlt": "QR kód pro ověřovací aplikaci",
+      "code": "Kód z aplikace",
+      "verify": "Ověřit",
+      "wrongCode": "Kód nesedí, zkus další.",
+      "error": "Ověření se nepodařilo spustit.",
+      "require": "Vyžadovat 2FA pro administraci",
+      "requireHint": "Zapnout jde jen z už ověřené relace superadmina. Kdo ověření nemá, nastaví si ho při vstupu do administrace."
+    },
+    "processing": {
+      "title": "Registr účelů zpracování",
+      "hint": "Účely, právní základy a verzované souhlasy. Veřejné položky se ukážou na stránce o ochraně údajů.",
+      "add": "Přidat účel",
+      "edit": "Upravit",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "saved": "Uloženo.",
+      "version": "verze {n}",
+      "consentCount": "souhlas {version}: platných {active}, odvolaných {revoked}",
+      "key": "Klíč (bez diakritiky)",
+      "nameCs": "Název (česky)",
+      "nameEn": "Název (anglicky)",
+      "legalBasis": "Právní základ",
+      "categories": "Kategorie údajů",
+      "recipients": "Příjemci",
+      "retention": "Doba uchování",
+      "consentType": "Typ souhlasu (volitelné)",
+      "isPublic": "Zveřejnit na stránce o ochraně údajů",
+      "bases": {
+        "consent": "souhlas",
+        "contract": "plnění smlouvy",
+        "legal_obligation": "právní povinnost",
+        "vital_interest": "životně důležitý zájem",
+        "public_task": "veřejný zájem",
+        "legitimate_interest": "oprávněný zájem"
+      }
     }
   },
   "errorPage": {
@@ -2841,7 +2897,8 @@
       "pausedUntil": "do {date}",
       "historyTitle": "Moje funkce ve spolku",
       "historyNow": "dosud",
-      "meetingsAttended": "Schůzí, na kterých jsi hlasoval/a: {count}"
+      "meetingsAttended": "Schůzí, na kterých jsi hlasoval/a: {count}",
+      "bio": "Krátce o mně (vidí ostatní členové v adresáři)"
     },
     "directory": {
       "title": "Adresář členů",
@@ -2882,6 +2939,25 @@
       "pending": "Žádost o ukončení členství jsi podal/a {date}. Čeká na vyřízení správcem.",
       "withdraw": "Stáhnout žádost",
       "error": "Žádost se nepodařilo odeslat nebo stáhnout."
+    },
+    "account": {
+      "photoTitle": "Profilová fotka",
+      "photoAlt": "Moje profilová fotka",
+      "photoUpload": "Nahrát fotku",
+      "photoHint": "JPEG, PNG nebo WebP do 5 MB. Ostatní ji uvidí jen se zapnutou viditelností v adresáři.",
+      "photoRemove": "Smazat fotku",
+      "photoError": "Fotku se nepodařilo uložit.",
+      "passwordTitle": "Změna hesla",
+      "currentPassword": "Stávající heslo",
+      "newPassword": "Nové heslo (aspoň 8 znaků)",
+      "passwordSubmit": "Změnit heslo",
+      "passwordSaved": "Heslo je změněné.",
+      "passwordHint": "Přihlašuješ-li se jen přes Google nebo odkaz v e-mailu, použij obnovu hesla.",
+      "passwordErrors": {
+        "wrong": "Stávající heslo nesedí.",
+        "short": "Nové heslo je příliš krátké.",
+        "error": "Heslo se nepodařilo změnit."
+      }
     }
   },
   "memberVerify": {
@@ -2927,7 +3003,9 @@
       "rate_limited": "Příliš mnoho pokusů, chvíli počkej.",
       "server_error": "Hlas se nepodařilo odeslat. Zkus to znovu.",
       "session_paused": "Schůze je dočasně přerušena. Hlasování bude pokračovat po jejím obnovení.",
-      "not_eligible": "Tento bod není určen pro tvůj okruh."
+      "not_eligible": "Tento bod není určen pro tvůj okruh.",
+      "no_proxy": "Plná moc neplatí.",
+      "proxy_granted": "Svůj hlas jsi předal plnou mocí."
     },
     "pausedTitle": "Schůze je dočasně přerušena",
     "pausedText": "Hlasování se obnoví automaticky, jakmile moderátor schůzi obnoví. Stránku nemusíš obnovovat.",
@@ -3003,7 +3081,10 @@
       "send": "Přidat",
       "delete": "Smazat příspěvek",
       "error": "Diskuzi se nepodařilo načíst nebo uložit."
-    }
+    },
+    "voteAs": "Hlasuji",
+    "voteAsMe": "za sebe",
+    "proxyGranted": "Svůj hlas jsi předal plnou mocí, sám nehlasuješ."
   },
   "projection": {
     "metaTitle": "Live projekce hlasování",

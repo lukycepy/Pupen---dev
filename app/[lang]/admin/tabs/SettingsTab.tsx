@@ -1,5 +1,7 @@
 'use client';
 
+import MfaPanel from '../MfaPanel';
+import ProcessingRegister from './ProcessingRegister';
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, Trash2 } from 'lucide-react';
@@ -34,6 +36,7 @@ type Patch = Partial<{
   site: { name: string; contact_email: string; banner: AdminSiteSettings['banner'] };
   auth_methods: Partial<AuthMethods>;
   audit_export: AdminSiteSettings['audit_export'];
+  admin_2fa_required: boolean;
   sandbox_ip_whitelist: Omit<AdminSiteSettings['sandbox_ip_whitelist'], 'ips' | 'ip_rules'> & {
     ip_rules: { ip: string; label?: string; expires_at: string | null }[];
   };
@@ -89,6 +92,8 @@ export default function SettingsTab({ canEdit }: { canEdit: boolean }) {
       <ModulesSection data={query.data} editable={editable} />
       <SiteSection data={query.data} editable={editable} />
       <AuthMethodsSection data={query.data} editable={editable} />
+      <MfaSection data={query.data} editable={editable} />
+      <ProcessingRegister editable={editable} />
       <AuditExportSection data={query.data} editable={editable} />
       <GdprSelfServiceSection data={query.data} editable={editable} />
       <MaintenanceSection data={query.data} editable={editable} />
@@ -421,6 +426,18 @@ function MaintenanceSection({ data, editable }: { data: SettingsResponse; editab
 }
 
 /** SEC-013 / SEC-014: samoobslužný export dat a výmaz účtu (CUST-001: výchozí vypnuto). */
+function MfaSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
+  const t = useDictionary().admin.mfa;
+  const mutation = useSettingsMutation();
+  const required = data.site.admin_2fa_required;
+  return (
+    <Section title={t.title} hint={t.hint}>
+      <MfaPanel />
+      <Toggle label={t.require} hint={t.requireHint} checked={required} disabled={!editable || mutation.isPending} onChange={(v) => mutation.mutate({ admin_2fa_required: v })} />
+    </Section>
+  );
+}
+
 function GdprSelfServiceSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
   const t = useDictionary().admin.settings;
   const mutation = useSettingsMutation();

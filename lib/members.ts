@@ -139,6 +139,8 @@ export type DirectoryEntry = {
   study_year: number | null;
   email: string | null;
   phone: string | null;
+  bio?: string | null;
+  avatar_path?: string | null;
 };
 
 /** Členství, jak ho vidí správce v záložce Uživatelé & role. */

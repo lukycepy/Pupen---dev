@@ -31,6 +31,8 @@ export type Profile = {
   module_permissions: ModulePermissions;
   /** Trvalá oprávnění (přímá + vlastní role) bez delegací; vyplňuje jen server. */
   own_permissions?: ModulePermissions;
+  /** SEC-008: povinné 2FA a relace ještě není ověřená; do ověření žádná oprávnění. */
+  mfa_pending?: boolean;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
@@ -93,7 +95,7 @@ export function hasModulePermission(
   moduleKey: string,
   level: ModuleAccess = 'view',
 ): boolean {
-  if (!profile || !profile.is_active) return false;
+  if (!profile || !profile.is_active || (profile as Partial<Profile>).mfa_pending) return false;
   if (profile.role === 'superadmin') return true;
   if (profile.role !== 'admin' && profile.role !== 'moderator') return false;
   return accessRank(profile.module_permissions?.[moduleKey]) >= accessRank(level);

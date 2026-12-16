@@ -18,7 +18,7 @@ import { PROFILE_COLUMNS, hasModulePermission, toProfile, type ModuleAccess, typ
  * Pravidlo (CLAUDE.md): každý admin endpoint volá requireModulePermission(req, '<module>', 'view' | 'edit').
  */
 
-export type AuthContext = { user: User; profile: Profile };
+export type AuthContext = { user: User; profile: Profile; aal?: 'aal1' | 'aal2' };
 
 class AuthFailure extends Error {
   constructor(message: 'Unauthorized' | 'Forbidden') {
@@ -58,6 +58,15 @@ function isAuthApiRejection(error: unknown): boolean {
  * Ověří token u Supabase Auth a načte profil. Vrací null pro neplatný nebo vypršelý token.
  * Infrastrukturní chyby (chybějící env, nedostupná DB) vyhazuje dál.
  */
+/** Úroveň ověření z JWT; token už ověřil auth.getUser(). */
+function tokenAal(token: string): 'aal1' | 'aal2' {
+  try {
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).aal === 'aal2' ? 'aal2' : 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
 async function resolveToken(token: string): Promise<AuthContext | null> {
   const supabase = getServerSupabase();
   const { data, error } = await supabase.auth.getUser(token);
@@ -89,7 +98,13 @@ async function resolveToken(token: string): Promise<AuthContext | null> {
       profile.module_permissions = normalizePermissions(effective.data);
     }
   }
-  return { user: data.user, profile };
+  const aal = tokenAal(token);
+  if (profile.role !== 'member' && aal !== 'aal2') {
+    const { data: flag, error: flagError } = await supabase.from('site_settings').select('value').eq('key', 'auth.admin_2fa_required').maybeSingle();
+    if (flagError) throw flagError;
+    if (flag?.value === true) profile.mfa_pending = true;
+  }
+  return { user: data.user, profile, aal };
 }
 
 /**

@@ -103,6 +103,7 @@ const Body = z
       .strict()
       .optional(),
     sandbox_ip_block_page: blockPageSchema.optional(),
+    admin_2fa_required: z.boolean().optional(),
     gdpr_self_service: z.object({ export: z.boolean(), erase: z.boolean() }).strict().optional(),
     maintenance: z.object({ enabled: z.boolean(), message_cs: z.string().trim().max(MAINTENANCE_MESSAGE_MAX), message_en: z.string().trim().max(MAINTENANCE_MESSAGE_MAX) }).strict().optional(),
     sandbox_banner: z.object({ enabled: z.boolean() }).strict().optional(),
@@ -156,6 +157,15 @@ export async function PATCH(req: Request) {
     if (!parsed.success) return jsonError('invalid_input', 400);
     const body = parsed.data;
     const supabase = getServerSupabase();
+
+    // --- Povinné 2FA (SEC-008): zapíná jen superadmin, který už sám má ověřenou relaci, jinak by se zamkl ven.
+    if (body.admin_2fa_required !== undefined) {
+      if (ctx.profile.role !== 'superadmin') return jsonError('superadmin_only', 403);
+      if (body.admin_2fa_required && ctx.aal !== 'aal2') return jsonError('mfa_required', 409);
+      const { error } = await supabase.from('site_settings').upsert({ key: 'auth.admin_2fa_required', value: body.admin_2fa_required, is_public: false }, { onConflict: 'key' });
+      if (error) throw error;
+      await logAdminAction(ctx, { action: 'settings.admin_2fa_changed', targetType: 'setting', targetId: 'auth.admin_2fa_required', newValue: body.admin_2fa_required });
+    }
 
     // --- Modul -------------------------------------------------------------
     if (body.module) {

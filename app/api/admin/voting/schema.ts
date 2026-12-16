@@ -12,6 +12,8 @@ export const sessionSchema = z
     allow_member_proposals: z.boolean().optional(),
     /** VOT-008: upozornit nehlasující 24 h před koncem okna bodu (CUST-001: výchozí false). */
     remind_non_voters: z.boolean().optional(),
+    /** VOT-023: povolit plné moci (CUST-001: výchozí false). */
+    allow_proxies: z.boolean().optional(),
   })
   .strict();
 
