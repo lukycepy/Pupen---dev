@@ -37,7 +37,8 @@
     "newsletter": "Newsletter",
     "notices": "Oznámení a pošta",
     "app": "Aplikace",
-    "community": "Přihláška"
+    "community": "Přihláška",
+    "integrations": "Stav služeb"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -342,7 +343,8 @@
       "newsletter": "Newsletter & PR",
       "analytics": "Analytika & provoz",
       "automation": "Automatizace",
-      "community": "Spolkový život"
+      "community": "Spolkový život",
+      "integrations": "Integrace"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -388,7 +390,8 @@
       "newsletter": "Newsletter & PR",
       "analytics": "Analytika & provoz",
       "automation": "Automatizace",
-      "community": "Spolkový život"
+      "community": "Spolkový život",
+      "integrations": "Integrace"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -675,7 +678,13 @@
       "community_fees_all": "Předpis příspěvků",
       "community_decide": "Rozhodnutí o přihlášce",
       "community_buddy": "Přidělení mentora",
-      "community_import": "Import členů"
+      "community_import": "Import členů",
+      "integrations_config": "Nastavení integrací",
+      "integrations_key_create": "Nový API klíč",
+      "integrations_key_revoke": "Zrušení API klíče",
+      "integrations_hook_create": "Nový webhook",
+      "integrations_hook_delete": "Smazání webhooku",
+      "integrations_canva": "Odkaz na Canva"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3398,6 +3407,63 @@
         "done": "Splněno"
       },
       "duplicate": "možný duplikát"
+    },
+    "integrations": {
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "create": "Vytvořit",
+      "delete": "Smazat",
+      "revoke": "Zrušit",
+      "revoked": "zrušený",
+      "unused": "nepoužitý",
+      "confirm": "Opravdu?",
+      "nothing": "Zatím nic.",
+      "shownOnce": "Zkopíruj si hned, znovu se nezobrazí:",
+      "statusTitle": "Stav integrací",
+      "statusHint": "Ukazuje jen, zda jsou klíče v prostředí serveru, ne jejich hodnoty.",
+      "set": "nastaveno",
+      "unset": "nenastaveno",
+      "statusPage": "Veřejná stránka stavu",
+      "videosPage": "Stránka s videi",
+      "settingsTitle": "Zapnuté funkce",
+      "youtube": "ID YouTube kanálu (UC…)",
+      "keysTitle": "API klíče",
+      "keysHint": "Pro externí skripty; dokumentace je na /api/v1/openapi.json.",
+      "keyName": "Název klíče",
+      "hooksTitle": "Webhooky ven",
+      "hooksHint": "Posílají se jen veřejné údaje o akcích a článcích. HTTP zprávy jsou podepsané HMAC (X-Pupen-Signature).",
+      "kind": "Druh",
+      "target": "Adresa https:// nebo ID Telegram chatu",
+      "delivered": "doručeno",
+      "canvaTitle": "Šablony v Canvě u příspěvků",
+      "dataTitle": "Exporty a kurzy",
+      "dataHint": "CSV jde otevřít v Google Sheets i poslat fakultě.",
+      "exportAttendance": "Účast na akcích (CSV)",
+      "loadRates": "Kurzy ČNB",
+      "kinds": {
+        "http": "HTTP (n8n, Make, skript)",
+        "telegram": "Telegram",
+        "cloudflare": "Smazat cache Cloudflare"
+      },
+      "toggles": {
+        "public_api": "Veřejné REST API",
+        "czu_verification": "Ověřování studentského e-mailu",
+        "meta_publish": "Publikovat schválené příspěvky na Facebook"
+      },
+      "services": {
+        "smtp": "SMTP",
+        "mailcow": "Mailcow",
+        "fio": "Fio API",
+        "bank_imap": "Bankovní e-maily",
+        "inbox_imap": "Schránka info@",
+        "sentry": "Sentry",
+        "push": "Web Push",
+        "turnstile": "Turnstile",
+        "meta": "Facebook",
+        "telegram": "Telegram",
+        "cloudflare": "Cloudflare",
+        "backup": "Zálohy mimo server"
+      }
     }
   },
   "errorPage": {
@@ -5223,6 +5289,32 @@
         "rejected": "Pupen: k tvé přihlášce",
         "info": "Pupen: potřebujeme doplnit přihlášku"
       }
+    }
+  },
+  "integrationsPage": {
+    "czu": {
+      "title": "Studentský e-mail ČZU",
+      "email": "Tvůj e-mail @studenti.czu.cz",
+      "code": "Kód z e-mailu",
+      "send": "Poslat kód",
+      "verify": "Ověřit",
+      "verified": "Ověřeno:",
+      "error": "Ověření se nepovedlo. Zkontroluj adresu a kód.",
+      "mailSubject": "Pupen: ověřovací kód",
+      "mailText": "Tvůj kód: {code}\nPlatí 15 minut. Pokud jsi o ověření nežádal(a), zprávu ignoruj."
+    },
+    "status": {
+      "title": "Stav služeb",
+      "web": "Web",
+      "database": "Databáze",
+      "email": "Odesílání e-mailů",
+      "jobs": "Automatické úlohy",
+      "ok": "funguje",
+      "down": "problém"
+    },
+    "videos": {
+      "title": "Videa Pupenu",
+      "empty": "Zatím tu žádná videa nejsou."
     }
   }
 }

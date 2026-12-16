@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { verifyTurnstile } from '@/lib/turnstile';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
   const total = rateLimit('contact:total', 60, 60 * MINUTE);
   if (!total.ok) return tooMany(total.retryAfterSec);
 
+  if (!(await verifyTurnstile((json as { turnstile?: unknown }).turnstile, ip === 'unknown' ? null : ip))) return jsonError('invalid_input', 400);
   const { topic, name, email, message, lang } = parsed.data;
   try {
     const supabase = getServerSupabase();

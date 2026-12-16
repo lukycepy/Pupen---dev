@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
-import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, Activity, Workflow, HeartHandshake, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
+import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, Activity, Workflow, HeartHandshake, Plug, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
@@ -28,6 +28,7 @@ const PartnersTab = dynamic(() => import('./tabs/PartnersTab'));
 const PollsTab = dynamic(() => import('./tabs/PollsTab'));
 const TasksTab = dynamic(() => import('./tabs/TasksTab'));
 const TrustboxTab = dynamic(() => import('./tabs/TrustboxTab'));
+const IntegrationsTab = dynamic(() => import('./tabs/IntegrationsTab'));
 const CommunityTab = dynamic(() => import('./tabs/CommunityTab'));
 const AutomationTab = dynamic(() => import('./tabs/AutomationTab'));
 const AnalyticsTab = dynamic(() => import('./tabs/AnalyticsTab'));
@@ -57,6 +58,7 @@ const ICONS: Record<AdminTabKey, typeof Users> = {
   analytics: Activity,
   automation: Workflow,
   community: HeartHandshake,
+  integrations: Plug,
   users: Users,
   settings: Settings,
 };
@@ -90,7 +92,7 @@ export default function AdminShell({
     [
       { title: t.groups.overview, keys: ['dashboard'] },
       { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content'] },
-      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'automation', 'community', 'trustbox', 'users'] },
+      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'automation', 'community', 'integrations', 'trustbox', 'users'] },
       { title: t.groups.system, keys: ['settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
   )
@@ -130,6 +132,7 @@ export default function AdminShell({
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'inventory' ? <InventoryTab canEdit={access.inventory === 'edit'} /> : null}
         {active === 'finance' ? <FinanceTab /> : null}
+        {active === 'integrations' ? <IntegrationsTab canEdit={access.integrations === 'edit'} /> : null}
         {active === 'community' ? <CommunityTab canEdit={access.community === 'edit'} /> : null}
         {active === 'automation' ? <AutomationTab canEdit={access.automation === 'edit'} /> : null}
         {active === 'analytics' ? <AnalyticsTab canEdit={access.analytics === 'edit'} /> : null}

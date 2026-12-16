@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Turnstile, { turnstileToken } from '@/app/components/site/Turnstile';
 import Notice from '@/app/components/ui/Notice';
 import { inputClass, labelClass, primaryButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
@@ -14,12 +15,13 @@ export default function ApplicationForm({ referral }: { referral?: string }) {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setState('busy');
+    const turnstile = turnstileToken(e.currentTarget);
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? '');
     const res = await fetch('/api/public/application', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ full_name: get('full_name'), email: get('email'), study_program: get('study_program'), faculty: get('faculty'), motivation: get('motivation'), website: get('website'), ref: referral, lang, gdpr_consent: true }),
+      body: JSON.stringify({ full_name: get('full_name'), email: get('email'), study_program: get('study_program'), faculty: get('faculty'), motivation: get('motivation'), website: get('website'), ref: referral, lang, gdpr_consent: true, turnstile }),
     }).catch(() => null);
     setState(res?.ok ? 'done' : 'error');
   };
@@ -38,6 +40,7 @@ export default function ApplicationForm({ referral }: { referral?: string }) {
         <span>{t.consent} <Link href={`/${lang}/ochrana-osobnich-udaju`} className="underline">{t.privacy}</Link></span>
       </label>
       {state === 'error' ? <Notice tone="error">{t.error}</Notice> : null}
+      <Turnstile />
       <button type="submit" className={primaryButtonClass} disabled={state === 'busy'}>{t.send}</button>
     </form>
   );

@@ -5,6 +5,7 @@ import { readJson } from '@/lib/admin-content-server';
 import { getClientIp } from '@/lib/client-ip';
 import { mailApplication } from '@/lib/community-server';
 import type { SiteModule } from '@/lib/content';
+import { verifyTurnstile } from '@/lib/turnstile';
 import { getModuleAccess } from '@/lib/public-content';
 import { rateLimit } from '@/lib/rate-limit';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -28,11 +29,13 @@ const schema = z.object({
 export async function POST(req: Request) {
   try {
     if ((await getModuleAccess('community' as SiteModule)) !== 'ok') return jsonError('not_found', 404);
-    const parsed = schema.safeParse(await readJson(req));
+    const body = await readJson(req);
+    const parsed = schema.safeParse(body);
     if (!parsed.success) return jsonError('invalid', 400);
     const b = parsed.data;
     const ip = getClientIp(req.headers) ?? 'unknown';
     if (!rateLimit(`application:${ip}`, 3, 600_000).ok || !rateLimit(`application:${b.email}`, 2, 3_600_000).ok || !rateLimit('application:total', 60, 3_600_000).ok) return jsonError('rate_limited', 429);
+    if (!(await verifyTurnstile((body as { turnstile?: unknown }).turnstile, ip === 'unknown' ? null : ip))) return jsonError('invalid', 400);
     const db = getServerSupabase();
     const referrer = b.ref ? (await db.from('member_prefs').select('user_id').eq('referral_code', b.ref).maybeSingle()).data?.user_id : null;
     const { error } = await db.from('member_applications').insert({ full_name: b.full_name, email: b.email, study_program: b.study_program, faculty: b.faculty, motivation: b.motivation, lang: b.lang, referrer_id: referrer ?? null });

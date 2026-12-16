@@ -1,5 +1,6 @@
 'use client';
 
+import Turnstile, { turnstileToken } from '@/app/components/site/Turnstile';
 import React, { useId, useState } from 'react';
 import Link from 'next/link';
 import { Send } from 'lucide-react';
@@ -39,6 +40,7 @@ export default function ContactForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const turnstile = turnstileToken(e.currentTarget as HTMLFormElement);
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length) {
@@ -52,7 +54,7 @@ export default function ContactForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, name: name.trim(), email: email.trim(), message: message.trim(), lang, privacy_ack: true, [CONTACT_HONEYPOT]: honeypot }),
+        body: JSON.stringify({ topic, name: name.trim(), email: email.trim(), message: message.trim(), lang, privacy_ack: true, turnstile, [CONTACT_HONEYPOT]: honeypot }),
       });
       if (res.ok) {
         setState('sent');
@@ -158,6 +160,7 @@ export default function ContactForm() {
         ) : null}
       </div>
 
+      <Turnstile />
       <button type="submit" disabled={state === 'sending'} className={primaryButtonClass}>
         <Send size={16} aria-hidden="true" />
         {state === 'sending' ? t.sending : t.send}

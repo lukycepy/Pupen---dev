@@ -99,6 +99,7 @@ curl -fsS https://pupen.org/api/health                     # očekávej "ok"
    | `/api/cron/analytics` | denně (např. 3:00) |
    | `/api/cron/automation` | každých 5 minut |
    | `/api/cron/community` | denně (např. 8:00) |
+   | `/api/cron/integrations` | každých 5 minut |
 
    Finance, volitelné proměnné: `FIO_API_TOKEN` + `FIO_ACCOUNT_ID` (id účtu v modulu) a `FIN_IMAP_HOST`, `FIN_IMAP_PORT`, `FIN_IMAP_USER`, `FIN_IMAP_PASS`, `FIN_IMAP_SENDER`, `FIN_IMAP_ACCOUNT_ID`. Pro jeden účet zapni jen jeden automatický zdroj (Fio, nebo e-maily) a nekombinuj ho s ručním importem stejného období, jinak vzniknou dvojité pohyby.
 

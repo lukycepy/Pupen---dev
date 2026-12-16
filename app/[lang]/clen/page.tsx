@@ -37,6 +37,7 @@ import ConsentCard from './ConsentCard';
 import { countMeetingsAttended } from '@/lib/voting-server';
 import EndMembershipCard from './EndMembershipCard';
 import BirthdayCard from './BirthdayCard';
+import CzuCard from './CzuCard';
 import ProfileForm from './ProfileForm';
 import AccountExtras from './AccountExtras';
 import { loadBioAndAvatar, signAvatars } from '@/lib/avatars-server';
@@ -306,6 +307,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
           {isMember && meetingsAttended > 0 ? <p className="text-sm font-bold text-black dark:text-white">{fmt(t.profile.meetingsAttended, { count: meetingsAttended })}</p> : null}
           {isMember ? <ConsentCard accepted={extras.bylawsAccepted} /> : null}
           {isMember ? <BirthdayCard /> : null}
+          <CzuCard />
           {isMember ? <EndMembershipCard requestedAt={extras.endRequestedAt} /> : null}
           {extras.history.length ? (
             <div className="space-y-2 rounded-2xl border-2 border-black p-5 dark:border-white">

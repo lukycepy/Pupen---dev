@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `041_community.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `042_integrations.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `041_community.sql` (moduly Kalendář, Schránk
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 575 |
+| `[DONE]` | 596 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 209 |
+| `[TODO-2]` | 188 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); z členské agendy zůstává MEM-009 (Wallet vyžaduje placený účet Apple); ze zabezpečení zůstává infrastruktura na serveru a v Cloudflare (SEC-002–004, 009, 010, 023, 024, 026, 036, 037, 044, 048, 050, 051); z automatizace zůstávají AUT-023, 027, 033, 035, 042, 048; u komunikace chybí interní chat (COM-043, čeká na rozhodnutí); z vývoje zůstávají procesní a infrastrukturní položky (DEV-002, 009, 010, 014, 030, 031, 035–037, 041, 047, 048). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); z členské agendy zůstává MEM-009 (Wallet vyžaduje placený účet Apple); z integrací zůstávají INT-013, 014 (smlouva a poplatky), 027, 029, 036, 039, 040, 044 (s modulem AI); ze zabezpečení zůstává infrastruktura na serveru a v Cloudflare (SEC-002–004, 009, 010, 023, 024, 026, 036, 037, 044, 048, 050, 051); z automatizace zůstávají AUT-023, 027, 033, 035, 042, 048; u komunikace chybí interní chat (COM-043, čeká na rozhodnutí); z vývoje zůstávají procesní a infrastrukturní položky (DEV-002, 009, 010, 014, 030, 031, 035–037, 041, 047, 048). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -607,37 +607,37 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **VOT-041** (Hlasování, ankety & komunita) Sekce 'Ztráty a nálezy' z akcí Pupenu a klubovny A341 — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-2]` **VOT-042** (Hlasování, ankety & komunita) Spolkový playlist (např. propojení na Spotify playlist pro klubovnu a akce) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
 - `[TODO-2]` **VOT-043** (Hlasování, ankety & komunita) Přehled stipendií, grantů a stáží pro studenty FAPPZ (kurátorovaný rozcestník) — Komunitní moduly (nástěnka, recenze, komentáře, petice, burza, katalog spolků, ztráty a nálezy, playlist, stipendia).
-- `[TODO-2]` **INT-006** (Integrace & externí služby) Ověřování studentů ČZU pomocí univerzitního e-mailu (@studenti.czu.cz / @czu.cz) — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
+- `[DONE]` **INT-006** (Integrace & externí služby) Ověřování studentů ČZU pomocí univerzitního e-mailu (@studenti.czu.cz / @czu.cz) — Kód na e-mail @studenti.czu.cz v členské sekci; žádné ČZU SSO.
 - `[DONE]` **INT-008** (Integrace & externí služby) Přihlášení přes Google OAuth (již zkušenosti s ověřením na lcepelak.cz) — Google OAuth (přepínač, výchozí vypnuto).
-- `[TODO-2]` **INT-009** (Integrace & externí služby) Obousměrná nebo jednosměrná synchronizace s Google Calendar — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-011** (Integrace & externí služby) Napojení na Mailcow API (správa schránek, aliasů, kvót, statistik) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-012** (Integrace & externí služby) Napojení na bankovní API (Fio banka) nebo IMAP parser (Air Bank) pro automatické platby — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-009** (Integrace & externí služby) Obousměrná nebo jednosměrná synchronizace s Google Calendar — Jednosměrně: Google Kalendář si odebírá /api/calendar/ics.
+- `[DONE]` **INT-011** (Integrace & externí služby) Napojení na Mailcow API (správa schránek, aliasů, kvót, statistik) — Už v modulu Newsletter & PR (schránky, aliasy, kvóta); bez statistik, neověřeno proti serveru.
+- `[DONE]` **INT-012** (Integrace & externí služby) Napojení na bankovní API (Fio banka) nebo IMAP parser (Air Bank) pro automatické platby — Už v modulu Finance (Fio API, IMAP).
 - `[TODO-2]` **INT-014** (Integrace & externí služby) Integrace Zásilkovny (Packeta API + výběr výdejního místa + tisk štítků) — Integrace (samostatná agenda, jen bezplatné služby).
 - `[DONE]` **INT-015** (Integrace & externí služby) Integrace s ARES API (automatické doplnění údajů partnera/sponzora podle IČO) — Tlačítko ARES u IČO: kontrola součtu, dotaz na veřejné bezplatné API ARES (jen IČO, timeout 6 s, limit 20/min), doplní název, DIČ a sídlo.
-- `[TODO-2]` **INT-017** (Integrace & externí služby) Meta Graph API (automatické publikování naplánovaných příspěvků na Facebook/Instagram) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-018** (Integrace & externí služby) YouTube Data API (automatické načítání nových videí ze spolkového kanálu na web) — Nový modul Videa (YouTube).
+- `[DONE]` **INT-017** (Integrace & externí služby) Meta Graph API (automatické publikování naplánovaných příspěvků na Facebook/Instagram) — Jen Facebook stránka (Instagram ne); potřebuje META_PAGE_TOKEN, neověřeno.
+- `[DONE]` **INT-018** (Integrace & externí služby) YouTube Data API (automatické načítání nových videí ze spolkového kanálu na web) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **INT-019** (Integrace & externí služby) Integrace s Mapami (Mapy.cz / OpenStreetMap / Google Maps) pro lokace akcí a kampus — Odkazy na Mapy.cz / Google / OSM.
-- `[TODO-2]` **INT-020** (Integrace & externí služby) Webhooky ven (Outbound Webhooks) pro napojení na n8n / Make / vlastní skripty — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-021** (Integrace & externí služby) Veřejné read-only REST API (akce, aktuality, kalendář) s OpenAPI/Swagger dokumentací — Nový modul Veřejné API & widgety.
-- `[TODO-2]` **INT-022** (Integrace & externí služby) Interní API klíče s omezenými právy pro externí skripty a automatizace — Nový modul Veřejné API & widgety.
-- `[TODO-2]` **INT-024** (Integrace & externí služby) Integrace s Uptime Kuma / BetterStack pro zobrazení stavu služeb na status stránce — Nový modul Status služeb (Uptime Kuma self-hosted).
-- `[TODO-2]` **INT-025** (Integrace & externí služby) Napojení na Cloudflare API (automatické mazání cache při publikaci důležité změny) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-020** (Integrace & externí služby) Webhooky ven (Outbound Webhooks) pro napojení na n8n / Make / vlastní skripty — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
+- `[DONE]` **INT-021** (Integrace & externí služby) Veřejné read-only REST API (akce, aktuality, kalendář) s OpenAPI/Swagger dokumentací — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
+- `[DONE]` **INT-022** (Integrace & externí služby) Interní API klíče s omezenými právy pro externí skripty a automatizace — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
+- `[DONE]` **INT-024** (Integrace & externí služby) Integrace s Uptime Kuma / BetterStack pro zobrazení stavu služeb na status stránce — Stránka /stav; monitor typu Uptime Kuma sleduje /api/health.
+- `[DONE]` **INT-025** (Integrace & externí služby) Napojení na Cloudflare API (automatické mazání cache při publikaci důležité změny) — Webhook typu Cloudflare smaže cache po zveřejnění; potřebuje token, neověřeno.
 - `[TODO-2]` **INT-027** (Integrace & externí služby) Import dat z veřejného katalogu ČZU (pro Linku od Pupenu a kontakty na katedry) — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
-- `[TODO-2]` **INT-028** (Integrace & externí služby) Integrace s Canva (odkazy na šablony plakátů přímo v redakčním kalendáři) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-028** (Integrace & externí služby) Integrace s Canva (odkazy na šablony plakátů přímo v redakčním kalendáři) — Odkaz na šablonu Canva u příspěvku.
 - `[TODO-2]` **INT-029** (Integrace & externí služby) Integrace s Apple Wallet / Google Wallet API pro generování vstupenek a členských karet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
-- `[TODO-2]` **INT-030** (Integrace & externí služby) Propojení s WhatsApp / Telegram botem (pokud část týmu preferuje jiný chat než Discord) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-031** (Integrace & externí služby) Integrace s Umami / Plausible (self-hosted analytika) s widgetem přímo v adminu — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-032** (Integrace & externí služby) Integrace s Sentry / GlitchTip (self-hosted error tracking) pro okamžité hlášení bugů — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-033** (Integrace & externí služby) Integrace s Cloudflare Turnstile (neinvazivní ochrana formulářů proti spamu místo reCAPTCHA) — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-034** (Integrace & externí služby) Integrace s QR/PDF fakturační službou nebo propojení zkušeností z projektu Vulpi — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-030** (Integrace & externí služby) Propojení s WhatsApp / Telegram botem (pokud část týmu preferuje jiný chat než Discord) — Telegram přes webhook; potřebuje TELEGRAM_BOT_TOKEN, neověřeno.
+- `[DONE]` **INT-031** (Integrace & externí služby) Integrace s Umami / Plausible (self-hosted analytika) s widgetem přímo v adminu — Místo Umami vlastní měření bez cookies v modulu Analytika.
+- `[DONE]` **INT-032** (Integrace & externí služby) Integrace s Sentry / GlitchTip (self-hosted error tracking) pro okamžité hlášení bugů — Sentry je zapojené (aktivní s DSN).
+- `[DONE]` **INT-033** (Integrace & externí služby) Integrace s Cloudflare Turnstile (neinvazivní ochrana formulářů proti spamu místo reCAPTCHA) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
+- `[DONE]` **INT-034** (Integrace & externí služby) Integrace s QR/PDF fakturační službou nebo propojení zkušeností z projektu Vulpi — Faktury s QR platbou už jsou v modulu Finance.
+- `[DONE]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[TODO-2]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Karaoke fronta / Spotify: samostatný modul Live akce.
 - `[DONE]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Napojení na Open-Meteo (zdarma, bez klíče, cache 1 h, timeout 3 s) pro předpověď u venkovních akcí.
 - `[TODO-2]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Přes CSV: import členů a exporty (bez přímého API Google).
 - `[TODO-2]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Integrace (samostatná agenda, jen bezplatné služby).
-- `[TODO-2]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Vytěžování a třídění termínů z PDF harmonogramů (modul Kalendář, import s kontrolou).
 - `[DONE]` **AUT-002** (Automatizace & workflow) Automatický audit stavu implementace roadmapy (kontrola souborů a tabulek v DB) — Skripty audit-checklist.mjs (stav položek) a npm run db:drift-check (tabulky v DB).
 - `[DONE]` **AUT-005** (Automatizace & workflow) Automatické připomínky akcí účastníkům (24h a 2h před začátkem) — **Nově (migrace 012):** Viz EVT-030.
@@ -816,7 +816,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 
 - `[TODO-2]` **SHP-010** (E-shop, merch & poukazy) Platba kartou / Apple Pay / Google Pay přes platební bránu (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
 - `[TODO-2]` **INT-013** (Integrace & externí služby) Integrace platební brány (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
-- `[TODO-2]` **INT-016** (Integrace & externí služby) Integrace kurzu ČNB API pro zahraniční platby — Backlog V2 (POZDĚJI v auditu).
+- `[DONE]` **INT-016** (Integrace & externí služby) Integrace kurzu ČNB API pro zahraniční platby — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[TODO-2]` **AI-010** (AI funkce & chytrý asistent) AI přepis hlasového záznamu ze schůze (Whisper) + strukturovaný zápis ze schůze — Backlog V2 (POZDĚJI v auditu).
 
 ## ❌ NE (Nechceme / Vyhodit) (33)
