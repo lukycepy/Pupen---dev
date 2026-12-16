@@ -36,7 +36,8 @@
     "office": "Certificates & assets",
     "newsletter": "Newsletter",
     "notices": "Notices and mail",
-    "app": "App"
+    "app": "App",
+    "community": "Join us"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -340,7 +341,8 @@
       "office": "Documents & certificates",
       "newsletter": "Newsletter & PR",
       "analytics": "Analytics & operations",
-      "automation": "Automation"
+      "automation": "Automation",
+      "community": "Member life"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -385,7 +387,8 @@
       "office": "Documents & certificates",
       "newsletter": "Newsletter & PR",
       "analytics": "Analytics & operations",
-      "automation": "Automation"
+      "automation": "Automation",
+      "community": "Member life"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -666,7 +669,13 @@
       "analytics_push": "Push notification",
       "automation_job": "Automation setting",
       "automation_rules": "Rules updated",
-      "automation_run": "Manual job run"
+      "automation_run": "Manual job run",
+      "community_save": "Member life: saved",
+      "community_delete": "Member life: deleted",
+      "community_fees_all": "Fees assigned",
+      "community_decide": "Application decision",
+      "community_buddy": "Buddy assigned",
+      "community_import": "Member import"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3314,6 +3323,81 @@
         "expiry": "Domain expiry YYYY-MM-DD",
         "mailcow_alias": "Alias address"
       }
+    },
+    "community": {
+      "saved": "Saved.",
+      "nothing": "Nothing yet.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "create": "Create",
+      "deleteConfirm": "Really delete?",
+      "decisionNote": "Message to the applicant (sent by e-mail)",
+      "decideConfirm": "Confirm? The applicant will be e-mailed.",
+      "notLinked": "waiting for account",
+      "feesAll": "Assign a fee to all members",
+      "buddyTitle": "Buddies for new members",
+      "importHint": "CSV: e-mail;name;programme;member since (YYYY-MM-DD). Accounts with the same verified e-mail get membership at once, others after sign-up.",
+      "importResult": "To import {valid}, already members {members}, invalid lines: {invalid}, duplicates: {duplicates}",
+      "check": "Check",
+      "importApply": "Import",
+      "importConfirm": "Import members?",
+      "exportStats": "Anonymous statistics (CSV)",
+      "sections": {
+        "applications": "Applications",
+        "fees": "Fees",
+        "activity": "Activity",
+        "content": "Member content",
+        "import": "Import and export"
+      },
+      "statuses": {
+        "new": "new",
+        "info": "needs info",
+        "approved": "approved",
+        "rejected": "rejected"
+      },
+      "decide": {
+        "approved": "Approve",
+        "info": "Ask for info",
+        "rejected": "Reject"
+      },
+      "kinds": {
+        "fees": "Fees",
+        "hours": "Hours",
+        "certs": "Cards and trainings",
+        "requests": "Requests and proposals",
+        "goals": "Team goals",
+        "pages": "Member pages"
+      },
+      "feeStatus": {
+        "unpaid": "unpaid",
+        "paid": "paid",
+        "exempt": "exempt"
+      },
+      "fields": {
+        "user_id": "Member",
+        "period": "Period",
+        "amount": "Amount (CZK)",
+        "status": "Status",
+        "due_on": "Due date",
+        "worked_on": "Date",
+        "hours": "Hours",
+        "note": "Note",
+        "approved": "Approved",
+        "kind": "Type",
+        "label": "Number or name",
+        "valid_until": "Valid until",
+        "verified": "Verified",
+        "reply": "Reply",
+        "buddy_id": "Buddy",
+        "team": "Team",
+        "title": "Title",
+        "body": "Text",
+        "position": "Order",
+        "done": "Done"
+      },
+      "duplicate": "possible duplicate"
     }
   },
   "errorPage": {
@@ -5008,6 +5092,137 @@
       "save": "Save",
       "saved": "Saved.",
       "error": "Saving failed."
+    }
+  },
+  "communityPage": {
+    "title": "Member life",
+    "loading": "Loading…",
+    "membersOnly": "This page is for members and alumni.",
+    "error": "The action failed.",
+    "nothing": "Nothing yet.",
+    "add": "Add",
+    "remove": "Remove",
+    "send": "Send",
+    "date": "Date",
+    "hoursCount": "Hours",
+    "note": "Note",
+    "score": "{points} points · level {level}",
+    "statsRow": "{hours} h of help · {events} events · {kudos} kudos",
+    "wrapped": "Your academic year",
+    "onboarding": "Getting started",
+    "buddy": "Your buddy: {name}",
+    "fees": "Membership fees",
+    "hours": "Volunteer hours",
+    "approved": "approved",
+    "waiting": "waiting",
+    "verified": "verified",
+    "certs": "Cards and trainings",
+    "certKind": "Type",
+    "certLabel": "Number or name",
+    "validUntil": "Valid until",
+    "loans": "Borrowed items",
+    "requests": "Requests and proposals",
+    "requestKind": "About",
+    "requestTitle": "Summary",
+    "claims": "Upload a receipt for reimbursement",
+    "myTeams": "My teams",
+    "teamsHint": "Notices of the selected teams appear on the board.",
+    "board": "Board",
+    "readDone": "Read",
+    "confirmRead": "I have read it",
+    "goals": "Team goals",
+    "joinLeaderboard": "Show me in the semester leaderboard (name and points)",
+    "listAlumni": "List me among alumni",
+    "leaderboard": "Semester leaderboard",
+    "kudos": "Kudos",
+    "kudosTo": "To",
+    "message": "Message",
+    "invite": "Invite a friend",
+    "invited": "Accepted invitees: {n}",
+    "alumni": "Alumni",
+    "tabs": {
+      "me": "Me",
+      "news": "Teams and board",
+      "people": "People",
+      "info": "Perks and guides"
+    },
+    "badges": {
+      "first_event": "First event",
+      "regular": "Regular",
+      "helper": "Helping hand",
+      "workhorse": "Workhorse",
+      "appreciated": "Appreciated"
+    },
+    "steps": {
+      "profile": "Fill in your profile",
+      "bylaws": "Read the bylaws",
+      "meeting": "Attend a meeting",
+      "team": "Pick a team",
+      "event": "Help at your first event"
+    },
+    "feeStatus": {
+      "unpaid": "unpaid",
+      "paid": "paid",
+      "exempt": "exempt"
+    },
+    "certKinds": {
+      "isic": "ISIC / CZU card",
+      "safety": "Safety training",
+      "first_aid": "First aid",
+      "driving": "Driving licence",
+      "photo": "Photographer",
+      "other": "Other"
+    },
+    "requestKinds": {
+      "agenda": "Committee agenda item",
+      "confirmation": "Confirmation of activity"
+    },
+    "requestStatus": {
+      "new": "pending",
+      "accepted": "accepted",
+      "rejected": "rejected"
+    },
+    "pageKinds": {
+      "benefit": "Perks and discounts",
+      "wiki": "How-to",
+      "contact": "Faculty contacts",
+      "alumni": "For alumni"
+    },
+    "apply": {
+      "title": "Membership application",
+      "intro": "Fill in the form and we will e-mail you.",
+      "name": "Full name",
+      "email": "E-mail",
+      "program": "Study programme",
+      "faculty": "Faculty",
+      "motivation": "Why you want to join",
+      "consent": "I agree to processing of my data to handle the application.",
+      "privacy": "Privacy",
+      "send": "Send application",
+      "done": "Thank you! We received your application.",
+      "error": "Sending failed, try again later."
+    },
+    "mail": {
+      "body": {
+        "received": "Hi {name},\n\nwe received your application and will be in touch.\n\nPupen",
+        "approved": "Hi {name},\n\nyour application was approved. If you do not have an account yet, register with the same e-mail and membership is assigned within a day: {url}\n\n{note}",
+        "rejected": "Hi {name},\n\nwe cannot accept your application now.\n\n{note}",
+        "info": "Hi {name},\n\nwe need more information: {note}\n\nPlease reply to this e-mail."
+      },
+      "feeText": "Hi,\n\nyour membership fee for {period} is unpaid: {amount} CZK, due {due}.\n\nPupen",
+      "guideTitle": "Welcome to Pupen",
+      "guideBody": "# Your first weeks\nFill in your profile, read the bylaws and come to the next meeting.\n# Where to find things\nMember area: voting, documents, directory and Member life.\n# Who can help\nThe buddy we assign to you, and the committee.",
+      "feeSubject": {
+        "14": "Pupen: fee due in 14 days",
+        "3": "Pupen: fee due in 3 days",
+        "overdue": "Pupen: fee overdue"
+      },
+      "subject": {
+        "received": "Pupen: application received",
+        "approved": "Pupen: welcome aboard",
+        "rejected": "Pupen: about your application",
+        "info": "Pupen: we need more information"
+      }
     }
   }
 }

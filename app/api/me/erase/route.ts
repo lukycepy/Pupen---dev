@@ -33,6 +33,8 @@ export async function POST(req: Request) {
     const { error: loanError } = await getServerSupabase().from('inv_loans').update({ borrower_name: '—', borrower_email: null, note: '' }).eq('user_id', ctx.user.id).in('status', ['returned', 'rejected', 'cancelled']);
     if (loanError) console.error('[me/erase] výpůjčky:', loanError.message);
     await getServerSupabase().from('push_subscriptions').delete().eq('user_id', ctx.user.id);
+    // Přihlášky do spolku pod e-mailem účtu (ostatní evidence Spolkového života maže kaskáda s účtem).
+    if (ctx.user.email) await getServerSupabase().from('member_applications').delete().eq('email', ctx.user.email.toLowerCase());
     // Odběr newsletteru podle e-mailu účtu.
     if (ctx.user.email) await getServerSupabase().from('nl_subscribers').delete().eq('email', ctx.user.email.toLowerCase());
     // Vystavená potvrzení: smazat PDF a anonymizovat jméno (číslo a stav ověření zůstávají).

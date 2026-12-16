@@ -36,7 +36,8 @@
     "office": "Potvrzení & grafika",
     "newsletter": "Newsletter",
     "notices": "Oznámení a pošta",
-    "app": "Aplikace"
+    "app": "Aplikace",
+    "community": "Přihláška"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -340,7 +341,8 @@
       "office": "Dokumenty & certifikáty",
       "newsletter": "Newsletter & PR",
       "analytics": "Analytika & provoz",
-      "automation": "Automatizace"
+      "automation": "Automatizace",
+      "community": "Spolkový život"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -385,7 +387,8 @@
       "office": "Dokumenty & certifikáty",
       "newsletter": "Newsletter & PR",
       "analytics": "Analytika & provoz",
-      "automation": "Automatizace"
+      "automation": "Automatizace",
+      "community": "Spolkový život"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -666,7 +669,13 @@
       "analytics_push": "Push oznámení",
       "automation_job": "Nastavení automatizace",
       "automation_rules": "Úprava pravidel",
-      "automation_run": "Ruční spuštění úlohy"
+      "automation_run": "Ruční spuštění úlohy",
+      "community_save": "Spolkový život: uložení",
+      "community_delete": "Spolkový život: smazání",
+      "community_fees_all": "Předpis příspěvků",
+      "community_decide": "Rozhodnutí o přihlášce",
+      "community_buddy": "Přidělení mentora",
+      "community_import": "Import členů"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3314,6 +3323,81 @@
         "expiry": "Expirace domény RRRR-MM-DD",
         "mailcow_alias": "Adresa aliasu"
       }
+    },
+    "community": {
+      "saved": "Uloženo.",
+      "nothing": "Zatím nic.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "create": "Vytvořit",
+      "deleteConfirm": "Opravdu smazat?",
+      "decisionNote": "Vzkaz uchazeči (pošle se e-mailem)",
+      "decideConfirm": "Potvrdit rozhodnutí? Uchazeči se odešle e-mail.",
+      "notLinked": "čeká na registraci účtu",
+      "feesAll": "Předepsat příspěvek všem členům",
+      "buddyTitle": "Mentoři nových členů",
+      "importHint": "CSV: e-mail;jméno;program;členem od (RRRR-MM-DD). Účtům se stejným ověřeným e-mailem se členství přiřadí hned, ostatním po registraci.",
+      "importResult": "K importu {valid}, už členy {members}, chybné řádky: {invalid}, duplicitní: {duplicates}",
+      "check": "Zkontrolovat",
+      "importApply": "Importovat",
+      "importConfirm": "Importovat členy?",
+      "exportStats": "Anonymní statistika (CSV)",
+      "sections": {
+        "applications": "Přihlášky",
+        "fees": "Příspěvky",
+        "activity": "Aktivita",
+        "content": "Obsah pro členy",
+        "import": "Import a export"
+      },
+      "statuses": {
+        "new": "nová",
+        "info": "čeká na doplnění",
+        "approved": "schválená",
+        "rejected": "zamítnutá"
+      },
+      "decide": {
+        "approved": "Schválit",
+        "info": "Doplnit",
+        "rejected": "Zamítnout"
+      },
+      "kinds": {
+        "fees": "Příspěvky",
+        "hours": "Hodiny",
+        "certs": "Průkazy a školení",
+        "requests": "Žádosti a návrhy",
+        "goals": "Cíle týmů",
+        "pages": "Stránky pro členy"
+      },
+      "feeStatus": {
+        "unpaid": "nezaplaceno",
+        "paid": "zaplaceno",
+        "exempt": "osvobozen"
+      },
+      "fields": {
+        "user_id": "Člen",
+        "period": "Období",
+        "amount": "Částka (Kč)",
+        "status": "Stav",
+        "due_on": "Termín",
+        "worked_on": "Dne",
+        "hours": "Hodin",
+        "note": "Poznámka",
+        "approved": "Schváleno",
+        "kind": "Druh",
+        "label": "Číslo nebo název",
+        "valid_until": "Platí do",
+        "verified": "Ověřeno",
+        "reply": "Odpověď",
+        "buddy_id": "Mentor",
+        "team": "Tým",
+        "title": "Název",
+        "body": "Text",
+        "position": "Pořadí",
+        "done": "Splněno"
+      },
+      "duplicate": "možný duplikát"
     }
   },
   "errorPage": {
@@ -5008,6 +5092,137 @@
       "save": "Uložit",
       "saved": "Uloženo.",
       "error": "Uložení se nepovedlo."
+    }
+  },
+  "communityPage": {
+    "title": "Spolkový život",
+    "loading": "Načítám…",
+    "membersOnly": "Tahle stránka je pro členy a absolventy spolku.",
+    "error": "Akci se nepodařilo provést.",
+    "nothing": "Zatím nic.",
+    "add": "Přidat",
+    "remove": "Odebrat",
+    "send": "Odeslat",
+    "date": "Datum",
+    "hoursCount": "Hodin",
+    "note": "Poznámka",
+    "score": "{points} bodů · úroveň {level}",
+    "statsRow": "{hours} h pomoci · {events} akcí · {kudos} pochval",
+    "wrapped": "Tvůj akademický rok",
+    "onboarding": "Začátek v Pupenu",
+    "buddy": "Tvůj mentor: {name}",
+    "fees": "Členské příspěvky",
+    "hours": "Odpracované hodiny",
+    "approved": "schváleno",
+    "waiting": "čeká na potvrzení",
+    "verified": "ověřeno",
+    "certs": "Průkazy a školení",
+    "certKind": "Druh",
+    "certLabel": "Číslo nebo název",
+    "validUntil": "Platí do",
+    "loans": "Zapůjčené věci",
+    "requests": "Žádosti a návrhy",
+    "requestKind": "Čeho se týká",
+    "requestTitle": "Stručně",
+    "claims": "Nahrát účtenku k proplacení",
+    "myTeams": "Moje týmy",
+    "teamsHint": "Oznámení vybraných týmů uvidíš na nástěnce.",
+    "board": "Nástěnka",
+    "readDone": "Přečteno",
+    "confirmRead": "Potvrzuji přečtení",
+    "goals": "Cíle týmů",
+    "joinLeaderboard": "Chci být v žebříčku aktivity za semestr (ukáže jméno a body)",
+    "listAlumni": "Chci být v seznamu absolventů",
+    "leaderboard": "Žebříček semestru",
+    "kudos": "Pochvaly",
+    "kudosTo": "Komu",
+    "message": "Vzkaz",
+    "invite": "Pozvi kamaráda",
+    "invited": "Přijatých pozvaných: {n}",
+    "alumni": "Absolventi",
+    "tabs": {
+      "me": "Já",
+      "news": "Týmy a nástěnka",
+      "people": "Lidé",
+      "info": "Výhody a návody"
+    },
+    "badges": {
+      "first_event": "První akce",
+      "regular": "Stálice",
+      "helper": "Pomocná ruka",
+      "workhorse": "Tahoun",
+      "appreciated": "Oblíbenec"
+    },
+    "steps": {
+      "profile": "Vyplnit profil",
+      "bylaws": "Přečíst stanovy",
+      "meeting": "Přijít na schůzi",
+      "team": "Vybrat si tým",
+      "event": "Pomoct na první akci"
+    },
+    "feeStatus": {
+      "unpaid": "nezaplaceno",
+      "paid": "zaplaceno",
+      "exempt": "osvobozen"
+    },
+    "certKinds": {
+      "isic": "ISIC / průkaz ČZU",
+      "safety": "BOZP",
+      "first_aid": "První pomoc",
+      "driving": "Řidičák",
+      "photo": "Fotograf",
+      "other": "Jiné"
+    },
+    "requestKinds": {
+      "agenda": "Bod na schůzi výboru",
+      "confirmation": "Potvrzení o činnosti"
+    },
+    "requestStatus": {
+      "new": "čeká",
+      "accepted": "vyřízeno",
+      "rejected": "zamítnuto"
+    },
+    "pageKinds": {
+      "benefit": "Výhody a slevy",
+      "wiki": "Jak na to",
+      "contact": "Kontakty na fakultě",
+      "alumni": "Pro absolventy"
+    },
+    "apply": {
+      "title": "Přihláška do spolku",
+      "intro": "Vyplň přihlášku a ozveme se ti e-mailem.",
+      "name": "Jméno a příjmení",
+      "email": "E-mail",
+      "program": "Studijní program",
+      "faculty": "Fakulta",
+      "motivation": "Proč se chceš přidat",
+      "consent": "Souhlasím se zpracováním údajů pro vyřízení přihlášky.",
+      "privacy": "Ochrana osobních údajů",
+      "send": "Odeslat přihlášku",
+      "done": "Díky! Přihláška dorazila.",
+      "error": "Odeslání se nepovedlo, zkus to za chvíli."
+    },
+    "mail": {
+      "body": {
+        "received": "Ahoj {name},\n\ntvoje přihláška do spolku dorazila. Ozveme se.\n\nPupen",
+        "approved": "Ahoj {name},\n\ntvoje přihláška byla schválena. Pokud účet na webu ještě nemáš, zaregistruj se stejným e-mailem a členství se přiřadí do druhého dne: {url}\n\n{note}",
+        "rejected": "Ahoj {name},\n\ntvou přihlášku teď nemůžeme přijmout.\n\n{note}",
+        "info": "Ahoj {name},\n\npotřebujeme doplnit: {note}\n\nOdpověz prosím na tento e-mail."
+      },
+      "feeText": "Ahoj,\n\neviduje se u tebe nezaplacený členský příspěvek za {period}: {amount} Kč, splatnost {due}.\n\nPupen",
+      "guideTitle": "Vítej v Pupenu",
+      "guideBody": "# Prvních pár týdnů\nVyplň si profil v členské sekci, přečti stanovy a přijď na nejbližší schůzi.\n# Kde co najdeš\nČlenská sekce: hlasování, dokumenty, adresář a Spolkový život.\n# Kdo pomůže\nMentor, kterého ti přidělíme, a výbor spolku.",
+      "feeSubject": {
+        "14": "Pupen: příspěvek je splatný za 14 dní",
+        "3": "Pupen: příspěvek je splatný za 3 dny",
+        "overdue": "Pupen: příspěvek je po splatnosti"
+      },
+      "subject": {
+        "received": "Pupen: přihláška přijata",
+        "approved": "Pupen: vítej mezi námi",
+        "rejected": "Pupen: k tvé přihlášce",
+        "info": "Pupen: potřebujeme doplnit přihlášku"
+      }
     }
   }
 }

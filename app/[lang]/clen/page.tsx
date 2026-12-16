@@ -139,6 +139,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
   const noticesVisible = (await getModuleAccess('newsletter' as SiteModule)) === 'ok';
   const officeVisible = (await getModuleAccess('office' as SiteModule)) === 'ok';
+  const communityVisible = (await getModuleAccess('community' as SiteModule)) === 'ok';
   const shopVisible = (await getModuleAccess('shop' as SiteModule)) === 'ok';
   const financeVisible = (await getModuleAccess('finance' as SiteModule)) === 'ok';
   const requested = parseMemberSection(sekce);
@@ -159,6 +160,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       financeVisible={financeVisible}
       shopVisible={shopVisible}
       officeVisible={officeVisible}
+      communityVisible={communityVisible}
       noticesVisible={noticesVisible}
       isStaff={isStaff(session.profile)}
       title={active === 'prehled' ? fmt(t.title, { name }) : t.sections[active]}

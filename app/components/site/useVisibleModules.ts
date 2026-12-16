@@ -45,6 +45,7 @@ export function buildNavItems(lang: Locale, dict: Dictionary['nav'], visible: Se
     visible.has('office') ? { key: 'office', href: `/${lang}/grafika`, label: dict.office, primary: false } : null,
     visible.has('newsletter') ? { key: 'newsletter', href: `/${lang}/newsletter`, label: dict.newsletter, primary: false } : null,
     visible.has('analytics') ? { key: 'analytics', href: `/${lang}/aplikace`, label: dict.app, primary: false } : null,
+    visible.has('community') ? { key: 'community', href: `/${lang}/prihlaska`, label: dict.community, primary: false } : null,
     visible.has('polls') ? { key: 'polls', href: `/${lang}/ankety`, label: dict.polls, primary: false } : null,
     visible.has('clubroom') ? { key: 'clubroom', href: `/${lang}/klubovna`, label: dict.clubroom, primary: false } : null,
     { key: 'contact', href: visible.has('contact') ? `/${lang}/kontakt` : `/${lang}#kontakt`, label: dict.contact, primary: true },

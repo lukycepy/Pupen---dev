@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CalendarDays, Receipt, ShoppingBag, FileBadge, Send, FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote } from 'lucide-react';
+import { CalendarDays, Receipt, ShoppingBag, FileBadge, Send, HeartHandshake, FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote } from 'lucide-react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { initials } from '@/lib/format';
@@ -26,6 +26,7 @@ export default function MemberShell({
   shopVisible,
   officeVisible,
   noticesVisible,
+  communityVisible,
   calendarVisible = false,
   isStaff,
   title,
@@ -48,6 +49,7 @@ export default function MemberShell({
   officeVisible?: boolean;
   /** Modul Newsletter & PR je viditelný (interní oznámení). */
   noticesVisible?: boolean;
+  communityVisible?: boolean;
   isStaff: boolean;
   title: string;
   subtitle?: string;
@@ -69,6 +71,7 @@ export default function MemberShell({
         isMember ? link('adresar', Users) : null,
         calendarVisible ? { key: 'kalendar', label: t.sections.kalendar, icon: CalendarDays, href: `/${lang}/kalendar` } : null,
         isMember && financeVisible ? { key: 'proplaceni', label: dict.claimsPage.title, icon: Receipt, href: `${base}/proplaceni` } : null,
+        communityVisible ? { key: 'community', label: dict.communityPage.title, icon: HeartHandshake, href: `${base}/spolek` } : null,
         noticesVisible ? { key: 'notices', label: dict.nav.notices, icon: Send, href: `${base}/oznameni` } : null,
         officeVisible ? { key: 'office', label: dict.nav.office, icon: FileBadge, href: `${base}/potvrzeni` } : null,
         shopVisible ? { key: 'eshop', label: dict.nav.shop, icon: ShoppingBag, href: `/${lang}/eshop` } : null,
