@@ -16,6 +16,7 @@ const TARGETS = {
   // Fotky do fotosoutěže / možností ankety (VOT-033).
   polls: { kind: 'image', folder: 'content/polls' },
   documents: { kind: 'pdf', folder: '' },
+  shop: { kind: 'image', folder: 'content/shop' },
   // Modul 4: interní dokumenty pro členy do privátního bucketu (vrací cestu, ne veřejnou URL).
   members: { kind: 'private_pdf', folder: '' },
   // Partneři & CRM: loga, media kit (veřejné PDF) a smlouvy (privátní bucket).

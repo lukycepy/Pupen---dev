@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
-import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
+import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
@@ -16,6 +16,7 @@ import MembersTab from './tabs/MembersTab';
 import NewsTab from './tabs/NewsTab';
 import UsersTab from './tabs/UsersTab';
 import SettingsTab from './tabs/SettingsTab';
+import ShopTab from './tabs/ShopTab';
 import FinanceTab from './tabs/FinanceTab';
 import InventoryTab from './tabs/InventoryTab';
 import PartnersTab from './tabs/PartnersTab';
@@ -42,6 +43,7 @@ const ICONS: Record<AdminTabKey, typeof Users> = {
   partners: Handshake,
   inventory: Package,
   finance: Wallet,
+  shop: ShoppingBag,
   users: Users,
   settings: Settings,
 };
@@ -75,7 +77,7 @@ export default function AdminShell({
     [
       { title: t.groups.overview, keys: ['dashboard'] },
       { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content'] },
-      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'trustbox', 'users'] },
+      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'trustbox', 'users'] },
       { title: t.groups.system, keys: ['settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
   )
@@ -115,6 +117,7 @@ export default function AdminShell({
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'inventory' ? <InventoryTab canEdit={access.inventory === 'edit'} /> : null}
         {active === 'finance' ? <FinanceTab /> : null}
+        {active === 'shop' ? <ShopTab canEdit={access.shop === 'edit'} /> : null}
         {active === 'partners' ? <PartnersTab canEdit={access.partners === 'edit'} /> : null}
         {active === 'polls' ? <PollsTab canEdit={access.polls === 'edit'} canEditCalendar={access.calendar === 'edit'} /> : null}
         {active === 'tasks' ? <TasksTab canEdit={access.tasks === 'edit'} /> : null}

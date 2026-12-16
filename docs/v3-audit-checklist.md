@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `034_finance.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `035_shop.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `034_finance.sql` (moduly Kalendář, Schránka 
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 338 |
+| `[DONE]` | 378 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 446 |
+| `[TODO-2]` | 406 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); INV-050 se udělá s e-shopem; FIN-021/022 (platební brána) jsou placená služba (CUST-005). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí. Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -271,7 +271,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **DOC-044** (Dokumenty, PDF & certifikáty) Automatické zálohování finálních PDF dokumentů i na externí úložiště (např. Google Drive/S3) — **Zadání:** volitelné — Volitelná záloha PDF na externí úložiště (modul Dokumenty).
 - `[DONE]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Modul Schránka důvěry (migrace 014): `/schranka-duvery` bez přihlášení, e-mail *.czu.cz se neukládá (jen se na něj pošle kód, který zároveň ověřuje), výzva řešitele k dobrovolnému doplnění údajů (formulář s vybranými poli).
 - `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
-- `[TODO-2]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Nový modul E-shop včetně předobjednávek.
+- `[DONE]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Napojení na Fio API (jen s FIO_API_TOKEN); na živém API neověřeno.
 - `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
 - `[DONE]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Kredit členů z přeplatků a refundací; pokladník jím uhradí další registraci (merch až s e-shopem).
@@ -454,48 +454,48 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INV-047** (Sklad, půjčovna & klubovny) Rezervace konkrétního času vyzvednutí a vrácení (sloty po 15/30 min) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
 - `[DONE]` **INV-048** (Sklad, půjčovna & klubovny) Evidence sériových čísel drahé techniky (pro případ krádeže/pojištění) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
 - `[DONE]` **INV-049** (Sklad, půjčovna & klubovny) Možnost exportovat QR štítky do tiskového PDF pro konkrétní formát samolepek — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
-- `[TODO-2]` **INV-050** (Sklad, půjčovna & klubovny) Propojení zůstatku skladu merche s e-shopem (jednotný sklad) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **SHP-002** (E-shop, merch & poukazy) Systém dárkových poukazů (generování kódů, uplatnění v košíku, hlídání platnosti) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-003** (E-shop, merch & poukazy) Varianty produktů (velikosti XS–XXL, barvy, střih dámský/pánský) se samostatným skladem — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-004** (E-shop, merch & poukazy) Režim předobjednávek / sběrných vln (Drop / Pre-order) bez nutnosti držet velký sklad — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-005** (E-shop, merch & poukazy) Speciální členské ceny v e-shopu po přihlášení do portálu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-006** (E-shop, merch & poukazy) Slevové kupony (procentuální, pevné, s limitem použití nebo časovou platností) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-007** (E-shop, merch & poukazy) Osobní odběr v klubovně A341 / na akcích Pupenu jako hlavní způsob doručení — Nový modul E-shop & poukazy.
+- `[DONE]` **INV-050** (Sklad, půjčovna & klubovny) Propojení zůstatku skladu merche s e-shopem (jednotný sklad) — Varianta e-shopu může sdílet počet kusů s položkou merche ve skladu (`shop_stock` / `shop_stock_move`).
+- `[DONE]` **SHP-002** (E-shop, merch & poukazy) Systém dárkových poukazů (generování kódů, uplatnění v košíku, hlídání platnosti) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-003** (E-shop, merch & poukazy) Varianty produktů (velikosti XS–XXL, barvy, střih dámský/pánský) se samostatným skladem — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-004** (E-shop, merch & poukazy) Režim předobjednávek / sběrných vln (Drop / Pre-order) bez nutnosti držet velký sklad — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-005** (E-shop, merch & poukazy) Speciální členské ceny v e-shopu po přihlášení do portálu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-006** (E-shop, merch & poukazy) Slevové kupony (procentuální, pevné, s limitem použití nebo časovou platností) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-007** (E-shop, merch & poukazy) Osobní odběr v klubovně A341 / na akcích Pupenu jako hlavní způsob doručení — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[TODO-2]` **SHP-008** (E-shop, merch & poukazy) Integrace výdejních míst Zásilkovny (Packeta widget) pro alumni a mimopražské — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-009** (E-shop, merch & poukazy) Platba objednávky přes QR kód (SPAYD) s automatickým spárováním — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-011** (E-shop, merch & poukazy) Možnost platby hotově při převzetí v klubovně / na stánku — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-012** (E-shop, merch & poukazy) Automatické stavy objednávky (Nová -> Zaplacena -> Připravena k odběru -> Vydána -> Storno) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-013** (E-shop, merch & poukazy) QR kód objednávky pro rychlé vydání merche na stánku nebo v klubovně — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-014** (E-shop, merch & poukazy) Automatické generování dokladu / potvrzení o nákupu v PDF (pro spolek neplátce DPH) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-015** (E-shop, merch & poukazy) Tabulka velikostí a průvodce materiálem u každého kusu oblečení — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-016** (E-shop, merch & poukazy) Funkce 'Hlídací pes' (upozorni mě e-mailem, až bude velikost M zase skladem) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-017** (E-shop, merch & poukazy) Balíčky produktů (Bundles – např. 'Prvácký balíček': mikina + placka + taška levněji) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-018** (E-shop, merch & poukazy) Limitované edice s odpočtem času nebo zbývajících kusů — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-009** (E-shop, merch & poukazy) Platba objednávky přes QR kód (SPAYD) s automatickým spárováním — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-011** (E-shop, merch & poukazy) Možnost platby hotově při převzetí v klubovně / na stánku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-012** (E-shop, merch & poukazy) Automatické stavy objednávky (Nová -> Zaplacena -> Připravena k odběru -> Vydána -> Storno) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-013** (E-shop, merch & poukazy) QR kód objednávky pro rychlé vydání merche na stánku nebo v klubovně — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-014** (E-shop, merch & poukazy) Automatické generování dokladu / potvrzení o nákupu v PDF (pro spolek neplátce DPH) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-015** (E-shop, merch & poukazy) Tabulka velikostí a průvodce materiálem u každého kusu oblečení — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-016** (E-shop, merch & poukazy) Funkce 'Hlídací pes' (upozorni mě e-mailem, až bude velikost M zase skladem) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-017** (E-shop, merch & poukazy) Balíčky produktů (Bundles – např. 'Prvácký balíček': mikina + placka + taška levněji) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-018** (E-shop, merch & poukazy) Limitované edice s odpočtem času nebo zbývajících kusů — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[TODO-2]` **SHP-019** (E-shop, merch & poukazy) Prodej vstupenek na akce a merche v jednom společném košíku — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-020** (E-shop, merch & poukazy) POS (Pokladní režim) pro tablet/mobil při prodeji merche přímo na stánku na akci — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-021** (E-shop, merch & poukazy) Automatické storno nezaplacené objednávky po X dnech s vrácením kusů na sklad — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-022** (E-shop, merch & poukazy) Správa vratek a výměn velikostí v adminu e-shopu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-023** (E-shop, merch & poukazy) Nákup bez registrace (Guest checkout) + automatické propojení při registraci později — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-024** (E-shop, merch & poukazy) Možnost přikoupit 'Podpora spolku / Dýško (+50 Kč)' v košíku — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-025** (E-shop, merch & poukazy) Export objednávek z předobjednávkové vlny jako souhrnná tabulka pro tiskárnu (např. 12× M, 8× L) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-026** (E-shop, merch & poukazy) Štítky na produkty (Novinka, Bestseller, Limitka, Pouze pro členy, Vyprodáno) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-027** (E-shop, merch & poukazy) Galerie více fotek u produktu včetně fotek na reálných studentech — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-028** (E-shop, merch & poukazy) Související produkty ('K tomuto se hodí') v detailu produktu a v košíku — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-030** (E-shop, merch & poukazy) Částečné uplatnění dárkového poukazu (zůstatek zůstane na kódu pro příště) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-031** (E-shop, merch & poukazy) Možnost koupit dárkový poukaz s volitelným jménem obdarovaného a vzkazem v PDF — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-032** (E-shop, merch & poukazy) Hromadné generování desítek jednorázových poukazů (např. pro výherce kvízů) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-033** (E-shop, merch & poukazy) Upozornění pro správce e-shopu na novou objednávku na Discord / e-mail — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-034** (E-shop, merch & poukazy) Poznámka zákazníka k objednávce (např. 'Vyzvednu v úterý na Karaoke') — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-035** (E-shop, merch & poukazy) Interní poznámka a log změn u každé objednávky — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-036** (E-shop, merch & poukazy) Prodej digitálních produktů (např. e-booky, studijní průvodce, digitální vstupenky) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-037** (E-shop, merch & poukazy) Výdejní termíny v košíku (zákazník si rovnou vybere, kdy v klubovně vyzvedne) — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-038** (E-shop, merch & poukazy) Obchodní podmínky a reklamační řád pro vedlejší hospodářskou činnost spolku — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-039** (E-shop, merch & poukazy) Zobrazení historie mých objednávek v členském portálu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-041** (E-shop, merch & poukazy) Sledování minimálního skladového limitu v e-shopu s notifikací — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-020** (E-shop, merch & poukazy) POS (Pokladní režim) pro tablet/mobil při prodeji merche přímo na stánku na akci — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-021** (E-shop, merch & poukazy) Automatické storno nezaplacené objednávky po X dnech s vrácením kusů na sklad — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-022** (E-shop, merch & poukazy) Správa vratek a výměn velikostí v adminu e-shopu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-023** (E-shop, merch & poukazy) Nákup bez registrace (Guest checkout) + automatické propojení při registraci později — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-024** (E-shop, merch & poukazy) Možnost přikoupit 'Podpora spolku / Dýško (+50 Kč)' v košíku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-025** (E-shop, merch & poukazy) Export objednávek z předobjednávkové vlny jako souhrnná tabulka pro tiskárnu (např. 12× M, 8× L) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-026** (E-shop, merch & poukazy) Štítky na produkty (Novinka, Bestseller, Limitka, Pouze pro členy, Vyprodáno) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-027** (E-shop, merch & poukazy) Galerie více fotek u produktu včetně fotek na reálných studentech — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-028** (E-shop, merch & poukazy) Související produkty ('K tomuto se hodí') v detailu produktu a v košíku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-030** (E-shop, merch & poukazy) Částečné uplatnění dárkového poukazu (zůstatek zůstane na kódu pro příště) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-031** (E-shop, merch & poukazy) Možnost koupit dárkový poukaz s volitelným jménem obdarovaného a vzkazem v PDF — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-032** (E-shop, merch & poukazy) Hromadné generování desítek jednorázových poukazů (např. pro výherce kvízů) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-033** (E-shop, merch & poukazy) Upozornění pro správce e-shopu na novou objednávku na Discord / e-mail — Upozornění správci e-mailem (`admin_emails` v nastavení e-shopu); Discord se nenapojuje.
+- `[DONE]` **SHP-034** (E-shop, merch & poukazy) Poznámka zákazníka k objednávce (např. 'Vyzvednu v úterý na Karaoke') — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-035** (E-shop, merch & poukazy) Interní poznámka a log změn u každé objednávky — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-036** (E-shop, merch & poukazy) Prodej digitálních produktů (např. e-booky, studijní průvodce, digitální vstupenky) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-037** (E-shop, merch & poukazy) Výdejní termíny v košíku (zákazník si rovnou vybere, kdy v klubovně vyzvedne) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-038** (E-shop, merch & poukazy) Obchodní podmínky a reklamační řád pro vedlejší hospodářskou činnost spolku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-039** (E-shop, merch & poukazy) Zobrazení historie mých objednávek v členském portálu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-041** (E-shop, merch & poukazy) Sledování minimálního skladového limitu v e-shopu s notifikací — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[TODO-2]` **SHP-042** (E-shop, merch & poukazy) Využití věrnostních / dobrovolnických bodů z portálu jako slevy v e-shopu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-043** (E-shop, merch & poukazy) Automatický export prodejů za měsíc do účetního modulu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-044** (E-shop, merch & poukazy) Hlasování studentů o příštím designu merche přímo v sekci e-shopu — Nový modul E-shop & poukazy.
-- `[TODO-2]` **SHP-045** (E-shop, merch & poukazy) Možnost celý e-shop mimo sezónu jedním klikem přepnout do režimu 'Připravujeme další drop' — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-043** (E-shop, merch & poukazy) Automatický export prodejů za měsíc do účetního modulu — Hotovostní prodeje se měsíčně zaúčtují do Financí cronem, QR platby se párují z bankovního výpisu.
+- `[DONE]` **SHP-044** (E-shop, merch & poukazy) Hlasování studentů o příštím designu merche přímo v sekci e-shopu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
+- `[DONE]` **SHP-045** (E-shop, merch & poukazy) Možnost celý e-shop mimo sezónu jedním klikem přepnout do režimu 'Připravujeme další drop' — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **FIN-001** (Finance, platby & účetnictví) Základní integrace plateb a párování plateb v systému — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-002** (Finance, platby & účetnictví) Interní nástroje pro evidenci financí a účetnictví spolku — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-003** (Finance, platby & účetnictví) Generování českých QR plateb (SPAYD) s unikátním variabilním symbolem pro každou platbu — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.

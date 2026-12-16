@@ -32,6 +32,9 @@ export async function POST(req: Request) {
     // Uzavřené výpůjčky se anonymizují; běžící si jméno nechávají, dokud se věci nevrátí.
     const { error: loanError } = await getServerSupabase().from('inv_loans').update({ borrower_name: '—', borrower_email: null, note: '' }).eq('user_id', ctx.user.id).in('status', ['returned', 'rejected', 'cancelled']);
     if (loanError) console.error('[me/erase] výpůjčky:', loanError.message);
+    // Zrušené objednávky e-shopu se anonymizují; zaplacené zůstávají jako doklad.
+    const { error: orderError } = await getServerSupabase().from('shop_orders').update({ name: '—', email: '', note: '' }).eq('user_id', ctx.user.id).eq('status', 'cancelled');
+    if (orderError) console.error('[me/erase] objednávky:', orderError.message);
     // Profilová fotka (MEM-010) leží ve storage, kaskáda účtu ji nesmaže.
     const { error: avatarError } = await getServerSupabase().storage.from(AVATAR_BUCKET).remove([avatarPath(ctx.user.id)]);
     if (avatarError) console.error('[me/erase] fotka:', avatarError.message);

@@ -6,6 +6,7 @@ import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
 import { ADMIN_REGISTRATION_COLUMNS } from '@/lib/registrations';
 import { loadTicketEvent, sendTicketMail } from '@/lib/registrations-server';
+import { markOrderPaid } from '@/lib/shop-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
 export const FIN_BUCKET = 'finance-docs';
@@ -59,6 +60,15 @@ export async function matchTransaction(tx: { id: string; amount: number; vs: str
       if (error) throw error;
     }
     return mark('invoice', invoice.data.id as string, Number(invoice.data.amount));
+  }
+  // E-shop (SHP-009): QR platba objednávky; prodej merche je vedlejší činnost.
+  const order = await supabase.from('shop_orders').select('id, total').eq('vs', tx.vs).eq('status', 'new').maybeSingle();
+  if (order.error) throw order.error;
+  if (order.data) {
+    if (tx.amount >= Number(order.data.total)) await markOrderPaid(order.data.id as string);
+    const { error } = await supabase.from('fin_transactions').update({ activity: 'side', category: 'merch' }).eq('id', tx.id);
+    if (error) throw error;
+    return mark('order', order.data.id as string, Number(order.data.total));
   }
   const loan = await supabase.from('inv_loans').select('id, fee_czk, deposit_czk').eq('vs', tx.vs).limit(1).maybeSingle();
   if (loan.error) throw loan.error;
