@@ -5558,7 +5558,17 @@
       "empty": "Nothing here yet.",
       "doing": "In progress",
       "planned": "Planned",
-      "done": "Done"
+      "done": "Done",
+      "deployed": "Deployed versions",
+      "schema": "Database changes",
+      "areas": {
+        "web": "website",
+        "admin": "administration",
+        "api": "interfaces",
+        "db": "database",
+        "docs": "documentation",
+        "system": "operations and tests"
+      }
     },
     "health": {
       "title": "Association health, last 12 months",

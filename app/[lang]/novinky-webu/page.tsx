@@ -1,4 +1,5 @@
 import React from 'react';
+import { readDeployChangelog } from '@/lib/deploy-changelog';
 import type { Metadata } from 'next';
 import type { SiteModule } from '@/lib/content';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
@@ -16,6 +17,7 @@ export default async function ChangelogPage({ params }: { params: Promise<{ lang
   const lang = normalizeLocale((await params).lang);
   await ensureModuleVisible('analytics' as SiteModule, lang, `/${lang}/novinky-webu`);
   const t = (await getDictionary(lang)).analyticsPage.changelog;
+  const deployed = await readDeployChangelog();
   const { data } = await getServerSupabase().from('roadmap_items').select('id, title_cs, title_en, note_cs, note_en, status, done_on').eq('is_public', true).order('done_on', { ascending: false }).limit(200);
   return (
     <div className="workspace mx-auto max-w-2xl space-y-6 px-4 py-10 text-black dark:text-white">
@@ -36,6 +38,18 @@ export default async function ChangelogPage({ params }: { params: Promise<{ lang
           </section>
         ) : null;
       })}
+      {deployed.length ? (
+        <section className="space-y-2">
+          <h2 className="text-xl font-extrabold">{t.deployed}</h2>
+          {deployed.map((day) => (
+            <article key={day.date} className="rounded-xl border-2 border-black p-3 text-sm dark:border-white">
+              <p className="font-bold">{new Date(day.date).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</p>
+              <p>{day.areas.map((a) => t.areas[a as keyof typeof t.areas] ?? a).join(', ')}</p>
+              {day.migrations.length ? <p className="text-xs">{`${t.schema}: ${day.migrations.join(', ')}`}</p> : null}
+            </article>
+          ))}
+        </section>
+      ) : null}
     </div>
   );
 }

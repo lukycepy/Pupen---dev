@@ -80,3 +80,4 @@ Automigrace/Migrace_databaze.ps1
 
 # vizuální snímky (DEV-041) jsou jen místní
 /Ostatní/tests/visual.spec.ts-snapshots/
+/data/deploy-changelog.json

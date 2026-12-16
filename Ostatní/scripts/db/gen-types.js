@@ -1,13 +1,13 @@
 // SEC-044: typy tabulek generované přímo z databáze do lib/database.types.ts (jen čte information_schema).
-// Spuštění: npm run db:types [-- --staging|--prod]
+// Spuštění: npm run db:types [-- --env staging|prod]
 const fs = require('fs');
 const path = require('path');
-const { withClient, getEnvFromArgs } = require('./utils');
+const { withClient } = require('./utils');
 
 const TYPES = { uuid: 'string', text: 'string', 'character varying': 'string', date: 'string', 'timestamp with time zone': 'string', 'timestamp without time zone': 'string', 'time without time zone': 'string', boolean: 'boolean', smallint: 'number', integer: 'number', bigint: 'number', numeric: 'number', 'double precision': 'number', real: 'number', jsonb: 'Json', json: 'Json' };
 
 async function main() {
-  await withClient(getEnvFromArgs(process.argv.slice(2)), async (client) => {
+  await withClient(async (client) => {
     const { rows } = await client.query(
       "select table_name, column_name, data_type, udt_name, is_nullable from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position",
     );

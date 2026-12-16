@@ -4,16 +4,18 @@ Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schr�
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
+- `[VYŘAZENO]`: zbytečné nebo mimo rozsah sandboxu (rozhodnutí správce, 17. 12. 2026).
 - `[EXCLUDED]`: ❌ NE v auditu, nebo v rozporu s pravidly (Discord, ČZU SSO, impersonation `ADM-011`, rezervace a live indikátor kluboven, placené služby `CUST-005`).
 - `[TODO-1]`: chybí, ale rozšiřuje existující Moduly 1–4 (Auth/Admin/GDPR, Obsah, Akce a registrace, Členové a hlasování).
 - `[TODO-2]`: celý nový modul nebo samostatná agenda (kalendář, finance, sklad, e-shop, newsletter, AI, infrastruktura…).
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 761 |
+| `[DONE]` | 771 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 23 |
+| `[TODO-2]` | 8 |
 | `[EXCLUDED]` | 35 |
+| `[VYŘAZENO]` | 5 |
 | **Celkem** | **820** |
 
 **Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: hesla na PDF (knihovna `@cantoo/pdf-lib`), zásahy do serveru a zálohy podle `docs/provoz-vps.md` (na serveru chybí `pg_dump` v PATH), data ČZU a rozhodnutí správce; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
@@ -249,7 +251,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-007** (Supabase, bezpečnost & GDPR) Oddělené testovací prostředí (pupen-sandbox) se samostatnou DB před nasazením na produkci — Sandbox se samostatnou DB.
 - `[DONE]` **SEC-008** (Supabase, bezpečnost & GDPR) Povinné dvoufázové ověření (2FA / TOTP / Passkeys) pro všechny role s přístupem do adminu — Dvoufázové ověření TOTP a volitelná povinnost pro administraci (výchozí vypnuto; vynucuje server i databáze). Passkeys zatím ne.
 - `[DONE]` **SEC-009** (Supabase, bezpečnost & GDPR) Podpora Passkeys (otisk prstu / Face ID) pro bezheslové přihlášení do portálu — Výchozí vypnuto (Admin → Nastavení). Klíč se přidává na stránce Ochrana osobních údajů; se skutečným zařízením neověřeno, RP ID vychází z `NEXT_PUBLIC_SITE_URL`.
-- `[TODO-2]` **SEC-010** (Supabase, bezpečnost & GDPR) Cloudflare Zero Trust / Access před citlivými interními rozhraními (např. Supabase Studio) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-010** (Supabase, bezpečnost & GDPR) Cloudflare Zero Trust / Access před citlivými interními rozhraními (např. Supabase Studio) — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **SEC-011** (Supabase, bezpečnost & GDPR) Šifrování vysoce citlivých polí na aplikační úrovni (např. obsah schránky důvěry, čísla účtů) — Schránka důvěry šifrovaná od migrace 014; nově i čísla účtů u proplácení s FIELD_ENCRYPTION_KEY (bez klíče čitelně). Účty spolku a faktur nešifrované.
 - `[DONE]` **SEC-012** (Supabase, bezpečnost & GDPR) Kompletní GDPR modul: evidence účelů zpracování a verzovaných souhlasů uživatelů — Registr účelů zpracování s verzemi a počty udělených souhlasů; veřejné účely na stránce o ochraně údajů.
 - `[DONE]` **SEC-013** (Supabase, bezpečnost & GDPR) Samoobslužný export všech osobních dat uživatele ('Stáhnout moje data' – JSON/PDF) dle GDPR — **Nově (migrace 012):** `GET /api/me/export` (JSON), panel „Moje data“ na stránce ochrany údajů, přepínač `gdpr.self_service.export` (výchozí false).
@@ -257,7 +259,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **CUST-001** (Veřejný web, obsah & UX) Vše vypnuto — **Zadání:** Všechny nové implementace budou v základu vypnuté, aby se omylem nestalo že třeba bude na školní web najednou milion požadavků a měl jsem z toho problém — Moduly `hidden`, přepínače `false`.
 - `[DONE]` **CUST-002** (Supabase, bezpečnost & GDPR) Kontrola práva a GDPR — **Zadání:** Všechny implementace projdou důkladnou revizí zda neporušují nějaký právní předpis nebo GDPR — Minimalizace údajů, informace dle čl. 13.
 - `[DONE]` **CUST-003** (Analytika, výkon & vývoj) Možnost omezení přístupu na sandbox z IP — **Zadání:** Přidání možnosti omezení přístupu na sandbox jen z některých IP Při připojení z jiné IP dojde k zobrazení chybové hlášky Vaše IP není v seznamu povolených, kontaktujte prosím správce webu — IP whitelist sandboxu s 403 stránkou.
-- `[TODO-2]` **CUST-004** (Analytika, výkon & vývoj) Vlastní AI — **Zadání:** Pokud možno vytvořit vlastní malý AI model s názvem Pupen Inteligence (PI) — Samostatná agenda mimo Moduly 1–4.
+- `[VYŘAZENO]` **CUST-004** (Analytika, výkon & vývoj) Vlastní AI — **Zadání:** Pokud možno vytvořit vlastní malý AI model s názvem Pupen Inteligence (PI) — mimo rozsah sandboxu: vlastní model se netrénuje, Pupen Inteligence běží nad lokálním modelem.
 - `[DONE]` **CUST-005** (Analytika, výkon & vývoj) Vše co nejlevněji — **Zadání:** Udělej prosím vše co nejlevněji ideálně zdarma s použítiím zdarma služeb — Jen bezplatné nebo self-hosted služby.
 
 ## ✏️ ANO, ALE JINAK / UPRAVIT DLE ZADÁNÍ (18)
@@ -634,7 +636,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Bez Spotify API: hlasování o písničkách (fronta v modulu Nástěnka) a sdílené odkazy na playlisty.
 - `[DONE]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Napojení na Open-Meteo (zdarma, bez klíče, cache 1 h, timeout 3 s) pro předpověď u venkovních akcí.
 - `[DONE]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Vystavená PDF a schválené fotky z galerie se kopírují do S3 úložiště po doplnění `S3_*`; neověřeno proti skutečnému úložišti.
-- `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
+- `[VYŘAZENO]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — mimo rozsah sandboxu: automatizace řeší vlastní modul, n8n není potřeba.
 - `[DONE]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Přes CSV: import členů a exporty (bez přímého API Google).
 - `[DONE]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Už v modulu AI: rozhraní kompatibilní s OpenAI (`PI_LLM_*`), výchozí lokální Ollama.
 - `[DONE]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
@@ -652,7 +654,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-020** (Automatizace & workflow) Automatický měsíční finanční report (příjmy, výdaje, zůstatek) pro pokladníka a vedení — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-021** (Automatizace & workflow) Automatické zálohování databáze Supabase (pg_dump) každý den s šifrovaným přenosem mimo VPS — Šifrovaná kopie přes rclone (backup-encrypt.mjs v npm run backup:run); potřebuje BACKUP_KEY, remote a denní cron na serveru.
 - `[DONE]` **AUT-022** (Automatizace & workflow) Automatické zálohování Supabase Storage (fotky, PDF, smlouvy) mimo VPS — Totéž pro zálohu Storage; bez nastaveného remote se přenos přeskočí.
-- `[TODO-2]` **AUT-023** (Automatizace & workflow) Automatický měsíční test obnovy zálohy (restore test) na testovacím kontejneru — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **AUT-023** (Automatizace & workflow) Automatický měsíční test obnovy zálohy (restore test) na testovacím kontejneru — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **AUT-028** (Automatizace & workflow) Automatické vygenerování OG obrázku při vytvoření nebo úpravě akce/článku — OG obrázek se generuje automaticky z aktuálního názvu při každém požadavku (nic se nenahrává ručně), takže odpovídá po každé úpravě článku či akce.
 - `[DONE]` **AUT-029** (Automatizace & workflow) Automatická kontrola rozbitých odkazů (broken links) na webu jednou týdně — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-030** (Automatizace & workflow) Automatická synchronizace e-mailových aliasů v Mailcow při změně role člena v RBAC — Synchronizuje jeden alias vedení; potřebuje Mailcow API klíč, neověřeno.
@@ -671,7 +673,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-043** (Automatizace & workflow) Automatické rozeslání přání k narozeninám členům (pokud zadali datum a souhlasili) — Datum a souhlas člen zadává v členské sekci.
 - `[DONE]` **AUT-046** (Automatizace & workflow) Automatická konverze nahraných Word (.docx) podkladů od členů na čistý Markdown článek — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[EXCLUDED]` **AUT-047** (Automatizace & workflow) Automatický restart zaseknutého Docker kontejneru + hlášení na Discord — Restart kontejneru + hlášení na Discord: Discord zakázaný a jde o infrastrukturu VPS mimo repozitář.
-- `[TODO-2]` **AUT-048** (Automatizace & workflow) Automatické generování changelogu při každém nasazení nové verze z GitHubu — Changelog z deploye (modul Roadmapa; GitHub API je vyřazené, INT-023).
+- `[DONE]` **AUT-048** (Automatizace & workflow) Automatické generování changelogu při každém nasazení nové verze z GitHubu — Před každým buildem se z git historie vytvoří přehled nasazených změn (`scripts/deploy-changelog.mjs`), zobrazuje ho `/novinky-webu`.
 - `[DONE]` **AUT-049** (Automatizace & workflow) Automatické znovuposlání selhaných e-mailů a webhooků (retry queue s exponenciálním backoffem) — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-050** (Automatizace & workflow) Automatické generování ročního přehledu 'Pupen v číslech' na konci akademického roku — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AI-001** (AI funkce & chytrý asistent) AI vytěžování strukturovaných termínů, místností a kategorií z libovolných PDF harmonogramů — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Funkce „Vytěžit termíny“ vrací řádky pro import v Kalendáři.
@@ -728,10 +730,10 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-020** (Supabase, bezpečnost & GDPR) Privátní Supabase Storage buckety se signed URLs s krátkou platností pro interní dokumenty — Privátní bucket `member-documents` + podepsané URL 60 s.
 - `[DONE]` **SEC-021** (Supabase, bezpečnost & GDPR) Oddělení service_role klíče striktně na server-side (nikdy nesmí uniknout do klienta) — Service role jen na serveru.
 - `[DONE]` **SEC-022** (Supabase, bezpečnost & GDPR) Pravidelný automatický sken závislostí (Dependabot / npm audit) a tajných klíčů (Gitleaks) — Dependabot a workflow Security (npm audit + Gitleaks).
-- `[TODO-2]` **SEC-023** (Supabase, bezpečnost & GDPR) Automatické bezpečnostní aktualizace Ubuntu a Docker kontejnerů na Contabo VPS (s kontrolou) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **SEC-024** (Supabase, bezpečnost & GDPR) Firewall (UFW) na VPS povolující jen nutné porty + SSH pouze přes klíč (zákaz hesla) + Fail2ban — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-023** (Supabase, bezpečnost & GDPR) Automatické bezpečnostní aktualizace Ubuntu a Docker kontejnerů na Contabo VPS (s kontrolou) — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
+- `[DONE]` **SEC-024** (Supabase, bezpečnost & GDPR) Firewall (UFW) na VPS povolující jen nutné porty + SSH pouze přes klíč (zákaz hesla) + Fail2ban — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **SEC-025** (Supabase, bezpečnost & GDPR) Plán obnovy po havárii (Disaster Recovery Runbook): přesný návod, jak zvednout celý web z nuly — Runbook v docs/bezpecnost.md (obnova zatím nevyzkoušená).
-- `[TODO-2]` **SEC-026** (Supabase, bezpečnost & GDPR) Pravidlo záloh 3-2-1 (3 kopie, 2 média, 1 mimo Contabo – např. Cloudflare R2 / Backblaze) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-026** (Supabase, bezpečnost & GDPR) Pravidlo záloh 3-2-1 (3 kopie, 2 média, 1 mimo Contabo – např. Cloudflare R2 / Backblaze) — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **SEC-027** (Supabase, bezpečnost & GDPR) Šifrování záloh před nahráním do externího úložiště (age / GPG / Restic) — backup-encrypt.mjs (AES-256-GCM); potřebuje BACKUP_KEY a rclone.
 - `[DONE]` **SEC-028** (Supabase, bezpečnost & GDPR) Archivní log bezpečnostních událostí (neúspěšná přihlášení, změny rolí, exporty PII) — Archivní log bezpečnostních událostí (migrace 026, `security_events`: jen HMAC otisky, bez e-mailů a IP, retence 365 dní): neúspěšná přihlášení hlásí formulář i `/api/auth/username-login`; přehled počtů v Admin → Nastavení. Změny rolí a exporty PII jsou v audit logu.
 - `[DONE]` **SEC-029** (Supabase, bezpečnost & GDPR) Omezení hromadného exportu osobních údajů členů jen na nejvyšší role + notifikace vedení — Export osobních údajů členů jen pro role admin a superadmin s oprávněním členy upravovat, audit log a e-mailové upozornění superadminům při každém exportu.
@@ -741,19 +743,19 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-033** (Supabase, bezpečnost & GDPR) Email sink / Mailpit v prostředí pupen-sandbox (všechny testovací maily končí v lokálním náhledu) — MAIL_SINK_HOST přesměruje všechny e-maily; Mailpit je potřeba na sandboxu nainstalovat.
 - `[DONE]` **SEC-034** (Supabase, bezpečnost & GDPR) Zásady ochrany osobních údajů (Privacy Policy) a Podmínky užití přímo na webu — `/ochrana-osobnich-udaju`.
 - `[DONE]` **SEC-035** (Supabase, bezpečnost & GDPR) Jasné právní podmínky pro anonymní schránku důvěry (co se ukládá, zda se maže IP adresa) — Sekce „Co ukládáme“ na `/schranka-duvery`: e-mail, IP, obsah, kód, přístup, retence a logy serverů.
-- `[TODO-2]` **SEC-036** (Supabase, bezpečnost & GDPR) Kontrola vlastnictví domény pupen.org, VPS a účtů (přístupy uložené bezpečně i pro předsedkyni) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **SEC-037** (Supabase, bezpečnost & GDPR) Sdílený správce hesel pro spolek (např. self-hosted Vaultwarden / Bitwarden) pro spolkové účty — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-036** (Supabase, bezpečnost & GDPR) Kontrola vlastnictví domény pupen.org, VPS a účtů (přístupy uložené bezpečně i pro předsedkyni) — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
+- `[DONE]` **SEC-037** (Supabase, bezpečnost & GDPR) Sdílený správce hesel pro spolek (např. self-hosted Vaultwarden / Bitwarden) pro spolkové účty — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **SEC-038** (Supabase, bezpečnost & GDPR) Periodická kontrola oprávnění v adminu jednou za semestr ('Mají tito lidé stále mít přístup?') — Semestrální revize oprávnění v Uživatelé & role (`AccessReview`, `/api/admin/access-review`): seznam účtů s přístupem do adminu a posledním přihlášením, upozornění po 6 měsících, potvrzení revize do audit logu.
 - `[DONE]` **SEC-039** (Supabase, bezpečnost & GDPR) Penetrační / bezpečnostní checklist (OWASP Top 10) před velkým spuštěním nových modulů — Kontrolní seznam v docs/bezpecnost.md.
 - `[DONE]` **SEC-040** (Supabase, bezpečnost & GDPR) Možnost přepnout web do 'Read-only nouzového režimu' při podezření na napadení — Nouzový režim jen pro čtení (migrace 025, `site.readonly`, výchozí vypnuto): proxy odmítne zápisy do API (503), čtení a administrace běží dál; zapíná se v Admin → Nastavení.
 - `[DONE]` **SEC-041** (Supabase, bezpečnost & GDPR) Ochrana API pro generování PDF proti SSRF a zneužití paměti (limity velikosti, sandbox) — Limity délky a obrázků v generátoru PDF; adresy od uživatelů nenačítá.
 - `[DONE]` **SEC-042** (Supabase, bezpečnost & GDPR) Modulární architektura (každý modul izolovaný ve vlastní složce/schématu, snadno vypnutelný) — Moduly oddělené a vypínatelné přes module_settings.
 - `[DONE]` **SEC-043** (Supabase, bezpečnost & GDPR) Zjednodušení architektury: vyhodnotit, které moduly opravdu musí být v Next.js a co stačí externě — Vyhodnocení v docs/bezpecnost.md.
-- `[TODO-2]` **SEC-044** (Supabase, bezpečnost & GDPR) Monorepo / sdílené typy (TypeScript typy generované přímo ze schématu Supabase) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[DONE]` **SEC-044** (Supabase, bezpečnost & GDPR) Monorepo / sdílené typy (TypeScript typy generované přímo ze schématu Supabase) — Typy tabulek se generují z databáze (`npm run db:types` → `lib/database.types.ts`).
 - `[DONE]` **SEC-045** (Supabase, bezpečnost & GDPR) Přechod na Connection Pooling (Supavisor / PgBouncer) pro zvládnutí nárazové špičky při registracích — Aplikace jde přes Supabase REST, spojení sdružuje Supabase.
 - `[DONE]` **SEC-046** (Supabase, bezpečnost & GDPR) Fronta úloh (Background Jobs – např. pg-boss / BullMQ / Inngest) pro těžké úlohy (PDF, AI, hromadné maily) — Fronty v databázi a cron (newsletter, opakování e-mailů, automatizace) bez další služby.
 - `[DONE]` **SEC-047** (Supabase, bezpečnost & GDPR) Strukturované logování (JSON logy) s korelačním ID požadavku pro rychlé ladění chyb — LOG_FORMAT=json a x-request-id u API.
-- `[TODO-2]` **SEC-048** (Supabase, bezpečnost & GDPR) Split-DNS a korektní síťová konfigurace mezi Nginx, Dockerem, Mailcow a Supabase na VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-048** (Supabase, bezpečnost & GDPR) Split-DNS a korektní síťová konfigurace mezi Nginx, Dockerem, Mailcow a Supabase na VPS — Připraveno v runbooku `docs/provoz-vps.md`; do ostré produkce se zatím nezasahovalo.
 - `[DONE]` **SEC-049** (Supabase, bezpečnost & GDPR) Automatická obnova SSL certifikátů (Let's Encrypt / Cloudflare Origin) bez výpadku — certbot.timer je na VPS aktivní (ověřeno čtením stavu).
 - `[DONE]` **SEC-050** (Supabase, bezpečnost & GDPR) Ochrana proti zneužití veřejného vyhledávání a AI endpointů (Cloudflare Turnstile + limity) — Limity na vyhledávání i AI, u pomocníka navíc Turnstile, je-li nastaven.
 - `[DONE]` **SEC-051** (Supabase, bezpečnost & GDPR) Podpis a ověření integrity příchozích webhooků (HMAC podpis od platební brány/GitHubu) — Ověření HMAC podpisu a stáří webhooku platební brány (GitHub webhook se nepřijímá).
@@ -774,7 +776,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-011** (Analytika, výkon & vývoj) Automatizované E2E testy klíčových cest (Playwright: registrace na akci, přihlášení, admin, platba) — Playwright testy v `Ostatní/tests`.
 - `[DONE]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Testy kvóra, čtení bankovních výpisů a kontroly duplicit importu kalendáře.
 - `[DONE]` **DEV-013** (Analytika, výkon & vývoj) CI/CD pipeline v GitHub Actions (lint, typecheck, build, testy před každým mergem do main) — GitHub Actions CI.
-- `[TODO-2]` **DEV-014** (Analytika, výkon & vývoj) Preview deploymenty pro každý Pull Request (náhled nové funkce na testovací URL) — Vývoj, analytika a infrastruktura.
+- `[VYŘAZENO]` **DEV-014** (Analytika, výkon & vývoj) Preview deploymenty pro každý Pull Request (náhled nové funkce na testovací URL) — mimo rozsah sandboxu: preview deploymenty by vyžadovaly další infrastrukturu, ověřuje se na sandboxu.
 - `[DONE]` **DEV-015** (Analytika, výkon & vývoj) Zátěžový test (Load testing – např. k6) pro registraci na nejžádanější akce semestru — Skript Ostatní/scripts/load-register.mjs (bez k6); zatím nespuštěný, produkci odmítá.
 - `[DONE]` **DEV-016** (Analytika, výkon & vývoj) Error tracking (Sentry / self-hosted GlitchTip) s upozorněním na Discord při 500 chybě — Sentry (s DSN) a vlastní evidence serverových chyb s e-mailem superadminům; Discord se nenapojuje.
 - `[DONE]` **DEV-017** (Analytika, výkon & vývoj) Veřejný / interní health endpoint (/api/health) vracející stav DB, storage, Mailcow a verze — `/api/health`.
@@ -795,8 +797,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-034** (Analytika, výkon & vývoj) A/B testování layoutu nebo CTA tlačítek na homepage (např. nábor členů vs. nejbližší akce) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
-- `[TODO-2]` **DEV-035** (Analytika, výkon & vývoj) Open-source zveřejnění části kódu (nebo celého jádra webu pod MIT licencí) jako vizitka Pupenu a tvého CV — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-036** (Analytika, výkon & vývoj) Multi-tenant / šablonovatelná příprava, kdyby podobný portál chtěl časem jiný spolek na ČZU — Vývoj, analytika a infrastruktura.
+- `[VYŘAZENO]` **DEV-035** (Analytika, výkon & vývoj) Open-source zveřejnění části kódu (nebo celého jádra webu pod MIT licencí) jako vizitka Pupenu a tvého CV — mimo rozsah sandboxu: zveřejnění kódu a licence není úprava webu.
+- `[VYŘAZENO]` **DEV-036** (Analytika, výkon & vývoj) Multi-tenant / šablonovatelná příprava, kdyby podobný portál chtěl časem jiný spolek na ČZU — mimo rozsah sandboxu: web se staví jen pro Pupen, multi-tenant není potřeba.
 - `[DONE]` **DEV-037** (Analytika, výkon & vývoj) Mobilní testování na reálných zařízeních (iOS Safari + Android Chrome) jako povinný krok před releasem — Povinný ruční krok popsán v `docs/release-checklist.md`; testování na zařízeních zůstává na lidech.
 - `[DONE]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.

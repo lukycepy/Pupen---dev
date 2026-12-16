@@ -5558,7 +5558,17 @@
       "empty": "Zatím tu nic není.",
       "doing": "Právě děláme",
       "planned": "Chystáme",
-      "done": "Hotovo"
+      "done": "Hotovo",
+      "deployed": "Nasazené verze",
+      "schema": "Změny databáze",
+      "areas": {
+        "web": "web",
+        "admin": "administrace",
+        "api": "rozhraní",
+        "db": "databáze",
+        "docs": "dokumentace",
+        "system": "provoz a testy"
+      }
     },
     "health": {
       "title": "Zdraví spolku za poslední rok",
