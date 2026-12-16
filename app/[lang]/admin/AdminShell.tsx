@@ -29,6 +29,7 @@ const PartnersTab = dynamic(() => import('./tabs/PartnersTab'));
 const PollsTab = dynamic(() => import('./tabs/PollsTab'));
 const TasksTab = dynamic(() => import('./tabs/TasksTab'));
 const TrustboxTab = dynamic(() => import('./tabs/TrustboxTab'));
+const CalendarHeatmap = dynamic(() => import('./tabs/CalendarHeatmap'));
 const BoardTab = dynamic(() => import('./tabs/BoardTab'));
 const ShowcaseTab = dynamic(() => import('./tabs/ShowcaseTab'));
 const ToolsTab = dynamic(() => import('./tabs/ToolsTab'));
@@ -137,6 +138,7 @@ export default function AdminShell({
         {active === 'news' ? <NewsTab /> : null}
         {active === 'events' ? <EventsTab /> : null}
         {active === 'calendar' ? <CalendarTab canEdit={access.calendar === 'edit'} /> : null}
+        {active === 'calendar' ? <CalendarHeatmap /> : null}
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'inventory' ? <InventoryTab canEdit={access.inventory === 'edit'} /> : null}
         {active === 'finance' ? <FinanceTab /> : null}

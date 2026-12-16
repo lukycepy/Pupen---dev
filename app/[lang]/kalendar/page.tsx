@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { staffLayers } from '@/lib/calendar-layers';
 import { CalendarDays } from 'lucide-react';
 import PageIntro, { PageShell } from '@/app/components/content/PageIntro';
 import { addDays, CALENDAR_VIEWS, filtersFromParams, isValidDay, todayPrague, type CalendarView as View } from '@/lib/calendar';
@@ -44,7 +45,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
   const view: View = CALENDAR_VIEWS.includes(requestedView as View) ? (requestedView as View) : 'month';
   const from = addDays(anchor < today ? anchor : today, -200);
   const to = addDays(anchor > today ? anchor : today, 400);
-  const items = await readCalendarItems({ from, to, lang });
+  const items = [...(await readCalendarItems({ from, to, lang })), ...(await staffLayers(from, to, lang))].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   const filters = filtersFromParams((key) => one(sp[key]));
 
   return (

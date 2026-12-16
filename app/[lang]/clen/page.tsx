@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kód je lokálně vygenerované data URI */
+import CalendarCard from './CalendarCard';
 import KeepOffline from '@/app/components/pwa/KeepOffline';
 import type { SiteModule } from '@/lib/content';
 import type React from 'react';
@@ -311,6 +312,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
           {isMember ? <BirthdayCard /> : null}
           <NotificationBell />
           <ShiftsCard />
+          <CalendarCard />
           <CzuCard />
           {isMember ? <EndMembershipCard requestedAt={extras.endRequestedAt} /> : null}
           {extras.history.length ? (

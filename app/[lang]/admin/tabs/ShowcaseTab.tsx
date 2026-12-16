@@ -15,7 +15,7 @@ import { EditorCard } from './editor';
 import FinForm, { type Values } from './FinForm';
 import { LoadError, Loading, formatDateTime } from './shared';
 
-type Album = { id: string; slug: string; title_cs: string; title_en: string; taken_on: string; published: boolean; photos: { id: string }[] };
+type Album = { id: string; slug: string; title_cs: string; title_en: string; taken_on: string; published: boolean; photos: { id: string; approved: boolean }[] };
 type Data = { config: ShowcaseConfig; entries: Entry[]; albums: Album[]; ideas: { id: string; title: string; body: string; author: string; status: string; created_at: string }[] };
 
 const SECTIONS = ['pages', 'gallery', 'ideas', 'settings'] as const;
@@ -139,6 +139,7 @@ export default function ShowcaseTab({ canEdit }: { canEdit: boolean }) {
                 {a.photos.map((p) => (
                   <li key={p.id} className="text-center">
                     <img src={`/api/gallery/photo/${p.id}?size=thumb`} alt="" loading="lazy" className="h-16 w-24 rounded-lg object-cover" />
+                    {canEdit && !p.approved ? <button type="button" className="block text-xs font-bold text-green-700 underline dark:text-green-400" onClick={() => post({ action: 'approve', id: p.id })}>{t.approve}</button> : null}
                     {canEdit ? <button type="button" className="text-xs underline" onClick={() => remove('gallery_photos', p.id)}>{t.delete}</button> : null}
                   </li>
                 ))}

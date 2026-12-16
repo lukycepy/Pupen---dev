@@ -7,7 +7,15 @@ import { inputClass, primaryButtonClass, smallButtonClass } from '@/app/componen
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { authFetch } from '@/lib/auth-fetch';
 
-type Data = { title: string; open: boolean; questions: { id: string; body: string; status: string }[] };
+type Data = { title: string; open: boolean; songs: boolean; questions: { id: string; body: string; status: string; votes: number }[] };
+
+const deviceId = () => {
+  const known = window.localStorage.getItem('pupen_device');
+  if (known) return known;
+  const id = crypto.randomUUID();
+  window.localStorage.setItem('pupen_device', id);
+  return id;
+};
 
 /** Živé Q&A (VOT-020): publikum píše dotazy, plátno ukazuje jen schválené a nezodpovězené. */
 export default function QaRoom({ code }: { code: string }) {
@@ -38,7 +46,7 @@ export default function QaRoom({ code }: { code: string }) {
       </div>
       {!screen && d.open ? (
         <form onSubmit={submit} className="space-y-2">
-          <textarea name="body" required minLength={3} maxLength={500} rows={3} aria-label={t.ask} placeholder={t.ask} className={inputClass} />
+          <textarea name="body" required minLength={3} maxLength={500} rows={3} aria-label={d.songs ? t.askSong : t.ask} placeholder={d.songs ? t.askSong : t.ask} className={inputClass} />
           {state === 'sent' ? <Notice tone="success">{t.sent}</Notice> : null}
           {state === 'error' ? <Notice tone="error">{t.error}</Notice> : null}
           <button type="submit" className={primaryButtonClass} disabled={state === 'busy'}>{t.send}</button>
@@ -46,7 +54,14 @@ export default function QaRoom({ code }: { code: string }) {
       ) : null}
       {!d.open ? <p className="text-sm font-bold">{t.closed}</p> : null}
       {d.questions.filter((q) => !screen || q.status === 'approved').map((q) => (
-        <p key={q.id} className={`rounded-2xl border-2 border-black p-4 font-bold dark:border-white ${screen ? 'text-3xl' : 'text-base'} ${q.status === 'answered' ? 'opacity-70' : ''}`}>{q.body}</p>
+        <p key={q.id} className={`rounded-2xl border-2 border-black p-4 font-bold dark:border-white ${screen ? 'text-3xl' : 'text-base'} ${q.status === 'answered' ? 'opacity-70' : ''}`}>
+          {q.body}
+          {d.songs ? (
+            <button type="button" disabled={screen || !d.open || q.status !== 'approved'} className={`${smallButtonClass} ml-3`} onClick={() => void authFetch(`/api/board/qa/${code}`, { method: 'POST', body: JSON.stringify({ vote: q.id, device: deviceId() }) }).then(() => query.refetch()).catch(() => setState('error'))}>
+              ▲ {q.votes}
+            </button>
+          ) : null}
+        </p>
       ))}
     </div>
   );

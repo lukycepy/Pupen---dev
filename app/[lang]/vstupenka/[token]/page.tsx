@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- QR kódy jsou lokálně vygenerované data URI */
+import PhotoUpload from './PhotoUpload';
+import { visibleShowcase } from '@/lib/showcase-server';
 import KeepOffline from '@/app/components/pwa/KeepOffline';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -64,6 +66,7 @@ export default async function TicketPage({ params }: Props) {
   const title = pick(event as unknown as Record<string, unknown>, 'title', lang);
   const started = !isFuture(event.starts_at);
   const valid = ticket.status === 'confirmed';
+  const canUpload = valid && new Date(ticket.event.starts_at) < new Date() && !!(await visibleShowcase());
   const needsPayment = ticket.status === 'pending_payment' && ticket.amount_czk > 0;
   const mustConfirm = !!ticket.confirm_by && !ticket.confirmed_at && ticket.status !== 'cancelled' && ticket.status !== 'waitlist' && ticket.payment_status !== 'paid' && isFuture(ticket.confirm_by);
   const askFeedback = valid && event.feedback_enabled && started && !(await hasEventFeedback(ticket.id).catch(() => true));
@@ -193,6 +196,8 @@ export default async function TicketPage({ params }: Props) {
             <FeedbackForm token={ticket.ticket_token} />
           </section>
         ) : null}
+
+        {canUpload ? <PhotoUpload token={ticket.ticket_token} /> : null}
 
         {needsPayment ? (
           <section aria-labelledby="ticket-pay" className="space-y-4 rounded-[2rem] border-2 border-amber-600 p-6 dark:border-amber-400">

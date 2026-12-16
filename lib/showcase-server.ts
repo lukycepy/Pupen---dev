@@ -31,7 +31,7 @@ export async function publishedEntries(): Promise<Entry[]> {
 }
 
 export async function publishedAlbums() {
-  const { data } = await db().from('gallery_albums').select('id, slug, title_cs, title_en, taken_on, photos:gallery_photos(id)').eq('published', true).order('taken_on', { ascending: false }).limit(200);
+  const { data } = await db().from('gallery_albums').select('id, slug, title_cs, title_en, taken_on, photos:gallery_photos(id)').eq('published', true).eq('gallery_photos.approved', true).order('taken_on', { ascending: false }).limit(200);
   return (data ?? []).filter((a) => (a.photos as { id: string }[]).length);
 }
 

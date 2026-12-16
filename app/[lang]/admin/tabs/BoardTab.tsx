@@ -22,6 +22,7 @@ type Data = {
   questions: { id: string; room_id: string; body: string; status: string }[];
   quizzes: { id: string; code: string; title: string; questions: QuizQuestion[]; current: number; revealed: boolean }[];
   phoneCount: number;
+  events: { id: string; title_cs: string }[];
   support: { item_id: string; user_id: string }[];
   names: Record<string, string>;
 };
@@ -113,7 +114,7 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
 
       {section === 'qa' ? (
         <EditorCard title={t.sections.qa} hint={t.qaHint}>
-          {canEdit ? <FinForm busy={busy} submit={t.create} initial={{ title: '' }} fields={[{ key: 'title', label: t.name }]} onSubmit={(v, reset) => { post({ action: 'room', title: v.title }); reset(); }} /> : null}
+          {canEdit ? <FinForm busy={busy} submit={t.create} initial={{ title: '', kind: 'qa', event_id: null }} fields={[{ key: 'title', label: t.name }, { key: 'kind', label: t.kind, type: 'select', options: [{ value: 'qa', label: t.sections.qa }, { value: 'songs', label: t.songs }] }, { key: 'event_id', label: t.event, type: 'select', options: d.events.map((e) => ({ value: e.id, label: e.title_cs })) }]} onSubmit={(v, reset) => { post({ action: 'room', title: v.title, kind: v.kind ?? 'qa', event_id: v.event_id }); reset(); }} /> : null}
           {d.rooms.map((r) => (
             <div key={r.id} className={box}>
               <p><strong>{r.title}</strong> · <Link href={`/${lang}/qa/${r.code}`} className="underline">/qa/{r.code}</Link></p>

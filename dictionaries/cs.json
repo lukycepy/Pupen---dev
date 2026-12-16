@@ -719,7 +719,8 @@
       "board_question": "Moderace dotazu",
       "board_quiz": "Nový kvíz",
       "board_quiz_step": "Řízení kvízu",
-      "board_phones": "Import telefonního seznamu"
+      "board_phones": "Import telefonního seznamu",
+      "showcase_approve": "Schválená fotka"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3675,7 +3676,8 @@
       "decide": {
         "accepted": "Přijmout",
         "rejected": "Zamítnout"
-      }
+      },
+      "approve": "Schválit"
     },
     "board": {
       "saved": "Uloženo.",
@@ -3722,7 +3724,9 @@
         "published": "zveřejněno",
         "rejected": "zamítnuto",
         "closed": "uzavřeno"
-      }
+      },
+      "songs": "Fronta písniček",
+      "event": "Akce"
     }
   },
   "errorPage": {
@@ -5731,7 +5735,8 @@
       "sent": "Dotaz čeká na moderátora.",
       "error": "Dotaz se nepodařilo odeslat.",
       "closed": "Dotazy jsou uzavřené.",
-      "gone": "Tahle místnost neexistuje."
+      "gone": "Tahle místnost neexistuje.",
+      "askSong": "Interpret a název písničky"
     },
     "quiz": {
       "players": "Hráčů: {n}",
@@ -5742,6 +5747,51 @@
       "finished": "Konec kvízu. Výsledky:",
       "error": "Nepovedlo se (přezdívka může být obsazená).",
       "gone": "Tenhle kvíz neexistuje."
+    }
+  },
+  "extrasPage": {
+    "join": "Zapojit se",
+    "photos": {
+      "title": "Pošli fotku z akce",
+      "consent": "Fotka je moje a lidé na ní souhlasí se zveřejněním.",
+      "send": "Nahrát",
+      "done": "Díky, fotka čeká na schválení.",
+      "error": "Nahrání se nepovedlo (nejvýš 10 fotek, do 15 MB)."
+    },
+    "calendar": {
+      "title": "Kalendář",
+      "subscribe": "Posílat e-mailem nové a změněné termíny",
+      "away": "Kdy nemůžu (vidí správci členů)",
+      "kind": "Důvod",
+      "from": "Od",
+      "to": "Do",
+      "add": "Přidat",
+      "remove": "Odebrat",
+      "note": "Zadávej jen to, co chceš, aby vedení vidělo.",
+      "categories": {
+        "event": "Akce",
+        "meeting": "Schůze",
+        "academic": "Akademické termíny",
+        "deadline": "Termíny a uzávěrky",
+        "pr": "PR",
+        "holiday": "Svátky a volna"
+      },
+      "kinds": {
+        "vacation": "Dovolená",
+        "exam": "Zkouškové",
+        "busy": "Jiné"
+      }
+    },
+    "heatmap": {
+      "title": "Hustota akcí po semestrech",
+      "winter": "Zimní semestr",
+      "summer": "Letní semestr",
+      "break": "Prázdniny"
+    },
+    "budget": {
+      "title": "Rozpočet akce",
+      "hint": "Plán a pohyby se upravují v záložce Finance.",
+      "row": "Plán {planned} · příjmy {income} · výdaje {expense} · saldo {balance}"
     }
   }
 }

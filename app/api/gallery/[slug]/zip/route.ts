@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     if (!/^[a-z0-9-]{2,80}$/.test(slug) || !(await visibleShowcase())) return jsonError('not_found', 404);
     if (!rateLimit(`zip:${getClientIp(req.headers) ?? 'unknown'}`, 3, 600_000).ok || !rateLimit('zip:total', 20, 600_000).ok) return jsonError('rate_limited', 429);
     const db = getServerSupabase();
-    const { data } = await db.from('gallery_albums').select('photos:gallery_photos(path, created_at)').eq('slug', slug).eq('published', true).maybeSingle();
+    const { data } = await db.from('gallery_albums').select('photos:gallery_photos(path, created_at)').eq('slug', slug).eq('published', true).eq('gallery_photos.approved', true).maybeSingle();
     if (!data) return jsonError('not_found', 404);
     const photos = (data.photos as { path: string; created_at: string }[]).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, 100);
     const files = [];

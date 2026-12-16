@@ -719,7 +719,8 @@
       "board_question": "Question moderated",
       "board_quiz": "Quiz created",
       "board_quiz_step": "Quiz control",
-      "board_phones": "Phone list imported"
+      "board_phones": "Phone list imported",
+      "showcase_approve": "Photo approved"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3675,7 +3676,8 @@
       "decide": {
         "accepted": "Accept",
         "rejected": "Reject"
-      }
+      },
+      "approve": "Approve"
     },
     "board": {
       "saved": "Saved.",
@@ -3722,7 +3724,9 @@
         "published": "published",
         "rejected": "rejected",
         "closed": "closed"
-      }
+      },
+      "songs": "Song queue",
+      "event": "Event"
     }
   },
   "errorPage": {
@@ -5731,7 +5735,8 @@
       "sent": "Your question is waiting for the moderator.",
       "error": "Could not send the question.",
       "closed": "Questions are closed.",
-      "gone": "This room does not exist."
+      "gone": "This room does not exist.",
+      "askSong": "Artist and song title"
     },
     "quiz": {
       "players": "Players: {n}",
@@ -5742,6 +5747,51 @@
       "finished": "Quiz over. Results:",
       "error": "That failed (the nickname may be taken).",
       "gone": "This quiz does not exist."
+    }
+  },
+  "extrasPage": {
+    "join": "Join",
+    "photos": {
+      "title": "Send a photo from the event",
+      "consent": "The photo is mine and the people in it agree to publication.",
+      "send": "Upload",
+      "done": "Thanks, the photo awaits approval.",
+      "error": "Upload failed (at most 10 photos, up to 15 MB)."
+    },
+    "calendar": {
+      "title": "Calendar",
+      "subscribe": "E-mail me new and changed dates",
+      "away": "When I am unavailable (visible to member admins)",
+      "kind": "Reason",
+      "from": "From",
+      "to": "To",
+      "add": "Add",
+      "remove": "Remove",
+      "note": "Only enter what you want the leadership to see.",
+      "categories": {
+        "event": "Events",
+        "meeting": "Meetings",
+        "academic": "Academic dates",
+        "deadline": "Deadlines",
+        "pr": "PR",
+        "holiday": "Holidays"
+      },
+      "kinds": {
+        "vacation": "Holiday",
+        "exam": "Exams",
+        "busy": "Other"
+      }
+    },
+    "heatmap": {
+      "title": "Event density by semester",
+      "winter": "Winter semester",
+      "summer": "Summer semester",
+      "break": "Summer break"
+    },
+    "budget": {
+      "title": "Event budget",
+      "hint": "Edit the plan and transactions in the Finance tab.",
+      "row": "Plan {planned} · income {income} · expenses {expense} · balance {balance}"
     }
   }
 }

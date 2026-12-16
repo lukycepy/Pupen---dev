@@ -14,9 +14,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { id } = await params;
     if (!uuidSchema.safeParse(id).success) return jsonError('not_found', 404);
     const db = getServerSupabase();
-    const { data } = await db.from('gallery_photos').select('path, thumb, album:gallery_albums(published)').eq('id', id).maybeSingle();
+    const { data } = await db.from('gallery_photos').select('path, thumb, approved, album:gallery_albums(published)').eq('id', id).maybeSingle();
     if (!data) return jsonError('not_found', 404);
-    const published = (data.album as unknown as { published: boolean } | null)?.published && (await visibleShowcase());
+    const published = data.approved && (data.album as unknown as { published: boolean } | null)?.published && (await visibleShowcase());
     if (!published) {
       const session = await getSessionUser();
       if (!session || !hasModulePermission(session.profile, 'showcase', 'view')) return jsonError('not_found', 404);

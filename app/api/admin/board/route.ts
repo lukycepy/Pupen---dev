@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   try {
     await requireModulePermission(req, 'board', 'view');
     const db = getServerSupabase();
-    const [items, comments, rooms, questions, quizzes, phones, support] = await Promise.all([
+    const [items, comments, rooms, questions, quizzes, phones, support, events] = await Promise.all([
       db.from('board_items').select('*').order('created_at', { ascending: false }).limit(300),
       db.from('content_comments').select('*').order('created_at', { ascending: false }).limit(100),
       db.from('qa_rooms').select('*').order('created_at', { ascending: false }).limit(30),
@@ -21,13 +21,14 @@ export async function GET(req: Request) {
       db.from('quiz_games').select('id, code, title, questions, current, revealed').order('created_at', { ascending: false }).limit(30),
       db.from('phone_contacts').select('id', { count: 'exact', head: true }),
       db.from('board_support').select('item_id, user_id').limit(5000),
+      db.from('events').select('id, title_cs').is('deleted_at', null).order('starts_at', { ascending: false }).limit(50),
     ]);
     for (const r of [items, comments, rooms, questions, quizzes, phones, support]) if (r.error) throw r.error;
     const ids = [...new Set([...(items.data ?? []).map((i) => i.author_id), ...(comments.data ?? []).map((c) => c.user_id), ...(support.data ?? []).map((s) => s.user_id)].filter(Boolean))];
     const people = ids.length ? ((await db.from('profiles').select('id, full_name, username').in('id', ids.slice(0, 500))).data ?? []) : [];
     const names = Object.fromEntries(people.map((p) => [p.id, p.full_name || p.username || '']));
     return NextResponse.json(
-      { comments_enabled: await commentsEnabled(), items: items.data, comments: comments.data, rooms: rooms.data, questions: questions.data, quizzes: quizzes.data, phoneCount: phones.count ?? 0, support: support.data, names },
+      { comments_enabled: await commentsEnabled(), items: items.data, comments: comments.data, rooms: rooms.data, questions: questions.data, quizzes: quizzes.data, phoneCount: phones.count ?? 0, events: events.data ?? [], support: support.data, names },
       { headers: NO_STORE_HEADERS },
     );
   } catch (error) {
@@ -41,7 +42,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('curated'), kind: z.enum(CURATED_KINDS), title: title.min(3), body: z.string().trim().max(4000), url: z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/) }),
   z.object({ action: z.literal('status'), id: uuidSchema, status: z.enum(['published', 'rejected', 'closed']) }),
   z.object({ action: z.literal('delete'), table: z.enum(['board_items', 'content_comments', 'qa_rooms', 'quiz_games']), id: uuidSchema }),
-  z.object({ action: z.literal('room'), title }),
+  z.object({ action: z.literal('room'), title, kind: z.enum(['qa', 'songs']).default('qa'), event_id: uuidSchema.nullish() }),
   z.object({ action: z.literal('room_open'), id: uuidSchema, open: z.boolean() }),
   z.object({ action: z.literal('question'), id: uuidSchema, status: z.enum(['approved', 'answered', 'rejected']) }),
   z.object({ action: z.literal('quiz'), title, text: z.string().max(30000) }),
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     else if (b.action === 'curated') await run(db.from('board_items').insert({ kind: b.kind, title: b.title, body: b.body, url: b.url, status: 'published' }));
     else if (b.action === 'status') await run(db.from('board_items').update({ status: b.status }).eq('id', b.id));
     else if (b.action === 'delete') await run(db.from(b.table).delete().eq('id', b.id));
-    else if (b.action === 'room') await run(db.from('qa_rooms').insert({ title: b.title, code: roomCode() }));
+    else if (b.action === 'room') await run(db.from('qa_rooms').insert({ title: b.title, code: roomCode(), kind: b.kind, event_id: b.event_id ?? null }));
     else if (b.action === 'room_open') await run(db.from('qa_rooms').update({ open: b.open }).eq('id', b.id));
     else if (b.action === 'question') await run(db.from('qa_questions').update({ status: b.status }).eq('id', b.id));
     else if (b.action === 'quiz') {

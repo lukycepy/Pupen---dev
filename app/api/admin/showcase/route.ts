@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const [config, entries, albums, ideas] = await Promise.all([
       loadShowcase(),
       db.from('showcase_entries').select('*').order('kind').order('position'),
-      db.from('gallery_albums').select('*, photos:gallery_photos(id)').order('taken_on', { ascending: false }),
+      db.from('gallery_albums').select('*, photos:gallery_photos(id, approved)').order('taken_on', { ascending: false }),
       db.from('ideas').select('*').order('created_at', { ascending: false }).limit(200),
     ]);
     for (const r of [entries, albums, ideas]) if (r.error) throw r.error;
@@ -35,6 +35,7 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('entry'), id: uuidSchema.optional(), row: entry }),
   z.object({ action: z.literal('album'), id: uuidSchema.optional(), row: album }),
   z.object({ action: z.literal('delete'), table: z.enum(['showcase_entries', 'gallery_albums', 'gallery_photos', 'ideas']), id: uuidSchema }),
+  z.object({ action: z.literal('approve'), id: uuidSchema }),
   z.object({ action: z.literal('idea'), id: uuidSchema, status: z.enum(['accepted', 'rejected']) }),
 ]);
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
     if (b.action === 'config' && ctx.profile.role !== 'admin' && ctx.profile.role !== 'superadmin') return jsonError('forbidden', 403);
 
     if (b.action === 'config') await run(db.from('site_settings').upsert({ key: SHOWCASE_KEY, value: b.config, is_public: false }, { onConflict: 'key' }));
+    else if (b.action === 'approve') await run(db.from('gallery_photos').update({ approved: true }).eq('id', b.id));
     else if (b.action === 'entry' || b.action === 'album') {
       const table = b.action === 'entry' ? 'showcase_entries' : 'gallery_albums';
       const res = await (b.id ? db.from(table).update(b.row).eq('id', b.id) : db.from(table).insert(b.row));

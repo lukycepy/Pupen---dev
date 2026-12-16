@@ -12,7 +12,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ lang: st
   const { lang: raw, slug } = await params;
   const lang = normalizeLocale(raw);
   await ensureModuleVisible('showcase' as SiteModule, lang, `/${lang}/galerie/${encodeURIComponent(slug)}`);
-  const { data: album } = await getServerSupabase().from('gallery_albums').select('slug, title_cs, title_en, taken_on, photos:gallery_photos(id, created_at)').eq('slug', slug).eq('published', true).maybeSingle();
+  const { data: album } = await getServerSupabase().from('gallery_albums').select('slug, title_cs, title_en, taken_on, photos:gallery_photos(id, created_at)').eq('slug', slug).eq('published', true).eq('gallery_photos.approved', true).maybeSingle();
   if (!album) notFound();
   const t = (await getDictionary(lang)).showcasePage;
   const title = (lang === 'en' && album.title_en) || (album.title_cs as string);

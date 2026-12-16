@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import SongQueueLink from '@/app/components/board/SongQueueLink';
 import Comments from '@/app/components/board/Comments';
 import type { SiteModule } from '@/lib/content';
 import { getModuleAccess } from '@/lib/public-content';
@@ -116,6 +117,7 @@ export default async function EventPage(props: Props) {
           <RichText text={pick(event, 'description', lang)} />
           {isPublic ? <ShareBar url={shareUrl} title={pick(event, 'title', lang)} qr={qr} /> : null}
           {isPublic ? <Comments target="event" id={event.id} /> : null}
+          {isPublic ? <SongQueueLink eventId={event.id} lang={lang} /> : null}
           {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
 
           {program.length ? (
