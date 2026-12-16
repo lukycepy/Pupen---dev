@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
@@ -44,20 +45,27 @@ export async function GET(req: Request, { params }: Params) {
     const supabase = getServerSupabase();
     const { data, error } = await supabase
       .from('event_registrations')
-      .select(CHECK_IN_COLUMNS)
+      .select(`${CHECK_IN_COLUMNS}, ticket_token`)
       .eq('event_id', id)
       .neq('status', 'cancelled')
       .is('anonymized_at', null)
       .order('full_name')
       .limit(5000);
     if (error) throw error;
-    return NextResponse.json({ items: data ?? [], counts: await counts(id) }, { headers: NO_STORE_HEADERS });
+    // Token sám se neposílá, jen jeho otisk pro offline ověření QR (EVT-012).
+    const items = (data ?? []).map((row) => {
+      const { ticket_token, ...rest } = row as unknown as Row & { ticket_token: string };
+      return { ...rest, token_hash: createHash('sha256').update(ticket_token).digest('hex') };
+    });
+    return NextResponse.json({ items, counts: await counts(id) }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/events/[id]/check-in');
   }
 }
 
-const Body = z.union([z.object({ token: z.string().regex(TICKET_TOKEN_RE) }).strict(), z.object({ registration_id: uuidSchema }).strict()]);
+// `at` = čas naskenování v offline režimu (EVT-012), přijímá se jen z posledních 48 hodin.
+const at = z.string().datetime().optional();
+const Body = z.union([z.object({ token: z.string().regex(TICKET_TOKEN_RE), at }).strict(), z.object({ registration_id: uuidSchema, at }).strict()]);
 
 /**
  * Odbavení na vstupu (EVT-011/013/014). Zápis je jediný podmíněný UPDATE (jen potvrzená a dosud neodbavená
@@ -72,10 +80,13 @@ export async function POST(req: Request, { params }: Params) {
     if (!parsed.success) return jsonError('invalid_input', 400);
     const by = 'token' in parsed.data ? { column: 'ticket_token', value: parsed.data.token } : { column: 'id', value: parsed.data.registration_id };
 
+    const scanned = parsed.data.at ? Date.parse(parsed.data.at) : NaN;
+    const checkedAt = scanned <= Date.now() && scanned > Date.now() - 48 * 3600_000 ? new Date(scanned) : new Date();
+
     const supabase = getServerSupabase();
     const { data: updated, error } = await supabase
       .from('event_registrations')
-      .update({ checked_in_at: new Date().toISOString(), checked_in_by: ctx.user.id })
+      .update({ checked_in_at: checkedAt.toISOString(), checked_in_by: ctx.user.id })
       .eq(by.column, by.value)
       .eq('event_id', id)
       .eq('status', 'confirmed')

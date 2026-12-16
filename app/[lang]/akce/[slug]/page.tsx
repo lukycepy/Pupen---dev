@@ -19,6 +19,9 @@ import { registrationWindow } from '@/lib/registrations';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { eventJsonLd, jsonLdString } from '@/lib/seo';
 import RegistrationPanel from './RegistrationPanel';
+import QuestionForm from './QuestionForm';
+import { DEFAULT_EXTRAS, questionsOpen } from '@/lib/event-extras';
+import { readEventExtras } from '@/lib/event-extras-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +67,8 @@ export default async function EventPage(props: Props) {
   const regWindow = registrationWindow(event);
   const regStats = regWindow === 'disabled' ? null : await getEventRegistrationStats(event.id);
   const instructions = pick(event, 'location_instructions', lang);
+  const extras = (await readEventExtras([event.id])).get(event.id) ?? DEFAULT_EXTRAS;
+  const recap = pick(extras, 'recap', lang);
   // Sdílení a JSON-LD jen u veřejných akcí; tajný odkaz se nikdy nešíří.
   const isPublic = event.visibility === 'public';
   const base = getPublicBaseUrl();
@@ -204,6 +209,20 @@ export default async function EventPage(props: Props) {
             </section>
           ) : null}
           {event.outdoor && maps?.hasGps ? <EventWeather lat={maps.lat} lng={maps.lng} startsAt={event.starts_at} dict={dict} /> : null}
+          {recap || extras.attendees !== null ? (
+            <section className="space-y-2 rounded-[2rem] border-2 border-black p-6 dark:border-white">
+              <h2 className="text-lg font-extrabold text-black dark:text-white">{t.recapTitle}</h2>
+              {extras.attendees !== null ? <p className="text-sm font-bold text-green-700 dark:text-green-400">{fmt(t.attendeesCount, { count: extras.attendees })}</p> : null}
+              {recap ? <p className="whitespace-pre-line text-sm font-medium text-stone-700 dark:text-stone-300">{recap}</p> : null}
+            </section>
+          ) : null}
+          {event.visibility === 'public' && questionsOpen(extras, event.starts_at) ? (
+            <section className="space-y-3 rounded-[2rem] border-2 border-green-600 p-6 dark:border-green-500">
+              <h2 className="text-lg font-extrabold text-black dark:text-white">{extras.guest_name ? fmt(t.questions.titleGuest, { guest: extras.guest_name }) : t.questions.title}</h2>
+              <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t.questions.hint}</p>
+              <QuestionForm slug={event.slug} />
+            </section>
+          ) : null}
         </aside>
       </article>
 

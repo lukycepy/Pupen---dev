@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { CalendarDays, LayoutGrid, Table2 } from 'lucide-react';
 import EventCard, { EventStatusBadge, eventWhen } from '@/app/components/content/EventCard';
 import PageIntro, { EmptyBox, PageShell, activePillClass, pillClass } from '@/app/components/content/PageIntro';
+import { readEventExtras } from '@/lib/event-extras-server';
+import { fmt } from '@/lib/format';
 import { EVENT_TYPES, pick, type EventType } from '@/lib/content';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
@@ -51,6 +53,8 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   }
   // Připnuté nahoře (WEB-047), jinak chronologicky (archiv od nejnovějších).
   const sorted = [...events].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
+  // Archiv: počet účastníků a krátké shrnutí (WEB-024).
+  const extras = archive ? await readEventExtras(sorted.map((e) => e.id)) : new Map();
   const typesPresent = EVENT_TYPES.filter((et) => all.some((e) => e.event_type === et));
 
   const href = (next: Partial<{ archiv: boolean; tabulka: boolean; typ: EventType | undefined; volno: boolean }>) => {
@@ -140,7 +144,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                 <th scope="col" className="px-5 py-3">{t.colTitle}</th>
                 <th scope="col" className="px-5 py-3">{t.colType}</th>
                 <th scope="col" className="px-5 py-3">{t.colPlace}</th>
-                <th scope="col" className="px-5 py-3">{t.colCapacity}</th>
+                <th scope="col" className="px-5 py-3">{archive ? t.colAttendees : t.colCapacity}</th>
               </tr>
             </thead>
             <tbody>
@@ -159,7 +163,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                   </td>
                   <td className="px-5 py-3 text-stone-700 dark:text-stone-300">{dict.taxonomy.eventTypes[e.event_type]}</td>
                   <td className="px-5 py-3 text-stone-700 dark:text-stone-300">{e.location_name || e.location_address}</td>
-                  <td className="px-5 py-3 tabular-nums text-stone-700 dark:text-stone-300">{e.capacity ?? t.noCapacity}</td>
+                  <td className="px-5 py-3 tabular-nums text-stone-700 dark:text-stone-300">{archive ? extras.get(e.id)?.attendees ?? t.noCapacity : e.capacity ?? t.noCapacity}</td>
                 </tr>
               ))}
             </tbody>
@@ -167,9 +171,18 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {sorted.map((e) => (
-            <EventCard key={e.id} event={e} lang={lang} dict={dict} />
-          ))}
+          {sorted.map((e) => {
+            const x = extras.get(e.id);
+            const recap = x ? pick(x, 'recap', lang) : '';
+            if (!x || (!recap && x.attendees === null)) return <EventCard key={e.id} event={e} lang={lang} dict={dict} />;
+            return (
+              <div key={e.id} className="flex flex-col gap-2">
+                <EventCard event={e} lang={lang} dict={dict} />
+                {x.attendees !== null ? <p className="px-2 text-sm font-bold text-green-700 dark:text-green-400">{fmt(t.attendeesCount, { count: x.attendees })}</p> : null}
+                {recap ? <p className="line-clamp-3 px-2 text-sm font-medium text-stone-700 dark:text-stone-300">{recap}</p> : null}
+              </div>
+            );
+          })}
         </div>
       )}
     </PageShell>

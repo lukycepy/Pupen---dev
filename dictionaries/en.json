@@ -530,7 +530,10 @@
       "voting_question_tiebreak": "Chair decision on a tied vote",
       "access_review_completed": "Semester access review",
       "member_end_requested": "Membership end requested",
-      "member_end_request_withdrawn": "Membership end request withdrawn"
+      "member_end_request_withdrawn": "Membership end request withdrawn",
+      "event_extras_updated": "Event extras updated",
+      "event_question_deleted": "Guest question deleted",
+      "event_registration_transferred": "Ticket transferred"
     },
     "users": {
       "searchLabel": "Search users",
@@ -1248,7 +1251,10 @@
       "notes": "Notes from the form",
       "next": "Next",
       "error": "Connection error. Please try again.",
-      "readOnly": "You only have read access and cannot check people in."
+      "readOnly": "You only have read access and cannot check people in.",
+      "queued": "Check-ins waiting to be sent: {count}. They upload once you are back online, keep this page open.",
+      "offlineReady": "Offline list saved at {time}.",
+      "offlineBadge": "Offline, not sent yet"
     },
     "members": {
       "sectionsLabel": "Tab sections",
@@ -2025,6 +2031,23 @@
       "confirm": "Confirm the review was done",
       "confirmPrompt": "Confirm that you have checked the permissions of all accounts in the list?",
       "confirmed": "The access review was recorded."
+    },
+    "eventExtras": {
+      "title": "Recap, questions and tickets",
+      "hint": "Everything is off by default. The recap and attendee count appear on the public event page.",
+      "questionsEnabled": "Collect questions for the guest (until the event starts)",
+      "guestName": "Guest name",
+      "certificateEnabled": "Certificate of attendance (after check-in)",
+      "transferEnabled": "Allow transferring a ticket to another person",
+      "recapCs": "Recap (Czech)",
+      "recapEn": "Recap (English)",
+      "attendees": "Number of attendees (public)",
+      "useCheckedIn": "Use the checked-in count: {count}",
+      "save": "Save",
+      "saved": "Saved.",
+      "questionsTitle": "Questions ({count})",
+      "anonymous": "No name",
+      "deleteQuestion": "Delete question"
     }
   },
   "errorPage": {
@@ -2294,7 +2317,20 @@
         "showers": "Showers",
         "thunder": "Thunderstorms"
       }
-    }
+    },
+    "recapTitle": "Looking back",
+    "attendeesCount": "{count} people attended",
+    "questions": {
+      "title": "Ask the guest",
+      "titleGuest": "Ask {guest}",
+      "hint": "Only the organisers see the questions and pick some at the event.",
+      "question": "Your question",
+      "name": "Name (optional)",
+      "send": "Send question",
+      "sent": "Thanks, we got your question.",
+      "error": "The question could not be sent."
+    },
+    "colAttendees": "Attendees"
   },
   "documentsPage": {
     "metaTitle": "Documents",
@@ -2462,6 +2498,34 @@
       "sending": "Sending…",
       "thanks": "Thank you for your feedback!",
       "error": "Sending failed, please try again."
+    },
+    "transfer": {
+      "title": "Transfer the ticket to someone else",
+      "hint": "The new holder gets their own link by e-mail and this one stops working. Settle any payment between yourselves.",
+      "name": "New holder’s name",
+      "email": "Their e-mail",
+      "agreed": "The new holder knows about the transfer and agrees to the processing of their name and e-mail.",
+      "submit": "Transfer ticket",
+      "confirm": "Transfer the ticket? This link will stop working.",
+      "done": "The ticket was transferred.",
+      "manualLink": "The e-mail could not be sent, give the new holder this link:",
+      "errors": {
+        "transfer_not_allowed": "This ticket can no longer be transferred.",
+        "email_domain": "This e-mail domain cannot register for the event.",
+        "already_registered": "This e-mail already has a registration for the event.",
+        "rate_limited": "Too many attempts, try again later.",
+        "generic": "The transfer failed."
+      }
+    },
+    "certificate": {
+      "link": "Certificate of attendance",
+      "metaTitle": "Certificate of attendance",
+      "title": "Certificate of attendance",
+      "intro": "Pupen student association certifies that",
+      "body": "attended the event “{title}” held on {date}.",
+      "verified": "Attendance verified on site on {date}.",
+      "signature": "Studentský spolek Pupen, z.s.",
+      "print": "Print / save as PDF"
     }
   },
   "ticketEmails": {

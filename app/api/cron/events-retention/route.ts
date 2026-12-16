@@ -28,6 +28,9 @@ export async function POST(req: Request) {
     if (error) throw error;
     const anonymized = typeof data === 'number' ? data : 0;
     if (anonymized) await logSystemAction({ action: 'event_registration.anonymized', targetType: 'retention', details: { anonymized } });
+    // Dotazy pro hosta (EVT-044) mohou obsahovat jméno: po 90 dnech se mažou.
+    const { error: questionsError } = await getServerSupabase().from('event_questions').delete().lt('created_at', new Date(Date.now() - 90 * 86_400_000).toISOString());
+    if (questionsError) console.error('[cron/events-retention] questions', questionsError.message);
     return NextResponse.json({ ok: true, anonymized }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('[cron/events-retention]', error instanceof Error ? error.message : error);

@@ -17,6 +17,9 @@ import { buildPaymentSpayd, formatIban, isValidIban } from '@/lib/spayd';
 import CancelTicketButton from './CancelTicketButton';
 import ConfirmSeatButton from './ConfirmSeatButton';
 import FeedbackForm from './FeedbackForm';
+import TransferForm from './TransferForm';
+import { DEFAULT_EXTRAS, canCertificate, canTransfer } from '@/lib/event-extras';
+import { loadEventExtrasAdmin } from '@/lib/event-extras-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +65,8 @@ export default async function TicketPage({ params }: Props) {
   const mustConfirm = !!ticket.confirm_by && !ticket.confirmed_at && ticket.status !== 'cancelled' && ticket.status !== 'waitlist' && ticket.payment_status !== 'paid' && isFuture(ticket.confirm_by);
   const askFeedback = valid && event.feedback_enabled && started && !(await hasEventFeedback(ticket.id).catch(() => true));
   const iban = event.payment_iban && isValidIban(event.payment_iban) ? event.payment_iban : null;
+  // Potvrzení o účasti a předání vstupenky (EVT-046/047): jen se zapnutou volbou akce; chyba = vypnuto.
+  const extras = await loadEventExtrasAdmin(event.id).catch(() => DEFAULT_EXTRAS);
 
   const qrOptions = { width: 640, margin: 2, errorCorrectionLevel: 'M' as const, color: { dark: '#000000', light: '#ffffff' } };
   const ticketQr = valid ? await QRCode.toDataURL(`${getPublicBaseUrl()}${ticketPath(lang, ticket.ticket_token)}`, qrOptions).catch(() => '') : '';
@@ -245,6 +250,14 @@ export default async function TicketPage({ params }: Props) {
             <CancelTicketButton token={ticket.ticket_token} paid={ticket.payment_status === 'paid'} />
           )
         ) : null}
+
+        {canCertificate(ticket, extras) ? (
+          <Link href={`${ticketPath(lang, ticket.ticket_token)}/potvrzeni`} className="inline-block text-xs font-black uppercase tracking-[0.12em] text-green-700 hover:underline dark:text-green-400">
+            {t.certificate.link}
+          </Link>
+        ) : null}
+
+        {canTransfer(ticket, extras) ? <TransferForm token={ticket.ticket_token} /> : null}
 
         <p className="text-center text-xs font-medium text-stone-500 dark:text-stone-400">{t.keepPrivate}</p>
       </div>

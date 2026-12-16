@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `027_membership_end_request.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `028_event_extras.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 15. 12. 2026, po migraci `027_membership_end_request.sql` (moduly Kalend�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 225 |
-| `[TODO-1]` | 24 |
+| `[DONE]` | 230 |
+| `[TODO-1]` | 19 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývající `[TODO-1]` (19): týmové a vícedenní přihlášky (EVT-009/022/023), admin (ADM-007/009/010/020/021/037), hlasování (VOT-006/009/023/025/029/035), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -39,7 +39,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **WEB-021** (Veřejný web, obsah & UX) RSS / Atom feed pro novinky a akce spolku — `/feed.xml` (RSS).
 - `[DONE]` **WEB-022** (Veřejný web, obsah & UX) Banner pro urgentní oznámení v horní části webu (např. změna místa akce) — Urgentní banner `site.banner`.
 - `[TODO-2]` **WEB-023** (Veřejný web, obsah & UX) Stránka s přehledem studentských projektů a iniciativ pod Pupenem (např. Linka od Pupenu) — Nový modul Projekty a iniciativy.
-- `[TODO-1]` **WEB-024** (Veřejný web, obsah & UX) Archiv minulých akcí s počtem účastníků, fotkami a krátkým shrnutím — Archiv proběhlých akcí s počtem účastníků a shrnutím.
+- `[DONE]` **WEB-024** (Veřejný web, obsah & UX) Archiv minulých akcí s počtem účastníků, fotkami a krátkým shrnutím — Archiv proběhlých akcí s počtem účastníků a shrnutím (Admin → Akce, sekce Shrnutí, dotazy a vstupenky). Fotky až s modulem Fotogalerie, zatím titulní obrázek.
 - `[TODO-2]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Nový modul Chci se zapojit (volné pozice).
 - `[DONE]` **WEB-026** (Veřejný web, obsah & UX) Kontaktní stránka s kontaktním formulářem a mapou sídla na FAPPZ — `/kontakt` s formulářem a mapou (bez iframe).
 - `[DONE]` **WEB-027** (Veřejný web, obsah & UX) Chytré směrování kontaktního formuláře podle tématu (PR, členství, IT, fakturace) — Směrování podle `contact.routing`.
@@ -68,7 +68,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-1]` **EVT-009** (Akce, přihlášky & ticketing) Týmové přihlášky na akce (např. pub kvíz, turnaj, Karaoke dvojice) — Týmové přihlášky.
 - `[DONE]` **EVT-010** (Akce, přihlášky & ticketing) Generování unikátních QR vstupenek po registraci / zaplacení — QR vstupenka.
 - `[DONE]` **EVT-011** (Akce, přihlášky & ticketing) Mobilní QR čtečka (webová) pro organizátory na vstupu (check-in) — Webová QR čtečka.
-- `[TODO-1]` **EVT-012** (Akce, přihlášky & ticketing) Offline režim pro QR check-in na místech se slabým signálem (např. Klub B) — Offline režim check-in čtečky (IndexedDB fronta + synchronizace).
+- `[DONE]` **EVT-012** (Akce, přihlášky & ticketing) Offline režim pro QR check-in na místech se slabým signálem (např. Klub B) — Offline režim čtečky: uložený seznam a fronta odbavení v prohlížeči se synchronizací po obnovení spojení. Stránka čtečky musí zůstat otevřená.
 - `[DONE]` **EVT-013** (Akce, přihlášky & ticketing) Ruční check-in podle jména / e-mailu pro případ vybitého telefonu účastníka — Ruční check-in.
 - `[DONE]` **EVT-014** (Akce, přihlášky & ticketing) Ochrana proti vícenásobnému skenování stejné vstupenky — Ochrana proti opakovanému skenu.
 - `[TODO-2]` **EVT-015** (Akce, přihlášky & ticketing) Automatické přidání do Apple Wallet / Google Wallet (.pkpass) — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
@@ -100,10 +100,10 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-041** (Akce, přihlášky & ticketing) Evidence souhlasu s focením/natáčením na akci přímo v přihlášce — Povinný nebo evidovaný souhlas s focením v přihlášce (`photo_consent`), v adminu a CSV exportu.
 - `[DONE]` **EVT-042** (Akce, přihlášky & ticketing) Zobrazení mapky a instrukcí 'Jak se tam dostat' (např. MHD na Suchdol, budova) — Mapa a instrukce k místu.
 - `[TODO-2]` **EVT-043** (Akce, přihlášky & ticketing) Interaktivní hlasování o písničkách / fronta na Karaoke Night přímo v modulu akce — Karaoke fronta / Spotify: samostatný modul Live akce.
-- `[TODO-1]` **EVT-044** (Akce, přihlášky & ticketing) Sběr dotazů pro hosta předem (např. pro 'Na jedno se studenty' s kvestorem/děkankou) — Sběr dotazů pro hosta předem.
+- `[DONE]` **EVT-044** (Akce, přihlášky & ticketing) Sběr dotazů pro hosta předem (např. pro 'Na jedno se studenty' s kvestorem/děkankou) — Sběr dotazů pro hosta na stránce akce (u akce výchozí vypnutý).
 - `[DONE]` **EVT-045** (Akce, přihlášky & ticketing) Spolupořadatelé akce (zobrazení loga a odkazu jiného spolku nebo katedry) — Spolupořadatelé.
-- `[TODO-1]` **EVT-046** (Akce, přihlášky & ticketing) Automatické vygenerování potvrzení o účasti na odborné přednášce/workshopu — Potvrzení o účasti na přednášce.
-- `[TODO-1]` **EVT-047** (Akce, přihlášky & ticketing) Možnost přenést/předat svou vstupenku jinému studentovi — Předání vstupenky jinému studentovi.
+- `[DONE]` **EVT-046** (Akce, přihlášky & ticketing) Automatické vygenerování potvrzení o účasti na odborné přednášce/workshopu — Potvrzení o účasti z odbavené vstupenky, tisk/PDF (u akce výchozí vypnuté).
+- `[DONE]` **EVT-047** (Akce, přihlášky & ticketing) Možnost přenést/předat svou vstupenku jinému studentovi — Předání vstupenky jinému člověku přes tajný odkaz; vydá se nový odkaz (u akce výchozí vypnuté).
 - `[DONE]` **EVT-048** (Akce, přihlášky & ticketing) Stav akce: Koncept -> Plánováno -> Otevřená registrace -> Vyprodáno -> Proběhlo -> Zrušeno — Stavy akce draft → … → cancelled.
 - `[DONE]` **EVT-049** (Akce, přihlášky & ticketing) Automatické oznámení o zrušení nebo přesunu akce všem registrovaným — **Nově (migrace 012):** Stejný endpoint, kind changed / cancelled s výchozím textem CZ/EN.
 - `[TODO-2]` **EVT-050** (Akce, přihlášky & ticketing) Propojení akce se skladem/půjčovnou (rezervace techniky a vybavení na akci) — Vazba na Sklad & půjčovnu.

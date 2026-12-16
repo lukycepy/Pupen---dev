@@ -530,7 +530,10 @@
       "voting_question_tiebreak": "Rozhodnutí předsedy při rovnosti hlasů",
       "access_review_completed": "Semestrální revize oprávnění",
       "member_end_requested": "Žádost o ukončení členství",
-      "member_end_request_withdrawn": "Žádost o ukončení členství stažena"
+      "member_end_request_withdrawn": "Žádost o ukončení členství stažena",
+      "event_extras_updated": "Úprava doplňků akce",
+      "event_question_deleted": "Smazání dotazu pro hosta",
+      "event_registration_transferred": "Předání vstupenky"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -1248,7 +1251,10 @@
       "notes": "Poznámky z přihlášky",
       "next": "Další",
       "error": "Chyba spojení. Zkus to znovu.",
-      "readOnly": "Máš jen oprávnění ke čtení, odbavovat nemůžeš."
+      "readOnly": "Máš jen oprávnění ke čtení, odbavovat nemůžeš.",
+      "queued": "Neodeslaná odbavení: {count}. Odešlou se po obnovení spojení, stránku nezavírej.",
+      "offlineReady": "Seznam pro offline režim uložen v {time}.",
+      "offlineBadge": "Offline, zatím neodesláno"
     },
     "members": {
       "sectionsLabel": "Části záložky",
@@ -2025,6 +2031,23 @@
       "confirm": "Potvrdit, že revize proběhla",
       "confirmPrompt": "Potvrdit, že jste zkontrolovali oprávnění všech účtů v seznamu?",
       "confirmed": "Revize oprávnění byla zapsána."
+    },
+    "eventExtras": {
+      "title": "Shrnutí, dotazy a vstupenky",
+      "hint": "Vše je ve výchozím stavu vypnuté. Shrnutí a počet účastníků se ukážou na veřejné stránce akce.",
+      "questionsEnabled": "Sbírat dotazy pro hosta (do začátku akce)",
+      "guestName": "Jméno hosta",
+      "certificateEnabled": "Potvrzení o účasti (po odbavení na vstupu)",
+      "transferEnabled": "Povolit předání vstupenky jinému člověku",
+      "recapCs": "Shrnutí po akci (česky)",
+      "recapEn": "Shrnutí po akci (anglicky)",
+      "attendees": "Počet účastníků (veřejný)",
+      "useCheckedIn": "Použít počet odbavených: {count}",
+      "save": "Uložit",
+      "saved": "Uloženo.",
+      "questionsTitle": "Dotazy ({count})",
+      "anonymous": "Bez jména",
+      "deleteQuestion": "Smazat dotaz"
     }
   },
   "errorPage": {
@@ -2294,7 +2317,20 @@
         "showers": "Přeháňky",
         "thunder": "Bouřky"
       }
-    }
+    },
+    "recapTitle": "Ohlédnutí",
+    "attendeesCount": "Zúčastnilo se {count} lidí",
+    "questions": {
+      "title": "Zeptej se hosta",
+      "titleGuest": "Zeptej se: {guest}",
+      "hint": "Dotazy uvidí jen organizátoři a vyberou z nich na akci.",
+      "question": "Tvůj dotaz",
+      "name": "Jméno (nepovinné)",
+      "send": "Odeslat dotaz",
+      "sent": "Díky, dotaz jsme dostali.",
+      "error": "Dotaz se nepodařilo odeslat."
+    },
+    "colAttendees": "Účastníků"
   },
   "documentsPage": {
     "metaTitle": "Dokumenty",
@@ -2462,6 +2498,34 @@
       "sending": "Odesílám…",
       "thanks": "Děkujeme za zpětnou vazbu!",
       "error": "Odeslání se nepodařilo, zkuste to prosím znovu."
+    },
+    "transfer": {
+      "title": "Předat vstupenku někomu jinému",
+      "hint": "Nový držitel dostane e-mailem vlastní odkaz a tento přestane platit. Platby a vratky si vyrovnáte mezi sebou.",
+      "name": "Jméno nového držitele",
+      "email": "Jeho e-mail",
+      "agreed": "Nový držitel o předání ví a souhlasí se zpracováním svého jména a e-mailu.",
+      "submit": "Předat vstupenku",
+      "confirm": "Opravdu předat vstupenku? Tento odkaz přestane platit.",
+      "done": "Vstupenka byla předána.",
+      "manualLink": "E-mail se nepodařilo odeslat, pošli novému držiteli tento odkaz:",
+      "errors": {
+        "transfer_not_allowed": "Tuto vstupenku už předat nelze.",
+        "email_domain": "Na tuto akci se nelze přihlásit s touto e-mailovou doménou.",
+        "already_registered": "Tento e-mail už registraci na akci má.",
+        "rate_limited": "Příliš mnoho pokusů, zkus to později.",
+        "generic": "Předání se nepodařilo."
+      }
+    },
+    "certificate": {
+      "link": "Potvrzení o účasti",
+      "metaTitle": "Potvrzení o účasti",
+      "title": "Potvrzení o účasti",
+      "intro": "Studentský spolek Pupen, z.s. potvrzuje, že",
+      "body": "se zúčastnil/a akce „{title}“ konané dne {date}.",
+      "verified": "Účast ověřena na místě {date}.",
+      "signature": "Studentský spolek Pupen, z.s.",
+      "print": "Vytisknout / uložit jako PDF"
     }
   },
   "ticketEmails": {
