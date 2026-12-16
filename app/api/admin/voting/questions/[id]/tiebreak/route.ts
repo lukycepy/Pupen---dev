@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { computeResult, normalizeQuestion, QUESTION_COLUMNS, tiebreakChoices } from '@/lib/voting';
+import { computeResult, questionQuorum, normalizeQuestion, QUESTION_COLUMNS, tiebreakChoices } from '@/lib/voting';
 import { loadSession, tallyQuestion } from '@/lib/voting-server';
 
 export const runtime = 'nodejs';
@@ -33,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const session = await loadSession(question.session_id);
     if (!session || session.status === 'archived') return jsonError('invalid_status', 409);
 
-    const result = computeResult(question, await tallyQuestion(id), session.quorum_required);
+    const result = computeResult(question, await tallyQuestion(id), questionQuorum(question, session.quorum_required));
     if (!tiebreakChoices(question, result).includes(parsed.data.option)) return jsonError('invalid_option', 400);
 
     const { data, error } = await supabase

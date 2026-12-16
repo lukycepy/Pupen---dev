@@ -18,6 +18,7 @@ const Body = z
 
 const STATUS: Record<string, number> = {
   not_member: 403,
+  not_eligible: 403,
   module_hidden: 404,
   question_not_found: 404,
   question_not_open: 409,

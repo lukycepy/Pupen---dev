@@ -39,9 +39,10 @@ export async function PATCH(req: Request, { params }: Params) {
             // Časové okno jde po otevření prodloužit nebo zkrátit (VOT-007); pravidla hlasování ne.
             opens_at: parsed.data.opens_at,
             closes_at: parsed.data.closes_at,
+            discussion_enabled: parsed.data.discussion_enabled,
           };
     if (current.status !== 'pending') {
-      const locked = (['question_type', 'is_secret', 'max_choices', 'options', 'allow_vote_change'] as const).some(
+      const locked = (['question_type', 'is_secret', 'max_choices', 'options', 'allow_vote_change', 'audience_group'] as const).some(
         (k) => JSON.stringify(current[k]) !== JSON.stringify(parsed.data[k]),
       );
       if (locked) return jsonError('question_locked', 409);

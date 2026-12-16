@@ -4,6 +4,7 @@ import {
   QUESTION_COLUMNS,
   SESSION_COLUMNS,
   computeResult,
+  questionQuorum,
   concludedAt,
   normalizeQuestion,
   normalizeTally,
@@ -107,6 +108,9 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
       : Promise.resolve({ data: [] as { question_id: string }[], error: null }),
   ]);
   if (mine.error) throw mine.error;
+  const groupRows = await getServerSupabase().from('voting_group_members').select('group_key').eq('user_id', userId);
+  if (groupRows.error) console.error('[voting] okruhy:', groupRows.error.message);
+  const myGroups = new Set((groupRows.data ?? []).map((r) => r.group_key as string));
   const voted = new Set((mine.data ?? []).map((r) => r.question_id as string));
   const docIds = Array.from(new Set(questions.flatMap((q) => q.attachments.map((a) => a.document_id))));
   const docTitles = new Map<string, { id: string; title_cs: string; title_en: string }>();
@@ -119,13 +123,15 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
   const views: MemberQuestionView[] = await Promise.all(
     questions.map(async (q) => {
       const closed = q.status === 'closed';
-      const result = closed ? computeResult(q, await tallyQuestion(q.id), session.quorum_required) : null;
+      const result = closed ? computeResult(q, await tallyQuestion(q.id), questionQuorum(q, session.quorum_required)) : null;
+      const canVote = eligible && (!q.audience_group || myGroups.has(q.audience_group));
       const { session_id: _sessionId, ...rest } = q;
       void _sessionId;
       return {
         ...rest,
         attachment_docs: q.attachments.map((a) => docTitles.get(a.document_id)).filter((d): d is { id: string; title_cs: string; title_en: string } => !!d),
         has_voted: voted.has(q.id),
+        can_vote: canVote,
         participants: participants.get(q.id) ?? 0,
         result,
         named_votes: closed ? await loadNamedVotes(q) : null,
@@ -171,8 +177,8 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
   }
 
   return {
-    session: { title_cs: session.title_cs, title_en: session.title_en, status: session.status, pause_reason: session.pause_reason, quorum_required: session.quorum_required, starts_at: session.starts_at },
-    eligibleCount,
+    session: { title_cs: session.title_cs, title_en: session.title_en, status: session.status, pause_reason: session.pause_reason, quorum_required: current ? questionQuorum(current, session.quorum_required) : session.quorum_required, starts_at: session.starts_at },
+    eligibleCount: current?.eligible_snapshot ?? eligibleCount,
     question,
     agenda: questions.map((q) => ({ id: q.id, title_cs: q.title_cs, title_en: q.title_en, status: q.status })),
     serverTime: new Date().toISOString(),
@@ -181,7 +187,7 @@ export async function buildProjectionPayload(session: VotingSession): Promise<Pr
 
 /** Kód chyby z cast_vote() (raise exception '<kód>') → kód pro UI. */
 export function voteErrorCode(message: string | undefined): string {
-  const known = ['session_paused', 'receipt_invalid', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
+  const known = ['not_eligible', 'session_paused', 'receipt_invalid', 'not_member', 'module_hidden', 'question_not_found', 'question_not_open', 'invalid_selection', 'already_voted', 'unauthorized'];
   const hit = known.find((code) => (message ?? '').includes(code));
   return hit ?? 'server_error';
 }
@@ -262,7 +268,7 @@ export async function loadVotingArchive(rawQuery: string, limit = 50): Promise<A
           round_number: question.round_number,
           tiebreak_option: question.tiebreak_option,
         },
-        result: computeResult(question, await tallyQuestion(question.id), session.quorum_required),
+        result: computeResult(question, await tallyQuestion(question.id), questionQuorum(question, session.quorum_required)),
       };
     }),
   );

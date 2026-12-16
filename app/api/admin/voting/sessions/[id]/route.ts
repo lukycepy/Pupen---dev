@@ -4,7 +4,7 @@ import { diffFields, readJson, uuidSchema } from '@/lib/admin-content-server';
 import { countEligibleVoters } from '@/lib/members-server';
 import { effectiveAccess } from '@/lib/rbac';
 import { getServerSupabase } from '@/lib/supabase-server';
-import { PROPOSAL_COLUMNS, SESSION_COLUMNS, computeResult, normalizeOptions, projectionIsLive, type MemberProposal } from '@/lib/voting';
+import { PROPOSAL_COLUMNS, SESSION_COLUMNS, computeResult, questionQuorum, normalizeOptions, projectionIsLive, type MemberProposal } from '@/lib/voting';
 import { countParticipants, loadNamedVotes, loadProfileNames, loadQuestions, loadSession, tallyQuestion } from '@/lib/voting-server';
 import { SESSION_TRANSITIONS, sessionPatchSchema } from '../../schema';
 
@@ -45,7 +45,7 @@ export async function GET(req: Request, { params }: Params) {
       questions.map(async (q) => ({
         ...q,
         participants: participants.get(q.id) ?? 0,
-        result: q.status === 'closed' ? computeResult(q, await tallyQuestion(q.id), session.quorum_required) : null,
+        result: q.status === 'closed' ? computeResult(q, await tallyQuestion(q.id), questionQuorum(q, session.quorum_required)) : null,
         named_votes: q.status === 'closed' ? await loadNamedVotes(q) : null,
       })),
     );

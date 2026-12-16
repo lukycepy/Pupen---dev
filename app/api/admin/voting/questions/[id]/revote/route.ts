@@ -59,6 +59,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         description_cs: source.description_cs,
         description_en: source.description_en,
         question_type: source.question_type,
+        audience_group: source.audience_group,
+        discussion_enabled: source.discussion_enabled,
         options: source.options,
         max_choices: source.max_choices,
         is_secret: source.is_secret,

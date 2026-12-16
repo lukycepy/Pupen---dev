@@ -13,6 +13,7 @@ import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { pick } from '@/lib/content';
 import { memberDocumentDownloadPath } from '@/lib/members';
 import { fmt } from '@/lib/format';
+import Discussion from './Discussion';
 import { ABSTAIN, NO, RECEIPT_RE, VOTING_POLL_MS, choiceIds, choiceLabel, windowExpired, type MemberQuestionView, type MemberVotingPayload } from '@/lib/voting';
 import ProposalBox from './ProposalBox';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
@@ -213,6 +214,16 @@ export default function VotingBooth() {
                 </section>
               )}
 
+              {data.questions
+                .filter((q) => q.status === 'pending' && q.discussion_enabled && data.eligible)
+                .map((q) => (
+                  <section key={q.id} className="space-y-3 rounded-2xl border-2 border-black p-5 dark:border-white">
+                    <h2 className="text-lg font-extrabold text-black dark:text-white">{pick(q as unknown as Record<string, unknown>, 'title', lang)}</h2>
+                    {pick(q as unknown as Record<string, unknown>, 'description', lang) ? <p className="whitespace-pre-line text-sm font-medium text-stone-700 dark:text-stone-300">{pick(q as unknown as Record<string, unknown>, 'description', lang)}</p> : null}
+                    <Discussion questionId={q.id} />
+                  </section>
+                ))}
+
               {closed.length ? (
                 <section aria-labelledby="closed-title" className="space-y-4">
                   <h2 id="closed-title" className="text-lg font-extrabold tracking-tight text-black dark:text-white">
@@ -280,6 +291,7 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
   const [receipt, setReceipt] = useState<string | null>(null);
   const fixed = { yes: dict.voting.yes, no: dict.voting.no, abstain: dict.voting.abstain };
   const multiple = question.question_type === 'multiple_choice';
+  const ranked = question.question_type === 'ranked';
   const titleId = React.useId();
   const remaining = useRemaining(question.closes_at);
   const expired = remaining === 0 || windowExpired(question);
@@ -308,6 +320,11 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
   });
 
   const toggle = (id: string) => {
+    if (ranked && id !== ABSTAIN) {
+      // Pořadí klikání = pořadí preferencí, druhým klikem se volba odebere.
+      setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s.filter((x) => x !== ABSTAIN), id]));
+      return;
+    }
     if (id === ABSTAIN || !multiple) {
       setSelected((s) => (s.length === 1 && s[0] === id ? [] : [id]));
       return;
@@ -345,7 +362,8 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
       {pick(question as unknown as Record<string, unknown>, 'description', lang) ? (
         <p className="whitespace-pre-line font-medium text-stone-700 dark:text-stone-300">{pick(question as unknown as Record<string, unknown>, 'description', lang)}</p>
       ) : null}
-      <p className="text-sm font-bold text-stone-600 dark:text-stone-300">{fmt(dict.voting.participation, { count: question.participants, total: eligibleCount })}</p>
+      <p className="text-sm font-bold text-stone-600 dark:text-stone-300">{fmt(dict.voting.participation, { count: question.participants, total: question.eligible_snapshot ?? eligibleCount })}</p>
+      {question.discussion_enabled ? <Discussion questionId={question.id} /> : null}
       <p className="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
         {question.is_secret ? <EyeOff size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />}
         {question.is_secret ? dict.voting.secretHint : dict.voting.publicHint}
@@ -386,6 +404,8 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         </div>
       ) : expired && !question.has_voted ? (
         <Notice tone="info">{t.windowEnded}</Notice>
+      ) : eligible && !question.can_vote ? (
+        <Notice tone="info">{fmt(t.notInGroup, { group: dict.voting.groups[question.audience_group!] })}</Notice>
       ) : eligible ? (
         <form
           onSubmit={(e) => {
@@ -396,7 +416,7 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
         >
           <fieldset disabled={paused} className={paused ? 'opacity-50' : ''}>
             <legend className="mb-3 text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">
-              {multiple ? fmt(t.chooseUpTo, { max: question.max_choices }) : t.chooseOne}
+              {ranked ? t.chooseRanked : multiple ? fmt(t.chooseUpTo, { max: question.max_choices }) : t.chooseOne}
             </legend>
             <div className={`grid gap-3 ${question.question_type === 'yes_no_abstain' ? 'sm:grid-cols-3' : ''}`}>
               {choiceIds(question).map((id) => {
@@ -405,13 +425,14 @@ function OpenQuestion({ question, eligible, eligibleCount, paused }: { question:
                   <button
                     key={id}
                     type="button"
-                    role={multiple && id !== ABSTAIN ? 'checkbox' : 'radio'}
+                    role={(multiple || ranked) && id !== ABSTAIN ? 'checkbox' : 'radio'}
                     aria-checked={active}
                     onClick={() => toggle(id)}
                     className={`min-h-16 rounded-2xl border-2 px-5 py-4 text-left text-lg font-black transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:text-xl ${tone(id, active)} ${
                       question.question_type === 'yes_no_abstain' ? 'text-center' : ''
                     }`}
                   >
+                    {ranked && active && id !== ABSTAIN ? `${selected.indexOf(id) + 1}. ` : ''}
                     {choiceLabel(id, question, lang, fixed)}
                   </button>
                 );

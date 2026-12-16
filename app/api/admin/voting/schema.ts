@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ATTACHMENTS_MAX, OPTION_ID_RE, QUESTION_TYPES, RESERVED_OPTION_IDS, VOTING_LIMITS, VOTING_SESSION_STATUSES } from '@/lib/voting';
+import { ATTACHMENTS_MAX, OPTION_ID_RE, PROPOSAL_QUESTION_TYPES, QUESTION_TYPES, RESERVED_OPTION_IDS, VOTING_GROUPS, VOTING_LIMITS, VOTING_SESSION_STATUSES } from '@/lib/voting';
 
 export const sessionSchema = z
   .object({
@@ -46,6 +46,8 @@ export const questionSchema = z
     allow_vote_change: z.boolean().default(false),
     /** VOT-024: přílohy bodu = odkazy na interní dokumenty členů. */
     attachments: z.array(z.object({ document_id: z.string().uuid() }).strict()).max(ATTACHMENTS_MAX).default([]),
+    audience_group: z.enum(VOTING_GROUPS).nullable().default(null),
+    discussion_enabled: z.boolean().default(false),
   })
   .strict()
   .refine((q) => !q.opens_at || !q.closes_at || Date.parse(q.closes_at) > Date.parse(q.opens_at))
@@ -96,7 +98,7 @@ export const memberProposalSchema = z
   .object({
     title_cs: z.string().trim().min(3).max(VOTING_LIMITS.title),
     description_cs: z.string().trim().max(VOTING_LIMITS.description).default(''),
-    question_type: z.enum(QUESTION_TYPES),
+    question_type: z.enum(PROPOSAL_QUESTION_TYPES),
     options: z.array(z.string().trim().min(1).max(VOTING_LIMITS.optionLabel)).max(VOTING_LIMITS.options),
     max_choices: z.number().int().min(1).max(VOTING_LIMITS.options).default(1),
     is_secret: z.boolean(),

@@ -14,6 +14,7 @@ import { fmt } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import {
   QUESTION_TYPES,
+  VOTING_GROUPS,
   VOTING_LIMITS,
   VOTING_POLL_MS,
   choiceLabel,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/voting';
 import { VOTING_TEMPLATE_KEYS, applyVotingTemplate, type VotingTemplateKey } from '@/lib/voting-templates';
 import type { MemberDocument } from '@/lib/members';
+import { FollowUp, VotingGroups } from './VotingExtras';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import ResultBars, { verdictTone } from '../../components/voting/ResultBars';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, SelectField, StatusPill, TextArea } from './editor';
@@ -515,6 +517,8 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
         )}
       </EditorCard>
 
+      <VotingGroups canEdit={canEdit} />
+
       <EditorCard title={t.projectionTitle} hint={t.projectionHint}>
         {!projection.live ? <Notice tone="info">{t.notLive}</Notice> : null}
         <input readOnly value={projectionUrl} aria-label={t.projectionTitle} onFocus={(e) => e.target.select()} className={`${inputClass} font-mono text-xs`} />
@@ -593,6 +597,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                     ) : null}
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-stone-500 dark:text-stone-400">
                       {dict.taxonomy.questionTypes[q.question_type]} ·{' '}
+                      {q.audience_group ? `${dict.voting.groups[q.audience_group]} · ` : ''}
                       {q.is_secret ? (
                         <span className="inline-flex items-center gap-1">
                           <Lock size={12} aria-hidden="true" />
@@ -604,7 +609,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                           {dict.voting.public}
                         </span>
                       )}
-                      {q.status !== 'pending' ? ` · ${fmt(dict.voting.participation, { count: q.participants, total: eligibleCount })}` : ''}
+                      {q.status !== 'pending' ? ` · ${fmt(dict.voting.participation, { count: q.participants, total: q.eligible_snapshot ?? eligibleCount })}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -645,6 +650,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
                   </div>
                 </div>
                 {q.result ? <ResultBars question={q} result={q.result} /> : null}
+                {editable && (q.result?.verdict === 'approved' || q.result?.verdict === 'decided') ? <FollowUp question={q} onDone={() => void query.refetch()} /> : null}
                 {q.result && !q.tiebreak_option && tiebreakChoices(q, q.result).length ? (
                   <div className="space-y-2 rounded-xl border-2 border-amber-600 p-3 dark:border-amber-400">
                     <p className="text-sm font-extrabold text-black dark:text-white">{t.tiebreakTitle}</p>
@@ -722,7 +728,7 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
   );
 }
 
-type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'opens_at' | 'closes_at' | 'allow_vote_change' | 'attachments'>;
+type QuestionForm = Pick<VotingQuestion, 'sort_order' | 'title_cs' | 'title_en' | 'description_cs' | 'description_en' | 'question_type' | 'options' | 'max_choices' | 'is_secret' | 'opens_at' | 'closes_at' | 'allow_vote_change' | 'attachments' | 'audience_group' | 'discussion_enabled'>;
 
 function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone }: { sessionId: string; sessionStatus: VotingSession['status']; question: AdminQuestion | null; nextOrder: number; onDone: () => void }) {
   const dict = useDictionary();
@@ -746,6 +752,8 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           closes_at: question.closes_at,
           allow_vote_change: question.allow_vote_change,
           attachments: question.attachments ?? [],
+          audience_group: question.audience_group,
+          discussion_enabled: question.discussion_enabled,
         }
       : {
           sort_order: Math.max(0, nextOrder),
@@ -761,6 +769,8 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           closes_at: null,
           allow_vote_change: false,
           attachments: [],
+          audience_group: null,
+          discussion_enabled: false,
         },
   );
   const [position, setPosition] = useState<'next' | 'end'>(sessionStatus === 'active' || sessionStatus === 'paused' ? 'next' : 'end');
@@ -898,6 +908,14 @@ function QuestionEditor({ sessionId, sessionStatus, question, nextOrder, onDone 
           </ul>
         )}
       </fieldset>
+      <SelectField
+        label={dict.admin.votingExtras.audience}
+        value={form.audience_group ?? ''}
+        disabled={locked}
+        options={[{ value: '', label: dict.voting.groups.all }, ...VOTING_GROUPS.map((g) => ({ value: g, label: dict.voting.groups[g] }))]}
+        onChange={(v) => set('audience_group', (v || null) as QuestionForm['audience_group'])}
+      />
+      <CheckboxField label={dict.admin.votingExtras.discussion} checked={form.discussion_enabled} onChange={(v) => set('discussion_enabled', v)} />
       <CheckboxField label={t.allowVoteChange} hint={t.allowVoteChangeHint} checked={form.allow_vote_change && !form.is_secret} disabled={locked || form.is_secret} onChange={(v) => set('allow_vote_change', v)} />
       <div className="grid gap-5 sm:grid-cols-2">
         <DateTimeField label={t.opensAt} hint={t.opensAtHint} value={form.opens_at} onChange={(v) => set('opens_at', v)} disabled={locked} />

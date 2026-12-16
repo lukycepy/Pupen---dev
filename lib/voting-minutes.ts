@@ -1,5 +1,5 @@
 import { countEligibleVoters } from '@/lib/members-server';
-import { computeResult, type NamedVote, type QuestionResult, type VotingQuestion, type VotingSession } from '@/lib/voting';
+import { computeResult, questionQuorum, type NamedVote, type QuestionResult, type VotingQuestion, type VotingSession } from '@/lib/voting';
 import { countParticipants, loadNamedVotes, loadQuestions, loadSession, tallyQuestion } from '@/lib/voting-server';
 
 /**
@@ -18,7 +18,7 @@ export async function buildMinutes(sessionId: string): Promise<Minutes | null> {
     questions.map(async (q) => ({
       ...q,
       participants: participants.get(q.id) ?? 0,
-      result: q.status === 'closed' ? computeResult(q, await tallyQuestion(q.id), session.quorum_required) : null,
+      result: q.status === 'closed' ? computeResult(q, await tallyQuestion(q.id), questionQuorum(q, session.quorum_required)) : null,
       named_votes: q.status === 'closed' ? await loadNamedVotes(q) : null,
     })),
   );

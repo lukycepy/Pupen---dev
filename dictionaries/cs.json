@@ -533,7 +533,10 @@
       "member_end_request_withdrawn": "Žádost o ukončení členství stažena",
       "event_extras_updated": "Úprava doplňků akce",
       "event_question_deleted": "Smazání dotazu pro hosta",
-      "event_registration_transferred": "Předání vstupenky"
+      "event_registration_transferred": "Předání vstupenky",
+      "voting_group_updated": "Úprava okruhu hlasujících",
+      "voting_question_follow_up": "Úkol nebo termín z hlasování",
+      "voting_comment_deleted": "Smazání příspěvku v diskuzi"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -2048,6 +2051,22 @@
       "questionsTitle": "Dotazy ({count})",
       "anonymous": "Bez jména",
       "deleteQuestion": "Smazat dotaz"
+    },
+    "votingExtras": {
+      "groupsTitle": "Okruhy hlasujících",
+      "groupsHint": "Kdo patří do výboru a týmů, když bod neurčíš pro všechny členy.",
+      "group": "Okruh",
+      "save": "Uložit okruh",
+      "saved": "Okruh uložen.",
+      "audience": "Kdo hlasuje",
+      "discussion": "Povolit diskuzi pod bodem",
+      "createTask": "Založit úkol",
+      "createEvent": "Založit termín v kalendáři",
+      "date": "Termín",
+      "created": "Založeno.",
+      "linked": "Navázáno: {list}",
+      "hasTask": "úkol",
+      "hasEvent": "termín v kalendáři"
     }
   },
   "errorPage": {
@@ -2162,7 +2181,8 @@
     "questionTypes": {
       "yes_no_abstain": "Pro / Proti / Zdržel se",
       "single_choice": "Výběr jedné možnosti",
-      "multiple_choice": "Výběr více možností"
+      "multiple_choice": "Výběr více možností",
+      "ranked": "Pořadové hlasování (preference)"
     },
     "questionStatuses": {
       "pending": "Čeká",
@@ -2607,7 +2627,18 @@
     "roundLabel": "{n}. hlasování (opakované)",
     "proposedBy": "Navrhl(a): {name}",
     "reasonLine": "Důvod: {reason}",
-    "chairDecided": "Při rovnosti hlasů rozhodl hlas předsedy."
+    "chairDecided": "Při rovnosti hlasů rozhodl hlas předsedy.",
+    "rankedNote": "Pořadové hlasování: počty jsou z posledního kola ({rounds}.).",
+    "groups": {
+      "all": "Všichni členové",
+      "committee": "Výbor",
+      "leadership": "Tým vedení",
+      "pr": "Tým PR",
+      "production": "Tým produkce",
+      "it": "Tým IT",
+      "finance": "Tým financí",
+      "education": "Tým vzdělávání"
+    }
   },
   "memberPortal": {
     "metaTitle": "Členská sekce",
@@ -2790,7 +2821,8 @@
       "not_member": "Hlasovat mohou jen aktivní členové.",
       "rate_limited": "Příliš mnoho pokusů, chvíli počkej.",
       "server_error": "Hlas se nepodařilo odeslat. Zkus to znovu.",
-      "session_paused": "Schůze je dočasně přerušena. Hlasování bude pokračovat po jejím obnovení."
+      "session_paused": "Schůze je dočasně přerušena. Hlasování bude pokračovat po jejím obnovení.",
+      "not_eligible": "Tento bod není určen pro tvůj okruh."
     },
     "pausedTitle": "Schůze je dočasně přerušena",
     "pausedText": "Hlasování se obnoví automaticky, jakmile moderátor schůzi obnoví. Stránku nemusíš obnovovat.",
@@ -2855,6 +2887,17 @@
       "emptySearch": "Hledanému textu neodpovídá žádné uzavřené hlasování.",
       "membersOnly": "Archiv je dostupný jen řádným členům.",
       "error": "Archiv se nepodařilo načíst."
+    },
+    "chooseRanked": "Klikej v pořadí, jak volby upřednostňuješ",
+    "notInGroup": "Tento bod hlasuje jen okruh: {group}.",
+    "discussion": {
+      "title": "Diskuze",
+      "empty": "Zatím bez příspěvků.",
+      "placeholder": "Napiš příspěvek k bodu",
+      "signed": "Příspěvek je podepsaný tvým jménem. Na tajnost hlasu to nemá vliv.",
+      "send": "Přidat",
+      "delete": "Smazat příspěvek",
+      "error": "Diskuzi se nepodařilo načíst nebo uložit."
     }
   },
   "projection": {
@@ -2880,7 +2923,9 @@
     "pausedTitle": "Schůze přerušena",
     "pausedText": "Hlasování bude pokračovat po obnovení schůze.",
     "hiddenTitle": "Projekce není dostupná",
-    "hiddenText": "Modul hlasování je teď skrytý. Požádej správce, aby ho zviditelnil."
+    "hiddenText": "Modul hlasování je teď skrytý. Požádej správce, aby ho zviditelnil.",
+    "joinQr": "Hlasuj přes QR",
+    "joinQrAlt": "QR kód do hlasovací kabiny"
   },
   "votingEmails": {
     "subject": "Ještě jsi nehlasoval(a): {title}",

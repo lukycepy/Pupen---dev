@@ -14,7 +14,7 @@ import ResultBars, { verdictTone } from '../../../components/voting/ResultBars';
  * na největší 16:9 obdélník v okně a písmo je v jednotkách kontejneru (cqw), takže vypadá stejně na
  * projektoru i ve sdílené kartě. Data: polling každé 3 s (CUST-005), průběžné výsledky se nikdy nezobrazují.
  */
-export default function ProjectionScreen({ token, initial }: { token: string; initial: ProjectionPayload | null }) {
+export default function ProjectionScreen({ token, initial, joinQr }: { token: string; initial: ProjectionPayload | null; joinQr: string }) {
   const dict = useDictionary();
   const lang = useLang();
   const t = dict.projection;
@@ -129,7 +129,7 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
             text={data.session.status === 'draft' ? t.draftText : data.session.status === 'closed' ? t.closedText : t.waitingText}
           />
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[1.6fr_1fr] gap-[2.5cqw] px-[3cqw] py-[2.2cqw]">
+          <div className="grid min-h-0 flex-1 grid-cols-[1.6fr_1fr] gap-[2.5cqw] px-[3cqw] pb-[11cqw] pt-[2.2cqw]">
             <section className="flex min-h-0 flex-col">
               <div className="flex flex-wrap items-center gap-[1cqw]">
                 <span className="rounded-full border-[0.2cqw] border-black px-[1.2cqw] py-[0.3cqw] text-[1.1cqw] font-black uppercase tracking-[0.12em] dark:border-white">{fmt(t.item, { n: qIndex })}</span>
@@ -204,6 +204,13 @@ export default function ProjectionScreen({ token, initial }: { token: string; in
             </aside>
           </div>
         )}
+        {joinQr && q && q.status === 'open' ? (
+          <figure className="absolute bottom-[1.5cqw] left-[3cqw] flex items-center gap-[1cqw]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- lokálně vygenerované data URI */}
+            <img src={joinQr} alt={t.joinQrAlt} className="h-[9cqw] w-[9cqw] rounded-[0.8cqw] border-[0.3cqw] border-black bg-white dark:border-white" />
+            <figcaption className="text-[1.3cqw] font-black uppercase tracking-[0.12em]">{t.joinQr}</figcaption>
+          </figure>
+        ) : null}
       </main>
     </div>
   );

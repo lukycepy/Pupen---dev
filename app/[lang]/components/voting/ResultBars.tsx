@@ -59,6 +59,7 @@ export default function ResultBars({
         );
       })}
     </ul>
+    {result.tally.ranked ? <p className={`font-bold text-stone-700 dark:text-stone-300 ${xl ? 'text-[1.8cqw]' : 'text-sm'}`}>{fmt(dict.voting.rankedNote, { rounds: result.tally.ranked.rounds })}</p> : null}
     {result.chairDecided ? <p className={`font-bold text-stone-700 dark:text-stone-300 ${xl ? 'text-[1.8cqw]' : 'text-sm'}`}>{dict.voting.chairDecided}</p> : null}
     </div>
   );

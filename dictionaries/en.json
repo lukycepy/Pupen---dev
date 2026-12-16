@@ -533,7 +533,10 @@
       "member_end_request_withdrawn": "Membership end request withdrawn",
       "event_extras_updated": "Event extras updated",
       "event_question_deleted": "Guest question deleted",
-      "event_registration_transferred": "Ticket transferred"
+      "event_registration_transferred": "Ticket transferred",
+      "voting_group_updated": "Voter group updated",
+      "voting_question_follow_up": "Task or date created from a vote",
+      "voting_comment_deleted": "Discussion post deleted"
     },
     "users": {
       "searchLabel": "Search users",
@@ -2048,6 +2051,22 @@
       "questionsTitle": "Questions ({count})",
       "anonymous": "No name",
       "deleteQuestion": "Delete question"
+    },
+    "votingExtras": {
+      "groupsTitle": "Voter groups",
+      "groupsHint": "Who belongs to the committee and teams when an item is not for all members.",
+      "group": "Group",
+      "save": "Save group",
+      "saved": "Group saved.",
+      "audience": "Who votes",
+      "discussion": "Allow discussion under the item",
+      "createTask": "Create task",
+      "createEvent": "Create calendar date",
+      "date": "Date",
+      "created": "Created.",
+      "linked": "Linked: {list}",
+      "hasTask": "task",
+      "hasEvent": "calendar date"
     }
   },
   "errorPage": {
@@ -2162,7 +2181,8 @@
     "questionTypes": {
       "yes_no_abstain": "For / Against / Abstain",
       "single_choice": "Single choice",
-      "multiple_choice": "Multiple choice"
+      "multiple_choice": "Multiple choice",
+      "ranked": "Ranked choice"
     },
     "questionStatuses": {
       "pending": "Pending",
@@ -2607,7 +2627,18 @@
     "roundLabel": "Vote {n} (repeated)",
     "proposedBy": "Proposed by: {name}",
     "reasonLine": "Reason: {reason}",
-    "chairDecided": "The chair’s vote decided the tie."
+    "chairDecided": "The chair’s vote decided the tie.",
+    "rankedNote": "Ranked choice: counts are from the final round (round {rounds}).",
+    "groups": {
+      "all": "All members",
+      "committee": "Committee",
+      "leadership": "Leadership team",
+      "pr": "PR team",
+      "production": "Production team",
+      "it": "IT team",
+      "finance": "Finance team",
+      "education": "Education team"
+    }
   },
   "memberPortal": {
     "metaTitle": "Members' area",
@@ -2790,7 +2821,8 @@
       "not_member": "Only active members can vote.",
       "rate_limited": "Too many attempts, please wait.",
       "server_error": "The vote could not be sent. Please try again.",
-      "session_paused": "The session is temporarily paused. Voting will continue once it is resumed."
+      "session_paused": "The session is temporarily paused. Voting will continue once it is resumed.",
+      "not_eligible": "This item is not open to your group."
     },
     "pausedTitle": "The session is temporarily paused",
     "pausedText": "Voting resumes automatically as soon as the chair resumes the session. No need to refresh the page.",
@@ -2855,6 +2887,17 @@
       "emptySearch": "No closed vote matches the search text.",
       "membersOnly": "The archive is available to full members only.",
       "error": "The archive could not be loaded."
+    },
+    "chooseRanked": "Click the options in your order of preference",
+    "notInGroup": "Only this group votes on the item: {group}.",
+    "discussion": {
+      "title": "Discussion",
+      "empty": "No posts yet.",
+      "placeholder": "Write a post about this item",
+      "signed": "Your post is signed with your name. It does not affect ballot secrecy.",
+      "send": "Post",
+      "delete": "Delete post",
+      "error": "The discussion could not be loaded or saved."
     }
   },
   "projection": {
@@ -2880,7 +2923,9 @@
     "pausedTitle": "Session paused",
     "pausedText": "Voting will continue once the session is resumed.",
     "hiddenTitle": "Projection unavailable",
-    "hiddenText": "The voting module is currently hidden. Ask an administrator to make it visible."
+    "hiddenText": "The voting module is currently hidden. Ask an administrator to make it visible.",
+    "joinQr": "Scan to vote",
+    "joinQrAlt": "QR code to the voting booth"
   },
   "votingEmails": {
     "subject": "You have not voted yet: {title}",

@@ -8,7 +8,7 @@ import { checkboxClass, inputClass, labelClass, primaryButtonClass } from '@/app
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { fmt } from '@/lib/format';
-import { QUESTION_TYPES, VOTING_LIMITS, type MemberProposal, type QuestionType } from '@/lib/voting';
+import { PROPOSAL_QUESTION_TYPES, VOTING_LIMITS, type MemberProposal, type QuestionType } from '@/lib/voting';
 
 type ProposalsResponse = { enabled: boolean; canPropose: boolean; session: { id: string; title_cs: string; title_en: string } | null; items: MemberProposal[]; maxPending: number };
 const KEY = ['member-voting', 'proposals'] as const;
@@ -97,7 +97,7 @@ export default function ProposalBox() {
                 {t.type}
               </label>
               <select id="proposal-type" value={type} onChange={(e) => setType(e.target.value as QuestionType)} className={inputClass}>
-                {QUESTION_TYPES.map((qt) => (
+                {PROPOSAL_QUESTION_TYPES.map((qt) => (
                   <option key={qt} value={qt}>
                     {qt === 'yes_no_abstain' ? t.typeYesNo : dict.taxonomy.questionTypes[qt]}
                   </option>

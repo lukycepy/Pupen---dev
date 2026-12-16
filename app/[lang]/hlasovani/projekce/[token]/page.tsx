@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import QRCode from 'qrcode';
 import { notFound } from 'next/navigation';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
+import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getSessionUser } from '@/lib/auth';
 import { lookupProjection } from '@/lib/voting-projection';
 import { buildProjectionPayload } from '@/lib/voting-server';
@@ -24,7 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function ProjectionPage({ params }: Props) {
   const { lang: rawLang, token } = await params;
-  normalizeLocale(rawLang);
+  const lang = normalizeLocale(rawLang);
+  // VOT-035: QR vede do hlasovací kabiny (ta vyžaduje přihlášení člena, token projekce neobsahuje).
+  const joinQr = await QRCode.toDataURL(`${getPublicBaseUrl()}/${lang}/clen/hlasovani`, { width: 400, margin: 1, color: { dark: '#000000', light: '#ffffff' } }).catch(() => '');
   let initial: ProjectionPayload | null = null;
   let hidden = false;
   try {
@@ -40,5 +44,5 @@ export default async function ProjectionPage({ params }: Props) {
     console.error('[hlasovani/projekce]', error instanceof Error ? error.message : error);
   }
   if (!initial && !hidden) notFound();
-  return <ProjectionScreen token={token} initial={initial} />;
+  return <ProjectionScreen token={token} initial={initial} joinQr={joinQr} />;
 }
