@@ -6,6 +6,7 @@ import { Ban, CheckCircle2, Clock, Copy, EyeOff, Lock, PauseCircle, Pencil, Radi
 import { EmptyBox } from '@/app/components/content/PageIntro';
 import Dialog from '@/app/components/ui/Dialog';
 import Notice from '@/app/components/ui/Notice';
+import Skeleton from '@/app/components/ui/Skeleton';
 import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
@@ -177,9 +178,7 @@ export default function VotingBooth() {
       </div>
 
       {query.isPending ? (
-        <p role="status" className="py-10 text-center text-sm font-bold text-stone-500 dark:text-stone-400">
-          {dict.common.loading}
-        </p>
+        <Skeleton cards={2} />
       ) : !data ? (
         <Notice tone="error">{t.errors.server_error}</Notice>
       ) : !data.session ? (

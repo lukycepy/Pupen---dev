@@ -7,8 +7,9 @@ import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/compon
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { initials } from '@/lib/format';
 
-export const MEMBER_SECTIONS = ['prehled', 'vstupenky', 'hlasovani', 'dokumenty', 'adresar', 'profil'] as const;
-export type MemberSection = (typeof MEMBER_SECTIONS)[number];
+import type { MemberSection } from '@/lib/member-sections';
+
+export type { MemberSection };
 
 /**
  * Layout členského portálu (podle v2): postranní navigace sekcí, kompaktní hlavička, na mobilu výběr sekce.

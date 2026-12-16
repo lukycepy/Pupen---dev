@@ -29,8 +29,10 @@ import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getModuleAccess, getReaderSupabase } from '@/lib/public-content';
 import { ticketPath } from '@/lib/registrations';
 import MemberDocuments from './MemberDocuments';
-import MemberShell, { MEMBER_SECTIONS, type MemberSection } from './MemberShell';
+import { parseMemberSection, type MemberSection } from '@/lib/member-sections';
+import MemberShell from './MemberShell';
 import ConsentCard from './ConsentCard';
+import { countMeetingsAttended } from '@/lib/voting-server';
 import EndMembershipCard from './EndMembershipCard';
 import ProfileForm from './ProfileForm';
 
@@ -96,9 +98,11 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   let votingVisible = false;
   let extras: Awaited<ReturnType<typeof loadMemberExtras>> = { history: [], bylawsAccepted: false, endRequestedAt: null };
   let loadFailed = false;
+  let meetingsAttended = 0;
   try {
     member = await loadMemberProfile(session.user.id);
     extras = await loadMemberExtras(session.user.id);
+    meetingsAttended = await countMeetingsAttended(session.user.id);
     const isMember = member.is_member;
     const [regs, docs, token, votingVisibility] = await Promise.all([
       listMyRegistrations(session.user.id).catch((error) => {
@@ -127,7 +131,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
 
   const canDocs = isMember || documents.length > 0;
   const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
-  const requested = (MEMBER_SECTIONS as readonly string[]).includes(String(sekce)) ? (sekce as MemberSection) : 'prehled';
+  const requested = parseMemberSection(sekce);
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
   const active: MemberSection =
     (requested === 'dokumenty' && !canDocs) || (requested === 'adresar' && !isMember) || requested === 'hlasovani' ? 'prehled' : requested;
@@ -280,6 +284,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
               {member.membership_status === 'paused' && member.paused_until ? ` · ${fmt(t.profile.pausedUntil, { date: formatDate(member.paused_until, lang) })}` : ''}
             </p>
           ) : null}
+          {isMember && meetingsAttended > 0 ? <p className="text-sm font-bold text-black dark:text-white">{fmt(t.profile.meetingsAttended, { count: meetingsAttended })}</p> : null}
           {isMember ? <ConsentCard accepted={extras.bylawsAccepted} /> : null}
           {isMember ? <EndMembershipCard requestedAt={extras.endRequestedAt} /> : null}
           {extras.history.length ? (

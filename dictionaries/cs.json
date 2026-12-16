@@ -1419,7 +1419,11 @@
         "tiebreakHint": "Hlasy se rovnají. Podle stanov může rozhodnout hlas předsedy; rozhodnutí se zapíše otevřeně, nelze ho změnit a objeví se v zápisu.",
         "tiebreakConfirm": "Zapsat rozhodnutí předsedy: {choice}? Nelze vzít zpět.",
         "tiebreakChoose": "Rozhodl předseda: {choice}",
-        "tiebreakSaved": "Rozhodnutí předsedy bylo zapsáno."
+        "tiebreakSaved": "Rozhodnutí předsedy bylo zapsáno.",
+        "attendanceTitle": "Účast na schůzi",
+        "attendanceSummary": "Hlasovalo alespoň u jednoho bodu: {present} z {total} členů.",
+        "attendanceList": "Zobrazit jmenný seznam",
+        "attendanceHint": "Účast se odvozuje z toho, že člen hlasoval; zapisuje se jen to, ne jak hlasoval."
       },
       "registry": {
         "title": "Evidence členů",
@@ -2636,7 +2640,8 @@
       },
       "pausedUntil": "do {date}",
       "historyTitle": "Moje funkce ve spolku",
-      "historyNow": "dosud"
+      "historyNow": "dosud",
+      "meetingsAttended": "Schůzí, na kterých jsi hlasoval/a: {count}"
     },
     "directory": {
       "title": "Adresář členů",
@@ -3085,5 +3090,18 @@
   "securityEmails": {
     "alertSubject": "Pupen: opakované neúspěšné přihlášení k vašemu účtu",
     "alertText": "Dobrý den,\n\nv posledních minutách jsme zaznamenali několik neúspěšných pokusů o přihlášení k vašemu účtu na pupen.org. Pokud jste to nebyli vy, změňte si heslo a odhlaste neznámá zařízení v sekci Ochrana osobních údajů. Pokud ano, můžete tento e-mail ignorovat.\n\nAutomatická zpráva webu pupen.org"
+  },
+  "search": {
+    "title": "Hledání na webu",
+    "placeholder": "Hledat v aktualitách, akcích, dokumentech a FAQ…",
+    "hint": "Zadej alespoň 2 znaky. Hledání otevřeš kdykoli zkratkou Ctrl+K.",
+    "empty": "Nic jsme nenašli.",
+    "error": "Hledání se nepodařilo, zkus to znovu.",
+    "kinds": {
+      "news": "Aktuality",
+      "events": "Akce",
+      "documents": "Dokumenty",
+      "faq": "FAQ"
+    }
   }
 }

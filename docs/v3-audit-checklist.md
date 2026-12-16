@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `027_membership_end_request.sql` (moduly Kalend�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 221 |
-| `[TODO-1]` | 28 |
+| `[DONE]` | 225 |
+| `[TODO-1]` | 24 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -43,7 +43,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Nový modul Chci se zapojit (volné pozice).
 - `[DONE]` **WEB-026** (Veřejný web, obsah & UX) Kontaktní stránka s kontaktním formulářem a mapou sídla na FAPPZ — `/kontakt` s formulářem a mapou (bez iframe).
 - `[DONE]` **WEB-027** (Veřejný web, obsah & UX) Chytré směrování kontaktního formuláře podle tématu (PR, členství, IT, fakturace) — Směrování podle `contact.routing`.
-- `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — Průběžný WCAG 2.1 AA audit (axe v Playwright, kontrast, focus).
+- `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — axe kontrola běží (DEV-029) a prochází bez porušení kromě kontrastu. Zbývá designové rozhodnutí: značková zelená green-600 má na bílé jen 3,21:1 (AA chce 4,5:1); po změně odeber `color-contrast` z DISABLED_RULES v `a11y-axe.spec.ts`.
 - `[DONE]` **WEB-029** (Veřejný web, obsah & UX) Vlastní 404 a 500 chybové stránky v grafice Pupenu s užitečnými odkazy — Vlastní 404 / 500.
 - `[TODO-2]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Nový modul Status služeb (Uptime Kuma self-hosted).
 - `[DONE]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Ověřeno: web používá jen technicky nezbytné cookies a localStorage (jazyk, přihlášení, režim, koncepty v adminu), což uvádí sekce Cookies v zásadách; cookie lištu nevyžaduje, přibude až s analytikou.
@@ -262,7 +262,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 
 ## ✏️ ANO, ALE JINAK / UPRAVIT DLE ZADÁNÍ (18)
 
-- `[TODO-1]` **WEB-003** (Veřejný web, obsah & UX) Globální vyhledávání napříč celým webem (akce, články, dokumenty, kontakty) — **Zadání:** Pouze přes Ctrl+K — Ctrl+K vyhledávání nad Modulem 2 (akce, články, dokumenty, FAQ).
+- `[DONE]` **WEB-003** (Veřejný web, obsah & UX) Globální vyhledávání napříč celým webem (akce, články, dokumenty, kontakty) — **Zadání:** Pouze přes Ctrl+K — Globální vyhledávání přes Ctrl+K / ⌘K (`SiteSearch`, `/api/search`, `lib/site-search.ts`): aktuality, akce, dokumenty a FAQ jen podle toho, co návštěvník smí vidět (RLS), bez diakritiky, limit 60/min.
 - `[DONE]` **WEB-007** (Veřejný web, obsah & UX) Přepínač tmavého a světlého režimu (Dark / Light mode) na veřejném webu — **Zadání:** Ano, ale opravdu plně kompatibilní se všemi texty, modaly, styly apod — Light/Dark (`ThemeSync`, `dark:` třídy).
 - `[TODO-2]` **WEB-031** (Veřejný web, obsah & UX) Veřejný changelog / 'Co je nového na webu' napojený na roadmapu — **Zadání:** Pouze v sandboxu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[TODO-2]` **MEM-019** (Členský portál & evidence) Samoobslužná žádost o vystavení potvrzení o činnosti v členském portálu — **Zadání:** v adminu možnost přidat razítko nebo podpis na dokumenty — Potvrzení o činnosti s razítkem a ověření studenta přes školní e-mail (modul Dokumenty / Ověření).
@@ -336,7 +336,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **MEM-026** (Členský portál & evidence) Export členské základny (anonymizované statistiky pro FAPPZ/ČZU nebo plný pro rejstřík) — Import / export členské základny (modul Evidence členů v2).
 - `[TODO-2]` **MEM-027** (Členský portál & evidence) Rozdělení členů do pracovních týmů / sekcí (PR, Akce, IT, Finance, Klubovna) — Nový modul Pracovní týmy.
 - `[TODO-2]` **MEM-028** (Členský portál & evidence) Možnost přihlásit se k odběru novinek jen vybraných pracovních týmů — Nový modul Pracovní týmy.
-- `[TODO-1]` **MEM-029** (Členský portál & evidence) Evidence účastí na valných hromadách a schůzích — Docházka na schůzích a valných hromadách (navázat na hlasování).
+- `[DONE]` **MEM-029** (Členský portál & evidence) Evidence účastí na valných hromadách a schůzích — Účast na schůzích odvozená z hlasování (člen hlasoval aspoň u jednoho bodu, nikdy ne jak): jmenný přehled v detailu schůze (`/api/admin/voting/sessions/[id]/attendance`) a počet absolvovaných schůzí v profilu `/clen`.
 - `[TODO-2]` **MEM-030** (Členský portál & evidence) Funkce 'Pozvi kamaráda' (referral odkaz na přihlášku do spolku) — Referral a konverze náboru (modul Přihlášky).
 - `[TODO-2]` **MEM-031** (Členský portál & evidence) Interní nástěnka / feed důležitých oznámení pro členy s potvrzením přečtení — Nový modul Interní nástěnka s potvrzením přečtení.
 - `[DONE]` **MEM-032** (Členský portál & evidence) Přihlášení do portálu pomocí Magic Link (jednorázový odkaz na e-mail bez hesla) — Magic link (přepínač v Nastavení).
@@ -789,7 +789,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **DEV-026** (Analytika, výkon & vývoj) Analytika nejúspěšnějších dnů a časů pro pořádání akcí na FAPPZ — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-027** (Analytika, výkon & vývoj) Analytika demografie účastníků podle ročníku / studijního programu (anonymizovaně) — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Vývoj, analytika a infrastruktura.
-- `[TODO-1]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — axe kontrola přístupnosti v CI.
+- `[DONE]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — Automatická kontrola přístupnosti axe-core (WCAG 2.0/2.1 A + AA) v Playwright testu `a11y-axe.spec.ts` pro veřejné stránky ve světlém i tmavém režimu, běží v CI (`playwright.yml`).
 - `[TODO-2]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Vývoj, analytika a infrastruktura.
@@ -803,7 +803,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-041** (Analytika, výkon & vývoj) Automatický screenshot test klíčových stránek (visual regression) při velkém redesignu — Vývoj, analytika a infrastruktura.
 - `[DONE]` **DEV-042** (Analytika, výkon & vývoj) Standardizované chybové hlášky v češtině/angličtině pro uživatele (žádné surové 'Error 500' nebo SQL) — Chybové kódy přeložené přes slovník.
-- `[TODO-1]` **DEV-043** (Analytika, výkon & vývoj) Skeleton loadery a optimistické UI aktualizace (aplikace působí okamžitě a svižně) — Skeleton loadery v portálu a adminu.
+- `[DONE]` **DEV-043** (Analytika, výkon & vývoj) Skeleton loadery a optimistické UI aktualizace (aplikace působí okamžitě a svižně) — Skeleton loadery (`app/components/ui/Skeleton.tsx`) v administraci (sdílené `Loading`) i v hlasovací kabině člena; animace respektuje „omezit pohyb“, čtečka dostane text.
 - `[TODO-2]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Reporty „Pupen v číslech“ (modul Analytika).
 - `[TODO-2]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Referral a konverze náboru (modul Přihlášky).
 - `[TODO-2]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Reporty „Pupen v číslech“ (modul Analytika).

@@ -49,6 +49,26 @@ export default function VotingAdmin({ canEdit }: { canEdit: boolean }) {
   return selected ? <SessionDetail id={selected} canEdit={canEdit} onBack={() => setSelected(null)} /> : <SessionList canEdit={canEdit} onOpen={setSelected} />;
 }
 
+/** Účast na schůzi (MEM-029): kdo hlasoval aspoň u jednoho bodu. */
+function SessionAttendance({ id }: { id: string }) {
+  const t = useDictionary().admin.members.voting;
+  const query = useQuery({ queryKey: ['admin', 'voting-attendance', id], queryFn: () => authFetch<{ present: { id: string; name: string }[]; eligible: number }>(`/api/admin/voting/sessions/${id}/attendance`) });
+  if (!query.data || query.data.present.length === 0) return null;
+  return (
+    <EditorCard title={t.attendanceTitle} hint={fmt(t.attendanceSummary, { present: query.data.present.length, total: query.data.eligible })}>
+      <details>
+        <summary className="cursor-pointer text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.attendanceList}</summary>
+        <ul className="mt-2 columns-2 gap-4 text-sm font-medium text-stone-700 dark:text-stone-300">
+          {query.data.present.map((p) => (
+            <li key={p.id}>{p.name}</li>
+          ))}
+        </ul>
+      </details>
+      <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">{t.attendanceHint}</p>
+    </EditorCard>
+  );
+}
+
 type SessionForm = { title_cs: string; title_en: string; description_cs: string; description_en: string; starts_at: string | null; quorum_required: number; allow_member_proposals: boolean; remind_non_voters: boolean };
 const EMPTY_SESSION: SessionForm = { title_cs: '', title_en: '', description_cs: '', description_en: '', starts_at: null, quorum_required: 0, allow_member_proposals: false, remind_non_voters: false };
 
@@ -663,6 +683,8 @@ function SessionDetail({ id, canEdit, onBack }: { id: string; canEdit: boolean; 
           </ol>
         )}
       </EditorCard>
+
+      {session.status !== 'draft' ? <SessionAttendance id={id} /> : null}
 
       {session.allow_member_proposals || query.data.proposals.length ? (
         <EditorCard title={t.proposalsTitle} hint={fmt(t.proposalsPending, { count: query.data.proposals.filter((x) => x.status === 'pending').length })}>

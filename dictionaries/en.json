@@ -1419,7 +1419,11 @@
         "tiebreakHint": "The votes are equal. Under the bylaws the chair’s vote may decide; the decision is recorded openly, cannot be changed and appears in the minutes.",
         "tiebreakConfirm": "Record the chair’s decision: {choice}? This cannot be undone.",
         "tiebreakChoose": "Chair decided: {choice}",
-        "tiebreakSaved": "The chair’s decision was recorded."
+        "tiebreakSaved": "The chair’s decision was recorded.",
+        "attendanceTitle": "Meeting attendance",
+        "attendanceSummary": "Voted on at least one item: {present} of {total} members.",
+        "attendanceList": "Show the list of names",
+        "attendanceHint": "Attendance is derived from the member having voted; only that is recorded, never how they voted."
       },
       "registry": {
         "title": "Member registry",
@@ -2636,7 +2640,8 @@
       },
       "pausedUntil": "until {date}",
       "historyTitle": "My positions in the association",
-      "historyNow": "present"
+      "historyNow": "present",
+      "meetingsAttended": "Meetings where you voted: {count}"
     },
     "directory": {
       "title": "Member directory",
@@ -3085,5 +3090,18 @@
   "securityEmails": {
     "alertSubject": "Pupen: repeated failed sign-ins to your account",
     "alertText": "Hello,\n\nwe noticed several failed attempts to sign in to your account on pupen.org in the last few minutes. If it was not you, change your password and sign out unknown devices in the Privacy section. If it was you, you can ignore this e-mail.\n\nAutomatic message from pupen.org"
+  },
+  "search": {
+    "title": "Search the site",
+    "placeholder": "Search news, events, documents and FAQ…",
+    "hint": "Type at least 2 characters. Open search any time with Ctrl+K.",
+    "empty": "Nothing found.",
+    "error": "Search failed, please try again.",
+    "kinds": {
+      "news": "News",
+      "events": "Events",
+      "documents": "Documents",
+      "faq": "FAQ"
+    }
   }
 }

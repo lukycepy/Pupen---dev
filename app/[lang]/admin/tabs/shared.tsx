@@ -1,5 +1,6 @@
 'use client';
 
+import Skeleton from '@/app/components/ui/Skeleton';
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
@@ -10,12 +11,7 @@ export const cardClass = 'rounded-2xl border-2 border-black bg-white p-5 sm:p-6 
 export const cardTitleClass = 'text-base font-extrabold tracking-tight text-black sm:text-lg dark:text-white';
 
 export function Loading() {
-  const dict = useDictionary();
-  return (
-    <p role="status" className="py-10 text-center text-sm font-bold text-stone-500 dark:text-stone-400">
-      {dict.common.loading}
-    </p>
-  );
+  return <Skeleton />;
 }
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {

@@ -267,3 +267,37 @@ export async function loadVotingArchive(rawQuery: string, limit = 50): Promise<A
     }),
   );
 }
+
+/**
+ * Účast na schůzi (MEM-029): člen je „přítomen“, pokud hlasoval alespoň u jednoho bodu schůze (zaznamenává se jen
+ * to, že hlasoval, nikdy jak). Volat až po guardu (voting/view).
+ */
+export async function loadSessionAttendance(sessionId: string): Promise<{ id: string; name: string }[]> {
+  const supabase = getServerSupabase();
+  const { data: questions, error } = await supabase.from('voting_questions').select('id').eq('session_id', sessionId);
+  if (error) throw error;
+  const ids = (questions ?? []).map((q) => q.id as string);
+  if (!ids.length) return [];
+  const { data, error: pError } = await supabase.from('voting_participation').select('user_id').in('question_id', ids).not('user_id', 'is', null).limit(100000);
+  if (pError) throw pError;
+  const userIds = [...new Set((data ?? []).map((r) => r.user_id as string))];
+  const names = await loadProfileNames(userIds);
+  return userIds.map((id) => ({ id, name: names.get(id) ?? '—' })).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+}
+
+/** Počet schůzí, na kterých člen hlasoval alespoň u jednoho bodu (MEM-029). Chyba = 0 (render nesmí padat). */
+export async function countMeetingsAttended(userId: string): Promise<number> {
+  try {
+    const supabase = getServerSupabase();
+    const { data, error } = await supabase.from('voting_participation').select('question_id').eq('user_id', userId).limit(5000);
+    if (error) throw error;
+    const qIds = [...new Set((data ?? []).map((r) => r.question_id as string))];
+    if (!qIds.length) return 0;
+    const { data: qs, error: qError } = await supabase.from('voting_questions').select('session_id').in('id', qIds);
+    if (qError) throw qError;
+    return new Set((qs ?? []).map((q) => q.session_id as string)).size;
+  } catch (error) {
+    console.error('[voting] účast na schůzích:', error instanceof Error ? error.message : error);
+    return 0;
+  }
+}
