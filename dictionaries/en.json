@@ -39,7 +39,8 @@
     "app": "App",
     "community": "Join us",
     "integrations": "Service status",
-    "showcase": "Explore"
+    "showcase": "Explore",
+    "board": "Board"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -347,7 +348,8 @@
       "community": "Member life",
       "integrations": "Integrations",
       "admintools": "Admin tools",
-      "showcase": "Association website"
+      "showcase": "Association website",
+      "board": "Board and interaction"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -396,7 +398,8 @@
       "community": "Member life",
       "integrations": "Integrations",
       "admintools": "Admin tools",
-      "showcase": "Association website"
+      "showcase": "Association website",
+      "board": "Board and interaction"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -706,7 +709,17 @@
       "showcase_album": "Album saved",
       "showcase_photo": "Photo uploaded",
       "showcase_delete": "Website content deleted",
-      "showcase_idea": "Idea decision"
+      "showcase_idea": "Idea decision",
+      "board_config": "Comment settings",
+      "board_curated": "Directory entry added",
+      "board_status": "Post moderated",
+      "board_delete": "Board content deleted",
+      "board_room": "Q&A room created",
+      "board_room_open": "Q&A opened/closed",
+      "board_question": "Question moderated",
+      "board_quiz": "Quiz created",
+      "board_quiz_step": "Quiz control",
+      "board_phones": "Phone list imported"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3663,6 +3676,53 @@
         "accepted": "Accept",
         "rejected": "Reject"
       }
+    },
+    "board": {
+      "saved": "Saved.",
+      "save": "Save",
+      "create": "Create",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete?",
+      "nothing": "Nothing yet.",
+      "open": "View board",
+      "curated": "Add a society, scholarship or playlist",
+      "kind": "Type",
+      "name": "Title",
+      "body": "Text",
+      "url": "Link (https://)",
+      "questions": "Questions",
+      "itemsHint": "Pending posts are on top. Ads expire automatically.",
+      "support": "Support: {n}",
+      "publish": "Publish",
+      "close": "Close",
+      "reopen": "Reopen",
+      "reject": "Reject",
+      "commentsHint": "Only signed-in users see and write comments under articles and events.",
+      "commentsOn": "Enable comments",
+      "qaHint": "Show the room address to the audience; switch to projector view on screen. Questions appear after approval.",
+      "approve": "Approve",
+      "answered": "Answered",
+      "quizHint": "Each question is a block separated by a blank line: the question, then 2–6 options; mark the correct one with an asterisk.",
+      "reveal": "Reveal answer",
+      "start": "Start",
+      "next": "Next question",
+      "reset": "Reset",
+      "phoneHint": "CSV with columns name; department; room; extension; phone; email. Import replaces the whole list. Contacts are not fetched from the CZU website.",
+      "phoneCount": "Contacts in the list: {n}",
+      "phoneConfirm": "Replace the whole phone list?",
+      "sections": {
+        "items": "Posts",
+        "comments": "Comments",
+        "qa": "Live Q&A",
+        "quiz": "Pub quiz",
+        "phone": "Phone list"
+      },
+      "status": {
+        "pending": "pending",
+        "published": "published",
+        "rejected": "rejected",
+        "closed": "closed"
+      }
     }
   },
   "errorPage": {
@@ -5602,6 +5662,86 @@
       "send": "Send idea",
       "done": "Thanks, we got your idea.",
       "error": "Sending failed, try again later."
+    }
+  },
+  "boardPage": {
+    "title": "Board",
+    "login": "Sign in to post and vote.",
+    "empty": "Nothing here yet.",
+    "error": "Something went wrong.",
+    "rating": "Rated {n} of 5",
+    "contact": "Contact",
+    "open": "Open link",
+    "signatures": "Signatures: {n}",
+    "votes": "Votes: {n}",
+    "sign": "Sign",
+    "unsign": "Withdraw signature",
+    "vote": "Upvote",
+    "unvote": "Remove vote",
+    "delete": "Delete",
+    "deleteConfirm": "Really delete?",
+    "add": "Add",
+    "name": "Title",
+    "course": "Course name",
+    "stars": "Stars",
+    "body": "Text",
+    "contactLabel": "Your contact (visible to signed-in users)",
+    "petitionNote": "Administrators see names of signers; the public sees only the count.",
+    "sent": "Sent. It appears after approval.",
+    "send": "Send",
+    "duplicate": "You have already reviewed this course.",
+    "kinds": {
+      "flat": "Flat share",
+      "tutoring": "Tutoring",
+      "ride": "Ride share",
+      "book": "Textbook swap",
+      "lost": "Lost",
+      "found": "Found",
+      "idea": "Idea box",
+      "petition": "Petitions",
+      "review": "Course reviews",
+      "club": "CZU societies",
+      "scholarship": "Scholarships and internships",
+      "playlist": "Playlists"
+    },
+    "status": {
+      "pending": "Awaiting approval",
+      "rejected": "Rejected",
+      "closed": "Closed"
+    },
+    "comments": {
+      "title": "Comments",
+      "anonymous": "Community member",
+      "label": "Write a comment",
+      "send": "Post comment",
+      "delete": "Delete",
+      "error": "Could not post the comment."
+    },
+    "phone": {
+      "title": "Pupen phone directory",
+      "search": "Search name, department or extension",
+      "error": "Search failed.",
+      "empty": "No results.",
+      "extension": "ext."
+    },
+    "qa": {
+      "screen": "Projector view",
+      "ask": "Your question (anonymous)",
+      "send": "Send question",
+      "sent": "Your question is waiting for the moderator.",
+      "error": "Could not send the question.",
+      "closed": "Questions are closed.",
+      "gone": "This room does not exist."
+    },
+    "quiz": {
+      "players": "Players: {n}",
+      "nickname": "Team or player nickname",
+      "join": "Join",
+      "waiting": "Waiting for the start.",
+      "question": "Question {n} of {total}",
+      "finished": "Quiz over. Results:",
+      "error": "That failed (the nickname may be taken).",
+      "gone": "This quiz does not exist."
     }
   }
 }

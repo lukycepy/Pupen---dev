@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Comments from '@/app/components/board/Comments';
 import type { SiteModule } from '@/lib/content';
 import { getModuleAccess } from '@/lib/public-content';
 import Link from 'next/link';
@@ -114,6 +115,7 @@ export default async function EventPage(props: Props) {
           {event.cover_image_url ? <Cover src={event.cover_image_url} className="w-full rounded-[2rem] border-2 border-black dark:border-white" /> : null}
           <RichText text={pick(event, 'description', lang)} />
           {isPublic ? <ShareBar url={shareUrl} title={pick(event, 'title', lang)} qr={qr} /> : null}
+          {isPublic ? <Comments target="event" id={event.id} /> : null}
           {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
 
           {program.length ? (

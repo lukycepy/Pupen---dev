@@ -110,7 +110,7 @@ async function ipBlockedResponse(req: NextRequest, ip: string | null) {
 }
 
 const API_GLOBAL_LIMIT = 600;
-const API_LIMIT_EXEMPT = /^\/api\/(admin|cron|health|voting|public\/voting)(\/|$)/;
+const API_LIMIT_EXEMPT = /^\/api\/(admin|cron|health|voting|public\/voting|board\/qa|board\/quiz)(\/|$)/;
 
 // ---------------------------------------------------------------------------
 // Režim údržby (ADM-017)
@@ -225,7 +225,7 @@ export async function proxy(req: NextRequest) {
   }
 
   // Globální pojistka proti zahlcení (SEC-016): na IP max. API_GLOBAL_LIMIT požadavků za minutu. Hlasovací kabina
-  // (polling členů sedících za jednou IP na schůzi), cron, health a administrace se nepočítají; jednotlivé
+  // (polling členů sedících za jednou IP na schůzi), živé Q&A a kvíz (celý sál za jednou IP, mají vlastní limit), cron, health a administrace se nepočítají; jednotlivé
   // veřejné endpointy mají navíc vlastní přísnější limity.
   if (pathname.startsWith('/api/') && !API_LIMIT_EXEMPT.test(pathname) && !skipsWhitelist(req)) {
     const rl = rateLimit(`api:${getClientIp(req.headers) ?? 'unknown'}`, API_GLOBAL_LIMIT, 60_000);

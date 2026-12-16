@@ -39,7 +39,8 @@
     "app": "Aplikace",
     "community": "Přihláška",
     "integrations": "Stav služeb",
-    "showcase": "Objevuj"
+    "showcase": "Objevuj",
+    "board": "Nástěnka"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -347,7 +348,8 @@
       "community": "Spolkový život",
       "integrations": "Integrace",
       "admintools": "Nástroje správy",
-      "showcase": "Web spolku"
+      "showcase": "Web spolku",
+      "board": "Nástěnka a interakce"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -396,7 +398,8 @@
       "community": "Spolkový život",
       "integrations": "Integrace",
       "admintools": "Nástroje správy",
-      "showcase": "Web spolku"
+      "showcase": "Web spolku",
+      "board": "Nástěnka a interakce"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -706,7 +709,17 @@
       "showcase_album": "Úprava alba",
       "showcase_photo": "Nahraná fotka",
       "showcase_delete": "Smazání obsahu webu",
-      "showcase_idea": "Rozhodnutí o nápadu"
+      "showcase_idea": "Rozhodnutí o nápadu",
+      "board_config": "Nastavení komentářů",
+      "board_curated": "Nová položka rozcestníku",
+      "board_status": "Moderace příspěvku",
+      "board_delete": "Smazání z nástěnky",
+      "board_room": "Nová Q&A místnost",
+      "board_room_open": "Otevření/zavření Q&A",
+      "board_question": "Moderace dotazu",
+      "board_quiz": "Nový kvíz",
+      "board_quiz_step": "Řízení kvízu",
+      "board_phones": "Import telefonního seznamu"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3663,6 +3676,53 @@
         "accepted": "Přijmout",
         "rejected": "Zamítnout"
       }
+    },
+    "board": {
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "create": "Založit",
+      "delete": "Smazat",
+      "deleteConfirm": "Opravdu smazat?",
+      "nothing": "Zatím nic.",
+      "open": "Zobrazit nástěnku",
+      "curated": "Přidat spolek, stipendium nebo playlist",
+      "kind": "Druh",
+      "name": "Název",
+      "body": "Text",
+      "url": "Odkaz (https://)",
+      "questions": "Otázky",
+      "itemsHint": "Nahoře jsou příspěvky čekající na schválení. Inzeráty po čase zmizí samy.",
+      "support": "Podpora: {n}",
+      "publish": "Zveřejnit",
+      "close": "Uzavřít",
+      "reopen": "Znovu otevřít",
+      "reject": "Zamítnout",
+      "commentsHint": "Komentáře pod články a akcemi vidí a píšou jen přihlášení.",
+      "commentsOn": "Zapnout komentáře",
+      "qaHint": "Publiku ukaž adresu místnosti; na plátně přepni na zobrazení na plátno. Dotaz se ukáže po schválení.",
+      "approve": "Schválit",
+      "answered": "Zodpovězeno",
+      "quizHint": "Každá otázka je blok oddělený prázdným řádkem: otázka, pod ní 2–6 možností, správná začíná hvězdičkou.",
+      "reveal": "Ukázat správnou",
+      "start": "Spustit",
+      "next": "Další otázka",
+      "reset": "Vynulovat",
+      "phoneHint": "CSV se sloupci jméno; oddělení; místnost; klapka; telefon; email. Import nahradí celý seznam. Kontakty z webu ČZU se samy nestahují.",
+      "phoneCount": "Kontaktů v seznamu: {n}",
+      "phoneConfirm": "Nahradit celý telefonní seznam?",
+      "sections": {
+        "items": "Příspěvky",
+        "comments": "Komentáře",
+        "qa": "Živé Q&A",
+        "quiz": "Pub kvíz",
+        "phone": "Linka"
+      },
+      "status": {
+        "pending": "čeká",
+        "published": "zveřejněno",
+        "rejected": "zamítnuto",
+        "closed": "uzavřeno"
+      }
     }
   },
   "errorPage": {
@@ -5602,6 +5662,86 @@
       "send": "Odeslat nápad",
       "done": "Díky, nápad máme.",
       "error": "Odeslání se nepovedlo, zkus to za chvíli."
+    }
+  },
+  "boardPage": {
+    "title": "Nástěnka",
+    "login": "Pro přidávání a hlasování se přihlas.",
+    "empty": "Zatím tu nic není.",
+    "error": "Něco se nepovedlo.",
+    "rating": "Hodnocení {n} z 5",
+    "contact": "Kontakt",
+    "open": "Otevřít odkaz",
+    "signatures": "Podpisů: {n}",
+    "votes": "Hlasů: {n}",
+    "sign": "Podepsat",
+    "unsign": "Odvolat podpis",
+    "vote": "Dát hlas",
+    "unvote": "Vzít hlas zpět",
+    "delete": "Smazat",
+    "deleteConfirm": "Opravdu smazat?",
+    "add": "Přidat",
+    "name": "Nadpis",
+    "course": "Název předmětu",
+    "stars": "Hvězdičky",
+    "body": "Text",
+    "contactLabel": "Kontakt na tebe (uvidí ho přihlášení)",
+    "petitionNote": "Podpisy uvidí správci spolku se jménem; veřejně jen jejich počet.",
+    "sent": "Odesláno. Zobrazí se po schválení.",
+    "send": "Odeslat",
+    "duplicate": "Tenhle předmět už hodnotíš.",
+    "kinds": {
+      "flat": "Spolubydlení",
+      "tutoring": "Doučování",
+      "ride": "Spolujízda",
+      "book": "Burza skript",
+      "lost": "Ztráty",
+      "found": "Nálezy",
+      "idea": "Box nápadů",
+      "petition": "Petice",
+      "review": "Recenze předmětů",
+      "club": "Spolky na ČZU",
+      "scholarship": "Stipendia a stáže",
+      "playlist": "Playlisty"
+    },
+    "status": {
+      "pending": "Čeká na schválení",
+      "rejected": "Zamítnuto",
+      "closed": "Uzavřeno"
+    },
+    "comments": {
+      "title": "Komentáře",
+      "anonymous": "Člen komunity",
+      "label": "Napiš komentář",
+      "send": "Přidat komentář",
+      "delete": "Smazat",
+      "error": "Komentář se nepodařilo odeslat."
+    },
+    "phone": {
+      "title": "Linka od Pupenu",
+      "search": "Hledat jméno, pracoviště nebo klapku",
+      "error": "Hledání se nepovedlo.",
+      "empty": "Nic jsme nenašli.",
+      "extension": "linka"
+    },
+    "qa": {
+      "screen": "Zobrazení na plátno",
+      "ask": "Tvůj dotaz (anonymně)",
+      "send": "Poslat dotaz",
+      "sent": "Dotaz čeká na moderátora.",
+      "error": "Dotaz se nepodařilo odeslat.",
+      "closed": "Dotazy jsou uzavřené.",
+      "gone": "Tahle místnost neexistuje."
+    },
+    "quiz": {
+      "players": "Hráčů: {n}",
+      "nickname": "Přezdívka týmu nebo hráče",
+      "join": "Připojit se",
+      "waiting": "Čeká se na začátek.",
+      "question": "Otázka {n} z {total}",
+      "finished": "Konec kvízu. Výsledky:",
+      "error": "Nepovedlo se (přezdívka může být obsazená).",
+      "gone": "Tenhle kvíz neexistuje."
     }
   }
 }

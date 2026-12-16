@@ -44,7 +44,7 @@ export async function buildPersonalDataExport(ctx: AuthContext) {
   const uid = ctx.user.id;
   const email = (ctx.profile.email ?? ctx.user.email ?? '').toLowerCase();
 
-  const [profile, consents, registrations, participation, namedBallots, proposals, auditActions, contactMessages] = await Promise.all([
+  const [profile, consents, registrations, participation, namedBallots, proposals, auditActions, boardItems, boardSupport, comments, contactMessages] = await Promise.all([
     rows(supabase.from('profiles').select('*').eq('id', uid).limit(1)),
     rows(supabase.from('user_consents').select('document_type, document_version, accepted_at, revoked_at, metadata').eq('user_id', uid).limit(MAX_ROWS)),
     loadRegistrations(uid, email),
@@ -52,6 +52,9 @@ export async function buildPersonalDataExport(ctx: AuthContext) {
     rows(supabase.from('voting_ballots').select('selected_options, created_at, question:voting_questions(title_cs, title_en)').eq('voter_user_id', uid).limit(MAX_ROWS)),
     rows(supabase.from('voting_member_proposals').select('title_cs, title_en, description_cs, description_en, status, created_at, reviewed_at').eq('proposed_by', uid).limit(MAX_ROWS)),
     rows(supabase.from('admin_audit_logs').select('action, target_type, target_id, created_at').eq('actor_id', uid).order('created_at', { ascending: false }).limit(1000)),
+    rows(supabase.from('board_items').select('kind, title, body, contact, rating, status, created_at').eq('author_id', uid).limit(MAX_ROWS)),
+    rows(supabase.from('board_support').select('item_id, created_at').eq('user_id', uid).limit(MAX_ROWS)),
+    rows(supabase.from('content_comments').select('target, body, created_at').eq('user_id', uid).limit(MAX_ROWS)),
     email ? rows(supabase.from('contact_messages').select('topic, name, email, message, lang, status, created_at').ilike('email', email.replace(/[%_\\]/g, '')).limit(MAX_ROWS)) : Promise.resolve([]),
   ]);
 
@@ -75,6 +78,7 @@ export async function buildPersonalDataExport(ctx: AuthContext) {
     voting: { participation, named_votes: namedBallots, proposals },
     contact_messages: contactMessages,
     admin_actions: auditActions,
+    board: { items: boardItems, support: boardSupport, comments },
   };
 }
 

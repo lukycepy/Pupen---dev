@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Comments from '@/app/components/board/Comments';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
@@ -107,6 +108,7 @@ export default async function ArticlePage({ params }: Params) {
 
       <ShareBar url={url} title={pick(article, 'title', lang)} qr={qr} />
       <HelpfulRating slug={article.slug} />
+      <Comments target="article" id={article.id} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
 
       {related.length ? (
