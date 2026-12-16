@@ -29,6 +29,9 @@ export async function POST(req: Request) {
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
     const summary = await erasePersonalData(ctx);
+    // Uzavřené výpůjčky se anonymizují; běžící si jméno nechávají, dokud se věci nevrátí.
+    const { error: loanError } = await getServerSupabase().from('inv_loans').update({ borrower_name: '—', borrower_email: null, note: '' }).eq('user_id', ctx.user.id).in('status', ['returned', 'rejected', 'cancelled']);
+    if (loanError) console.error('[me/erase] výpůjčky:', loanError.message);
     // Profilová fotka (MEM-010) leží ve storage, kaskáda účtu ji nesmaže.
     const { error: avatarError } = await getServerSupabase().storage.from(AVATAR_BUCKET).remove([avatarPath(ctx.user.id)]);
     if (avatarError) console.error('[me/erase] fotka:', avatarError.message);

@@ -1349,3 +1349,34 @@ html .partner-marquee-wrap:focus-within .partner-marquee.partner-marquee {
   main img, main blockquote, main aside, main li { break-inside: avoid; }
   main article { max-width: none !important; }
 }
+
+/* ------------------------------------------------------------------
+   Pracovní plochy (administrace a členský portál) na mobilu, ADM-037:
+   16px pole (iOS nepřibližuje), dotykové cíle 44 px, dlouhé e-maily se
+   zalomí a tabulky se posouvají vodorovně uvnitř vlastního rámečku.
+   ------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .workspace {
+    overflow-wrap: anywhere;
+  }
+  .workspace :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .workspace :is(button:not([role="switch"]), select) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .workspace .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .workspace table {
+    overflow-wrap: normal;
+  }
+  .workspace dl[class*="grid-cols-3"],
+  .workspace div[class*="grid-cols-3"]:not([class*=":grid-cols"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

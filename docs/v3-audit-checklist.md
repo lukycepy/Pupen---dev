@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `032_mfa_gdpr_profile_proxies.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `033_inventory.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `032_mfa_gdpr_profile_proxies.sql` (moduly Kalen
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 247 |
-| `[TODO-1]` | 2 |
-| `[TODO-2]` | 536 |
+| `[DONE]` | 293 |
+| `[TODO-1]` | 1 |
+| `[TODO-2]` | 491 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývající `[TODO-1]` (2): ADM-037 (mobilní administrace) a WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); INV-050 se udělá s e-shopem. Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -179,7 +179,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-034** (Administrace, RBAC & řízení) Možnost přidávat interní komentáře a @zmínky kolegů pod akce, přihlášky a tikety — Nový modul Notifikace, komentáře a @zmínky.
 - `[TODO-2]` **ADM-035** (Administrace, RBAC & řízení) Preference notifikací pro každého admina (co chci do e-mailu, co na Discord, co jen v appce) — Nový modul Preference notifikací (bez Discordu).
 - `[DONE]` **ADM-036** (Administrace, RBAC & řízení) Přehled aktivních přihlášení (sessions) s možností odhlásit cizí zařízení — Přehled aktivních přihlášení na /ochrana-osobnich-udaju (migrace 024, SQL funkce `my_auth_sessions()` a `revoke_my_auth_session()` jen pro vlastní sessions, IP zkrácená): odhlášení jednoho zařízení i všech ostatních.
-- `[TODO-1]` **ADM-037** (Administrace, RBAC & řízení) Plně responzivní mobilní administrace (nejen pro desktop) — Kontrola responzivity celé administrace na mobilu.
+- `[DONE]` **ADM-037** (Administrace, RBAC & řízení) Plně responzivní mobilní administrace (nejen pro desktop) — Mobilní pravidla pro administraci a portál (16px pole, dotykové cíle 44 px, zalamování, posuvné tabulky); přihlášené obrazovky zatím ručně neproklikané.
 - `[TODO-2]` **ADM-038** (Administrace, RBAC & řízení) Správa QR kódů spolku na jednom místě (dynamické QR, u kterých jde změnit cíl) — Nový modul Přesměrování & dynamické QR.
 - `[TODO-2]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Nový modul Granty & dotace.
 - `[TODO-2]` **ADM-040** (Administrace, RBAC & řízení) Správa dobrovolnických příležitostí (vypsání směn na akci, členové se hlásí sami) — Nový modul Dobrovolnické směny (navazuje na směny akcí).
@@ -409,51 +409,51 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Nový modul Notifikace, komentáře a @zmínky.
 - `[TODO-2]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Nový modul Notifikace, komentáře a @zmínky.
 - `[DONE]` **ADM-055** (Administrace, RBAC & řízení) Možnost zapnout 'Demo / Sandbox banner' v testovacím prostředí pupen-sandbox — Volitelný žlutý banner „Testovací prostředí“ (`sandbox.banner`, výchozí vypnuto) zapínaný v Admin → Nastavení.
-- `[TODO-2]` **INV-001** (Sklad, půjčovna & klubovny) Evidence spolkového majetku a skladu (místnost A51, A341, A237) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-002** (Sklad, půjčovna & klubovny) Online půjčovna spolkového vybavení přes web (katalog + žádost o výpůjčku) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-003** (Sklad, půjčovna & klubovny) Kalendář dostupnosti každé položky v půjčovně (ochrana proti dvojí rezervaci) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-004** (Sklad, půjčovna & klubovny) Rozlišení půjčovny pro členy Pupenu (zdarma/zvýhodněně) vs. ostatní studenty/spolky — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-005** (Sklad, půjčovna & klubovny) Schvalovací workflow výpůjček správcem skladu — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-006** (Sklad, půjčovna & klubovny) Generování a tisk QR / čárových štítků pro každou položku majetku — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-007** (Sklad, půjčovna & klubovny) Mobilní skenování QR kódů při vydávání, vracení a roční inventuře — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-008** (Sklad, půjčovna & klubovny) Evidence kaucí u výpůjček (přijato v hotovosti/QR -> vráceno při vrácení věci) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-009** (Sklad, půjčovna & klubovny) Fotodokumentace stavu vybavení při předání a při vrácení (přímo z mobilu) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-010** (Sklad, půjčovna & klubovny) Hlášení závad, poškození nebo ztráty položky s přesunem do stavu 'V servisu / Vyřazeno' — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-011** (Sklad, půjčovna & klubovny) Automatické upomínky k vrácení zapůjčeného vybavení (den předem a po termínu) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-012** (Sklad, půjčovna & klubovny) Seskupování položek do sad / balíčků (např. 'Karaoke set', 'Stánek na akci') — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-013** (Sklad, půjčovna & klubovny) Checklist příslušenství u každé položky (např. reprák + napájecí kabel + stojan + obal) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-014** (Sklad, půjčovna & klubovny) Evidence spotřebního materiálu (kelímky, ubrousky, pásky, baterie, tonery) s počtem kusů — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-015** (Sklad, půjčovna & klubovny) Hlídání minimálního stavu spotřebního materiálu ('Dochází kelímky, je jich méně než 50') — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-019** (Sklad, půjčovna & klubovny) Hlášení předání fyzického klíče mezi členy ('Klíč č. 2 má teď Bára') — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-020** (Sklad, půjčovna & klubovny) Evidence technických revizí a záruk u elektroniky (kdy končí záruka, faktura u položky) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-021** (Sklad, půjčovna & klubovny) Export inventurního seznamu majetku do PDF/XLSX (pro účetnictví a FAPPZ) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-022** (Sklad, půjčovna & klubovny) Historie všech výpůjček konkrétní položky (kdo ji kdy měl) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-023** (Sklad, půjčovna & klubovny) Možnost nastavit u položky 'Pouze se zaškolením' (např. mixážní pult, výčep) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-024** (Sklad, půjčovna & klubovny) Návody k obsluze (PDF nebo odkaz) přímo na kartě vybavení — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-025** (Sklad, půjčovna & klubovny) Rezervace vybavení přímo z detailu plánované akce Pupenu — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-026** (Sklad, půjčovna & klubovny) Přehled 'Co je právě venku / po termínu vrácení' na dashboardu správce — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-027** (Sklad, půjčovna & klubovny) Hromadné vyzvednutí a vrácení (košík půjčovny – půjčím si 8 věcí najednou na 1 protokol) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-028** (Sklad, půjčovna & klubovny) Evidence majetku ve vlastnictví FAPPZ vs. ve vlastnictví spolku Pupen — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-029** (Sklad, půjčovna & klubovny) Sekce 'Nákupní seznam / Wishlist vybavení' (co by měl spolek dokoupit) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-031** (Sklad, půjčovna & klubovny) Záznam úklidu a kontroly klubovny po akci (krátký checklist s fotkou) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-032** (Sklad, půjčovna & klubovny) Evidence deskových her a knih v klubovně s možností krátkodobého zapůjčení — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-033** (Sklad, půjčovna & klubovny) Možnost nahlásit 'V klubovně došlo kafe / papír / mýdlo' jedním klikem — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-034** (Sklad, půjčovna & klubovny) Katalog cizího vypůjčeného vybavení (co si Pupen půjčil od jiných spolků/fakulty a musí vrátit) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-035** (Sklad, půjčovna & klubovny) Automatický výpočet poplatku za půjčovné (pokud je pro externisty zpoplatněno) + QR platba — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-036** (Sklad, půjčovna & klubovny) Skladové lokace do detailu (např. 'A51 – Regál B – Bedna 3') — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-037** (Sklad, půjčovna & klubovny) Možnost označit položku jako 'Veřejně viditelná v půjčovně' vs. 'Pouze interní sklad' — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-038** (Sklad, půjčovna & klubovny) Evidence nákladů na opravy a údržbu jednotlivých položek v čase — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-039** (Sklad, půjčovna & klubovny) Upozornění před akcí: 'Nezapomeň vyzvednout rezervované vybavení ze skladu A51' — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-040** (Sklad, půjčovna & klubovny) Statistika nejčastěji půjčovaného vybavení — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-041** (Sklad, půjčovna & klubovny) Možnost prodloužit výpůjčku z členského portálu (pokud není další rezervace) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-042** (Sklad, půjčovna & klubovny) Evidence propagačních předmětů a bannerů (roll-upy, vlajky, samolepky) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-043** (Sklad, půjčovna & klubovny) Vlastní PDF předávací protokol s elektronickým potvrzením v portálu — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-044** (Sklad, půjčovna & klubovny) Omezení max počtu aktivních výpůjček na jednoho studenta — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-045** (Sklad, půjčovna & klubovny) Blokace půjčovny pro uživatele s nevrácenými věcmi po termínu — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-046** (Sklad, půjčovna & klubovny) Přehled otevíracích hodin výdeje půjčovny (kdy je správce v klubovně) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-047** (Sklad, půjčovna & klubovny) Rezervace konkrétního času vyzvednutí a vrácení (sloty po 15/30 min) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-048** (Sklad, půjčovna & klubovny) Evidence sériových čísel drahé techniky (pro případ krádeže/pojištění) — Nový modul Sklad & půjčovna.
-- `[TODO-2]` **INV-049** (Sklad, půjčovna & klubovny) Možnost exportovat QR štítky do tiskového PDF pro konkrétní formát samolepek — Nový modul Sklad & půjčovna.
+- `[DONE]` **INV-001** (Sklad, půjčovna & klubovny) Evidence spolkového majetku a skladu (místnost A51, A341, A237) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-002** (Sklad, půjčovna & klubovny) Online půjčovna spolkového vybavení přes web (katalog + žádost o výpůjčku) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-003** (Sklad, půjčovna & klubovny) Kalendář dostupnosti každé položky v půjčovně (ochrana proti dvojí rezervaci) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-004** (Sklad, půjčovna & klubovny) Rozlišení půjčovny pro členy Pupenu (zdarma/zvýhodněně) vs. ostatní studenty/spolky — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-005** (Sklad, půjčovna & klubovny) Schvalovací workflow výpůjček správcem skladu — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-006** (Sklad, půjčovna & klubovny) Generování a tisk QR / čárových štítků pro každou položku majetku — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-007** (Sklad, půjčovna & klubovny) Mobilní skenování QR kódů při vydávání, vracení a roční inventuře — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-008** (Sklad, půjčovna & klubovny) Evidence kaucí u výpůjček (přijato v hotovosti/QR -> vráceno při vrácení věci) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-009** (Sklad, půjčovna & klubovny) Fotodokumentace stavu vybavení při předání a při vrácení (přímo z mobilu) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-010** (Sklad, půjčovna & klubovny) Hlášení závad, poškození nebo ztráty položky s přesunem do stavu 'V servisu / Vyřazeno' — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-011** (Sklad, půjčovna & klubovny) Automatické upomínky k vrácení zapůjčeného vybavení (den předem a po termínu) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-012** (Sklad, půjčovna & klubovny) Seskupování položek do sad / balíčků (např. 'Karaoke set', 'Stánek na akci') — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-013** (Sklad, půjčovna & klubovny) Checklist příslušenství u každé položky (např. reprák + napájecí kabel + stojan + obal) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-014** (Sklad, půjčovna & klubovny) Evidence spotřebního materiálu (kelímky, ubrousky, pásky, baterie, tonery) s počtem kusů — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-015** (Sklad, půjčovna & klubovny) Hlídání minimálního stavu spotřebního materiálu ('Dochází kelímky, je jich méně než 50') — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-019** (Sklad, půjčovna & klubovny) Hlášení předání fyzického klíče mezi členy ('Klíč č. 2 má teď Bára') — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-020** (Sklad, půjčovna & klubovny) Evidence technických revizí a záruk u elektroniky (kdy končí záruka, faktura u položky) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-021** (Sklad, půjčovna & klubovny) Export inventurního seznamu majetku do PDF/XLSX (pro účetnictví a FAPPZ) — Export CSV (pro Excel) a tiskový inventurní seznam do PDF; nativní XLSX se negeneruje.
+- `[DONE]` **INV-022** (Sklad, půjčovna & klubovny) Historie všech výpůjček konkrétní položky (kdo ji kdy měl) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-023** (Sklad, půjčovna & klubovny) Možnost nastavit u položky 'Pouze se zaškolením' (např. mixážní pult, výčep) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-024** (Sklad, půjčovna & klubovny) Návody k obsluze (PDF nebo odkaz) přímo na kartě vybavení — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-025** (Sklad, půjčovna & klubovny) Rezervace vybavení přímo z detailu plánované akce Pupenu — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-026** (Sklad, půjčovna & klubovny) Přehled 'Co je právě venku / po termínu vrácení' na dashboardu správce — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-027** (Sklad, půjčovna & klubovny) Hromadné vyzvednutí a vrácení (košík půjčovny – půjčím si 8 věcí najednou na 1 protokol) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-028** (Sklad, půjčovna & klubovny) Evidence majetku ve vlastnictví FAPPZ vs. ve vlastnictví spolku Pupen — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-029** (Sklad, půjčovna & klubovny) Sekce 'Nákupní seznam / Wishlist vybavení' (co by měl spolek dokoupit) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-031** (Sklad, půjčovna & klubovny) Záznam úklidu a kontroly klubovny po akci (krátký checklist s fotkou) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-032** (Sklad, půjčovna & klubovny) Evidence deskových her a knih v klubovně s možností krátkodobého zapůjčení — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-033** (Sklad, půjčovna & klubovny) Možnost nahlásit 'V klubovně došlo kafe / papír / mýdlo' jedním klikem — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-034** (Sklad, půjčovna & klubovny) Katalog cizího vypůjčeného vybavení (co si Pupen půjčil od jiných spolků/fakulty a musí vrátit) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-035** (Sklad, půjčovna & klubovny) Automatický výpočet poplatku za půjčovné (pokud je pro externisty zpoplatněno) + QR platba — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-036** (Sklad, půjčovna & klubovny) Skladové lokace do detailu (např. 'A51 – Regál B – Bedna 3') — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-037** (Sklad, půjčovna & klubovny) Možnost označit položku jako 'Veřejně viditelná v půjčovně' vs. 'Pouze interní sklad' — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-038** (Sklad, půjčovna & klubovny) Evidence nákladů na opravy a údržbu jednotlivých položek v čase — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-039** (Sklad, půjčovna & klubovny) Upozornění před akcí: 'Nezapomeň vyzvednout rezervované vybavení ze skladu A51' — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-040** (Sklad, půjčovna & klubovny) Statistika nejčastěji půjčovaného vybavení — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-041** (Sklad, půjčovna & klubovny) Možnost prodloužit výpůjčku z členského portálu (pokud není další rezervace) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-042** (Sklad, půjčovna & klubovny) Evidence propagačních předmětů a bannerů (roll-upy, vlajky, samolepky) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-043** (Sklad, půjčovna & klubovny) Vlastní PDF předávací protokol s elektronickým potvrzením v portálu — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-044** (Sklad, půjčovna & klubovny) Omezení max počtu aktivních výpůjček na jednoho studenta — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-045** (Sklad, půjčovna & klubovny) Blokace půjčovny pro uživatele s nevrácenými věcmi po termínu — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-046** (Sklad, půjčovna & klubovny) Přehled otevíracích hodin výdeje půjčovny (kdy je správce v klubovně) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-047** (Sklad, půjčovna & klubovny) Rezervace konkrétního času vyzvednutí a vrácení (sloty po 15/30 min) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-048** (Sklad, půjčovna & klubovny) Evidence sériových čísel drahé techniky (pro případ krádeže/pojištění) — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
+- `[DONE]` **INV-049** (Sklad, půjčovna & klubovny) Možnost exportovat QR štítky do tiskového PDF pro konkrétní formát samolepek — Modul Sklad & půjčovna (`033_inventory.sql`, `/pujcovna`, Admin → Sklad & půjčovna), modul výchozí skrytý.
 - `[TODO-2]` **INV-050** (Sklad, půjčovna & klubovny) Propojení zůstatku skladu merche s e-shopem (jednotný sklad) — Nový modul Sklad & půjčovna.
 - `[TODO-2]` **SHP-002** (E-shop, merch & poukazy) Systém dárkových poukazů (generování kódů, uplatnění v košíku, hlídání platnosti) — Nový modul E-shop & poukazy.
 - `[TODO-2]` **SHP-003** (E-shop, merch & poukazy) Varianty produktů (velikosti XS–XXL, barvy, střih dámský/pánský) se samostatným skladem — Nový modul E-shop & poukazy.

@@ -67,7 +67,7 @@ export default function SidebarLayout({
     }`;
 
   return (
-    <div className="min-h-screen bg-white text-black dark:bg-black dark:text-white">
+    <div className="workspace min-h-screen bg-white text-black dark:bg-black dark:text-white">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8 lg:py-8">
         <aside className="hidden lg:block">
           <nav aria-label={navLabel} className="sticky top-24 space-y-5 rounded-[2rem] border-2 border-black p-4 dark:border-white">

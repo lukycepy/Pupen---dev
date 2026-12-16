@@ -91,6 +91,7 @@ curl -fsS https://pupen.org/api/health                     # očekávej "ok"
    | `/api/cron/trustbox` | každou hodinu |
    | `/api/cron/tasks` | denně ráno (např. 7:00) |
    | `/api/cron/partners` | denně ráno (např. 7:10) |
+   | `/api/cron/inventory` | každou hodinu |
 
 4. Vypni servisní stránku v nginx a projdi `/cs`, `/en`, `/cs/prihlaseni`, `/sitemap.xml`, `/feed.xml`.
 5. Google Search Console: odešli novou `sitemap.xml`. Staré URL z v2, které v3 nemá, vrací vlastní 404.
