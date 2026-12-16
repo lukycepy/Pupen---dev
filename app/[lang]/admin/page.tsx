@@ -53,7 +53,7 @@ export default async function AdminPage({
     );
 
   // Oprávnění ke všem klíčům, které záložky používají (Admin Shell + moduly Modulu 2 a 4 + Kalendář).
-  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', 'calendar', 'tasks', 'polls', 'partners', 'trustbox', 'inventory', 'finance', 'shop', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];
+  const keys = [...ADMIN_MODULE_KEYS, 'news', 'events', 'calendar', 'tasks', 'polls', 'partners', 'trustbox', 'inventory', 'finance', 'shop', 'office', ...CONTENT_TAB_MODULES, ...MEMBER_MODULES];
   const access = Object.fromEntries(keys.map((key) => [key, effectiveAccess(session.profile, key)])) as AdminAccess;
   // Schránka důvěry (ADM-005): podněty jen pro pověřené řešitele, superadmin vidí správu řešitelů.
   let trustboxHandler = false;
@@ -78,6 +78,7 @@ export default async function AdminPage({
     inventory: access.inventory !== null,
     finance: access.finance !== null,
     shop: access.shop !== null,
+    office: access.office !== null,
     trustbox: access.trustbox !== null && (trustboxHandler || isSuperadmin),
     // Obsah & zprávy: kterýkoli modul obsahu, nebo nastavení (urgentní banner).
     content: CONTENT_TAB_MODULES.some((key) => access[key] !== null) || access.settings !== null,

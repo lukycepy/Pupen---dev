@@ -27,7 +27,7 @@ type MailOptions = {
   from?: { name: string; address: string };
   /** Povolí doručení bez SMTP účtu; jen pro jednoho příjemce. */
   allowDirect?: boolean;
-  attachments?: { filename: string; content: string; contentType: string }[];
+  attachments?: { filename: string; content: string | Buffer; contentType: string }[];
   /** Adresa pro odpověď (např. odesílatel kontaktního formuláře). */
   replyTo?: string;
 };

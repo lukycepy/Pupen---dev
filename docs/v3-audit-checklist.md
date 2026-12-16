@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `035_shop.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `036_office.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `035_shop.sql` (moduly Kalendář, Schránka dů
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 378 |
+| `[DONE]` | 420 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 406 |
+| `[TODO-2]` | 364 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí. Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -147,7 +147,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Text (i zkopírovaný z plakátu) hotový v importu Kalendáře; obrázky plakátů vyžadují OCR (zatím ne, jen self-hosted).
 - `[DONE]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Párování místností na známý seznam a kódy učeben (E 105 → E105).
 - `[DONE]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Předběžný termín (`is_tentative`, čárkovaný rámeček, v ICS STATUS:TENTATIVE).
-- `[TODO-2]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Podpis myší u předávacího protokolu (modul Sklad / Dokumenty).
+- `[DONE]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **ADM-004** (Administrace, RBAC & řízení) Obousměrná anonymní komunikace ve schránce důvěry přes tajný kód podnětu — Obousměrné vlákno přes přístupový kód (`/schranka-duvery/podnet`, kód jen ve fragmentu URL a v těle POST, v DB HMAC).
 - `[DONE]` **ADM-005** (Administrace, RBAC & řízení) Přístup ke schránce důvěry omezený jen na 1–2 pověřené osoby (ombudsman / vedení) — Obsah vidí jen 1–2 pověřené osoby (`trustbox_handlers`, limit triggerem); superadmin jen jmenuje řešitele; každé otevření podnětu v auditu bez obsahu.
 - `[DONE]` **ADM-006** (Administrace, RBAC & řízení) Přehledný admin dashboard s klíčovými metrikami (členové, nejbližší akce, úkoly, finance) — Admin dashboard (`DashboardTab`, `/api/admin/overview`).
@@ -362,49 +362,49 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **MEM-053** (Členský portál & evidence) Poznámka administrátora u profilu člena (viditelná jen vedení) — Interní poznámka vedení k profilu člena v samostatné tabulce bez politik, člen ji nikdy nevidí.
 - `[DONE]` **MEM-054** (Členský portál & evidence) Souhlas se stanovami a GDPR verzovaný s datem a IP/časovým razítkem — Souhlas se stanovami verzovaný s časem a HMAC otiskem IP (`user_consents`, verze `BYLAWS_VERSION`), vedení vidí souhlasy v detailu člena.
 - `[TODO-2]` **MEM-055** (Členský portál & evidence) Osobní roční shrnutí člena ('Pupen Wrapped') na konci akademického roku — Nový modul Gamifikace a Wrapped.
-- `[TODO-2]` **DOC-001** (Dokumenty, PDF & certifikáty) Generování PDF potvrzení o činnosti ve spolku v moderních šablonách — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-002** (Dokumenty, PDF & certifikáty) Vizuální správa a konfigurace PDF šablon přímo v admin panelu (bez editace kódu) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-003** (Dokumenty, PDF & certifikáty) Veřejná ověřovací stránka pravosti certifikátu/potvrzení přes QR kód a unikátní ID — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-004** (Dokumenty, PDF & certifikáty) Dvojjazyčné generování potvrzení a certifikátů (CZ i EN verze jedním klikem) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-005** (Dokumenty, PDF & certifikáty) Hromadné generování certifikátů pro všechny účastníky/organizátory akce (ZIP nebo rozeslání) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-006** (Dokumenty, PDF & certifikáty) Šablony smluv a plných mocí (smlouva o spolupráci, výpůjčka místností, plná moc) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-007** (Dokumenty, PDF & certifikáty) Centrální úložiště spolkových dokumentů s kategoriemi a právy přístupu (veřejné/členové/výbor) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-008** (Dokumenty, PDF & certifikáty) Verzování dokumentů (historie verzí stanov, smluv, zápisů) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-009** (Dokumenty, PDF & certifikáty) Strukturované zápisy ze schůzí a valných hromad přímo v portálu + export do PDF — Nový modul Schůze výboru (agenda, zápis, docházka); hlasování z Modulu 4 se napojí.
-- `[TODO-2]` **DOC-010** (Dokumenty, PDF & certifikáty) Elektronický podpis / schvalovací kolečko dokumentů členy výboru — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-011** (Dokumenty, PDF & certifikáty) Automatické číslování oficiálních dokumentů (např. PUP-2026-042) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-012** (Dokumenty, PDF & certifikáty) Generování předávacích protokolů pro půjčovnu vybavení do PDF — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-013** (Dokumenty, PDF & certifikáty) Generování PDF žádostí pro fakultu / ČZU (rezervace auly, podpora akce, vstup do budovy) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-014** (Dokumenty, PDF & certifikáty) Hlavičkový papír Pupenu jako znovupoužitelný layout pro libovolné PDF z adminu — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-015** (Dokumenty, PDF & certifikáty) Generování PDF výroční zprávy spolku automaticky z dat v DB (akce, členové, finance) — Reporty „Pupen v číslech“ (modul Analytika).
-- `[TODO-2]` **DOC-016** (Dokumenty, PDF & certifikáty) Možnost přidat elektronické razítko a podpis předsedkyně/místopředsedy podle oprávnění — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-017** (Dokumenty, PDF & certifikáty) Náhled PDF v prohlížeči před finálním vystavením a odesláním — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-018** (Dokumenty, PDF & certifikáty) Automatické uložení každého vygenerovaného PDF certifikátu/potvrzení do archivu člena — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-019** (Dokumenty, PDF & certifikáty) Možnost zneplatnit (revokovat) omylem vydaný certifikát — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-020** (Dokumenty, PDF & certifikáty) Šablona pro darovací smlouvu / potvrzení o daru pro sponzory — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-021** (Dokumenty, PDF & certifikáty) Generátor dárkových poukazů v PDF s unikátním kódem a věnováním — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-022** (Dokumenty, PDF & certifikáty) Fulltextové vyhledávání uvnitř nahraných PDF dokumentů (extrakce textu) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-023** (Dokumenty, PDF & certifikáty) Hlídání expirace smluv a dokumentů (např. výpůjčka klubovny, plná moc, doména) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-024** (Dokumenty, PDF & certifikáty) Možnost sdílet vybraný interní dokument externí osobě (např. děkanátu) přes časově omezený odkaz — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-025** (Dokumenty, PDF & certifikáty) Podpora proměnných (placeholders) v šablonách typu {{jmeno}}, {{obdobi}}, {{pocet_akci}} — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-026** (Dokumenty, PDF & certifikáty) Export dat z analytiky do manažerského PDF reportu s grafy — Reporty „Pupen v číslech“ (modul Analytika).
-- `[TODO-2]` **DOC-027** (Dokumenty, PDF & certifikáty) Katalog grafických podkladů (loga Pupenu v SVG/PNG, fonty, barevná paleta, šablony) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-028** (Dokumenty, PDF & certifikáty) Generování jmenovek / visaček (badges) pro organizátory a hosty do tiskového PDF (A4 mřížka) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-029** (Dokumenty, PDF & certifikáty) Generování QR letáčků na stoly (např. na hlasování, Wi-Fi, přihlášku do spolku) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-030** (Dokumenty, PDF & certifikáty) Evidence fyzické pošty ze schránky č. 20 v FAPPZ-A (naskenované dopisy a stav vyřízení) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-031** (Dokumenty, PDF & certifikáty) Podpora digitálního přidání certifikátu jedním klikem na LinkedIn ('Add to profile') — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **DOC-001** (Dokumenty, PDF & certifikáty) Generování PDF potvrzení o činnosti ve spolku v moderních šablonách — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-002** (Dokumenty, PDF & certifikáty) Vizuální správa a konfigurace PDF šablon přímo v admin panelu (bez editace kódu) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-003** (Dokumenty, PDF & certifikáty) Veřejná ověřovací stránka pravosti certifikátu/potvrzení přes QR kód a unikátní ID — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-004** (Dokumenty, PDF & certifikáty) Dvojjazyčné generování potvrzení a certifikátů (CZ i EN verze jedním klikem) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-005** (Dokumenty, PDF & certifikáty) Hromadné generování certifikátů pro všechny účastníky/organizátory akce (ZIP nebo rozeslání) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-006** (Dokumenty, PDF & certifikáty) Šablony smluv a plných mocí (smlouva o spolupráci, výpůjčka místností, plná moc) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-007** (Dokumenty, PDF & certifikáty) Centrální úložiště spolkových dokumentů s kategoriemi a právy přístupu (veřejné/členové/výbor) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-008** (Dokumenty, PDF & certifikáty) Verzování dokumentů (historie verzí stanov, smluv, zápisů) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-009** (Dokumenty, PDF & certifikáty) Strukturované zápisy ze schůzí a valných hromad přímo v portálu + export do PDF — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-010** (Dokumenty, PDF & certifikáty) Elektronický podpis / schvalovací kolečko dokumentů členy výboru — Schvalovací kolečko: prostý elektronický podpis přihlášeného člena výboru ke konkrétní verzi (ne kvalifikovaný podpis).
+- `[DONE]` **DOC-011** (Dokumenty, PDF & certifikáty) Automatické číslování oficiálních dokumentů (např. PUP-2026-042) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-012** (Dokumenty, PDF & certifikáty) Generování předávacích protokolů pro půjčovnu vybavení do PDF — Předávací protokol z půjčky v PDF s podpisem z tabletu (Tiskoviny).
+- `[DONE]` **DOC-013** (Dokumenty, PDF & certifikáty) Generování PDF žádostí pro fakultu / ČZU (rezervace auly, podpora akce, vstup do budovy) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-014** (Dokumenty, PDF & certifikáty) Hlavičkový papír Pupenu jako znovupoužitelný layout pro libovolné PDF z adminu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-015** (Dokumenty, PDF & certifikáty) Generování PDF výroční zprávy spolku automaticky z dat v DB (akce, členové, finance) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-016** (Dokumenty, PDF & certifikáty) Možnost přidat elektronické razítko a podpis předsedkyně/místopředsedy podle oprávnění — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-017** (Dokumenty, PDF & certifikáty) Náhled PDF v prohlížeči před finálním vystavením a odesláním — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-018** (Dokumenty, PDF & certifikáty) Automatické uložení každého vygenerovaného PDF certifikátu/potvrzení do archivu člena — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-019** (Dokumenty, PDF & certifikáty) Možnost zneplatnit (revokovat) omylem vydaný certifikát — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-020** (Dokumenty, PDF & certifikáty) Šablona pro darovací smlouvu / potvrzení o daru pro sponzory — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-021** (Dokumenty, PDF & certifikáty) Generátor dárkových poukazů v PDF s unikátním kódem a věnováním — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-022** (Dokumenty, PDF & certifikáty) Fulltextové vyhledávání uvnitř nahraných PDF dokumentů (extrakce textu) — Text PDF se při nahrání lokálně indexuje (unpdf); skeny bez textové vrstvy se neprohledají.
+- `[DONE]` **DOC-023** (Dokumenty, PDF & certifikáty) Hlídání expirace smluv a dokumentů (např. výpůjčka klubovny, plná moc, doména) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-024** (Dokumenty, PDF & certifikáty) Možnost sdílet vybraný interní dokument externí osobě (např. děkanátu) přes časově omezený odkaz — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-025** (Dokumenty, PDF & certifikáty) Podpora proměnných (placeholders) v šablonách typu {{jmeno}}, {{obdobi}}, {{pocet_akci}} — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-026** (Dokumenty, PDF & certifikáty) Export dat z analytiky do manažerského PDF reportu s grafy — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-027** (Dokumenty, PDF & certifikáty) Katalog grafických podkladů (loga Pupenu v SVG/PNG, fonty, barevná paleta, šablony) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-028** (Dokumenty, PDF & certifikáty) Generování jmenovek / visaček (badges) pro organizátory a hosty do tiskového PDF (A4 mřížka) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-029** (Dokumenty, PDF & certifikáty) Generování QR letáčků na stoly (např. na hlasování, Wi-Fi, přihlášku do spolku) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-030** (Dokumenty, PDF & certifikáty) Evidence fyzické pošty ze schránky č. 20 v FAPPZ-A (naskenované dopisy a stav vyřízení) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-031** (Dokumenty, PDF & certifikáty) Podpora digitálního přidání certifikátu jedním klikem na LinkedIn ('Add to profile') — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[TODO-2]` **DOC-032** (Dokumenty, PDF & certifikáty) Automatická komprese velkých PDF při nahrávání do úložiště — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-033** (Dokumenty, PDF & certifikáty) Štítkování a složková struktura dokumentů s možností křížových vazeb na akce — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-034** (Dokumenty, PDF & certifikáty) Šablona pro rozpočet a vyúčtování grantu FAPPZ/ČZU — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-035** (Dokumenty, PDF & certifikáty) Kontrolní seznam (checklist) povinných příloh u smluv a žádostí — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-036** (Dokumenty, PDF & certifikáty) Komentáře a připomínkování k pracovním verzím dokumentů v adminu — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-037** (Dokumenty, PDF & certifikáty) Export libovolného zápisu ze schůze rovnou do úkolů pro konkrétní lidi — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **DOC-033** (Dokumenty, PDF & certifikáty) Štítkování a složková struktura dokumentů s možností křížových vazeb na akce — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-034** (Dokumenty, PDF & certifikáty) Šablona pro rozpočet a vyúčtování grantu FAPPZ/ČZU — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-035** (Dokumenty, PDF & certifikáty) Kontrolní seznam (checklist) povinných příloh u smluv a žádostí — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-036** (Dokumenty, PDF & certifikáty) Komentáře a připomínkování k pracovním verzím dokumentů v adminu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-037** (Dokumenty, PDF & certifikáty) Export libovolného zápisu ze schůze rovnou do úkolů pro konkrétní lidi — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[TODO-2]` **DOC-038** (Dokumenty, PDF & certifikáty) Ochrana citlivých PDF heslem při exportu (volitelně) — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-039** (Dokumenty, PDF & certifikáty) Audit log: kdo si který interní dokument stáhl nebo vytiskl — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-040** (Dokumenty, PDF & certifikáty) Šablona čestného prohlášení / bezinfekčnosti / souhlasu pro účastníky akcí — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-042** (Dokumenty, PDF & certifikáty) Přehled všech vystavených potvrzení a certifikátů s filtrem podle roku a osoby — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-043** (Dokumenty, PDF & certifikáty) Šablona děkovného listu pro partnery, přednášející a fakultu — Nový modul Dokumenty, PDF & certifikáty.
-- `[TODO-2]` **DOC-045** (Dokumenty, PDF & certifikáty) Možnost přiložit ke každému dokumentu datum platnosti a zodpovědnou osobu — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **DOC-039** (Dokumenty, PDF & certifikáty) Audit log: kdo si který interní dokument stáhl nebo vytiskl — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-040** (Dokumenty, PDF & certifikáty) Šablona čestného prohlášení / bezinfekčnosti / souhlasu pro účastníky akcí — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-042** (Dokumenty, PDF & certifikáty) Přehled všech vystavených potvrzení a certifikátů s filtrem podle roku a osoby — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-043** (Dokumenty, PDF & certifikáty) Šablona děkovného listu pro partnery, přednášející a fakultu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
+- `[DONE]` **DOC-045** (Dokumenty, PDF & certifikáty) Možnost přiložit ke každému dokumentu datum platnosti a zodpovědnou osobu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **ADM-001** (Administrace, RBAC & řízení) Granulární systém rolí a oprávnění (RBAC) v administraci — RBAC member / moderator / admin / superadmin + `module_permissions`.
 - `[TODO-2]` **ADM-002** (Administrace, RBAC & řízení) Centrální notifikační centrum v portálu (zvoneček s nepřečtenými událostmi) — Nový modul Notifikace, komentáře a @zmínky.
 - `[TODO-2]` **ADM-042** (Administrace, RBAC & řízení) Zobrazení aktivních uživatelů / editorů na stejné stránce (prevence přepsání dat) — Nový modul Notifikace, komentáře a @zmínky.
