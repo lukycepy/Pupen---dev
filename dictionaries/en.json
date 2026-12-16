@@ -5410,7 +5410,11 @@
       "watchText": "{name} is back in stock: {url}",
       "lowSubject": "Pupen shop: stock running low"
     },
-    "left": "{n} pcs left"
+    "left": "{n} pcs left",
+    "addTickets": "Add event tickets",
+    "ticketsHint": "One per event, for the buyer e-mail. Paid together with the order.",
+    "ticketsMissed": "Some ticket could not be added (sold out or you already have it). Check registration on the event page.",
+    "ticket": "Ticket"
   },
   "officePage": {
     "verifyTitle": "Verify a document",
@@ -6065,6 +6069,7 @@
     "point": "Pickup point",
     "packet": "parcel",
     "choosePoint": "Send via Packeta (+{price} CZK)",
-    "changePoint": "Change pickup point"
+    "changePoint": "Change pickup point",
+    "inOrder": "Paid together with your shop order"
   }
 }

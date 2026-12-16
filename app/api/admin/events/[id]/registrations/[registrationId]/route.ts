@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { shopOrderToken } from '@/lib/shop-tickets';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
@@ -68,6 +69,8 @@ export async function PATCH(req: Request, { params }: Params) {
     if (!current) return jsonError('not_found', 404);
     const row = current as Row;
     if (row.anonymized_at) return jsonError('invalid_status', 409);
+    // Vstupenka z e-shopu se platí a potvrzuje přes objednávku.
+    if (parsed.data.action === 'mark_paid' && (await shopOrderToken(registrationId))) return jsonError('conflict', 409);
     const update = transition(action, row);
     if (!update) return jsonError('invalid_status', 409);
 

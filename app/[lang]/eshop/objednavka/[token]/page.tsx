@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kódy jsou lokálně vygenerované data URI */
+import { orderTickets } from '@/lib/shop-tickets';
 import { cardEnabled, paymentsConfig } from '@/lib/payments-server';
 import { packetaWidgetKey } from '@/lib/packeta';
 import PacketaPicker from '@/app/components/payments/PacketaPicker';
@@ -20,7 +21,8 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false }, referrer: 'no-referrer' };
 
 /** Stav objednávky, QR platba (SHP-009), QR k výdeji (SHP-013) a doklad o nákupu (SHP-014); tajný token v adrese. */
-export default async function OrderPage({ params }: { params: Promise<{ lang: string; token: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ lang: string; token: string }>; searchParams: Promise<{ missed?: string }> }) {
+  const { missed } = await searchParams;
   const { lang: raw, token } = await params;
   const lang = normalizeLocale(raw);
   if (!ORDER_TOKEN_RE.test(token)) notFound();
@@ -42,6 +44,7 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
     db.from('shop_orders').select('shipping_czk, packeta_point_name, packet_id').eq('id', order.id).maybeSingle().then((r) => r.data),
   ]);
   const dict = (await getDictionary(lang)).paymentsPage;
+  const tickets = await orderTickets(order.id);
   const ids = order.items.map((i) => i.product_id).filter(Boolean) as string[];
   const digital = paid && ids.length ? ((await db.from('shop_products').select('id, name_cs').in('id', ids).not('digital_path', 'is', null)).data ?? []) : [];
   const vouchers = paid ? ((await db.from('shop_codes').select('code, balance').eq('order_id', order.id).eq('active', true)).data ?? []) : [];
@@ -52,6 +55,12 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
       <p className="font-bold">
         {t.statuses[order.status]} · {new Date(order.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}
       </p>
+      {missed ? <p role="alert" className="rounded-xl border-2 border-red-700 p-3 text-sm font-bold text-red-700 dark:border-red-400 dark:text-red-400">{t.ticketsMissed}</p> : null}
+      {tickets.map((ticket) => (
+        <Link key={ticket.id} href={`/${lang}/vstupenka/${ticket.ticket_token}`} className="block font-bold underline">
+          {t.ticket}: {lang === 'en' ? ticket.event.title_en || ticket.event.title_cs : ticket.event.title_cs} · {Number(ticket.amount_czk)} Kč{ticket.status === 'cancelled' ? ` · ${t.statuses.cancelled}` : ''}
+        </Link>
+      ))}
       <table className="w-full border-2 border-black text-sm dark:border-white">
         <tbody>
           {order.items.map((i) => (

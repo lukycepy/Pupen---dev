@@ -17,6 +17,7 @@ import { getSupabase } from '@/lib/supabase';
 
 type Catalog = {
   open: boolean; closed_cs: string; closed_en: string; pickup_location: string; pickup_slots: string[]; isMember: boolean;
+  events: { id: string; title_cs: string; title_en: string; starts_at: string; price_czk: number; price_member_czk: number | null }[];
   products: Product[]; variants: Pick<Variant, 'id' | 'product_id' | 'label' | 'stock'>[];
   designs: { id: string; title: string; image: string; votes: number; mine: boolean }[];
 };
@@ -40,6 +41,7 @@ export default function Store() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
+  const [tickets, setTickets] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -84,13 +86,13 @@ export default function Store() {
     const res = await fetch('/api/shop', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-      body: JSON.stringify({ name: text('name'), email: text('email'), payment: text('payment'), note: text('note'), pickup_slot: text('pickup_slot'), coupon: text('coupon'), voucher: text('voucher'), website: String(f.get('website') ?? ''), tip: Number(f.get('tip') ? 50 : 0), terms: f.get('terms') === 'on', items: lines }),
+      body: JSON.stringify({ name: text('name'), email: text('email'), payment: text('payment'), note: text('note'), pickup_slot: text('pickup_slot'), coupon: text('coupon'), voucher: text('voucher'), website: String(f.get('website') ?? ''), tip: Number(f.get('tip') ? 50 : 0), terms: f.get('terms') === 'on', items: lines, tickets, lang }),
     }).catch(() => null);
     setBusy(false);
     if (res?.ok) {
-      const { token } = (await res.json()) as { token: string };
+      const { token, missed } = (await res.json()) as { token: string; missed?: number };
       update([]);
-      router.push(`/${lang}/eshop/objednavka/${token}`);
+      router.push(`/${lang}/eshop/objednavka/${token}${missed ? `?missed=${missed}` : ''}`);
       return;
     }
     const code = ((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? 'generic';
@@ -149,6 +151,18 @@ export default function Store() {
             <button key={p.id} type="button" className={smallButtonClass} onClick={() => setOpen(p.id)}>{fmt(t.goesWith, { name: name(p) })}</button>
           ))}
           <form onSubmit={submit} className="space-y-3">
+            {data.events.length ? (
+              <fieldset className="space-y-1 text-sm font-bold">
+                <legend>{t.addTickets}</legend>
+                {data.events.map((ev) => (
+                  <label key={ev.id} className="flex items-center gap-2">
+                    <input type="checkbox" className="h-5 w-5" checked={tickets.includes(ev.id)} onChange={(e) => setTickets(e.target.checked ? [...tickets, ev.id].slice(0, 5) : tickets.filter((x) => x !== ev.id))} />
+                    {lang === 'en' ? ev.title_en || ev.title_cs : ev.title_cs} · {new Date(ev.starts_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')} · {data.isMember && ev.price_member_czk !== null ? ev.price_member_czk : ev.price_czk} Kč
+                  </label>
+                ))}
+                <p className="text-xs font-medium">{t.ticketsHint}</p>
+              </fieldset>
+            ) : null}
             <label className={labelClass}>{t.name}<input name="name" required minLength={2} maxLength={120} autoComplete="name" className={inputClass} /></label>
             <label className={labelClass}>{t.email}<input name="email" type="email" required maxLength={200} defaultValue={user?.email ?? ''} autoComplete="email" className={inputClass} /></label>
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />

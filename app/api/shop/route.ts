@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { addTickets, cartEvents } from '@/lib/shop-tickets';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
         pickup_slots: config.pickup_slots,
         isMember: visitor.isMember,
         products: products.data,
+        events: await cartEvents(),
         variants: linked,
         designs: (designs.data ?? []).map((d) => ({ ...d, votes: (votes.data ?? []).filter((v) => v.design_id === d.id).length, mine: (votes.data ?? []).some((v) => v.design_id === d.id && v.user_id === visitor.ctx?.user.id) })),
       },
@@ -72,6 +74,8 @@ const Body = z
     voucher: code,
     terms: z.literal(true),
     website: z.string().max(0).optional(),
+    tickets: z.array(uuidSchema).max(5).optional(),
+    lang: z.enum(['cs', 'en']).optional(),
     items: z
       .array(z.object({ product_id: uuidSchema, qty: z.number().int().min(1).max(100), variants: z.array(uuidSchema).max(10), amount: z.number().int().min(100).max(5000).optional(), recipient: z.string().trim().max(120).optional(), message: z.string().trim().max(500).optional() }).strict())
       .min(1)
@@ -89,7 +93,7 @@ export async function POST(req: Request) {
     if (!config.open) return jsonError('shop_closed', 409);
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
-    const { terms: _terms, website: _website, ...order } = parsed.data;
+    const { terms: _terms, website: _website, tickets = [], lang = 'cs', ...order } = parsed.data;
     void _terms;
     void _website;
     const db = getServerSupabase();
@@ -99,13 +103,15 @@ export async function POST(req: Request) {
       if (known) return jsonError(known, 409);
       throw error;
     }
+    // Vstupenky se připojí dřív, než odejde e-mail s částkou k zaplacení.
+    const missed = await addTickets({ id: id as string, name: order.name, email: order.email }, tickets, { userId: visitor.ctx?.user.id ?? null, isMember: visitor.isMember }, lang);
     const [created] = await loadOrders({ id: id as string });
     await mailOrder(created, 'created');
     if (config.admin_emails.length) {
       const { shopPage } = await (await import('@/lib/get-dictionary')).getDictionary('cs');
       await sendMail({ to: config.admin_emails, subject: fmt(shopPage.mail.adminSubject, { number: created.number }), text: fmt(shopPage.mail.total, { total: created.total, number: created.number }) }).catch((e) => console.error('[shop] e-mail správci:', e instanceof Error ? e.message : e));
     }
-    return NextResponse.json({ token: created.token }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ token: created.token, missed }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('[shop]', error instanceof Error ? error.message : error);
     return jsonError('server_error', 500);

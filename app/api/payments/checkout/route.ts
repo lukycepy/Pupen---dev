@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { shopOrderToken } from '@/lib/shop-tickets';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { readJson } from '@/lib/admin-content-server';
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     } else {
       const { data } = await db.from('event_registrations').select('id, amount_czk, status, payment_status, event:events!inner(title_cs)').eq('ticket_token', token).maybeSingle();
       const amount = Math.round(Number(data?.amount_czk) || 0);
-      if (data?.status === 'pending_payment' && data.payment_status === 'unpaid' && amount > 0) target = { id: data.id, amount, label: `Pupen – ${(data.event as unknown as { title_cs: string }).title_cs}`, path: `vstupenka/${token}` };
+      if (data && !(await shopOrderToken(data.id)) && data.status === 'pending_payment' && data.payment_status === 'unpaid' && amount > 0) target = { id: data.id, amount, label: `Pupen – ${(data.event as unknown as { title_cs: string }).title_cs}`, path: `vstupenka/${token}` };
     }
     if (!target) return jsonError('conflict', 409);
 

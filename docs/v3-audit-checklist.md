@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `052_passkeys.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `052_passkeys.sql` (moduly Kalendář, Schránka
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 759 |
+| `[DONE]` | 760 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 25 |
+| `[TODO-2]` | 24 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: SHP-019, hesla na PDF, zásahy do serveru a zálohy, vývojářské a provozní položky; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: hesla na PDF (knihovna `@cantoo/pdf-lib`), zásahy do serveru a zálohy (na serveru chybí `pg_dump` v PATH), data ČZU a rozhodnutí správce; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -471,7 +471,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SHP-016** (E-shop, merch & poukazy) Funkce 'Hlídací pes' (upozorni mě e-mailem, až bude velikost M zase skladem) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-017** (E-shop, merch & poukazy) Balíčky produktů (Bundles – např. 'Prvácký balíček': mikina + placka + taška levněji) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-018** (E-shop, merch & poukazy) Limitované edice s odpočtem času nebo zbývajících kusů — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
-- `[TODO-2]` **SHP-019** (E-shop, merch & poukazy) Prodej vstupenek na akce a merche v jednom společném košíku — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-019** (E-shop, merch & poukazy) Prodej vstupenek na akce a merche v jednom společném košíku — Při objednávce merche jde přidat vstupenky (jen placené veřejné akce bez vlastních otázek, pravidel a lhůty splatnosti; jedna na akci, na e-mail kupujícího). Samotná vstupenka se dál kupuje přes přihlášku akce. Proti databázi neověřeno.
 - `[DONE]` **SHP-020** (E-shop, merch & poukazy) POS (Pokladní režim) pro tablet/mobil při prodeji merche přímo na stánku na akci — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-021** (E-shop, merch & poukazy) Automatické storno nezaplacené objednávky po X dnech s vrácením kusů na sklad — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-022** (E-shop, merch & poukazy) Správa vratek a výměn velikostí v adminu e-shopu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.

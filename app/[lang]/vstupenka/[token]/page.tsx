@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kódy jsou lokálně vygenerované data URI */
+import { shopOrderToken } from '@/lib/shop-tickets';
 import { cardEnabled } from '@/lib/payments-server';
 import CardPayButton from '@/app/components/payments/CardPayButton';
 import { walletLink } from '@/lib/wallet';
@@ -72,7 +73,8 @@ export default async function TicketPage({ params }: Props) {
   const walletUrl = valid ? walletLink({ kind: 'ticket', id: `ticket_${ticket.id}`, title: ticket.event.title_cs, subtitle: 'Vstupenka', barcode: ticket.ticket_token }, getPublicBaseUrl()) : null;
   const canUpload = valid && new Date(ticket.event.starts_at) < new Date() && !!(await visibleShowcase());
   const needsPayment = ticket.status === 'pending_payment' && ticket.amount_czk > 0;
-  const card = needsPayment && (await cardEnabled());
+  const shopOrder = needsPayment ? await shopOrderToken(ticket.id) : null;
+  const card = needsPayment && !shopOrder && (await cardEnabled());
   const mustConfirm = !!ticket.confirm_by && !ticket.confirmed_at && ticket.status !== 'cancelled' && ticket.status !== 'waitlist' && ticket.payment_status !== 'paid' && isFuture(ticket.confirm_by);
   const askFeedback = valid && event.feedback_enabled && started && !(await hasEventFeedback(ticket.id).catch(() => true));
   const iban = event.payment_iban && isValidIban(event.payment_iban) ? event.payment_iban : null;
@@ -215,7 +217,9 @@ export default async function TicketPage({ params }: Props) {
               {t.payTitle}
             </h2>
             {card ? <CardPayButton kind="registration" token={ticket.ticket_token} lang={lang} label={dict.paymentsPage.payCard} error={dict.paymentsPage.error} /> : null}
-            {iban ? (
+            {shopOrder ? (
+              <Link href={`/${lang}/eshop/objednavka/${shopOrder}`} className="block font-bold text-black underline dark:text-white">{dict.paymentsPage.inOrder}</Link>
+            ) : iban ? (
               <div className="grid gap-6 sm:grid-cols-[14rem_1fr] sm:items-center">
                 {paymentQr ? <img src={paymentQr} alt={t.payQrAlt} width={224} height={224} className="mx-auto w-full max-w-[14rem] rounded-2xl border-2 border-black bg-white p-2 dark:border-white" /> : null}
                 <dl className="space-y-3">

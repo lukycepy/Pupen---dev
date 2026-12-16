@@ -122,6 +122,7 @@ Bez výslovného pokynu nespouštěj `next build`, `git commit`/`push` ani resta
 - AI média (migrace `050_ai_media.sql`): `lib/ai-media.ts` (obrázek, zvuk, generování, vektory; každá schopnost jen s nastaveným modelem), `lib/ai-search.ts` (pgvector `ai_embeddings`, záloha slovní shoda), API `/api/admin/ai/media`, sekce `tabs/AiMedia.tsx`.
 - Platby (migrace `051_payments.sql`, vypnuté v `payments.config`): Stripe Checkout `lib/payments(-server).ts`, API `/api/payments/{checkout,webhook}`, `/api/admin/payments`; částku určuje DB, neshoda = `unmatched`. Zásilkovna `lib/packeta.ts`, panel `tabs/PaymentsPanel.tsx`.
 - Passkeys (migrace `052_passkeys.sql`, metoda `passkeys` výchozí vypnutá): `/api/auth/passkey`, přihlášení přes jednorázový token Supabase, správa `PasskeyPanel` na ochraně údajů. RP ID = hostitel z `NEXT_PUBLIC_SITE_URL`.
+- Vstupenky v košíku (migrace `053_shop_tickets.sql`): `lib/shop-tickets.ts`, jen placené veřejné akce bez vlastních otázek, pravidel a lhůty splatnosti; stav vstupenek řídí triggery podle objednávky.
 - `supabase/migrations/002_auth_rbac.sql`: `profiles.role` / `is_active` / `username` (staré `is_admin` / `is_superadmin` převedeny na roli a odstraněny), pojistka posledního superadmina, `admin_audit_logs` (`actor_type` user/system, `old_value` / `new_value`), `user_consents`, výchozí `site_settings`.
 
 ## Postup pro nový modul

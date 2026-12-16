@@ -5410,7 +5410,11 @@
       "watchText": "{name} je zase skladem: {url}",
       "lowSubject": "Pupen e-shop: dochází sklad"
     },
-    "left": "Zbývá {n} ks"
+    "left": "Zbývá {n} ks",
+    "addTickets": "Přidat vstupenky na akce",
+    "ticketsHint": "Na e-mail kupujícího, jedna na akci. Zaplatíš je společně s objednávkou.",
+    "ticketsMissed": "Některou vstupenku se nepodařilo přidat (obsazeno nebo už ji máš). Zkontroluj přihlášku na stránce akce.",
+    "ticket": "Vstupenka"
   },
   "officePage": {
     "verifyTitle": "Ověření pravosti dokumentu",
@@ -6065,6 +6069,7 @@
     "point": "Výdejní místo",
     "packet": "zásilka",
     "choosePoint": "Poslat Zásilkovnou (+{price} Kč)",
-    "changePoint": "Změnit výdejní místo"
+    "changePoint": "Změnit výdejní místo",
+    "inOrder": "Platí se společně s objednávkou v e-shopu"
   }
 }

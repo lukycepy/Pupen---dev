@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { mailPaidTickets } from '@/lib/shop-tickets';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
@@ -71,6 +72,7 @@ export async function markOrderPaid(id: string): Promise<boolean> {
   if (!data?.length) return false;
   const [order] = await loadOrders({ id });
   await issueVouchers(order);
+  await mailPaidTickets(id);
   if (order.channel === 'web') await mailOrder(order, 'paid');
   return true;
 }
