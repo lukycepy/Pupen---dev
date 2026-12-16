@@ -12,6 +12,7 @@
     "admin:create-superadmin": "node \"Ostatní/scripts/admin/create-superadmin.mjs\"",
     "db:migrate": "node \"Ostatní/scripts/db/migrate.js\"",
     "db:types": "node \"Ostatní/scripts/db/gen-types.js\"",
+    "roadmap:issues": "node \"Ostatní/scripts/roadmap-issues.mjs\"",
     "prepare": "git config core.hooksPath .githooks || true",
     "db:migrate:staging": "node \"Ostatní/scripts/db/migrate.js\" --env staging",
     "db:migrate:prod": "node \"Ostatní/scripts/db/migrate.js\" --env prod",

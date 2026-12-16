@@ -1,0 +1,31 @@
+# DEV-031: jednou za měsíc založí úkol na úklid a aktualizace; jde spustit i ručně.
+name: Měsíční údržba
+on:
+  schedule:
+    - cron: '0 7 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Přehled zastaralých balíčků a založení úkolu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "- [ ] projít a smazat mrtvý kód"
+            echo "- [ ] aktualizovat balíčky (níže) a spustit testy"
+            echo "- [ ] zkontrolovat obnovu zálohy"
+            echo
+            echo '```'
+            npm outdated || true
+            echo '```'
+          } > body.md
+          gh issue create --title "Údržba $(date +%Y-%m)" --body-file body.md

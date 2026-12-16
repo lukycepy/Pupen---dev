@@ -10,9 +10,9 @@ Stav k 16. 12. 2026, po migraci `052_passkeys.sql` (moduly Kalendář, Schránka
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 756 |
+| `[DONE]` | 759 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 28 |
+| `[TODO-2]` | 25 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
@@ -791,13 +791,13 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — Automatická kontrola přístupnosti axe-core (WCAG 2.0/2.1 A + AA) v Playwright testu `a11y-axe.spec.ts` pro veřejné stránky ve světlém i tmavém režimu, běží v CI (`playwright.yml`).
 - `[DONE]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Strict režim byl zapnutý; `.githooks/pre-commit` pouští tsc a lint (bez Prettier, aby se nepřeformátoval celý repozitář).
-- `[TODO-2]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Workflow `maintenance.yml` založí 1. den v měsíci issue s přehledem zastaralých balíčků.
 - `[DONE]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-034** (Analytika, výkon & vývoj) A/B testování layoutu nebo CTA tlačítek na homepage (např. nábor členů vs. nejbližší akce) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[TODO-2]` **DEV-035** (Analytika, výkon & vývoj) Open-source zveřejnění části kódu (nebo celého jádra webu pod MIT licencí) jako vizitka Pupenu a tvého CV — Vývoj, analytika a infrastruktura.
 - `[TODO-2]` **DEV-036** (Analytika, výkon & vývoj) Multi-tenant / šablonovatelná příprava, kdyby podobný portál chtěl časem jiný spolek na ČZU — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-037** (Analytika, výkon & vývoj) Mobilní testování na reálných zařízeních (iOS Safari + Android Chrome) jako povinný krok před releasem — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-037** (Analytika, výkon & vývoj) Mobilní testování na reálných zařízeních (iOS Safari + Android Chrome) jako povinný krok před releasem — Povinný ruční krok popsán v `docs/release-checklist.md`; testování na zařízeních zůstává na lidech.
 - `[DONE]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
@@ -807,7 +807,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
-- `[TODO-2]` **DEV-047** (Analytika, výkon & vývoj) Využití GitHub Issues / Projects jako zrcadla roadmapy pro snadné zapojení dalších studentů-vývojářů — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-047** (Analytika, výkon & vývoj) Využití GitHub Issues / Projects jako zrcadla roadmapy pro snadné zapojení dalších studentů-vývojářů — `npm run roadmap:issues` vypíše nehotové položky; s `-- --create` je založí jako issues (spouští se ručně).
 - `[TODO-2]` **DEV-048** (Analytika, výkon & vývoj) Jednoduchý lokální dev setup přes `docker compose up` na 1 příkaz — Vývoj, analytika a infrastruktura.
 - `[DONE]` **DEV-049** (Analytika, výkon & vývoj) Pravidlo 'Každý nový modul musí mít svého vlastníka ve výboru, který ho bude reálně používat' — Vlastníka modulu lze nastavit v Analytice; dodržování je organizační pravidlo.
 - `[DONE]` **DEV-050** (Analytika, výkon & vývoj) Pravidelná pololetní revize funkcí webu ('Co používáme, co zrušit, co zjednodušit') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
