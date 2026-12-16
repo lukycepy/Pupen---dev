@@ -65,6 +65,7 @@ export type AdminRegistration = {
   created_at: string;
   seats: number;
   guest_names: string | null;
+  team_name?: string | null;
   photo_consent: boolean | null;
   discount_czk: number;
   confirm_by: string | null;
@@ -73,7 +74,7 @@ export type AdminRegistration = {
 };
 
 export const ADMIN_REGISTRATION_COLUMNS =
-  'id, event_id, user_id, full_name, email, phone, custom_answers, status, payment_status, amount_czk, variable_symbol, lang, promoted_at, paid_at, cancelled_at, checked_in_at, gdpr_consent_at, anonymized_at, created_at, seats, guest_names, photo_consent, discount_czk, confirm_by, confirmed_at, refund_due_czk';
+  'id, event_id, user_id, team_name, full_name, email, phone, custom_answers, status, payment_status, amount_czk, variable_symbol, lang, promoted_at, paid_at, cancelled_at, checked_in_at, gdpr_consent_at, anonymized_at, created_at, seats, guest_names, photo_consent, discount_czk, confirm_by, confirmed_at, refund_due_czk';
 
 export type RegistrationCounts = { confirmed: number; pending_payment: number; waitlist: number; cancelled: number; checked_in: number; total: number; seats: number };
 
@@ -219,6 +220,8 @@ export type RegistrationRules = {
   email_domains?: string[];
   /** EVT-040: nejvýš tolik doprovodných osob (0–5). */
   max_guests?: number;
+  /** EVT-009: týmové přihlášky (kapitán + členové). */
+  team?: { min: number; max: number };
   /** EVT-041: povinný souhlas s focením a natáčením. */
   require_photo_consent?: boolean;
   /** EVT-019: registrace jen s platným kódem. */
@@ -248,6 +251,12 @@ export function normalizeRules(raw: unknown): RegistrationRules {
   }
   const guests = int(r.max_guests, 1, GUESTS_MAX);
   if (guests) out.max_guests = guests;
+  const team = obj(r.team);
+  const teamMax = int(team.max, 2, GUESTS_MAX + 1);
+  if (teamMax) {
+    out.team = { min: int(team.min, 2, teamMax) ?? 2, max: teamMax };
+    out.max_guests = teamMax - 1;
+  }
   if (r.require_photo_consent === true) out.require_photo_consent = true;
   if (r.require_code === true) out.require_code = true;
   const confirm = int(r.confirm_hours, 1, 720);

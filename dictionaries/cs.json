@@ -549,7 +549,8 @@
       "permissions_revoked": "Ukončení delegace",
       "permissions_role_saved": "Úprava vlastní role",
       "permissions_role_deleted": "Smazání vlastní role",
-      "permissions_role_assigned": "Přiřazení vlastní role"
+      "permissions_role_assigned": "Přiřazení vlastní role",
+      "event_program_updated": "Úprava programu akce"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -1239,7 +1240,10 @@
       "outdoor": "Venkovní akce",
       "outdoorHint": "Na detailu se ukáže předpověď počasí z Open-Meteo (vyžaduje GPS u místa konání, odesílají se jen souřadnice).",
       "feedbackEnabled": "Dotazník zpětné vazby",
-      "feedbackHint": "Den po skončení akce přijde účastníkům e-mail s odkazem na dotazník na vstupence."
+      "feedbackHint": "Den po skončení akce přijde účastníkům e-mail s odkazem na dotazník na vstupence.",
+      "teamMin": "Tým: nejméně členů",
+      "teamMax": "Tým: nejvíce členů",
+      "teamHint": "Vyplněním se zapnou týmové přihlášky (včetně kapitána, nejvýš 6); doprovod se pak nepoužije."
     },
     "checkIn": {
       "metaTitle": "Check-in čtečka",
@@ -2124,6 +2128,25 @@
       "endsAt": "Do",
       "note": "Poznámka",
       "revoke": "Ukončit"
+    },
+    "eventProgram": {
+      "title": "Program po blocích",
+      "hint": "Harmonogram se ukáže na stránce akce. U bloků s přihláškami se účastníci hlásí ze vstupenky.",
+      "empty": "Zatím bez programu.",
+      "add": "Přidat blok",
+      "edit": "Upravit",
+      "remove": "Smazat",
+      "confirmRemove": "Smazat blok i jeho přihlášky?",
+      "titleCs": "Název (česky)",
+      "titleEn": "Název (anglicky)",
+      "startsAt": "Začátek",
+      "endsAt": "Konec",
+      "location": "Místo",
+      "signup": "Na blok se přihlašuje",
+      "capacity": "Kapacita (prázdné = bez limitu)",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "signups": "přihlášeno {taken}/{capacity}"
     }
   },
   "errorPage": {
@@ -2371,7 +2394,14 @@
       "codeInvalid": "Kód není platný, vypršel nebo je vyčerpaný.",
       "codeRequired": "Registrace vyžaduje zvací kód.",
       "photoConsent": "Souhlasím s pořizováním fotografií a videa z akce pro potřeby spolku.",
-      "photoRequired": "Bez souhlasu s focením se nelze registrovat."
+      "photoRequired": "Bez souhlasu s focením se nelze registrovat.",
+      "teamName": "Název týmu",
+      "teamMembers": "Jména členů týmu (bez tebe)",
+      "teamMembersHint": "Oddělená čárkou, {min} až {max} jmen.",
+      "teamNameError": "Vyplň název týmu.",
+      "teamSizeError": "Uveď {min} až {max} jmen dalších členů.",
+      "errorTeam": "Zkontroluj název týmu a počet členů.",
+      "errorTeamTaken": "Tým s tímto názvem už je přihlášený."
     },
     "filterLabel": "Filtr akcí",
     "dateFrom": "Od data",
@@ -2407,7 +2437,9 @@
       "sent": "Díky, dotaz jsme dostali.",
       "error": "Dotaz se nepodařilo odeslat."
     },
-    "colAttendees": "Účastníků"
+    "colAttendees": "Účastníků",
+    "program": "Program",
+    "programSignup": "přihlašuje se"
   },
   "documentsPage": {
     "metaTitle": "Dokumenty",
@@ -2603,6 +2635,22 @@
       "verified": "Účast ověřena na místě {date}.",
       "signature": "Studentský spolek Pupen, z.s.",
       "print": "Vytisknout / uložit jako PDF"
+    },
+    "blocks": {
+      "title": "Přihlášky na bloky",
+      "hint": "Bloky se nesmí časově překrývat. Přihlášku můžeš měnit do začátku bloku.",
+      "join": "Přihlásit",
+      "leave": "Odhlásit",
+      "full": "Obsazeno",
+      "taken": "{taken}/{capacity} míst",
+      "errors": {
+        "overlap": "Blok se překrývá s jiným, na který jsi přihlášený.",
+        "full": "Blok je už plný.",
+        "started": "Blok už začal.",
+        "not_allowed": "Tato registrace se na bloky hlásit nemůže.",
+        "rate_limited": "Příliš mnoho pokusů, zkus to za chvíli.",
+        "generic": "Nepodařilo se uložit."
+      }
     }
   },
   "ticketEmails": {

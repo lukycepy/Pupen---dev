@@ -10,7 +10,7 @@ import EventCard, { EventStatusBadge, eventWhen } from '@/app/components/content
 import { PageShell } from '@/app/components/content/PageIntro';
 import RichText from '@/app/components/content/RichText';
 import Notice from '@/app/components/ui/Notice';
-import { SLUG_RE, buildMapLinks, pick } from '@/lib/content';
+import { SLUG_RE, buildMapLinks, pick, formatDate } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
@@ -20,6 +20,8 @@ import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { eventJsonLd, jsonLdString } from '@/lib/seo';
 import RegistrationPanel from './RegistrationPanel';
 import QuestionForm from './QuestionForm';
+import { blocksByDay } from '@/lib/event-program';
+import { readProgram } from '@/lib/event-program-server';
 import { DEFAULT_EXTRAS, questionsOpen } from '@/lib/event-extras';
 import { readEventExtras } from '@/lib/event-extras-server';
 
@@ -69,6 +71,7 @@ export default async function EventPage(props: Props) {
   const instructions = pick(event, 'location_instructions', lang);
   const extras = (await readEventExtras([event.id])).get(event.id) ?? DEFAULT_EXTRAS;
   const recap = pick(extras, 'recap', lang);
+  const program = blocksByDay(await readProgram(event.id));
   // Sdílení a JSON-LD jen u veřejných akcí; tajný odkaz se nikdy nešíří.
   const isPublic = event.visibility === 'public';
   const base = getPublicBaseUrl();
@@ -110,6 +113,28 @@ export default async function EventPage(props: Props) {
           {isPublic ? <ShareBar url={shareUrl} title={pick(event, 'title', lang)} qr={qr} /> : null}
           {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
 
+          {program.length ? (
+            <section aria-labelledby="program" className="space-y-4 rounded-[2rem] border-2 border-black p-6 dark:border-white">
+              <h2 id="program" className="text-lg font-extrabold tracking-tight text-black dark:text-white">{t.program}</h2>
+              {program.map((day) => (
+                <div key={day.day} className="space-y-2">
+                  <h3 className="text-xs font-black uppercase tracking-[0.12em] text-green-700 dark:text-green-400">{formatDate(day.items[0].starts_at, lang, { dateStyle: 'full' })}</h3>
+                  <ol className="space-y-1">
+                    {day.items.map((b) => (
+                      <li key={b.id} className="flex flex-wrap gap-x-3 text-sm font-medium text-black dark:text-white">
+                        <span className="tabular-nums text-stone-600 dark:text-stone-400">
+                          {formatDate(b.starts_at, lang, { timeStyle: 'short' })}–{formatDate(b.ends_at, lang, { timeStyle: 'short' })}
+                        </span>
+                        <span className="font-bold">{pick(b, 'title', lang)}</span>
+                        {b.location ? <span className="text-stone-600 dark:text-stone-400">{b.location}</span> : null}
+                        {b.signup ? <span className="text-xs font-black uppercase text-green-700 dark:text-green-400">{t.programSignup}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </section>
+          ) : null}
           {event.co_organizers.length ? (
             <section aria-labelledby="co-organizers" className="rounded-[2rem] border-2 border-black p-6 dark:border-white">
               <h2 id="co-organizers" className="mb-4 text-lg font-extrabold tracking-tight text-black dark:text-white">

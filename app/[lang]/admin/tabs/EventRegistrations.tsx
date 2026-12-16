@@ -62,6 +62,8 @@ export type RegForm = {
   early_hours: string;
   email_domains: string;
   max_guests: string;
+  team_min: string;
+  team_max: string;
   photo_consent: boolean;
   require_code: boolean;
   confirm_hours: string;
@@ -110,7 +112,9 @@ export function toRegForm(e: RegSource | null): RegForm {
     payment_due_days: e?.payment_due_days ? String(e.payment_due_days) : '',
     early_hours: e?.registration_rules?.early_access_hours ? String(e.registration_rules.early_access_hours) : '',
     email_domains: (e?.registration_rules?.email_domains ?? []).join(', '),
-    max_guests: e?.registration_rules?.max_guests ? String(e.registration_rules.max_guests) : '',
+    max_guests: e?.registration_rules?.max_guests && !e.registration_rules.team ? String(e.registration_rules.max_guests) : '',
+    team_min: e?.registration_rules?.team ? String(e.registration_rules.team.min) : '',
+    team_max: e?.registration_rules?.team ? String(e.registration_rules.team.max) : '',
     photo_consent: e?.registration_rules?.require_photo_consent ?? false,
     require_code: e?.registration_rules?.require_code ?? false,
     confirm_hours: e?.registration_rules?.confirm_hours ? String(e.registration_rules.confirm_hours) : '',
@@ -136,6 +140,10 @@ function buildRules(r: RegForm): RegistrationRules {
   const domains = parseDomains(r.email_domains) ?? [];
   if (domains.length) rules.email_domains = domains;
   if (r.max_guests.trim()) rules.max_guests = Number(r.max_guests);
+  if (r.team_max.trim()) {
+    rules.team = { min: Number(r.team_min.trim() || 2), max: Number(r.team_max) };
+    rules.max_guests = rules.team.max - 1;
+  }
   if (r.photo_consent) rules.require_photo_consent = true;
   if (r.require_code) rules.require_code = true;
   if (r.confirm_hours.trim()) rules.confirm_hours = Number(r.confirm_hours);
@@ -174,6 +182,7 @@ export function validateRegForm(r: RegForm, t: { invalid: string; iban: string; 
   const intIn = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
   if (r.early_hours.trim() && !intIn(r.early_hours, 1, 720)) errors.reg_early = t.invalid;
   if (r.max_guests.trim() && !intIn(r.max_guests, 1, GUESTS_MAX)) errors.reg_guests = t.invalid;
+  if ((r.team_min.trim() || r.team_max.trim()) && !(intIn(r.team_max, 2, GUESTS_MAX + 1) && (!r.team_min.trim() || intIn(r.team_min, 2, Number(r.team_max))))) errors.reg_team = t.invalid;
   if (r.confirm_hours.trim() && !intIn(r.confirm_hours, 1, 720)) errors.reg_confirm = t.invalid;
   const domains = parseDomains(r.email_domains);
   if (domains === null) errors.reg_domains = t.invalid;
@@ -276,6 +285,8 @@ export function RegistrationSettings({ value, onChange, disabled, errors }: { va
         <div className="grid gap-5 md:grid-cols-2">
           <FormField label={t.earlyAccess} type="number" min={1} max={720} value={value.early_hours} onChange={(e) => set('early_hours', e.target.value)} disabled={disabled} hint={t.earlyAccessHint} error={errors.reg_early} />
           <FormField label={t.maxGuests} type="number" min={1} max={GUESTS_MAX} value={value.max_guests} onChange={(e) => set('max_guests', e.target.value)} disabled={disabled} hint={t.maxGuestsHint} error={errors.reg_guests} />
+          <FormField label={t.teamMin} type="number" min={2} max={GUESTS_MAX + 1} value={value.team_min} onChange={(e) => set('team_min', e.target.value)} disabled={disabled} />
+          <FormField label={t.teamMax} type="number" min={2} max={GUESTS_MAX + 1} value={value.team_max} onChange={(e) => set('team_max', e.target.value)} disabled={disabled} hint={t.teamHint} error={errors.reg_team} />
           <FormField label={t.confirmHours} type="number" min={1} max={720} value={value.confirm_hours} onChange={(e) => set('confirm_hours', e.target.value)} disabled={disabled} hint={t.confirmHoursHint} error={errors.reg_confirm} />
           <FormField label={t.emailDomains} value={value.email_domains} onChange={(e) => set('email_domains', e.target.value)} disabled={disabled} hint={t.emailDomainsHint} error={errors.reg_domains} />
         </div>
@@ -529,6 +540,7 @@ export function ParticipantsSection({ eventId }: { eventId: string }) {
                         {fmt(t.registeredAt, { date: formatDateTime(r.created_at, lang) })}
                         {r.variable_symbol ? ` · VS ${r.variable_symbol}` : ''}
                       </p>
+                      {r.team_name ? <p className="text-xs font-black text-green-700 dark:text-green-400">{r.team_name}</p> : null}
                       {r.seats > 1 ? <p className="text-xs font-bold text-stone-700 dark:text-stone-300">{fmt(t.seatsInfo, { count: r.seats })}{r.guest_names ? `: ${r.guest_names}` : ''}</p> : null}
                       {r.photo_consent !== null ? <p className="text-xs text-stone-500 dark:text-stone-400">{r.photo_consent ? t.photoYes : t.photoNo}</p> : null}
                       {Number(r.discount_czk) > 0 ? <p className="text-xs text-stone-500 dark:text-stone-400">{fmt(t.discountInfo, { amount: formatCzk(Number(r.discount_czk), lang) })}</p> : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { teamMembers, teamSizeOk } from '@/lib/event-program';
 import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { Send, Ticket, Users } from 'lucide-react';
@@ -56,6 +57,7 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
   const [consent, setConsent] = useState(false);
   const [guests, setGuests] = useState(0);
   const [guestNames, setGuestNames] = useState('');
+  const [teamName, setTeamName] = useState('');
   const [photoConsent, setPhotoConsent] = useState(false);
   const [code, setCode] = useState('');
   const [honeypot, setHoneypot] = useState('');
@@ -80,8 +82,11 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
   const rules = event.registration_rules;
   const early = memberEarlyAccess(event, signedIn);
   const effectiveWindow: RegistrationWindow = regWindow === 'not_yet' && early ? 'open' : regWindow;
-  const maxGuests = rules.max_guests ?? 0;
-  const seatsWanted = 1 + guests;
+  const team = rules.team;
+  const maxGuests = team ? 0 : (rules.max_guests ?? 0);
+  // U týmu se počet míst odvodí ze jmen členů.
+  const guestCount = team ? teamMembers(guestNames).length : guests;
+  const seatsWanted = 1 + guestCount;
   const hasMemberPrice = event.price_member_czk !== null && event.price_member_czk !== event.price_czk;
   const myPrice = signedIn && event.price_member_czk !== null ? event.price_member_czk : event.price_czk;
   const free = event.price_czk === 0 && (event.price_member_czk === null || event.price_member_czk === 0);
@@ -102,6 +107,8 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
     if (rules.require_code && !CODE_RE.test(code.trim().toUpperCase())) next.code = t.codeRequired;
     if (code.trim() && !CODE_RE.test(code.trim().toUpperCase())) next.code = t.codeInvalid;
     if (rules.require_photo_consent && !photoConsent) next.photo = t.photoRequired;
+    if (team && teamName.trim().length < 2) next.team = t.teamNameError;
+    if (team && !teamSizeOk(team, guestCount)) next.members = fmt(t.teamSizeError, { min: team.min - 1, max: team.max - 1 });
     if (!consent) next.consent = t.consentError;
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -131,8 +138,9 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
           custom_answers: custom,
           gdpr_consent: true,
           lang,
-          guests,
-          ...(guests > 0 && guestNames.trim() ? { guest_names: guestNames.trim() } : {}),
+          guests: guestCount,
+          ...(guestCount > 0 && guestNames.trim() ? { guest_names: team ? teamMembers(guestNames).join(', ') : guestNames.trim() } : {}),
+          ...(team ? { team_name: teamName.trim() } : {}),
           ...(rules.require_photo_consent ? { photo_consent: photoConsent } : {}),
           ...(code.trim() ? { code: code.trim().toUpperCase() } : {}),
           ...(privateToken ? { token: privateToken } : {}),
@@ -151,6 +159,8 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
         rate_limited: t.errorRateLimited,
         email_domain_not_allowed: fmt(t.domainError, { domains: (rules.email_domains ?? []).join(', ') }),
         too_many_guests: t.errorGuests,
+        team_invalid: t.errorTeam,
+        team_taken: t.errorTeamTaken,
         code_invalid: t.codeInvalid,
         code_required: t.codeRequired,
       };
@@ -234,6 +244,12 @@ export default function RegistrationPanel({ event, window: regWindow, stats, pri
           <FormField label={t.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={L.phone} error={errors.phone} />
 
           {rules.email_domains?.length ? <p className="text-xs font-medium text-stone-600 dark:text-stone-400">{fmt(t.domainHint, { domains: rules.email_domains.join(', ') })}</p> : null}
+          {team ? (
+            <div className="space-y-3">
+              <FormField label={t.teamName} value={teamName} onChange={(e) => setTeamName(e.target.value)} maxLength={60} required error={errors.team} />
+              <FormField label={t.teamMembers} value={guestNames} onChange={(e) => setGuestNames(e.target.value)} maxLength={500} required hint={fmt(t.teamMembersHint, { min: team.min - 1, max: team.max - 1 })} error={errors.members} />
+            </div>
+          ) : null}
           {maxGuests > 0 ? (
             <div className="space-y-3">
               <SelectAnswer

@@ -65,6 +65,7 @@ export type Ticket = {
   created_at: string;
   seats: number;
   guest_names: string | null;
+  team_name: string | null;
   confirm_by: string | null;
   confirmed_at: string | null;
   refund_due_czk: number | null;
@@ -79,7 +80,7 @@ export async function getTicketByToken(token: string): Promise<Ticket | null> {
   if (!TICKET_TOKEN_RE.test(token)) return null;
   const { data, error } = await getServerSupabase()
     .from('event_registrations')
-    .select(`id, full_name, status, payment_status, amount_czk, variable_symbol, ticket_token, lang, checked_in_at, promoted_at, created_at, seats, guest_names, confirm_by, confirmed_at, refund_due_czk, anonymized_at, event:events!inner(${TICKET_EVENT_COLUMNS})`)
+    .select(`id, full_name, status, payment_status, amount_czk, variable_symbol, ticket_token, lang, checked_in_at, promoted_at, created_at, seats, guest_names, team_name, confirm_by, confirmed_at, refund_due_czk, anonymized_at, event:events!inner(${TICKET_EVENT_COLUMNS})`)
     .eq('ticket_token', token)
     .is('anonymized_at', null)
     .maybeSingle();

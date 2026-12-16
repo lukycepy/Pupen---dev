@@ -549,7 +549,8 @@
       "permissions_revoked": "Delegation ended",
       "permissions_role_saved": "Custom role saved",
       "permissions_role_deleted": "Custom role deleted",
-      "permissions_role_assigned": "Custom role assignment"
+      "permissions_role_assigned": "Custom role assignment",
+      "event_program_updated": "Event programme updated"
     },
     "users": {
       "searchLabel": "Search users",
@@ -1239,7 +1240,10 @@
       "outdoor": "Outdoor event",
       "outdoorHint": "The detail page shows a weather forecast from Open-Meteo (needs GPS for the venue, only coordinates are sent).",
       "feedbackEnabled": "Feedback questionnaire",
-      "feedbackHint": "A day after the event, attendees get an e-mail with a link to the questionnaire on their ticket."
+      "feedbackHint": "A day after the event, attendees get an e-mail with a link to the questionnaire on their ticket.",
+      "teamMin": "Team: minimum size",
+      "teamMax": "Team: maximum size",
+      "teamHint": "Filling this turns on team registration (captain included, at most 6); guests are then ignored."
     },
     "checkIn": {
       "metaTitle": "Check-in scanner",
@@ -2124,6 +2128,25 @@
       "endsAt": "Ends",
       "note": "Note",
       "revoke": "End"
+    },
+    "eventProgram": {
+      "title": "Programme by sessions",
+      "hint": "The schedule appears on the event page. Attendees sign up for sessions from their ticket.",
+      "empty": "No programme yet.",
+      "add": "Add session",
+      "edit": "Edit",
+      "remove": "Delete",
+      "confirmRemove": "Delete the session and its sign-ups?",
+      "titleCs": "Title (Czech)",
+      "titleEn": "Title (English)",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "location": "Place",
+      "signup": "Requires sign-up",
+      "capacity": "Capacity (empty = no limit)",
+      "save": "Save",
+      "cancel": "Cancel",
+      "signups": "{taken}/{capacity} signed up"
     }
   },
   "errorPage": {
@@ -2371,7 +2394,14 @@
       "codeInvalid": "The code is invalid, expired or used up.",
       "codeRequired": "Registration requires an invitation code.",
       "photoConsent": "I agree to photos and video being taken at the event for the association’s purposes.",
-      "photoRequired": "You cannot register without the photo consent."
+      "photoRequired": "You cannot register without the photo consent.",
+      "teamName": "Team name",
+      "teamMembers": "Team member names (without you)",
+      "teamMembersHint": "Separated by commas, {min} to {max} names.",
+      "teamNameError": "Enter a team name.",
+      "teamSizeError": "Enter {min} to {max} other members.",
+      "errorTeam": "Check the team name and number of members.",
+      "errorTeamTaken": "A team with this name is already registered."
     },
     "filterLabel": "Event filter",
     "dateFrom": "From date",
@@ -2407,7 +2437,9 @@
       "sent": "Thanks, we got your question.",
       "error": "The question could not be sent."
     },
-    "colAttendees": "Attendees"
+    "colAttendees": "Attendees",
+    "program": "Programme",
+    "programSignup": "sign-up"
   },
   "documentsPage": {
     "metaTitle": "Documents",
@@ -2603,6 +2635,22 @@
       "verified": "Attendance verified on site on {date}.",
       "signature": "Studentský spolek Pupen, z.s.",
       "print": "Print / save as PDF"
+    },
+    "blocks": {
+      "title": "Session sign-up",
+      "hint": "Sessions must not overlap. You can change your choice until a session starts.",
+      "join": "Sign up",
+      "leave": "Leave",
+      "full": "Full",
+      "taken": "{taken}/{capacity} places",
+      "errors": {
+        "overlap": "This session overlaps one you signed up for.",
+        "full": "The session is full.",
+        "started": "The session has already started.",
+        "not_allowed": "This registration cannot sign up for sessions.",
+        "rate_limited": "Too many attempts, try again shortly.",
+        "generic": "Saving failed."
+      }
     }
   },
   "ticketEmails": {

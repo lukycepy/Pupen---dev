@@ -18,6 +18,8 @@ import CancelTicketButton from './CancelTicketButton';
 import ConfirmSeatButton from './ConfirmSeatButton';
 import FeedbackForm from './FeedbackForm';
 import TransferForm from './TransferForm';
+import BlockSignups from './BlockSignups';
+import { loadBlocksWithCounts } from '@/lib/event-program-server';
 import { DEFAULT_EXTRAS, canCertificate, canTransfer } from '@/lib/event-extras';
 import { loadEventExtrasAdmin } from '@/lib/event-extras-server';
 
@@ -67,6 +69,10 @@ export default async function TicketPage({ params }: Props) {
   const iban = event.payment_iban && isValidIban(event.payment_iban) ? event.payment_iban : null;
   // Potvrzení o účasti a předání vstupenky (EVT-046/047): jen se zapnutou volbou akce; chyba = vypnuto.
   const extras = await loadEventExtrasAdmin(event.id).catch(() => DEFAULT_EXTRAS);
+  const blocks =
+    ticket.status === 'confirmed' || ticket.status === 'pending_payment'
+      ? (await loadBlocksWithCounts(event.id, ticket.id).catch(() => [])).filter((b) => b.signup).map((b) => ({ ...b, started: !isFuture(b.starts_at) }))
+      : [];
 
   const qrOptions = { width: 640, margin: 2, errorCorrectionLevel: 'M' as const, color: { dark: '#000000', light: '#ffffff' } };
   const ticketQr = valid ? await QRCode.toDataURL(`${getPublicBaseUrl()}${ticketPath(lang, ticket.ticket_token)}`, qrOptions).catch(() => '') : '';
@@ -125,6 +131,7 @@ export default async function TicketPage({ params }: Props) {
                 <dt className={label}>{t.seats}</dt>
                 <dd className="font-bold text-black dark:text-white">
                   {ticket.seats}
+                  {ticket.team_name ? ` · ${ticket.team_name}` : ''}
                   {ticket.guest_names ? ` · ${ticket.guest_names}` : ''}
                 </dd>
               </div>
@@ -250,6 +257,8 @@ export default async function TicketPage({ params }: Props) {
             <CancelTicketButton token={ticket.ticket_token} paid={ticket.payment_status === 'paid'} />
           )
         ) : null}
+
+        {blocks.length ? <BlockSignups token={ticket.ticket_token} blocks={blocks} /> : null}
 
         {canCertificate(ticket, extras) ? (
           <Link href={`${ticketPath(lang, ticket.ticket_token)}/potvrzeni`} className="inline-block text-xs font-black uppercase tracking-[0.12em] text-green-700 hover:underline dark:text-green-400">

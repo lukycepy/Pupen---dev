@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `030_admin_roles_delegations.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `031_event_teams_program.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `030_admin_roles_delegations.sql` (moduly Kalend
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 240 |
-| `[TODO-1]` | 9 |
+| `[DONE]` | 243 |
+| `[TODO-1]` | 6 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývající `[TODO-1]` (9): týmové a vícedenní přihlášky (EVT-009/022/023), admin (ADM-037), plné moci (VOT-023), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
+**Kde pokračovat:** zbývající `[TODO-1]` (6): admin (ADM-037), plné moci (VOT-023), SEC-008/012, MEM-010, WEB-028 (čeká na rozhodnutí o zelené). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005).
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -65,7 +65,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-006** (Akce, přihlášky & ticketing) Časový limit pro potvrzení místa z waitlistu (např. 12 hodin, pak jde dál) — Lhůta na potvrzení místa náhradníkem (`confirm_hours`): tlačítko na vstupence, cron `events-notifications` po lhůtě místo zruší a posune dalšího.
 - `[DONE]` **EVT-007** (Akce, přihlášky & ticketing) Samoobslužné zrušení registrace účastníkem přes unikátní odkaz v e-mailu — Zrušení přes tajný odkaz vstupenky.
 - `[DONE]` **EVT-008** (Akce, přihlášky & ticketing) Vlastní dynamická pole v přihlášce pro každou akci (alergeny, velikost trička, název týmu) — Vlastní pole přihlášky.
-- `[TODO-1]` **EVT-009** (Akce, přihlášky & ticketing) Týmové přihlášky na akce (např. pub kvíz, turnaj, Karaoke dvojice) — Týmové přihlášky.
+- `[DONE]` **EVT-009** (Akce, přihlášky & ticketing) Týmové přihlášky na akce (např. pub kvíz, turnaj, Karaoke dvojice) — Týmové přihlášky (název týmu, kapitán a 1–5 členů, rozmezí velikosti u akce; výchozí vypnuté).
 - `[DONE]` **EVT-010** (Akce, přihlášky & ticketing) Generování unikátních QR vstupenek po registraci / zaplacení — QR vstupenka.
 - `[DONE]` **EVT-011** (Akce, přihlášky & ticketing) Mobilní QR čtečka (webová) pro organizátory na vstupu (check-in) — Webová QR čtečka.
 - `[DONE]` **EVT-012** (Akce, přihlášky & ticketing) Offline režim pro QR check-in na místech se slabým signálem (např. Klub B) — Offline režim čtečky: uložený seznam a fronta odbavení v prohlížeči se synchronizací po obnovení spojení. Stránka čtečky musí zůstat otevřená.
@@ -78,8 +78,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-019** (Akce, přihlášky & ticketing) Slevové / zvací kódy na akce (pro hosty, VIP, partnery, výherce soutěží) — Slevové a zvací kódy (procenta / pevná částka / zdarma, limit použití, platnost; tabulka `event_codes`, správa v editoru akce, ověření v DB funkci pod zámkem akce).
 - `[DONE]` **EVT-020** (Akce, přihlášky & ticketing) Šablony akcí (duplikování minulé akce jedním klikem) — Duplikace akce.
 - `[DONE]` **EVT-021** (Akce, přihlášky & ticketing) Opakované / sériové akce (např. pravidelné schůzky každou středu) — Série akcí.
-- `[TODO-1]` **EVT-022** (Akce, přihlášky & ticketing) Vícedenní akce s podrobným programem (harmonogram po hodinách/dnech) — Vícedenní program a přihlášky na bloky.
-- `[TODO-1]` **EVT-023** (Akce, přihlášky & ticketing) Možnost přihlášení na jednotlivé workshopy/bloky v rámci jedné velké akce — Vícedenní program a přihlášky na bloky.
+- `[DONE]` **EVT-022** (Akce, přihlášky & ticketing) Vícedenní akce s podrobným programem (harmonogram po hodinách/dnech) — Vícedenní program po blocích, zobrazený po dnech na stránce akce.
+- `[DONE]` **EVT-023** (Akce, přihlášky & ticketing) Možnost přihlášení na jednotlivé workshopy/bloky v rámci jedné velké akce — Přihlášky na jednotlivé bloky ze vstupenky s kapacitou a zákazem překryvu.
 - `[DONE]` **EVT-024** (Akce, přihlášky & ticketing) Evidence organizátorů a směn pro každou akci (kdo je na vstupu, bar, foto, úklid) — Směny organizátorů.
 - `[DONE]` **EVT-025** (Akce, přihlášky & ticketing) Checklist přípravy akce (před akcí, během akce, po akci) přímo u akce v adminu — Checklist akce.
 - `[TODO-2]` **EVT-026** (Akce, přihlášky & ticketing) Přiřazení rozpočtu a sledování nákladů/příjmů přímo na detailu akce — Rozpočet akce: modul Finance.

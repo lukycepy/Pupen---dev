@@ -37,6 +37,7 @@ import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 import EventExport from './EventExport';
 import FeedbackSection from './EventFeedback';
 import EventExtrasSection from './EventExtras';
+import EventProgramSection from './EventProgram';
 import { ParticipantsSection, RegistrationSettings, regFields, toRegForm, validateRegForm, type RegForm } from './EventRegistrations';
 
 type ListResponse = { items: AdminEvent[]; canEdit: boolean };
@@ -215,6 +216,7 @@ function EventDetail({ id, canEdit, onClose, onOpen }: { id: string; canEdit: bo
       {canEdit ? <EventExport event={item} /> : null}
       <FeedbackSection eventId={item.id} />
       <EventExtrasSection eventId={item.id} />
+      <EventProgramSection eventId={item.id} startsAt={item.starts_at} />
       <PrivateLinkSection event={item} canEdit={canEdit} />
       <QrSection event={item} />
       {canEdit ? <DuplicateSection event={item} onOpen={onOpen} /> : null}

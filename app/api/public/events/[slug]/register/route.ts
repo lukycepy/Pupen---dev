@@ -6,6 +6,7 @@ import { EMAIL_RE, SLUG_RE } from '@/lib/content';
 import { getEvent, getModuleAccess } from '@/lib/public-content';
 import { rateLimit } from '@/lib/rate-limit';
 import { CODE_RE, GUESTS_MAX, PHONE_RE, REGISTRATION_HONEYPOT, REGISTRATION_LIMITS as L, emailDomainAllowed, memberEarlyAccess, registrationWindow, validateCustomAnswers, type RegistrationStatus } from '@/lib/registrations';
+import { teamMembers, teamSizeOk } from '@/lib/event-program';
 import { loadTicketEvent, optionalUser, sendTicketMail } from '@/lib/registrations-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -27,6 +28,7 @@ const Body = z
     /** EVT-040 doprovod, EVT-041 souhlas s focením, EVT-019 kód. */
     guests: z.number().int().min(0).max(GUESTS_MAX).default(0),
     guest_names: z.string().trim().max(500).optional(),
+    team_name: z.string().trim().min(2).max(60).optional(),
     photo_consent: z.boolean().optional(),
     code: z.string().trim().toUpperCase().regex(CODE_RE).optional().or(z.literal('')),
     /** Tajný token neveřejné akce (EVT-037). */
@@ -91,6 +93,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (window === 'closed') return jsonError('registration_closed', 409);
     if (!emailDomainAllowed(body.email, rules.email_domains)) return jsonError('email_domain_not_allowed', 409);
     if (body.guests > (rules.max_guests ?? 0)) return jsonError('too_many_guests', 409);
+    // EVT-009: tým = kapitán + jmenovaní členové; název je v rámci akce jedinečný.
+    if (rules.team) {
+      const members = teamMembers(body.guest_names ?? '');
+      if (!body.team_name || members.length !== body.guests || !teamSizeOk(rules.team, body.guests)) return jsonError('team_invalid', 409);
+      const { data: taken, error: takenError } = await getServerSupabase()
+        .from('event_registrations')
+        .select('id')
+        .eq('event_id', event.id)
+        .neq('status', 'cancelled')
+        .ilike('team_name', body.team_name.replace(/[\\%_]/g, '\\$&'))
+        .limit(1);
+      if (takenError) throw takenError;
+      if (taken?.length) return jsonError('team_taken', 409);
+    }
     if (rules.require_photo_consent && body.photo_consent !== true) return jsonError('invalid_input', 400);
     if (rules.require_code && !body.code) return jsonError('code_required', 409);
 
@@ -123,6 +139,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       return jsonError(result.error, status);
     }
     if (!result.id || !result.ticket_token || !result.status) throw new Error('register_for_event: neočekávaná odpověď');
+
+    if (rules.team && body.team_name) {
+      const { error: teamError } = await supabase.from('event_registrations').update({ team_name: body.team_name }).eq('id', result.id);
+      // Souběh na stejný název: přihláška platí, organizátor ji uvidí bez názvu.
+      if (teamError) console.error('[events/register] název týmu:', teamError.message);
+    }
 
     const { data: reg, error: regError } = await supabase
       .from('event_registrations')

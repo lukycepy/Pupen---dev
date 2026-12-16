@@ -12,6 +12,7 @@ export const registrationRulesSchema = z
     early_access_hours: z.number().int().min(1).max(720).optional(),
     email_domains: z.array(z.string().trim().toLowerCase().regex(DOMAIN_RE)).max(20).optional(),
     max_guests: z.number().int().min(1).max(GUESTS_MAX).optional(),
+    team: z.object({ min: z.number().int().min(2).max(GUESTS_MAX + 1), max: z.number().int().min(2).max(GUESTS_MAX + 1) }).strict().refine((t) => t.min <= t.max).optional(),
     require_photo_consent: z.literal(true).optional(),
     require_code: z.literal(true).optional(),
     confirm_hours: z.number().int().min(1).max(720).optional(),
