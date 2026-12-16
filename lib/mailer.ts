@@ -32,6 +32,8 @@ type MailOptions = {
   replyTo?: string;
   /** Další hlavičky (List-Unsubscribe u newsletteru). */
   headers?: Record<string, string>;
+  /** Při selhání uložit do fronty k opakování (AUT-049). Nepoužívat pro jednorázové kódy. */
+  retry?: boolean;
 };
 
 async function createTransport(options: MailOptions) {
@@ -64,6 +66,17 @@ function isRejectedEnvelope(error: unknown) {
 }
 
 export async function sendMail(options: MailOptions) {
+  try {
+    await deliver(options);
+  } catch (error) {
+    if (!options.retry) throw error;
+    const { queueMail } = await import('@/lib/mail-outbox');
+    // Zařazeno do fronty = volající může pokračovat; jinak chyba jde dál.
+    if (!(await queueMail(options, error))) throw error;
+  }
+}
+
+async function deliver(options: MailOptions) {
   const transport = await createTransport(options);
   const fallbackFrom = process.env.EMAIL_FROM || process.env.SMTP_USER;
   const message = {

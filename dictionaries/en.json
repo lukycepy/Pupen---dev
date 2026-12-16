@@ -339,7 +339,8 @@
       "shop": "Shop",
       "office": "Documents & certificates",
       "newsletter": "Newsletter & PR",
-      "analytics": "Analytics & operations"
+      "analytics": "Analytics & operations",
+      "automation": "Automation"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -383,7 +384,8 @@
       "shop": "Shop",
       "office": "Documents & certificates",
       "newsletter": "Newsletter & PR",
-      "analytics": "Analytics & operations"
+      "analytics": "Analytics & operations",
+      "automation": "Automation"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -661,7 +663,10 @@
       "analytics_share": "Shared dashboard",
       "analytics_debug": "Debug logging",
       "analytics_error_clear": "Error resolved",
-      "analytics_push": "Push notification"
+      "analytics_push": "Push notification",
+      "automation_job": "Automation setting",
+      "automation_rules": "Rules updated",
+      "automation_run": "Manual job run"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3239,6 +3244,75 @@
         "doing": "in progress",
         "done": "done"
       }
+    },
+    "automation": {
+      "saved": "Saved.",
+      "failed": "The job failed.",
+      "save": "Save",
+      "remove": "Remove",
+      "add": "Add rule",
+      "nothing": "Nothing yet.",
+      "waiting": "E-mails waiting for retry",
+      "jobsTitle": "Automated jobs",
+      "jobsHint": "Everything is off until you enable it. Runs from /api/cron/automation and only when the module is visible.",
+      "rulesTitle": "Custom rules: when X happens, do Y",
+      "rulesHint": "Use {name} for the member, event or article name.",
+      "when": "When",
+      "then": "Do",
+      "text": "Task or message text",
+      "to": "E-mail recipients (comma separated)",
+      "cronTitle": "Scheduled jobs",
+      "run": "Run now",
+      "runConfirm": "Run the job now? It may send e-mails.",
+      "never": "never run",
+      "exportsTitle": "Accounting exports",
+      "docxTitle": "Word → Markdown",
+      "docxHint": "The .docx is not stored. Copy the text into the article editor.",
+      "triggers": {
+        "member_approved": "a member is approved",
+        "member_ended": "a membership ends",
+        "event_created": "an event is created",
+        "event_finished": "an event finishes",
+        "article_published": "an article is published"
+      },
+      "actions": {
+        "task": "create a task",
+        "email": "send an e-mail"
+      },
+      "jobs": {
+        "onboarding": "Welcome a new member and create a task",
+        "offboarding": "Membership end: revoke permissions and create a task (keys, mailbox)",
+        "receipt": "PDF payment receipt with the paid e-mail",
+        "dues": "Membership fee reminder at the start of the academic year",
+        "annual_review": "Annual membership review",
+        "birthdays": "Birthday wishes (opt-in only)",
+        "event_checklist": "Checklist from a template for a new event",
+        "pr_reminder": "PR reminder: event without a poster",
+        "weekly_digest": "Monday digest for the board",
+        "finance_report": "Monthly finance report",
+        "accounting_export": "Monthly accounting export",
+        "newsletter_draft": "Monthly newsletter draft",
+        "year_review": "Yearly “Pupen in numbers”",
+        "healthcheck": "Health check of web, database and Mailcow",
+        "server_watch": "Disk, RAM and CPU watch",
+        "page_watch": "Watch CZU pages and PDFs for changes",
+        "broken_links": "Weekly broken link check",
+        "expiry": "Upcoming expiry of contracts, domain and SSL",
+        "stock": "Low stock",
+        "mailcow_alias": "Sync the board alias in Mailcow",
+        "retry": "Retry failed e-mails"
+      },
+      "params": {
+        "onboarding": "Extra text for the welcome e-mail",
+        "dues": "Line 1: date MM-DD (default 10-01), then amount and account",
+        "annual_review": "Date MM-DD (default 09-15)",
+        "event_checklist": "Checklist items, one per line (empty = default)",
+        "pr_reminder": "Days before the event (default 14)",
+        "year_review": "Date MM-DD (default 06-30)",
+        "page_watch": "https czu.cz URLs, one per line",
+        "expiry": "Domain expiry YYYY-MM-DD",
+        "mailcow_alias": "Alias address"
+      }
     }
   },
   "errorPage": {
@@ -4892,6 +4966,47 @@
       "other": "other",
       "reviewSubject": "Pupen: semi-annual feature review",
       "reviewText": "Review what we use, what to drop and what to simplify (Analytics tab):"
+    }
+  },
+  "automationMail": {
+    "welcomeSubject": "Welcome to Pupen!",
+    "welcomeText": "Hi {name},\n\nyour membership is confirmed. Member area: {url}",
+    "onboardTask": "Onboard new member: {name}",
+    "onboardChecklist": "Introduce to the team, add to groups, agree on a first task.",
+    "offboardTask": "Membership ended: {name}",
+    "offboardChecklist": "Return keys and loaned items, remove the Mailcow mailbox and aliases, remove from shared accounts and groups.",
+    "checklist": "Book the venue\nPoster and promotion\nBudget\nAssign organisers\nClean-up and accounts",
+    "posterTask": "Poster missing: {event}",
+    "duesSubject": "Pupen: membership fee",
+    "duesText": "A new academic year starts, do not forget your membership fee.",
+    "reviewSubject": "Pupen: do you want to continue?",
+    "reviewText": "Are you still studying and staying in Pupen? Check your profile or request the end of membership: {url}",
+    "birthdaySubject": "Happy birthday from Pupen",
+    "birthdayText": "Hi {name},\n\nhappy birthday!\n\nPupen",
+    "digestSubject": "Pupen: weekly digest",
+    "digestText": "Events in the next 14 days:\n{events}\n\nTasks due within a week:\n{tasks}\n\nMembers: {members}",
+    "financeSubject": "Pupen: finance for {month}",
+    "financeText": "Income: {income} CZK\nExpenses: {expense} CZK\nTotal balance: {balance} CZK",
+    "newsletterSubject": "What is on at Pupen {month}",
+    "newsletterEvents": "Upcoming events",
+    "newsletterNews": "News",
+    "yearTitle": "Pupen in numbers",
+    "yearBody": "Over the last year:\n\nEvents: {events}\nMembers: {members}\nConfirmed registrations: {registrations}\nCheck-ins: {attended}\nPeople at events: {participants}",
+    "alertSubject": "Pupen: operations alert",
+    "alertResolved": "The problem is resolved.",
+    "pageSubject": "Pupen: watched pages changed",
+    "linksSubject": "Pupen: broken links",
+    "expirySubject": "Pupen: upcoming expiry",
+    "stockSubject": "Pupen: low stock",
+    "receiptTitle": "Payment receipt",
+    "receiptBody": "We confirm receipt of your payment.\n\nPayer: {name}\nEvent: {event}\nAmount: {amount}\nVariable symbol: {vs}\nDate: {date}",
+    "birthdayCard": {
+      "title": "Birthday wishes",
+      "date": "Date of birth",
+      "consent": "I want birthday wishes from Pupen. The date is stored only for this and deleted when I withdraw consent.",
+      "save": "Save",
+      "saved": "Saved.",
+      "error": "Saving failed."
     }
   }
 }

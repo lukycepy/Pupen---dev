@@ -18,6 +18,7 @@ async function main() {
   const codes = {
     backupOffsite: await run('npm', ['run', 'backup:offsite']),
     backupVerify: await run('npm', ['run', 'backup:verify']),
+    encryptedCopy: await run('node', [path.join('Ostatní', 'scripts', 'ops', 'backup-encrypt.mjs')]),
   };
 
   const ok = Object.values(codes).every((c) => c === 0);

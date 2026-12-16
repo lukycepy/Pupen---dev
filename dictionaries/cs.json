@@ -339,7 +339,8 @@
       "shop": "E-shop",
       "office": "Dokumenty & certifikáty",
       "newsletter": "Newsletter & PR",
-      "analytics": "Analytika & provoz"
+      "analytics": "Analytika & provoz",
+      "automation": "Automatizace"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -383,7 +384,8 @@
       "shop": "E-shop",
       "office": "Dokumenty & certifikáty",
       "newsletter": "Newsletter & PR",
-      "analytics": "Analytika & provoz"
+      "analytics": "Analytika & provoz",
+      "automation": "Automatizace"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -661,7 +663,10 @@
       "analytics_share": "Sdílený přehled",
       "analytics_debug": "Podrobné logování",
       "analytics_error_clear": "Vyřešená chyba",
-      "analytics_push": "Push oznámení"
+      "analytics_push": "Push oznámení",
+      "automation_job": "Nastavení automatizace",
+      "automation_rules": "Úprava pravidel",
+      "automation_run": "Ruční spuštění úlohy"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3239,6 +3244,75 @@
         "doing": "rozpracováno",
         "done": "hotovo"
       }
+    },
+    "automation": {
+      "saved": "Uloženo.",
+      "failed": "Úloha skončila chybou.",
+      "save": "Uložit",
+      "remove": "Odebrat",
+      "add": "Přidat pravidlo",
+      "nothing": "Zatím nic.",
+      "waiting": "E-maily čekající na opakování",
+      "jobsTitle": "Automatické úlohy",
+      "jobsHint": "Vše je vypnuté, dokud to nezapneš. Běží z cronu /api/cron/automation a jen když je modul zveřejněný.",
+      "rulesTitle": "Vlastní pravidla: když se stane X, udělej Y",
+      "rulesHint": "V textu lze použít {name} (jméno člena, název akce nebo článku).",
+      "when": "Když",
+      "then": "Udělej",
+      "text": "Text úkolu nebo zprávy",
+      "to": "Příjemci e-mailu (oddělení čárkou)",
+      "cronTitle": "Naplánované úlohy",
+      "run": "Spustit teď",
+      "runConfirm": "Spustit úlohu hned? Může rozeslat e-maily.",
+      "never": "zatím neběželo",
+      "exportsTitle": "Účetní exporty",
+      "docxTitle": "Word → Markdown",
+      "docxHint": "Nahraný .docx se neukládá. Text zkopíruj do editoru článku.",
+      "triggers": {
+        "member_approved": "schválí se nový člen",
+        "member_ended": "skončí členství",
+        "event_created": "založí se akce",
+        "event_finished": "akce skončí",
+        "article_published": "vyjde článek"
+      },
+      "actions": {
+        "task": "založ úkol",
+        "email": "pošli e-mail"
+      },
+      "jobs": {
+        "onboarding": "Uvítání nového člena a úkol pro výbor",
+        "offboarding": "Ukončení členství: odebrat oprávnění a založit úkol (klíče, schránka)",
+        "receipt": "PDF potvrzení o platbě k e-mailu o zaplacení",
+        "dues": "Upomínka členských příspěvků na začátku akademického roku",
+        "annual_review": "Roční revize členské základny",
+        "birthdays": "Přání k narozeninám (jen se souhlasem člena)",
+        "event_checklist": "Checklist ze šablony u nové akce",
+        "pr_reminder": "Připomenutí PR: akce bez plakátu",
+        "weekly_digest": "Pondělní souhrn pro výbor",
+        "finance_report": "Měsíční finanční report",
+        "accounting_export": "Měsíční export pro účetní",
+        "newsletter_draft": "Koncept měsíčního newsletteru",
+        "year_review": "Roční přehled „Pupen v číslech“",
+        "healthcheck": "Healthcheck webu, databáze a Mailcow",
+        "server_watch": "Hlídání disku, RAM a CPU",
+        "page_watch": "Hlídání změn stránek a PDF na webech ČZU",
+        "broken_links": "Týdenní kontrola rozbitých odkazů",
+        "expiry": "Blížící se expirace smluv, domény a SSL",
+        "stock": "Nízký stav skladu",
+        "mailcow_alias": "Synchronizace e-mailového aliasu vedení v Mailcow",
+        "retry": "Opakované odeslání selhaných e-mailů"
+      },
+      "params": {
+        "onboarding": "Doplňující text uvítacího e-mailu",
+        "dues": "1. řádek: datum MM-DD (výchozí 10-01), další řádky: částka a účet",
+        "annual_review": "Datum MM-DD (výchozí 09-15)",
+        "event_checklist": "Položky checklistu, každá na řádek (prázdné = výchozí)",
+        "pr_reminder": "Kolik dní před akcí (výchozí 14)",
+        "year_review": "Datum MM-DD (výchozí 06-30)",
+        "page_watch": "Adresy https na czu.cz, každá na řádek",
+        "expiry": "Expirace domény RRRR-MM-DD",
+        "mailcow_alias": "Adresa aliasu"
+      }
     }
   },
   "errorPage": {
@@ -4892,6 +4966,47 @@
       "other": "ostatní",
       "reviewSubject": "Pupen: pololetní revize funkcí webu",
       "reviewText": "Projděte, co používáme, co zrušit a co zjednodušit (záložka Analytika & provoz):"
+    }
+  },
+  "automationMail": {
+    "welcomeSubject": "Vítej v Pupenu!",
+    "welcomeText": "Ahoj {name},\n\ntvé členství bylo potvrzeno. Členská sekce: {url}",
+    "onboardTask": "Zaučit nového člena: {name}",
+    "onboardChecklist": "Představit v týmu, přidat do skupin, domluvit první úkol.",
+    "offboardTask": "Ukončené členství: {name}",
+    "offboardChecklist": "Vrátit klíče a zapůjčené věci, zrušit schránku a aliasy v Mailcow, odebrat ze sdílených účtů a skupin.",
+    "checklist": "Rezervovat místo\nPlakát a propagace\nRozpočet\nZajistit organizátory\nÚklid a vyúčtování",
+    "posterTask": "Chybí plakát: {event}",
+    "duesSubject": "Pupen: členský příspěvek",
+    "duesText": "Začíná nový akademický rok, nezapomeň na členský příspěvek.",
+    "reviewSubject": "Pupen: chceš pokračovat?",
+    "reviewText": "Stále studuješ a chceš v Pupenu pokračovat? Zkontroluj si profil nebo požádej o ukončení: {url}",
+    "birthdaySubject": "Všechno nejlepší od Pupenu",
+    "birthdayText": "Ahoj {name},\n\nvšechno nejlepší k narozeninám!\n\nPupen",
+    "digestSubject": "Pupen: týdenní souhrn",
+    "digestText": "Akce v příštích 14 dnech:\n{events}\n\nÚkoly s termínem do týdne:\n{tasks}\n\nČlenů: {members}",
+    "financeSubject": "Pupen: finance za {month}",
+    "financeText": "Příjmy: {income} Kč\nVýdaje: {expense} Kč\nZůstatek celkem: {balance} Kč",
+    "newsletterSubject": "Co se děje v Pupenu {month}",
+    "newsletterEvents": "Nejbližší akce",
+    "newsletterNews": "Aktuality",
+    "yearTitle": "Pupen v číslech",
+    "yearBody": "Za poslední rok:\n\nAkce: {events}\nČlenové: {members}\nPotvrzené přihlášky: {registrations}\nÚčasti: {attended}\nLidí na akcích: {participants}",
+    "alertSubject": "Pupen: upozornění provozu",
+    "alertResolved": "Problém pominul.",
+    "pageSubject": "Pupen: změnily se sledované stránky",
+    "linksSubject": "Pupen: rozbité odkazy na webu",
+    "expirySubject": "Pupen: blížící se expirace",
+    "stockSubject": "Pupen: nízký stav skladu",
+    "receiptTitle": "Potvrzení o platbě",
+    "receiptBody": "Potvrzujeme přijetí platby.\n\nPlátce: {name}\nAkce: {event}\nČástka: {amount}\nVariabilní symbol: {vs}\nDatum potvrzení: {date}",
+    "birthdayCard": {
+      "title": "Přání k narozeninám",
+      "date": "Datum narození",
+      "consent": "Chci od Pupenu dostat přání. Datum se ukládá jen kvůli tomu a po zrušení souhlasu se smaže.",
+      "save": "Uložit",
+      "saved": "Uloženo.",
+      "error": "Uložení se nepovedlo."
     }
   }
 }

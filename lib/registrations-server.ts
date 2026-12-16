@@ -130,6 +130,16 @@ function canSend() {
   return mailMode() !== 'none';
 }
 
+/** PDF potvrzení o platbě k e-mailu „zaplaceno“ (AUT-011); jen se zapnutou automatizací. */
+async function paymentReceipt(reg: MailRegistration, title: string, lang: Lang) {
+  const { automationActive } = await import('@/lib/automation-config');
+  if (!(await automationActive('receipt'))) return undefined;
+  const t = (await getDictionary(lang)).automationMail;
+  const { renderPdf } = await import('@/lib/office-pdf');
+  const body = fmt(t.receiptBody, { name: reg.full_name, event: title, amount: formatCzk(Number(reg.amount_czk) || 0, lang), vs: reg.variable_symbol ?? '—', date: formatDate(new Date().toISOString(), lang, { dateStyle: 'long' }) });
+  return [{ filename: 'potvrzeni-o-platbe.pdf', content: await renderPdf({ title: t.receiptTitle, body }), contentType: 'application/pdf' }];
+}
+
 /** Potvrzení registrace / posun z waitlistu / aktivace vstupenky / zrušení. Chyba se jen zaloguje. */
 export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration, event: TicketEvent): Promise<boolean> {
   if (!canSend() || reg.email === 'anonymized@local') return false;
@@ -169,7 +179,8 @@ export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration
   lines.push('', t.privacy, '', t.signature);
 
   try {
-    await sendMail({ to: [reg.email], allowDirect: true, subject: fmt(t.subject[kind], { title }), text: lines.join('\n') });
+    const attachments = kind === 'paid' ? await paymentReceipt(reg, title, lang).catch(() => undefined) : undefined;
+    await sendMail({ to: [reg.email], allowDirect: true, retry: true, attachments, subject: fmt(t.subject[kind], { title }), text: lines.join('\n') });
     return true;
   } catch (error) {
     console.error(`[registrations] E-mail (${kind}) se nepodařilo odeslat:`, error instanceof Error ? error.message : error);
