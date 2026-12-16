@@ -119,6 +119,7 @@ Bez výslovného pokynu nespouštěj `next build`, `git commit`/`push` ani resta
 - Doplňky (migrace `048_wallet_backup_loyalty.sql`): Google Wallet `lib/wallet.ts`, záloha PDF `lib/s3.ts` + `lib/pdf-backup.ts`, poukaz za dobrovolnické hodiny `loyalty_redeem()` (`/api/members/points`), certifikáty organizátorům (automatizace), WebP + miniatury v `lib/uploads.ts`.
 - Modul šifrovaný chat (migrace `049_chat.sql`, klíč `chat`, výchozí `hidden`): jen členové, obsah šifruje prohlížeč (`lib/chat-crypto.ts`, klíč v IndexedDB + záloha do souboru), server drží jen šifrát; API `/api/chat`, stránka `/chat`. Správce nemá do obsahu přístup.
 - Typy z DB `npm run db:types` → `lib/database.types.ts`; pre-commit `.githooks/pre-commit` (tsc + lint).
+- AI média (migrace `050_ai_media.sql`): `lib/ai-media.ts` (obrázek, zvuk, generování, vektory; každá schopnost jen s nastaveným modelem), `lib/ai-search.ts` (pgvector `ai_embeddings`, záloha slovní shoda), API `/api/admin/ai/media`, sekce `tabs/AiMedia.tsx`.
 - `supabase/migrations/002_auth_rbac.sql`: `profiles.role` / `is_active` / `username` (staré `is_admin` / `is_superadmin` převedeny na roli a odstraněny), pojistka posledního superadmina, `admin_audit_logs` (`actor_type` user/system, `old_value` / `new_value`), `user_consents`, výchozí `site_settings`.
 
 ## Postup pro nový modul

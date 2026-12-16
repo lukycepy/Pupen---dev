@@ -728,7 +728,8 @@
       "showcase_approve": "Photo approved",
       "ai_config": "AI settings",
       "ai_knowledge": "Knowledge base edited",
-      "ai_delete": "Knowledge entry deleted"
+      "ai_delete": "Knowledge entry deleted",
+      "ai_task": "Task from AI output"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3850,7 +3851,47 @@
         "tldr": "TL;DR",
         "compare": "Compare two versions",
         "chat": "Public assistant",
-        "wrapped": "Member year comment"
+        "wrapped": "Member year comment",
+        "transcribe": "Transcription",
+        "vision_alt": "Photo alt text",
+        "vision_tags": "Photo tags",
+        "vision_equipment": "Equipment recognition",
+        "vision_product": "Product description",
+        "vision_receipt": "Receipt reading",
+        "vision_dates": "Dates from an image",
+        "gallery_alt": "Gallery captions",
+        "reindex": "Search index",
+        "image": "Illustration"
+      }
+    },
+    "aiMedia": {
+      "title": "Photos, audio and search",
+      "hint": "Processed by local models. Uploaded files are not stored.",
+      "none": "No image, audio or search model is configured.",
+      "gallery": "Add alt text and tags to 5 gallery photos",
+      "audioFile": "Recording (meeting, note)",
+      "record": "Dictate",
+      "stop": "Stop recording",
+      "noMic": "Microphone is unavailable.",
+      "imagePrompt": "Illustration description",
+      "generate": "Generate image",
+      "query": "Semantic search (site, documents, minutes)",
+      "search": "Search",
+      "reindex": "Rebuild index",
+      "nothing": "Nothing found.",
+      "working": "The model is working…",
+      "result": "Result",
+      "toTask": "Create a task from this",
+      "taskCreated": "Task created.",
+      "verify": "Always check AI output. A meeting transcript can be pasted into the minutes summary assistant.",
+      "failed": "The task failed.",
+      "tasks": {
+        "alt": "Alt text for a photo",
+        "tags": "Photo tags",
+        "equipment": "Recognise equipment",
+        "product": "Merch description",
+        "receipt": "Read a receipt or invoice",
+        "dates": "Dates from a poster"
       }
     }
   },

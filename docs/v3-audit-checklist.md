@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `049_chat.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `050_ai_media.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `049_chat.sql` (moduly Kalendář, Schránka dů
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 737 |
+| `[DONE]` | 748 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 47 |
+| `[TODO-2]` | 36 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`, které potřebují placené služby, další modely, zásah do serveru, data ČZU nebo rozhodnutí správce; SEC-044 má hotový skript `npm run db:types`, typy je potřeba vygenerovat s `DATABASE_URL`.
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: platební brána a Zásilkovna (volitelné, jen po nastavení klíčů), passkeys, zásahy do serveru a zálohy, vývojářské a provozní položky; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -144,7 +144,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **CAL-028** (Kalendář & PDF harmonogramy) Správa časových zón (Europe/Prague s korektním letním/zimním časem) — Zadávání i zobrazení v Europe/Prague s letním/zimním časem.
 - `[DONE]` **CAL-029** (Kalendář & PDF harmonogramy) Rychlý náhled detailu události v modálním okně bez opuštění kalendáře — Detail položky v modálním okně.
 - `[DONE]` **CAL-030** (Kalendář & PDF harmonogramy) Vlastní URL s uloženými filtry kalendáře (sdílitelný odkaz např. jen na FAPPZ akce) — Filtry a pohled v URL, tlačítko Sdílet tento pohled.
-- `[TODO-2]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Text (i zkopírovaný z plakátu) hotový v importu Kalendáře; obrázky plakátů vyžadují OCR (zatím ne, jen self-hosted).
+- `[DONE]` **CAL-033** (Kalendář & PDF harmonogramy) Vytěžování termínů nejen z PDF, ale i z obrázků plakátů nebo zkopírovaného textu — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. Text z plakátu se vloží do importu kalendáře; zkopírovaný text import umí i bez modelu.
 - `[DONE]` **CAL-034** (Kalendář & PDF harmonogramy) Automatické párování místností z PDF na známý seznam učeben/místností ČZU — Párování místností na známý seznam a kódy učeben (E 105 → E105).
 - `[DONE]` **CAL-035** (Kalendář & PDF harmonogramy) Možnost označit událost jako 'Předběžný termín / Bude upřesněno' — Předběžný termín (`is_tentative`, čárkovaný rámeček, v ICS STATUS:TENTATIVE).
 - `[DONE]` **DOC-041** (Dokumenty, PDF & certifikáty) Integrace podpisu myší / prstem na tabletu přímo u předávacího protokolu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
@@ -681,15 +681,15 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AI-007** (AI funkce & chytrý asistent) AI automatický překlad článků, akcí a stránek (CZ <-> EN) jedním klikem s kontrolou editora — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Překlad v záložce AI ke zkontrolování a zkopírování; kvalita malého modelu je omezená.
 - `[DONE]` **AI-008** (AI funkce & chytrý asistent) AI korektura češtiny (pravopis, čárky, překlepy, čitelnost) před publikací článku/mailu — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-009** (AI funkce & chytrý asistent) AI sumarizace dlouhých zápisů ze schůzí výboru a automatický návrh seznamu úkolů (action items) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
-- `[TODO-2]` **AI-011** (AI funkce & chytrý asistent) AI OCR vytěžování účtenek a faktur (dodavatel, datum, částka, VS, kategorie) z fotky — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-011** (AI funkce & chytrý asistent) AI OCR vytěžování účtenek a faktur (dodavatel, datum, částka, VS, kategorie) z fotky — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. Vrátí údaje k opsání, nezakládá doklad.
 - `[DONE]` **AI-012** (AI funkce & chytrý asistent) AI analýza zpětné vazby z dotazníků po akcích (shrnutí silných stránek, slabin a sentimentu) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-013** (AI funkce & chytrý asistent) AI kategorizace a určování naléhavosti podnětů ve schránce důvěry a kontaktním formuláři — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Lokální odhad naléhavosti u zpráv z kontaktu a funkce „Roztřídit podnět“; obsah Schránky důvěry se modelu nepředává.
 - `[DONE]` **AI-016** (AI funkce & chytrý asistent) AI návrh odpovědi na dotazy v kontaktním formuláři / sdílené schránce info@pupen.org — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
-- `[TODO-2]` **AI-017** (AI funkce & chytrý asistent) AI sémantické vyhledávání (pgvector v Supabase) napříč webem, články, zápisy a dokumenty — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-017** (AI funkce & chytrý asistent) AI sémantické vyhledávání (pgvector v Supabase) napříč webem, články, zápisy a dokumenty — pgvector + `PI_EMBED_MODEL`; bez modelu pomocník hledá podle slov. Index se obnovuje tlačítkem v adminu; se skutečným modelem neověřeno.
 - `[DONE]` **AI-018** (AI funkce & chytrý asistent) AI detekce duplicitních událostí v kalendáři i při odlišném názvu (sémantická podobnost) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Podobnost názvů bez modelu.
 - `[DONE]` **AI-019** (AI funkce & chytrý asistent) AI asistent pro sestavování newsletteru (vybere top novinky a napíše chytlavý předmět) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
-- `[TODO-2]` **AI-020** (AI funkce & chytrý asistent) AI generování ALT textů pro fotky v galerii a článcích (pro přístupnost WCAG a SEO) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
-- `[TODO-2]` **AI-021** (AI funkce & chytrý asistent) AI automatické štítkování fotek z akcí (např. 'přednáška', 'večírek', 'venkovní', 'skupinová') — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-020** (AI funkce & chytrý asistent) AI generování ALT textů pro fotky v galerii a článcích (pro přístupnost WCAG a SEO) — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. Popisky fotek v galerii po pěti.
+- `[DONE]` **AI-021** (AI funkce & chytrý asistent) AI automatické štítkování fotek z akcí (např. 'přednáška', 'večírek', 'venkovní', 'skupinová') — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. Štítky se ukládají k fotce, zatím se podle nich nefiltruje.
 - `[DONE]` **AI-022** (AI funkce & chytrý asistent) AI kontrola kvality / rozmazání fotek při hromadném nahrávání z akce — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Rozmazané fotky se označí při nahrání (bez modelu).
 - `[DONE]` **AI-023** (AI funkce & chytrý asistent) AI generátor nápadů na nové akce a workshopy podle minulých úspěchů a sezóny na FAPPZ — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-024** (AI funkce & chytrý asistent) AI návrh rozpočtu nové akce na základě historických dat podobných akcí Pupenu — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Medián nákladů akcí podle typu (bez modelu).
@@ -699,18 +699,18 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AI-028** (AI funkce & chytrý asistent) AI generátor SEO meta titulků, popisů a klíčových slov pro každý článek a akci — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-029** (AI funkce & chytrý asistent) AI asistent pro tvorbu a ladění PDF šablon nebo e-mailových šablon (popíšeš co chceš) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-034** (AI funkce & chytrý asistent) AI predikce účasti na plánované akci (na základě dne v týdnu, zkouškového, typu akce) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Průměr účasti podobných akcí (bez modelu).
-- `[TODO-2]` **AI-035** (AI funkce & chytrý asistent) AI rozpoznávání vybavení z fotky při přidávání nové věci do skladu A51 — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-035** (AI funkce & chytrý asistent) AI rozpoznávání vybavení z fotky při přidávání nové věci do skladu A51 — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. 
 - `[DONE]` **AI-036** (AI funkce & chytrý asistent) AI návrh vhodné doby pro uspořádání akce na základě kolizí v kalendáři ČZU/FAPPZ — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Volné dny podle kalendáře (bez modelu).
 - `[DONE]` **AI-037** (AI funkce & chytrý asistent) AI sumarizace dlouhých dokumentů / směrnic ČZU a FAPPZ nahraných do úložiště — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-038** (AI funkce & chytrý asistent) AI generátor FAQ z nejčastějších dotazů, které přišly přes kontaktní formulář a chatbota — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
-- `[TODO-2]` **AI-039** (AI funkce & chytrý asistent) AI generování ilustračních obrázků / pozadí pro články a akce (když chybí vlastní fotka) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-039** (AI funkce & chytrý asistent) AI generování ilustračních obrázků / pozadí pro články a akce (když chybí vlastní fotka) — Zobrazí se po nastavení `PI_IMAGE_BASE_URL` (lokální generátor); bez GPU bude pomalý, neověřeno.
 - `[DONE]` **AI-040** (AI funkce & chytrý asistent) AI kontrola souladu nového textu s pravidly vizuální a komunikační identity Pupenu — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-041** (AI funkce & chytrý asistent) AI pomocník pro shrnutí profilu člena do textu potvrzení o činnosti — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-042** (AI funkce & chytrý asistent) AI extrakce kontaktů a údajů ze smluv (smluvní strany, datum platnosti, závazky) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-043** (AI funkce & chytrý asistent) AI kontrola rozpočtu a rozporů v textu smlouvy před podpisem (upozornění na rizika) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-044** (AI funkce & chytrý asistent) AI onboarding průvodce pro nového člena (interaktivní konverzační pomocník) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-045** (AI funkce & chytrý asistent) AI párování dobrovolníků na směny podle jejich dovedností a preferencí v profilu — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Shoda dovedností s názvem směny (bez modelu).
-- `[TODO-2]` **AI-046** (AI funkce & chytrý asistent) AI návrh popisů produktů do spolkového e-shopu z fotky merche — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-046** (AI funkce & chytrý asistent) AI návrh popisů produktů do spolkového e-shopu z fotky merche — Zobrazí se po nastavení `PI_VISION_MODEL` (lokální model); se skutečným modelem neověřeno. 
 - `[DONE]` **AI-047** (AI funkce & chytrý asistent) AI automatická tvorba krátkých souhrnů (TL;DR) na začátek dlouhých článků a zápisů — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-048** (AI funkce & chytrý asistent) AI porovnání dvou verzí stanov / smluv a srozumitelné shrnutí rozdílů pro členy — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-049** (AI funkce & chytrý asistent) Centrální AI rozpočet a limity (denní/měsíční strop v USD, rate limit na uživatele) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Denní limity dotazů celkem a na uživatele (model je zdarma, částka v USD nedává smysl).
@@ -718,8 +718,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AI-051** (AI funkce & chytrý asistent) Možnost v adminu vybrat AI model (rychlý/levný vs. chytrý) pro každou funkci zvlášť — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Výběr modelu pro funkci, pokud jich server nabízí víc.
 - `[DONE]` **AI-052** (AI funkce & chytrý asistent) Cachování častých AI odpovědí a embeddingů v DB pro snížení nákladů a latence — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-058** (AI funkce & chytrý asistent) AI generování personalizovaného 'Pupen Wrapped' komentáře pro každého člena na konci roku — Na vyžádání v /clen; model dostane jen čísla.
-- `[TODO-2]` **AI-059** (AI funkce & chytrý asistent) AI podpora pro hlasové zadávání úkolů nebo poznámek v mobilním adminu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
-- `[TODO-2]` **AI-060** (AI funkce & chytrý asistent) Využití pgvector v self-hosted Supabase místo externí vektorové databáze (Pinecone apod.) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
+- `[DONE]` **AI-059** (AI funkce & chytrý asistent) AI podpora pro hlasové zadávání úkolů nebo poznámek v mobilním adminu — Zobrazí se po nastavení `PI_STT_BASE_URL` (lokální Whisper); se skutečným modelem neověřeno.
+- `[DONE]` **AI-060** (AI funkce & chytrý asistent) Využití pgvector v self-hosted Supabase místo externí vektorové databáze (Pinecone apod.) — pgvector + `PI_EMBED_MODEL`; bez modelu pomocník hledá podle slov. Index se obnovuje tlačítkem v adminu; se skutečným modelem neověřeno.
 - `[DONE]` **SEC-015** (Supabase, bezpečnost & GDPR) Automatická datová retence (mazání/anonymizace starých přihlášek a logů po X letech) — Retence: audit log, kontaktní zprávy, koš, registrace.
 - `[DONE]` **SEC-016** (Supabase, bezpečnost & GDPR) Rate limiting na všech API endpointech, přihlašování a veřejných formulářích — Rate limit na všech API: globální pojistka v `proxy.ts` (600 požadavků/min na IP, mimo admin, cron, health a hlasování), veřejné formuláře a přihlášení mají navíc vlastní limity. Úložiště je v paměti procesu (sdílené mezi instancemi není, nasazení běží jako jedna instance PM2).
 - `[DONE]` **SEC-017** (Supabase, bezpečnost & GDPR) Přísné bezpečnostní HTTP hlavičky (CSP, HSTS, X-Frame-Options, Referrer-Policy) — CSP, HSTS, X-Frame-Options, Referrer-Policy (`next.config.mjs`).
@@ -817,7 +817,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SHP-010** (E-shop, merch & poukazy) Platba kartou / Apple Pay / Google Pay přes platební bránu (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
 - `[TODO-2]` **INT-013** (Integrace & externí služby) Integrace platební brány (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
 - `[DONE]` **INT-016** (Integrace & externí služby) Integrace kurzu ČNB API pro zahraniční platby — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
-- `[TODO-2]` **AI-010** (AI funkce & chytrý asistent) AI přepis hlasového záznamu ze schůze (Whisper) + strukturovaný zápis ze schůze — Backlog V2 (POZDĚJI v auditu).
+- `[DONE]` **AI-010** (AI funkce & chytrý asistent) AI přepis hlasového záznamu ze schůze (Whisper) + strukturovaný zápis ze schůze — Zobrazí se po nastavení `PI_STT_BASE_URL` (lokální Whisper); se skutečným modelem neověřeno. Zápis vytvoří asistent „Shrnutí zápisu“.
 
 ## ❌ NE (Nechceme / Vyhodit) (33)
 

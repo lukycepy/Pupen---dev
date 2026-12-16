@@ -1,5 +1,6 @@
 'use client';
 
+import AiMedia from './AiMedia';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -63,6 +64,7 @@ export default function AiTab({ canEdit }: { canEdit: boolean }) {
       {d.configured && !d.config.enabled ? <Notice tone="info">{t.off}</Notice> : null}
 
       {section === 'assistant' ? <Assistant canRun={canEdit && d.configured && d.config.enabled && !d.killed} /> : null}
+      {section === 'assistant' ? <AiMedia canRun={canEdit && d.config.enabled && !d.killed} /> : null}
 
       {section === 'insights' ? (
         insights.data ? (

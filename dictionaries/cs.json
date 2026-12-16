@@ -728,7 +728,8 @@
       "showcase_approve": "Schválená fotka",
       "ai_config": "Nastavení AI",
       "ai_knowledge": "Úprava znalostní báze",
-      "ai_delete": "Smazání ze znalostní báze"
+      "ai_delete": "Smazání ze znalostní báze",
+      "ai_task": "Úkol z AI výstupu"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3850,7 +3851,47 @@
         "tldr": "Krátké shrnutí",
         "compare": "Porovnat dvě verze",
         "chat": "Veřejný pomocník",
-        "wrapped": "Komentář k roku člena"
+        "wrapped": "Komentář k roku člena",
+        "transcribe": "Přepis nahrávky",
+        "vision_alt": "Popisek fotky",
+        "vision_tags": "Štítky fotky",
+        "vision_equipment": "Rozpoznání vybavení",
+        "vision_product": "Popis produktu",
+        "vision_receipt": "Vytěžení účtenky",
+        "vision_dates": "Termíny z obrázku",
+        "gallery_alt": "Popisky galerie",
+        "reindex": "Vyhledávací index",
+        "image": "Ilustrační obrázek"
+      }
+    },
+    "aiMedia": {
+      "title": "Fotky, zvuk a hledání",
+      "hint": "Zpracovávají lokální modely. Nahrané soubory se neukládají.",
+      "none": "Není nastavený žádný model pro obrázky, zvuk ani vyhledávání.",
+      "gallery": "Doplnit popisky a štítky 5 fotkám v galerii",
+      "audioFile": "Nahrávka (schůze, poznámka)",
+      "record": "Nadiktovat",
+      "stop": "Zastavit nahrávání",
+      "noMic": "Mikrofon není dostupný.",
+      "imagePrompt": "Popis ilustračního obrázku",
+      "generate": "Vygenerovat obrázek",
+      "query": "Hledat významově (web, dokumenty, zápisy)",
+      "search": "Hledat",
+      "reindex": "Obnovit index",
+      "nothing": "Nic se nenašlo.",
+      "working": "Model pracuje…",
+      "result": "Výsledek",
+      "toTask": "Založit z textu úkol",
+      "taskCreated": "Úkol založen.",
+      "verify": "Výstup AI vždy zkontroluj. Přepis schůze jde vložit do asistenta „Shrnutí zápisu“.",
+      "failed": "Úloha se nepovedla.",
+      "tasks": {
+        "alt": "Popisek fotky pro čtečky",
+        "tags": "Štítky fotky",
+        "equipment": "Rozpoznat vybavení do skladu",
+        "product": "Popis merche do e-shopu",
+        "receipt": "Vytěžit účtenku nebo fakturu",
+        "dates": "Termíny z plakátu"
       }
     }
   },

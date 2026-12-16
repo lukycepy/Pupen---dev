@@ -95,6 +95,33 @@ export async function createJob(options: { feature: string; input: string; userI
   return data.id;
 }
 
+/** Úloha nad obrázkem, zvukem nebo indexem: stejná fronta, limity a záznam spotřeby jako u textu; vstup se neukládá. */
+export async function createMediaJob(feature: string, userId: string, work: () => Promise<string>): Promise<string> {
+  const config = await loadAiConfig();
+  if (killed() || !config.enabled) throw new AiError('disabled');
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const used = (await db().from('ai_jobs').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('created_at', since).gt('ms', 0)).count ?? 0;
+  if (used >= config.user_limit) throw new AiError('rate_limited');
+  if (waiting >= 4) throw new AiError('busy');
+  const { data, error } = await db().from('ai_jobs').insert({ feature, model: 'media', user_id: userId, input_hash: feature, status: 'queued' }).select('id').single();
+  if (error) throw error;
+  waiting++;
+  chain = chain
+    .then(async () => {
+      const started = Date.now();
+      try {
+        await db().from('ai_jobs').update({ status: 'running' }).eq('id', data.id);
+        const output = (await work()).slice(0, 30000);
+        await db().from('ai_jobs').update({ status: 'done', output, ms: Date.now() - started || 1 }).eq('id', data.id);
+      } catch (e) {
+        console.error('[ai] Úloha selhala:', e instanceof Error ? e.message : e);
+        await db().from('ai_jobs').update({ status: 'error', ms: Date.now() - started || 1 }).eq('id', data.id);
+      }
+    })
+    .finally(() => waiting--);
+  return data.id;
+}
+
 /** Zdroje chatbota: ruční znalostní báze, FAQ, články, akce a veřejné dokumenty. Interní obsah jen pro členy. */
 export async function knowledge(member: boolean): Promise<Chunk[]> {
   const supabase = db();

@@ -12,7 +12,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ lang: st
   const { lang: raw, slug } = await params;
   const lang = normalizeLocale(raw);
   await ensureModuleVisible('showcase' as SiteModule, lang, `/${lang}/galerie/${encodeURIComponent(slug)}`);
-  const { data: album } = await getServerSupabase().from('gallery_albums').select('slug, title_cs, title_en, taken_on, photos:gallery_photos(id, created_at)').eq('slug', slug).eq('published', true).eq('gallery_photos.approved', true).maybeSingle();
+  const { data: album } = await getServerSupabase().from('gallery_albums').select('slug, title_cs, title_en, taken_on, photos:gallery_photos(id, created_at, alt)').eq('slug', slug).eq('published', true).eq('gallery_photos.approved', true).maybeSingle();
   if (!album) notFound();
   const t = (await getDictionary(lang)).showcasePage;
   const title = (lang === 'en' && album.title_en) || (album.title_cs as string);
@@ -25,7 +25,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ lang: st
         {photos.map((p, i) => (
           <li key={p.id}>
             <a href={`/api/gallery/photo/${p.id}`} download className="block overflow-hidden rounded-xl border-2 border-black dark:border-white">
-              <img src={`/api/gallery/photo/${p.id}?size=thumb`} alt={`${title} ${i + 1}`} loading="lazy" className="aspect-square w-full object-cover" />
+              <img src={`/api/gallery/photo/${p.id}?size=thumb`} alt={(p as { alt?: string }).alt || `${title} ${i + 1}`} loading="lazy" className="aspect-square w-full object-cover" />
             </a>
           </li>
         ))}

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { semantic } from '@/lib/ai-search';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError, requireUser } from '@/lib/auth';
@@ -36,7 +37,9 @@ export async function POST(req: Request) {
     if (isMisuse(question)) return json({ kind: 'refused' });
     const user = await requireUser(req).catch(() => null);
     const member = !!user && !!(await getServerSupabase().from('profiles').select('is_member').eq('id', user.user.id).maybeSingle()).data?.is_member;
-    const sources = rankChunks(question, await knowledge(member));
+    // Sémantická shoda (je-li model vektorů), jinak slovní.
+    const found = await semantic(question, member ? ['public', 'members'] : ['public']);
+    const sources = found.length ? found : rankChunks(question, await knowledge(member));
     if (!sources.length) return json({ kind: 'unknown' });
     const excerpts = () => json({ kind: 'excerpts', excerpts: sources.map((s) => ({ title: s.title, url: s.url, text: s.body.slice(0, 280) })) });
     if (!llmConfigured()) return excerpts();
