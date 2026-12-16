@@ -103,6 +103,7 @@ export const FEATURES = {
   contract: { task: 'Vypiš ze smlouvy: smluvní strany, platnost od–do, závazky obou stran, částky a výpovědní podmínky.', sources: [] },
   contract_risks: { task: 'Upozorni na rizika a rozpory ve smlouvě (sankce, automatické prodloužení, nesouhlasící částky, chybějící údaje). Nejde o právní radu.', sources: [] },
   tldr: { task: 'Napiš shrnutí (TL;DR) do tří vět.', sources: ['article', 'meeting'] },
+  wrapped: { task: 'Napiš členovi krátký, veselý a upřímný komentář k jeho roku v Pupenu (2–3 věty, tykej). Nevymýšlej si nic mimo čísla.', sources: [] },
   compare: { task: 'Text obsahuje dvě verze dokumentu oddělené řádkem „=====“. Srozumitelně vypiš, co se změnilo.', sources: [] },
 } as const satisfies Record<string, { task: string; sources: readonly SourceType[] }>;
 export type Feature = keyof typeof FEATURES;

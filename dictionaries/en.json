@@ -2862,7 +2862,10 @@
         "bestseller": "Bestseller",
         "limited": "Limited",
         "members_only": "Members only"
-      }
+      },
+      "loyalty": "Volunteer hour points",
+      "loyaltyHint": "Voucher value in CZK for one approved hour. 0 = off.",
+      "hourValue": "CZK per hour"
     },
     "office": {
       "saved": "Saved.",
@@ -3361,7 +3364,8 @@
         "expiry": "Upcoming expiry of contracts, domain and SSL",
         "stock": "Low stock",
         "mailcow_alias": "Sync the board alias in Mailcow",
-        "retry": "Retry failed e-mails"
+        "retry": "Retry failed e-mails",
+        "organizer_certificates": "Organiser certificates after events"
       },
       "params": {
         "onboarding": "Extra text for the welcome e-mail",
@@ -3843,7 +3847,8 @@
         "contract_risks": "Contract risks",
         "tldr": "TL;DR",
         "compare": "Compare two versions",
-        "chat": "Public assistant"
+        "chat": "Public assistant",
+        "wrapped": "Member year comment"
       }
     }
   },
@@ -5923,5 +5928,18 @@
     "excerpts": "I found these sources:",
     "error": "Could not answer, try again later.",
     "recommended": "You might like"
+  },
+  "perksPage": {
+    "wallet": "Save to Google Wallet",
+    "pointsTitle": "Volunteer points",
+    "points": "Unused hours: {hours} (voucher worth {value} CZK)",
+    "redeem": "Exchange for a shop voucher",
+    "redeemConfirm": "Exchange all hours for a voucher?",
+    "wrappedTitle": "Your year in Pupen",
+    "wrapped": "Events: {events} · volunteer hours: {hours}",
+    "generate": "Comment on my year",
+    "working": "The model is writing…",
+    "generated": "Written by AI.",
+    "error": "That failed, try again later."
   }
 }

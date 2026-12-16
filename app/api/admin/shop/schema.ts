@@ -41,6 +41,7 @@ export const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('pos'), payment: z.enum(['cash', 'qr']), tip: z.number().int().min(0).max(10000), items: z.array(z.object({ product_id: uuidSchema, qty: z.number().int().min(1).max(100), variants: z.array(uuidSchema).max(10) }).strict()).min(1).max(40) }).strict(),
   z.object({ action: z.literal('code'), code: z.string().regex(/^[A-Z0-9-]{4,30}$/), row: z.object({ kind: z.enum(['percent', 'fixed']), value: z.number().int().min(1).max(100_000), max_uses: z.number().int().min(1).max(100_000).nullable(), valid_from: when, valid_until: when, active: z.boolean() }).strict() }).strict(),
   z.object({ action: z.literal('vouchers'), count: z.number().int().min(1).max(200), value: z.number().int().min(50).max(5000), valid_until: when }).strict(),
+  z.object({ action: z.literal('loyalty'), hour_value: z.number().int().min(0).max(1000) }).strict(),
   z.object({ action: z.literal('code_toggle'), code: z.string().max(30), active: z.boolean() }).strict(),
   z.object({ action: z.literal('design'), id, row: z.object({ title: text(120).min(1), image: z.union([z.literal(''), image]), active: z.boolean() }).strict() }).strict(),
   z

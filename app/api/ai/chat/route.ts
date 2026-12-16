@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { verifyTurnstile } from '@/lib/turnstile';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, jsonError, requireUser } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
@@ -25,11 +26,13 @@ const json = (body: unknown) => NextResponse.json(body, { headers: NO_STORE_HEAD
 export async function POST(req: Request) {
   try {
     if (!(await chat())) return jsonError('not_found', 404);
-    const parsed = z.object({ question: z.string().trim().min(3).max(300) }).safeParse(await readJson(req));
+    const raw = await readJson(req);
+    const parsed = z.object({ question: z.string().trim().min(3).max(300) }).safeParse(raw);
     if (!parsed.success) return jsonError('invalid', 400);
     const ip = getClientIp(req.headers) ?? 'unknown';
     if (!rateLimit(`ai:${ip}`, 8, 600_000).ok) return jsonError('rate_limited', 429);
     const { question } = parsed.data;
+    if (!(await verifyTurnstile((raw as { turnstile?: unknown }).turnstile, ip === 'unknown' ? null : ip))) return jsonError('invalid', 400);
     if (isMisuse(question)) return json({ kind: 'refused' });
     const user = await requireUser(req).catch(() => null);
     const member = !!user && !!(await getServerSupabase().from('profiles').select('is_member').eq('id', user.user.id).maybeSingle()).data?.is_member;

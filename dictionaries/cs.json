@@ -2862,7 +2862,10 @@
         "bestseller": "Bestseller",
         "limited": "Limitka",
         "members_only": "Pouze pro členy"
-      }
+      },
+      "loyalty": "Body z dobrovolnických hodin",
+      "loyaltyHint": "Kolik Kč dá jedna schválená hodina v poukazu. 0 = vypnuto.",
+      "hourValue": "Kč za hodinu"
     },
     "office": {
       "saved": "Uloženo.",
@@ -3361,7 +3364,8 @@
         "expiry": "Blížící se expirace smluv, domény a SSL",
         "stock": "Nízký stav skladu",
         "mailcow_alias": "Synchronizace e-mailového aliasu vedení v Mailcow",
-        "retry": "Opakované odeslání selhaných e-mailů"
+        "retry": "Opakované odeslání selhaných e-mailů",
+        "organizer_certificates": "Certifikáty organizátorům po akci"
       },
       "params": {
         "onboarding": "Doplňující text uvítacího e-mailu",
@@ -3843,7 +3847,8 @@
         "contract_risks": "Rizika ve smlouvě",
         "tldr": "Krátké shrnutí",
         "compare": "Porovnat dvě verze",
-        "chat": "Veřejný pomocník"
+        "chat": "Veřejný pomocník",
+        "wrapped": "Komentář k roku člena"
       }
     }
   },
@@ -5923,5 +5928,18 @@
     "excerpts": "Našel jsem tyhle zdroje:",
     "error": "Odpověď se nepodařila, zkus to za chvíli.",
     "recommended": "Mohlo by tě zajímat"
+  },
+  "perksPage": {
+    "wallet": "Uložit do Google Peněženky",
+    "pointsTitle": "Body za pomoc",
+    "points": "Nevyužité hodiny: {hours} (poukaz za {value} Kč)",
+    "redeem": "Vyměnit za poukaz do e-shopu",
+    "redeemConfirm": "Vyměnit všechny hodiny za poukaz?",
+    "wrappedTitle": "Tvůj rok v Pupenu",
+    "wrapped": "Akce: {events} · dobrovolnické hodiny: {hours}",
+    "generate": "Okomentuj můj rok",
+    "working": "Model píše…",
+    "generated": "Text vytvořila AI.",
+    "error": "Nepovedlo se, zkus to později."
   }
 }

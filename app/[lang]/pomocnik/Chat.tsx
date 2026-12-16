@@ -1,5 +1,6 @@
 'use client';
 
+import Turnstile, { turnstileToken } from '@/app/components/site/Turnstile';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Notice from '@/app/components/ui/Notice';
@@ -24,7 +25,7 @@ export default function Chat() {
     setBusy(true);
     setError(false);
     try {
-      const reply = await authFetch<Reply>('/api/ai/chat', { method: 'POST', body: JSON.stringify({ question }) });
+      const reply = await authFetch<Reply>('/api/ai/chat', { method: 'POST', body: JSON.stringify({ question, turnstile: turnstileToken(form) }) });
       let turn: Turn = { question, answer: reply.kind === 'unknown' ? t.unknown : reply.kind === 'refused' ? t.refused : t.excerpts, sources: reply.excerpts ?? [] };
       if (reply.kind === 'job') {
         for (let i = 0; i < 120; i++) {
@@ -72,6 +73,7 @@ export default function Chat() {
       {error ? <Notice tone="error">{t.error}</Notice> : null}
       <form onSubmit={ask} className="space-y-2">
         <input name="q" required minLength={3} maxLength={300} aria-label={t.ask} placeholder={t.ask} className={inputClass} />
+        <Turnstile key={turns.length} />
         <button type="submit" className={primaryButtonClass} disabled={busy}>{t.send}</button>
       </form>
     </div>

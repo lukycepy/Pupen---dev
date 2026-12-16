@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { CalendarDays, MapPin, Star } from 'lucide-react';
 import { formatDate, isOngoingEvent, pick, type Lang, type PublicEvent } from '@/lib/content';
 import type { Dictionary } from '@/lib/dictionary-types';
-import Cover from './Cover';
+import Cover, { thumbUrl } from './Cover';
 
 export function EventStatusBadge({ event, dict }: { event: PublicEvent; dict: Dictionary }) {
   if (event.status === 'cancelled') {
@@ -33,7 +33,7 @@ export default function EventCard({ event, lang, dict }: { event: PublicEvent; l
   const place = event.location_name || event.location_address;
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[2rem] border-2 border-black bg-white transition hover:-translate-y-1 hover:border-green-600 dark:border-white dark:bg-black dark:hover:border-green-500">
-      <Cover src={event.cover_image_url} className="aspect-[16/9] w-full border-b-2 border-black dark:border-white" fallback={<CalendarDays size={36} />} />
+      <Cover src={thumbUrl(event.cover_image_url)} className="aspect-[16/9] w-full border-b-2 border-black dark:border-white" fallback={<CalendarDays size={36} />} />
       <div className="flex flex-1 flex-col p-6">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em]">
           {event.is_featured ? (

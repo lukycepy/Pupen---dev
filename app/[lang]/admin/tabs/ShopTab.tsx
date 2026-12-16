@@ -18,7 +18,7 @@ import { LoadError, Loading, formatDateTime } from './shared';
 
 type Code = { code: string; kind: 'percent' | 'fixed' | 'voucher'; value: number; balance: number; uses: number; max_uses: number | null; active: boolean };
 type Design = { id: string; title: string; image: string; active: boolean };
-type Data = { products: Product[]; variants: Variant[]; orders: Order[]; codes: Code[]; designs: Design[]; inventory: { id: string; name: string; quantity: number }[]; accounts: { id: string; name: string }[]; watchers: string[]; config: ShopConfig };
+type Data = { products: Product[]; variants: Variant[]; orders: Order[]; hourValue: number; codes: Code[]; designs: Design[]; inventory: { id: string; name: string; quantity: number }[]; accounts: { id: string; name: string }[]; watchers: string[]; config: ShopConfig };
 const SECTIONS = ['orders', 'products', 'codes', 'settings'] as const;
 const box = 'space-y-2 rounded-xl border-2 border-black p-3 text-sm font-medium text-black dark:border-white dark:text-white';
 const line = 'flex flex-wrap items-center justify-between gap-2';
@@ -296,6 +296,9 @@ function Codes({ data, canEdit, busy, post }: Props) {
             {canEdit ? <button type="button" className={smallButtonClass} disabled={busy} onClick={() => post({ action: 'code_toggle', code: c.code, active: !c.active })}>{c.active ? t.deactivate : t.activate}</button> : null}
           </p>
         ))}
+      </EditorCard>
+      <EditorCard title={t.loyalty} hint={t.loyaltyHint}>
+        {canEdit ? <FinForm key={data.hourValue} busy={busy} submit={t.save} initial={{ hour_value: data.hourValue }} fields={[{ key: 'hour_value', label: t.hourValue, type: 'number' }]} onSubmit={(v) => post({ action: 'loyalty', hour_value: Number(v.hour_value) || 0 })} /> : null}
       </EditorCard>
       <EditorCard title={t.designs}>
         {data.designs.map((d) => (

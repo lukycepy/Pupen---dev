@@ -12,3 +12,6 @@ export default function Cover({ src, alt = '', className = '', fallback }: { src
   }
   return <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`object-cover ${className}`} />;
 }
+
+/** Miniatura k nahranému obrázku (.w.webp → .w.thumb.webp); jiné adresy beze změny. */
+export const thumbUrl = (url: string | null) => url?.replace(/\.w\.webp$/, '.w.thumb.webp') ?? null;

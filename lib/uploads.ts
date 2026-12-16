@@ -32,24 +32,29 @@ export async function uploadImage(req: Request, folder: string): Promise<UploadR
   if (!(file instanceof File)) return file;
   const mime = IMAGE_MIME_TYPES.find((type) => type === file.type);
   if (!mime) return { ok: false, code: 'invalid_image', status: 400 };
-  const { format, ext } = FORMATS[mime];
+  const { format } = FORMATS[mime];
 
   let output: Buffer;
+  let thumb: Buffer;
   try {
     const image = sharp(Buffer.from(await file.arrayBuffer()));
     if ((await image.metadata()).format !== format) return { ok: false, code: 'invalid_image', status: 400 };
     // rotate() aplikuje orientaci z EXIF, výstup pak žádná metadata nenese (sharp je bez withMetadata() zahazuje).
-    output = await image.rotate().resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: 'inside', withoutEnlargement: true }).toFormat(format).toBuffer();
+    output = await image.rotate().resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    thumb = await sharp(output).resize({ width: 960, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
   } catch {
     return { ok: false, code: 'invalid_image', status: 400 };
   }
   if (output.length > IMAGE_MAX_BYTES) return { ok: false, code: 'file_too_large', status: 413 };
 
-  const path = `${folder}/${randomUUID()}.${ext}`;
+  // Koncovka .w.webp říká, že vedle leží i miniatura .w.thumb.webp (viz thumbUrl).
+  const name = `${folder}/${randomUUID()}`;
   const bucket = getServerSupabase().storage.from(ASSETS_BUCKET);
-  const { error } = await bucket.upload(path, output, { contentType: mime, cacheControl: '86400', upsert: false });
-  if (error) throw error;
-  return { ok: true, url: bucket.getPublicUrl(path).data.publicUrl, size: output.length, type: mime };
+  for (const [path, data] of [[`${name}.w.thumb.webp`, thumb], [`${name}.w.webp`, output]] as const) {
+    const { error } = await bucket.upload(path, data, { contentType: 'image/webp', cacheControl: '86400', upsert: false });
+    if (error) throw error;
+  }
+  return { ok: true, url: bucket.getPublicUrl(`${name}.w.webp`).data.publicUrl, size: output.length, type: 'image/webp' };
 }
 
 async function readPdf(req: Request): Promise<Buffer | { ok: false; code: 'invalid_input' | 'invalid_file' | 'file_too_large'; status: number }> {

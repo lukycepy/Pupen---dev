@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { backupIssuedPdfs } from '@/lib/pdf-backup';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { todayPrague } from '@/lib/calendar';
 import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
       if (marked.error) throw marked.error;
       result.reminded++;
     });
+    Object.assign(result, { backedUp: await backupIssuedPdfs() });
     await recordCronRun('office', true, result);
     return NextResponse.json({ ok: true, ...result }, { headers: NO_STORE_HEADERS });
   } catch (error) {

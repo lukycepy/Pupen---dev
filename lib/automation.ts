@@ -2,7 +2,7 @@
 export const AUTOMATIONS = [
   'onboarding', 'offboarding', 'receipt', 'dues', 'annual_review', 'birthdays', 'event_checklist', 'pr_reminder',
   'weekly_digest', 'finance_report', 'accounting_export', 'newsletter_draft', 'year_review', 'healthcheck',
-  'server_watch', 'page_watch', 'broken_links', 'expiry', 'stock', 'mailcow_alias', 'retry',
+  'server_watch', 'page_watch', 'broken_links', 'expiry', 'stock', 'mailcow_alias', 'retry', 'organizer_certificates',
 ] as const;
 export type AutomationKey = (typeof AUTOMATIONS)[number];
 

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { issueDocument } from '@/lib/office-server';
 import { statfs, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import tls from 'node:tls';
@@ -164,6 +165,30 @@ async function brokenLinks(base: string): Promise<string[]> {
 }
 
 const JOBS: Partial<Record<AutomationKey, (c: Ctx) => Promise<boolean>>> = {
+  // Certifikát každému organizátorovi (směna s účtem) proběhlé akce, jen jednou a s e-mailem v příloze.
+  async organizer_certificates() {
+    const since = new Date(Date.now() - 14 * DAY).toISOString();
+    const shifts = (await db().from('event_organizer_shifts').select('user_id, event:events!inner(id, title_cs, starts_at, status)').not('user_id', 'is', null).eq('event.status', 'finished').gte('event.starts_at', since).limit(200)).data ?? [];
+    const template = (await db().from('doc_templates').select('*').eq('key', 'organizer_certificate').maybeSingle()).data;
+    if (!template) return false;
+    const done = new Set<string>();
+    let sent = false;
+    for (const s of shifts) {
+      const event = s.event as unknown as { id: string; title_cs: string };
+      const key = `${event.id}:${s.user_id}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      const exists = (await db().from('doc_issued').select('id').eq('template_key', 'organizer_certificate').eq('event_id', event.id).eq('user_id', s.user_id).limit(1).maybeSingle()).data;
+      if (exists) continue;
+      const person = (await db().from('profiles').select('full_name, email').eq('id', s.user_id).maybeSingle()).data;
+      if (!person?.full_name) continue;
+      const { pdf, issued } = await issueDocument({ template: template as never, lang: 'cs', values: { jmeno: person.full_name, akce: event.title_cs }, stamp: false, userId: s.user_id as string, eventId: event.id, createdBy: null as never });
+      if (person.email) await sendMail({ to: [person.email], subject: `Certifikát: ${event.title_cs}`, text: `Díky za pomoc s akcí ${event.title_cs}.`, attachments: [{ filename: `certifikat-${issued.number}.pdf`, content: pdf, contentType: 'application/pdf' }], retry: true }).catch(() => {});
+      sent = true;
+    }
+    return sent;
+  },
+
   async retry() {
     return (await flushOutbox()).sent > 0;
   },

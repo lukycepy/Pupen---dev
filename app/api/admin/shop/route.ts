@@ -31,6 +31,7 @@ export async function GET(req: Request) {
         variants: (variants.data ?? []).map((v) => (v.inv_item_id ? { ...v, stock: stock.get(v.inv_item_id as string) ?? 0 } : v)),
         orders: await loadOrders(),
         codes: codes.data,
+        hourValue: Number(((await db.from('site_settings').select('value').eq('key', 'shop.loyalty').maybeSingle()).data?.value as { hour_value?: number } | undefined)?.hour_value) || 0,
         designs: designs.data,
         inventory: inventory.data ?? [],
         accounts: accounts.data ?? [],
@@ -112,6 +113,9 @@ export async function POST(req: Request) {
           result = { ok: true, token: order.token, total: order.total };
           break;
         }
+        case 'loyalty':
+          ok(await db.from('site_settings').upsert({ key: 'shop.loyalty', value: { hour_value: body.hour_value }, is_public: false }, { onConflict: 'key' }));
+          break;
         case 'code':
           ok(await db.from('shop_codes').upsert({ code: body.code, ...body.row }, { onConflict: 'code' }));
           break;

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- QR kód je lokálně vygenerované data URI */
+import PerksCard from './PerksCard';
 import RecommendCard from './RecommendCard';
 import CalendarCard from './CalendarCard';
 import KeepOffline from '@/app/components/pwa/KeepOffline';
@@ -315,6 +316,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
           <ShiftsCard />
           <CalendarCard />
           <RecommendCard />
+          <PerksCard />
           <CzuCard />
           {isMember ? <EndMembershipCard requestedAt={extras.endRequestedAt} /> : null}
           {extras.history.length ? (

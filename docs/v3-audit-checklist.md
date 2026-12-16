@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `047_ai.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `048_wallet_backup_loyalty.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,9 +10,9 @@ Stav k 16. 12. 2026, po migraci `047_ai.sql` (moduly Kalendář, Schránka dův�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 718 |
+| `[DONE]` | 733 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 66 |
+| `[TODO-2]` | 51 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
@@ -71,7 +71,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-012** (Akce, přihlášky & ticketing) Offline režim pro QR check-in na místech se slabým signálem (např. Klub B) — Offline režim čtečky: uložený seznam a fronta odbavení v prohlížeči se synchronizací po obnovení spojení. Stránka čtečky musí zůstat otevřená.
 - `[DONE]` **EVT-013** (Akce, přihlášky & ticketing) Ruční check-in podle jména / e-mailu pro případ vybitého telefonu účastníka — Ruční check-in.
 - `[DONE]` **EVT-014** (Akce, přihlášky & ticketing) Ochrana proti vícenásobnému skenování stejné vstupenky — Ochrana proti opakovanému skenu.
-- `[TODO-2]` **EVT-015** (Akce, přihlášky & ticketing) Automatické přidání do Apple Wallet / Google Wallet (.pkpass) — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[DONE]` **EVT-015** (Akce, přihlášky & ticketing) Automatické přidání do Apple Wallet / Google Wallet (.pkpass) — Google Wallet (`lib/wallet.ts`): tlačítko se ukáže po doplnění `GOOGLE_WALLET_*`; neověřeno proti Googlu. Apple Wallet je placený (CUST-005).
 - `[DONE]` **EVT-016** (Akce, přihlášky & ticketing) Podpora placených akcí s QR platbou (SPAYD) a automatickým spárováním — Doplňky kalendáře a akcí (`046_calendar_events_extras.sql`). SPAYD QR + párování podle VS v modulu Finance.
 - `[DONE]` **EVT-017** (Akce, přihlášky & ticketing) Automatické zrušení nezaplacené rezervace po X dnech — **Nově (migrace 012):** `events.payment_due_days` (null = vypnuto), cron zruší nezaplacené, pošle e-mail a posune waitlist.
 - `[DONE]` **EVT-018** (Akce, přihlášky & ticketing) Storno pravidla a automatický výpočet vratky při odhlášení před deadline — Storno pravidla (plná / částečná vratka podle hodin do začátku), při zrušení se uloží `refund_due_czk`, vratku vyřizuje organizátor ručně; zobrazí se na vstupence i v adminu.
@@ -225,7 +225,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-024** (Automatizace & workflow) Automatický healthcheck všech služeb (web, Supabase API, Postgres, Mailcow) každých 5 minut — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-025** (Automatizace & workflow) Automatické sledování volného místa na disku, RAM a CPU na Contabo VPS — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-026** (Automatizace & workflow) Automatické čištění starých logů, dočasných souborů a soft-deleted položek po 30/90 dnech — Crony audit-retention a content-retention.
-- `[TODO-2]` **AUT-027** (Automatizace & workflow) Automatická optimalizace a převod nahraných obrázků do WebP/AVIF + generace miniatur — Převod obrázků do WebP/AVIF a miniatury (rozšíření uploadu; patří k Media library).
+- `[DONE]` **AUT-027** (Automatizace & workflow) Automatická optimalizace a převod nahraných obrázků do WebP/AVIF + generace miniatur — Nové obrázky se převádějí do WebP s miniaturou pro karty; starší zůstávají.
 - `[DONE]` **AUT-044** (Automatizace & workflow) Automatické upozornění při neřešeném podnětu ve schránce důvěry déle než 48 hodin — Cron `POST /api/cron/trustbox`: upozornění řešitelům na podnět bez reakce déle než 48 h (bez obsahu).
 - `[DONE]` **AUT-045** (Automatizace & workflow) Automatické hlídání nově publikovaných PDF harmonogramů na webu FAPPZ/ČZU (změna souboru) — Sledování změn zadaných https stránek a PDF na czu.cz.
 - `[DONE]` **AI-002** (AI funkce & chytrý asistent) AI chatbot pro prváky a studenty FAPPZ na veřejném webu (RAG nad znalostní bází Pupenu a ČZU) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. /pomocnik; bez nastaveného modelu vrací úryvky ze zdrojů. Zdroje hledá slovní shodou, ne embeddingy.
@@ -241,9 +241,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AI-055** (AI funkce & chytrý asistent) Logování promptů a odpovědí veřejného AI chatbota (anonymizovaně) pro ladění znalostní báze — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-056** (AI funkce & chytrý asistent) Ochrana AI chatbota proti prompt injection (aby z něj studenti neudělali řešitele domácích úkolů) — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **SEC-001** (Supabase, bezpečnost & GDPR) Architektura Next.js (App Router) + TypeScript + Tailwind CSS jako dlouhodobý základ — Next.js App Router + TS + Tailwind.
-- `[TODO-2]` **SEC-002** (Supabase, bezpečnost & GDPR) Self-hosted Dockerized Supabase na vlastním Contabo VPS (místo placeného Supabase Cloud) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **SEC-003** (Supabase, bezpečnost & GDPR) Hosting frontendu na Vercelu s propojením na self-hosted Supabase na VPS (nebo čistě self-host?) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-2]` **SEC-004** (Supabase, bezpečnost & GDPR) Cloudflare DNS + Proxy ochrana (WAF, DDoS, SSL/TLS) před celým pupen.org — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
+- `[DONE]` **SEC-002** (Supabase, bezpečnost & GDPR) Self-hosted Dockerized Supabase na vlastním Contabo VPS (místo placeného Supabase Cloud) — Ověřeno na serveru: Supabase běží v Dockeru na VPS.
+- `[DONE]` **SEC-003** (Supabase, bezpečnost & GDPR) Hosting frontendu na Vercelu s propojením na self-hosted Supabase na VPS (nebo čistě self-host?) — Zvoleno čisté self-host řešení: web běží na stejném VPS.
+- `[DONE]` **SEC-004** (Supabase, bezpečnost & GDPR) Cloudflare DNS + Proxy ochrana (WAF, DDoS, SSL/TLS) před celým pupen.org — Ověřeno: DNS u Cloudflare a UFW pouští porty 80/443 jen z jeho rozsahů.
 - `[DONE]` **SEC-005** (Supabase, bezpečnost & GDPR) Striktní Row Level Security (RLS) politiky zapnuté na 100 % tabulek v Supabase — RLS na všech tabulkách.
 - `[DONE]` **SEC-006** (Supabase, bezpečnost & GDPR) Idempotentní SQL migrace verzované v Gitu pro každou změnu databáze — Idempotentní migrace v Gitu.
 - `[DONE]` **SEC-007** (Supabase, bezpečnost & GDPR) Oddělené testovací prostředí (pupen-sandbox) se samostatnou DB před nasazením na produkci — Sandbox se samostatnou DB.
@@ -268,7 +268,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **MEM-019** (Členský portál & evidence) Samoobslužná žádost o vystavení potvrzení o činnosti v členském portálu — **Zadání:** v adminu možnost přidat razítko nebo podpis na dokumenty — Žádost o potvrzení v /clen/spolek; dokument pak správce vystaví v modulu Dokumenty.
 - `[DONE]` **MEM-021** (Členský portál & evidence) Evidence ISIC / studentského průkazu ČZU (pro ověření statusu studenta) — **Zadání:** ověření studenta volitelné přes studentský mail — Člen zadá číslo průkazu, správce ověří; bez napojení na ČZU.
 - `[DONE]` **MEM-033** (Členský portál & evidence) Přihlášení přes Google / Microsoft (ČZU účet) nebo Discord OAuth — **Zadání:** Možnost přihlásit se přes google, passkey, username/heslo, mail/heslo, magic link — E-mail/heslo, username/heslo, magic link, Google. Passkeys čekají na vlastní modul (SEC-009).
-- `[TODO-2]` **DOC-044** (Dokumenty, PDF & certifikáty) Automatické zálohování finálních PDF dokumentů i na externí úložiště (např. Google Drive/S3) — **Zadání:** volitelné — Volitelná záloha PDF na externí úložiště (modul Dokumenty).
+- `[DONE]` **DOC-044** (Dokumenty, PDF & certifikáty) Automatické zálohování finálních PDF dokumentů i na externí úložiště (např. Google Drive/S3) — **Zadání:** volitelné — Cron office kopíruje vystavená PDF do S3 úložiště po doplnění `S3_*`; neověřeno proti skutečnému úložišti.
 - `[DONE]` **ADM-003** (Administrace, RBAC & řízení) Anonymní schránka důvěry s bezpečným zpracováním podnětů v adminu — **Zadání:** Skutečně anonymní, bez zobrazení PII, jen ověření mailem *.czu.cz které se ale neloguje a do 5 minut od podání se to smaže aby byla schránka skutečně anonymní. Na mail přijde jen kód pro vrácení se do chatu schránky a člověk vyřizující stížnost může vyzvat nahlašujícího k doplnění svých informací -> vyskočí formulář, který nahlašovatel vyplní ale je to dobrovolné — Modul Schránka důvěry (migrace 014): `/schranka-duvery` bez přihlášení, e-mail *.czu.cz se neukládá (jen se na něj pošle kód, který zároveň ověřuje), výzva řešitele k dobrovolnému doplnění údajů (formulář s vybranými poli).
 - `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
 - `[DONE]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
@@ -319,7 +319,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **MEM-006** (Členský portál & evidence) Evidence členských příspěvků (zaplaceno / po splatnosti / osvobozen) po semestrech/rocích — Modul Spolkový život (`041_community.sql`, /clen/spolek, /prihlaska, Admin → Spolkový život), výchozí skrytý.
 - `[DONE]` **MEM-007** (Členský portál & evidence) Automatické upomínky nezaplacených členských příspěvků (14 dní, 3 dny, po splatnosti) — Modul Spolkový život (`041_community.sql`, /clen/spolek, /prihlaska, Admin → Spolkový život), výchozí skrytý.
 - `[DONE]` **MEM-008** (Členský portál & evidence) Digitální členská kartička v portálu (s QR kódem pro ověření platnosti členství) — Digitální kartička s QR a ověřením.
-- `[TODO-2]` **MEM-009** (Členský portál & evidence) Možnost uložit členskou kartičku do Apple Wallet / Google Wallet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[DONE]` **MEM-009** (Členský portál & evidence) Možnost uložit členskou kartičku do Apple Wallet / Google Wallet — Google Wallet (`lib/wallet.ts`): tlačítko se ukáže po doplnění `GOOGLE_WALLET_*`; neověřeno proti Googlu. Apple Wallet je placený (CUST-005).
 - `[DONE]` **MEM-010** (Členský portál & evidence) Samoobslužná správa profilu člena (změna fotky, telefonu, hesla, bio, souhlasů) — Člen si v portálu upraví fotku, telefon, bio a heslo; souhlas se stanovami už byl.
 - `[DONE]` **MEM-011** (Členský portál & evidence) Interní adresář členů (kdo je v jakém týmu, dovednosti, kontakt, Discord nick) — Interní adresář (opt-in).
 - `[DONE]` **MEM-012** (Členský portál & evidence) Nastavení soukromí profilu (co ze svých údajů chci sdílet s ostatními členy) — Nastavení soukromí profilu.
@@ -492,7 +492,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SHP-038** (E-shop, merch & poukazy) Obchodní podmínky a reklamační řád pro vedlejší hospodářskou činnost spolku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-039** (E-shop, merch & poukazy) Zobrazení historie mých objednávek v členském portálu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-041** (E-shop, merch & poukazy) Sledování minimálního skladového limitu v e-shopu s notifikací — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
-- `[TODO-2]` **SHP-042** (E-shop, merch & poukazy) Využití věrnostních / dobrovolnických bodů z portálu jako slevy v e-shopu — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-042** (E-shop, merch & poukazy) Využití věrnostních / dobrovolnických bodů z portálu jako slevy v e-shopu — Schválené dobrovolnické hodiny jde vyměnit za poukaz; hodnotu hodiny nastaví správce e-shopu (0 = vypnuto).
 - `[DONE]` **SHP-043** (E-shop, merch & poukazy) Automatický export prodejů za měsíc do účetního modulu — Hotovostní prodeje se měsíčně zaúčtují do Financí cronem, QR platby se párují z bankovního výpisu.
 - `[DONE]` **SHP-044** (E-shop, merch & poukazy) Hlasování studentů o příštím designu merche přímo v sekci e-shopu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-045** (E-shop, merch & poukazy) Možnost celý e-shop mimo sezónu jedním klikem přepnout do režimu 'Připravujeme další drop' — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
@@ -624,7 +624,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-025** (Integrace & externí služby) Napojení na Cloudflare API (automatické mazání cache při publikaci důležité změny) — Webhook typu Cloudflare smaže cache po zveřejnění; potřebuje token, neověřeno.
 - `[TODO-2]` **INT-027** (Integrace & externí služby) Import dat z veřejného katalogu ČZU (pro Linku od Pupenu a kontakty na katedry) — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
 - `[DONE]` **INT-028** (Integrace & externí služby) Integrace s Canva (odkazy na šablony plakátů přímo v redakčním kalendáři) — Odkaz na šablonu Canva u příspěvku.
-- `[TODO-2]` **INT-029** (Integrace & externí služby) Integrace s Apple Wallet / Google Wallet API pro generování vstupenek a členských karet — Wallet: Google Wallet zdarma; Apple Wallet vyžaduje placený Apple Developer účet (CUST-005), jen pokud ho spolek mít bude.
+- `[DONE]` **INT-029** (Integrace & externí služby) Integrace s Apple Wallet / Google Wallet API pro generování vstupenek a členských karet — Google Wallet (`lib/wallet.ts`): tlačítko se ukáže po doplnění `GOOGLE_WALLET_*`; neověřeno proti Googlu. Apple Wallet je placený (CUST-005).
 - `[DONE]` **INT-030** (Integrace & externí služby) Propojení s WhatsApp / Telegram botem (pokud část týmu preferuje jiný chat než Discord) — Telegram přes webhook; potřebuje TELEGRAM_BOT_TOKEN, neověřeno.
 - `[DONE]` **INT-031** (Integrace & externí služby) Integrace s Umami / Plausible (self-hosted analytika) s widgetem přímo v adminu — Místo Umami vlastní měření bez cookies v modulu Analytika.
 - `[DONE]` **INT-032** (Integrace & externí služby) Integrace s Sentry / GlitchTip (self-hosted error tracking) pro okamžité hlášení bugů — Sentry je zapojené (aktivní s DSN).
@@ -636,7 +636,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Integrace (samostatná agenda, jen bezplatné služby).
 - `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
 - `[DONE]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Přes CSV: import členů a exporty (bez přímého API Google).
-- `[TODO-2]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Už v modulu AI: rozhraní kompatibilní s OpenAI (`PI_LLM_*`), výchozí lokální Ollama.
 - `[DONE]` **INT-045** (Integrace & externí služby) Centrální obrazovka 'Stav integrací' v adminu (zelená/červená pro Mailcow, Discord, Banku, AI) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **AUT-001** (Automatizace & workflow) Automatické vytěžování a třídění dat z PDF harmonogramů bez ručního přepisování — Vytěžování a třídění termínů z PDF harmonogramů (modul Kalendář, import s kontrolou).
 - `[DONE]` **AUT-002** (Automatizace & workflow) Automatický audit stavu implementace roadmapy (kontrola souborů a tabulek v DB) — Skripty audit-checklist.mjs (stav položek) a npm run db:drift-check (tabulky v DB).
@@ -658,7 +658,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-030** (Automatizace & workflow) Automatická synchronizace e-mailových aliasů v Mailcow při změně role člena v RBAC — Synchronizuje jeden alias vedení; potřebuje Mailcow API klíč, neověřeno.
 - `[DONE]` **AUT-031** (Automatizace & workflow) Automatické připomenutí členům, kteří ještě nehlasovali v běžícím hlasování per rollam — **Nově (migrace 012):** Viz VOT-008.
 - `[DONE]` **AUT-032** (Automatizace & workflow) Automatické uzavření hlasování a vygenerování PDF zápisu v okamžiku vypršení času — **Nově (migrace 012):** Cron uzavře bod po `closes_at` (audit `voting_question.auto_closed`); zápis se dál tiskne z `/admin/hlasovani/[id]/zapis`.
-- `[TODO-2]` **AUT-033** (Automatizace & workflow) Automatické předvyplnění a rozeslání certifikátů organizátorům po uzavření akce — Certifikáty organizátorům (modul Dokumenty).
+- `[DONE]` **AUT-033** (Automatizace & workflow) Automatické předvyplnění a rozeslání certifikátů organizátorům po uzavření akce — Úloha „Certifikáty organizátorům“ v Automatizaci (výchozí vypnutá); týká se směn s přiřazeným účtem.
 - `[DONE]` **AUT-034** (Automatizace & workflow) Automatická detekce neaktivních/nevyužitých položek v e-shopu nebo nízkého stavu skladu — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[TODO-2]` **AUT-035** (Automatizace & workflow) Automatické aktualizace a notifikace u 'Linky od Pupenu' při změně telefonního seznamu ČZU — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
 - `[DONE]` **AUT-036** (Automatizace & workflow) Vizuální přehled běžících cron jobů a automatizací v adminu (poslední běh, stav, ruční spuštění) — Přehled cronů s ručním spuštěním v Admin → Automatizace.
@@ -667,7 +667,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-039** (Automatizace & workflow) Automatické pozastavení účtu nebo upozornění při podezřelé aktivitě (mnoho neúspěšných přihlášení) — Po 10 neúspěšných přihláších za 15 minut dostane majitel účtu varovný e-mail (CZ + EN, max. 1× za hodinu); účet se záměrně nepozastavuje (šlo by ho zamknout cizím útokem).
 - `[DONE]` **AUT-040** (Automatizace & workflow) Automatický export měsíčních dat pro účetní a uložení do připravené složky 1. den v měsíci — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-041** (Automatizace & workflow) Automatické sestavení konceptu měsíčního newsletteru z nových akcí a článků — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
-- `[TODO-2]` **AUT-042** (Automatizace & workflow) Automatický přenos schválených nápadů z Boxu nápadů do úkolů/plánu akcí — Nový modul Box nápadů.
+- `[DONE]` **AUT-042** (Automatizace & workflow) Automatický přenos schválených nápadů z Boxu nápadů do úkolů/plánu akcí — Už v modulu Web spolku: přijatý nápad založí úkol.
 - `[DONE]` **AUT-043** (Automatizace & workflow) Automatické rozeslání přání k narozeninám členům (pokud zadali datum a souhlasili) — Datum a souhlas člen zadává v členské sekci.
 - `[DONE]` **AUT-046** (Automatizace & workflow) Automatická konverze nahraných Word (.docx) podkladů od členů na čistý Markdown článek — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[EXCLUDED]` **AUT-047** (Automatizace & workflow) Automatický restart zaseknutého Docker kontejneru + hlášení na Discord — Restart kontejneru + hlášení na Discord: Discord zakázaný a jde o infrastrukturu VPS mimo repozitář.
@@ -717,7 +717,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AI-050** (AI funkce & chytrý asistent) Přehled spotřeby AI tokenů a nákladů po modulech a modelech v adminu — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
 - `[DONE]` **AI-051** (AI funkce & chytrý asistent) Možnost v adminu vybrat AI model (rychlý/levný vs. chytrý) pro každou funkci zvlášť — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý. Výběr modelu pro funkci, pokud jich server nabízí víc.
 - `[DONE]` **AI-052** (AI funkce & chytrý asistent) Cachování častých AI odpovědí a embeddingů v DB pro snížení nákladů a latence — Modul Pupen Inteligence (`047_ai.sql`), výchozí skrytý.
-- `[TODO-2]` **AI-058** (AI funkce & chytrý asistent) AI generování personalizovaného 'Pupen Wrapped' komentáře pro každého člena na konci roku — Nový modul Gamifikace a Wrapped.
+- `[DONE]` **AI-058** (AI funkce & chytrý asistent) AI generování personalizovaného 'Pupen Wrapped' komentáře pro každého člena na konci roku — Na vyžádání v /clen; model dostane jen čísla.
 - `[TODO-2]` **AI-059** (AI funkce & chytrý asistent) AI podpora pro hlasové zadávání úkolů nebo poznámek v mobilním adminu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
 - `[TODO-2]` **AI-060** (AI funkce & chytrý asistent) Využití pgvector v self-hosted Supabase místo externí vektorové databáze (Pinecone apod.) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
 - `[DONE]` **SEC-015** (Supabase, bezpečnost & GDPR) Automatická datová retence (mazání/anonymizace starých přihlášek a logů po X letech) — Retence: audit log, kontaktní zprávy, koš, registrace.
@@ -755,14 +755,14 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-047** (Supabase, bezpečnost & GDPR) Strukturované logování (JSON logy) s korelačním ID požadavku pro rychlé ladění chyb — LOG_FORMAT=json a x-request-id u API.
 - `[TODO-2]` **SEC-048** (Supabase, bezpečnost & GDPR) Split-DNS a korektní síťová konfigurace mezi Nginx, Dockerem, Mailcow a Supabase na VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[DONE]` **SEC-049** (Supabase, bezpečnost & GDPR) Automatická obnova SSL certifikátů (Let's Encrypt / Cloudflare Origin) bez výpadku — certbot.timer je na VPS aktivní (ověřeno čtením stavu).
-- `[TODO-2]` **SEC-050** (Supabase, bezpečnost & GDPR) Ochrana proti zneužití veřejného vyhledávání a AI endpointů (Cloudflare Turnstile + limity) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[DONE]` **SEC-050** (Supabase, bezpečnost & GDPR) Ochrana proti zneužití veřejného vyhledávání a AI endpointů (Cloudflare Turnstile + limity) — Limity na vyhledávání i AI, u pomocníka navíc Turnstile, je-li nastaven.
 - `[TODO-2]` **SEC-051** (Supabase, bezpečnost & GDPR) Podpis a ověření integrity příchozích webhooků (HMAC podpis od platební brány/GitHubu) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
 - `[DONE]` **SEC-052** (Supabase, bezpečnost & GDPR) Databázové indexy a pravidelná kontrola pomalých dotazů (pg_stat_statements) — Migrace 040: pg_stat_statements a přehled pomalých dotazů v Analytice.
 - `[DONE]` **SEC-053** (Supabase, bezpečnost & GDPR) Bezpečné zpracování platebních dat (nikdy neukládat čísla karet na vlastním serveru – PCI DSS) — Web čísla karet nepřijímá ani neukládá.
 - `[DONE]` **SEC-054** (Supabase, bezpečnost & GDPR) Interní registr zpracování osobních údajů a smluv se zpracovateli (Contabo, Vercel, Cloudflare, AI) — Registr zpracování v adminu (032) a zpracovatelé v docs/bezpecnost.md.
 - `[DONE]` **SEC-055** (Supabase, bezpečnost & GDPR) Audit přístupů k souborům a databázi při odchodu technického správce (rotace všech klíčů) — Postup výměny klíčů v docs/bezpecnost.md.
 - `[DONE]` **DEV-001** (Analytika, výkon & vývoj) Pokročilá interní analytika v adminu s generováním PDF reportů — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
-- `[TODO-2]` **DEV-002** (Analytika, výkon & vývoj) Vývoj řízený automatizovanými vlnami v Claude Code se strukturovanými specifikacemi — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-002** (Analytika, výkon & vývoj) Vývoj řízený automatizovanými vlnami v Claude Code se strukturovanými specifikacemi — Probíhá: vývoj po modulech se specifikací v CLAUDE.md.
 - `[DONE]` **DEV-003** (Analytika, výkon & vývoj) Databázově řízená roadmapa propojená s changelogem a automatickým audit skriptem — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-004** (Analytika, výkon & vývoj) Privacy-friendly webová analytika (self-hosted Umami nebo Plausible místo Google Analytics) — Vlastní měření bez cookies (jen denní součty, respektuje DNT/GPC) místo Umami/Plausible.
 - `[DONE]` **DEV-005** (Analytika, výkon & vývoj) Sledování konverzního trychtýře (návštěva akce -> klik na registraci -> dokončení -> check-in) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
