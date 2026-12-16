@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { uuidSchema } from '@/lib/admin-content-server';
+import { compressPdf } from '@/lib/pdf-tools';
 import { SIGNER_KEY, loadSigner, uploadFile } from '@/lib/office-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -43,8 +44,9 @@ export async function POST(req: Request) {
       if (!current.data) return jsonError('not_found', 404);
       const version = Number(current.data.version) + 1;
       const path = `files/${id}/${randomUUID()}.${ext}`;
-      await uploadFile(path, bytes, TYPES[ext]);
-      const inserted = await db.from('doc_versions').insert({ file_id: id, version, path, filename: file.name.slice(0, 200), size: bytes.length, note: String(form?.get('note') ?? '').slice(0, 500), created_by: ctx.user.id });
+      const stored = ext === 'pdf' ? await compressPdf(bytes) : bytes;
+      await uploadFile(path, stored, TYPES[ext]);
+      const inserted = await db.from('doc_versions').insert({ file_id: id, version, path, filename: file.name.slice(0, 200), size: stored.length, note: String(form?.get('note') ?? '').slice(0, 500), created_by: ctx.user.id });
       if (inserted.error) throw inserted.error;
       let searchText = '';
       if (ext === 'pdf') {

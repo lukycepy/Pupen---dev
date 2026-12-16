@@ -2,6 +2,15 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* WEB-028: green-600/700 ztmavené kvůli kontrastu WCAG AA (>= 4,5:1 na bílé i s bílým textem na zelené). */
+@theme {
+  --color-green-600: #008236;
+  --color-green-700: #016630;
+}
+
+/* Na černém pozadí je tmavší zelená málo čitelná, text bez vlastní dark: varianty proto zůstává světlý. */
+.dark .text-green-600:not([class*="dark:text-"]) { color: #00c950; }
+
 /* Leaflet Styles */
 .leaflet-container {
   width: 100%;
@@ -152,7 +161,7 @@ body {
 }
 
 .prose a {
-  color: #16a34a;
+  color: #008236;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -1025,7 +1034,7 @@ html.dark[data-contrast="high"] :is([class*="bg-white/"], [class*="bg-stone-50"]
   border-radius: var(--admin-radius) !important;
 }
 .rich-text-content a {
-  color: #16a34a;
+  color: #008236;
   text-decoration: underline;
   font-weight: 700;
 }

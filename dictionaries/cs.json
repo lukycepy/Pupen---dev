@@ -3021,7 +3021,9 @@
         "pocet_osob": "Počet osob",
         "budova": "Budova",
         "osoby": "Osoby"
-      }
+      },
+      "pdfPassword": "Heslo pro otevření PDF (volitelné)",
+      "pdfPasswordHint": "Nejméně 4 znaky. Platí pro stahovaná PDF; archivní kopie a e-mailové přílohy zůstávají bez hesla. Heslo se nikam neukládá."
     },
     "pr": {
       "segmentNames": {

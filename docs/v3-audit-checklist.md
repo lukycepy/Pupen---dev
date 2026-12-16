@@ -11,9 +11,9 @@ Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schr�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 771 |
-| `[TODO-1]` | 1 |
-| `[TODO-2]` | 8 |
+| `[DONE]` | 774 |
+| `[TODO-1]` | 0 |
+| `[TODO-2]` | 6 |
 | `[EXCLUDED]` | 35 |
 | `[VYŘAZENO]` | 5 |
 | **Celkem** | **820** |
@@ -45,7 +45,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **WEB-025** (Veřejný web, obsah & UX) Stránka 'Chci se zapojit' s přehledem volných pozic/týmů ve spolku — Modul Web spolku (`044_showcase.sql`), výchozí skrytý; obsah doplní správce.
 - `[DONE]` **WEB-026** (Veřejný web, obsah & UX) Kontaktní stránka s kontaktním formulářem a mapou sídla na FAPPZ — `/kontakt` s formulářem a mapou (bez iframe).
 - `[DONE]` **WEB-027** (Veřejný web, obsah & UX) Chytré směrování kontaktního formuláře podle tématu (PR, členství, IT, fakturace) — Směrování podle `contact.routing`.
-- `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — axe kontrola běží (DEV-029) a prochází bez porušení kromě kontrastu. Zbývá designové rozhodnutí: značková zelená green-600 má na bílé jen 3,21:1 (AA chce 4,5:1); po změně odeber `color-contrast` z DISABLED_RULES v `a11y-axe.spec.ts`.
+- `[DONE]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — axe kontrola WCAG A/AA včetně kontrastu (veřejné stránky, světlý i tmavý režim); green-600/700 ztmavené v `globals.css`.
 - `[DONE]` **WEB-029** (Veřejný web, obsah & UX) Vlastní 404 a 500 chybové stránky v grafice Pupenu s užitečnými odkazy — Vlastní 404 / 500.
 - `[DONE]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Už v modulu Integrace: /stav.
 - `[DONE]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Ověřeno: web používá jen technicky nezbytné cookies a localStorage (jazyk, přihlášení, režim, koncepty v adminu), což uvádí sekce Cookies v zásadách; cookie lištu nevyžaduje, přibude až s analytikou.
@@ -395,13 +395,13 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DOC-029** (Dokumenty, PDF & certifikáty) Generování QR letáčků na stoly (např. na hlasování, Wi-Fi, přihlášku do spolku) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-030** (Dokumenty, PDF & certifikáty) Evidence fyzické pošty ze schránky č. 20 v FAPPZ-A (naskenované dopisy a stav vyřízení) — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-031** (Dokumenty, PDF & certifikáty) Podpora digitálního přidání certifikátu jedním klikem na LinkedIn ('Add to profile') — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
-- `[TODO-2]` **DOC-032** (Dokumenty, PDF & certifikáty) Automatická komprese velkých PDF při nahrávání do úložiště — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **DOC-032** (Dokumenty, PDF & certifikáty) Automatická komprese velkých PDF při nahrávání do úložiště — Velká PDF se při nahrání zmenší (`lib/pdf-tools.ts`): překódování obrázků a úsporný zápis, podepsaná a šifrovaná zůstávají beze změny.
 - `[DONE]` **DOC-033** (Dokumenty, PDF & certifikáty) Štítkování a složková struktura dokumentů s možností křížových vazeb na akce — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-034** (Dokumenty, PDF & certifikáty) Šablona pro rozpočet a vyúčtování grantu FAPPZ/ČZU — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-035** (Dokumenty, PDF & certifikáty) Kontrolní seznam (checklist) povinných příloh u smluv a žádostí — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-036** (Dokumenty, PDF & certifikáty) Komentáře a připomínkování k pracovním verzím dokumentů v adminu — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-037** (Dokumenty, PDF & certifikáty) Export libovolného zápisu ze schůze rovnou do úkolů pro konkrétní lidi — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
-- `[TODO-2]` **DOC-038** (Dokumenty, PDF & certifikáty) Ochrana citlivých PDF heslem při exportu (volitelně) — Nový modul Dokumenty, PDF & certifikáty.
+- `[DONE]` **DOC-038** (Dokumenty, PDF & certifikáty) Ochrana citlivých PDF heslem při exportu (volitelně) — Volitelné heslo k PDF staženým z modulu Dokumenty (`@cantoo/pdf-lib`, AES-256), heslo se neukládá.
 - `[DONE]` **DOC-039** (Dokumenty, PDF & certifikáty) Audit log: kdo si který interní dokument stáhl nebo vytiskl — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-040** (Dokumenty, PDF & certifikáty) Šablona čestného prohlášení / bezinfekčnosti / souhlasu pro účastníky akcí — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.
 - `[DONE]` **DOC-042** (Dokumenty, PDF & certifikáty) Přehled všech vystavených potvrzení a certifikátů s filtrem podle roku a osoby — Modul Dokumenty & certifikáty (`036_office.sql`, Admin → Dokumenty & certifikáty), výchozí skrytý.

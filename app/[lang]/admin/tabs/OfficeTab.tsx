@@ -44,6 +44,7 @@ export default function OfficeTab({ canEdit }: { canEdit: boolean }) {
   const { showToast } = useToast();
   const client = useQueryClient();
   const [section, setSection] = useState<(typeof SECTIONS)[number]>('issue');
+  const [password, setPassword] = useState('');
   const query = useQuery({ queryKey: ['admin', 'office'], queryFn: () => authFetch<Data>('/api/admin/office') });
   const refresh = () => void client.invalidateQueries({ queryKey: ['admin', 'office'] });
   const mutation = useMutation({
@@ -63,7 +64,7 @@ export default function OfficeTab({ canEdit }: { canEdit: boolean }) {
     refresh,
     post: (body, done) => mutation.mutate(body, { onSuccess: (res) => done?.(res) }),
     pdf: async (body, preview) => {
-      if (!(await downloadWithAuth('/api/admin/office/pdf', 'dokument.pdf', body, preview))) showToast(t.pdfError, 'error');
+      if (!(await downloadWithAuth('/api/admin/office/pdf', 'dokument.pdf', password ? { ...(body as object), password } : body, preview))) showToast(t.pdfError, 'error');
       else if (!preview) refresh();
     },
   };
@@ -74,6 +75,10 @@ export default function OfficeTab({ canEdit }: { canEdit: boolean }) {
           <button key={s} type="button" aria-pressed={section === s} className={`${smallButtonClass} ${section === s ? 'ring-2 ring-green-500' : ''}`} onClick={() => setSection(s)}>{t.sections[s]}</button>
         ))}
       </div>
+      <label className={label}>{t.pdfPassword}
+        <input type="password" autoComplete="new-password" minLength={4} maxLength={64} value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
+        <span className="block text-xs">{t.pdfPasswordHint}</span>
+      </label>
       {section === 'issue' ? <Issue {...props} /> : null}
       {section === 'issued' ? <IssuedList {...props} /> : null}
       {section === 'files' ? <Files {...props} /> : null}

@@ -5,10 +5,11 @@ import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
 import type { Template } from '@/lib/office';
 import { renderBadges, renderFlyers, renderPdf } from '@/lib/office-pdf';
+import { protectPdf } from '@/lib/pdf-tools';
 import { composePdf, issueDocument, loadSigner, pdfResponse, verifyUrl } from '@/lib/office-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { buildZip } from '@/lib/zip';
-import { pdfSchema } from '../schema';
+import { passwordSchema, pdfSchema } from '../schema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,8 +21,13 @@ const czDate = (d: string) => new Date(d).toLocaleDateString('cs-CZ', { timeZone
 export async function POST(req: Request) {
   try {
     await requireModulePermission(req, 'office', 'view');
-    const parsed = pdfSchema.safeParse(await readJson(req));
-    if (!parsed.success) return jsonError('invalid_input', 400);
+    // Volitelné heslo (DOC-038) platí pro všechny typy, proto se ověřuje zvlášť od zbytku požadavku.
+    const raw = await readJson(req);
+    const { password, ...rest } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const parsed = pdfSchema.safeParse(rest);
+    if (!parsed.success || (password !== undefined && !passwordSchema.safeParse(password).success)) return jsonError('invalid_input', 400);
+    const lock = async (pdf: Buffer) => (password ? protectPdf(pdf, password as string) : pdf);
+    const respond = async (pdf: Buffer, name: string, inline = false) => pdfResponse(await lock(pdf), name, 'application/pdf', inline);
     const body = parsed.data;
     const ctx = await requireModulePermission(req, 'office', body.type === 'preview' ? 'view' : 'edit');
     const db = getServerSupabase();
@@ -44,14 +50,14 @@ export async function POST(req: Request) {
         const tpl = await template(body.template);
         if (!tpl) return jsonError('not_found', 404);
         const { pdf } = await composePdf({ template: tpl, lang: body.lang, values: body.values, stamp: body.stamp });
-        return pdfResponse(pdf, 'nahled.pdf', 'application/pdf', true);
+        return respond(pdf, 'nahled.pdf', true);
       }
       case 'issue': {
         const tpl = await template(body.template);
         if (!tpl) return jsonError('not_found', 404);
         const { issued, pdf } = await issueDocument({ template: tpl, lang: body.lang, values: body.values, stamp: body.stamp, userId: body.user_id, drawnSignature: png(body.signature), createdBy: ctx.user.id });
         await audit(issued.id);
-        return pdfResponse(pdf, `${issued.number}.pdf`);
+        return respond(pdf, `${issued.number}.pdf`);
       }
       case 'bulk': {
         // Certifikáty všem, kdo na akci opravdu byli (DOC-005).
@@ -65,7 +71,7 @@ export async function POST(req: Request) {
         const files: { name: string; data: Buffer }[] = [];
         for (const person of people.data) {
           const { issued, pdf } = await issueDocument({ template: tpl, lang: body.lang, values: { ...body.values, jmeno: person.full_name as string, akce: akce as string }, stamp: body.stamp, userId: person.user_id as string | null, eventId: body.event_id, createdBy: ctx.user.id });
-          files.push({ name: `${issued.number}.pdf`, data: pdf });
+          files.push({ name: `${issued.number}.pdf`, data: await lock(pdf) });
           if (body.send && person.email) {
             await sendMail({ to: [person.email as string], subject: fmt(t.mailSubject, { title: issued.title }), text: fmt(t.mailText, { url: verifyUrl(issued.code, body.lang) }), attachments: [{ filename: `${issued.number}.pdf`, content: pdf, contentType: 'application/pdf' }] }).catch((e) => console.error('[office] e-mail:', e instanceof Error ? e.message : e));
           }
@@ -74,9 +80,9 @@ export async function POST(req: Request) {
         return pdfResponse(buildZip(files), 'certifikaty.zip', 'application/zip');
       }
       case 'badges':
-        return pdfResponse(await renderBadges(body.people, body.heading), 'jmenovky.pdf');
+        return respond(await renderBadges(body.people, body.heading), 'jmenovky.pdf');
       case 'flyer':
-        return pdfResponse(await renderFlyers(body.title, body.text, body.url), 'letacky.pdf');
+        return respond(await renderFlyers(body.title, body.text, body.url), 'letacky.pdf');
       case 'annual': {
         // Výroční zpráva a manažerský přehled s grafy přímo z databáze (DOC-015, DOC-026).
         const from = `${body.year}-01-01`;
@@ -105,7 +111,7 @@ export async function POST(req: Request) {
           title: fmt(t.annualTitle, { year: body.year }), body: bodyText,
           chart: [{ title: t.chartEvents, rows: months(events.data.map((e) => e.starts_at as string)) }, { title: t.chartRegistrations, rows: months((registrations.data ?? []).map((r) => r.created_at as string)) }],
         });
-        return pdfResponse(pdf, `vyrocni-zprava-${body.year}.pdf`);
+        return respond(pdf, `vyrocni-zprava-${body.year}.pdf`);
       }
       case 'minutes': {
         const { data } = await db.from('doc_minutes').select('*').eq('id', body.id).maybeSingle();
@@ -119,7 +125,7 @@ export async function POST(req: Request) {
           `___ ${t.chair}`,
           `___ ${t.clerk}`,
         ].join('\n');
-        return pdfResponse(await renderPdf({ title: data.title as string, body: text }), 'zapis.pdf');
+        return respond(await renderPdf({ title: data.title as string, body: text }), 'zapis.pdf');
       }
       case 'loan': {
         // Předávací protokol půjčovny s podpisem z tabletu (DOC-012, DOC-041).
@@ -142,7 +148,7 @@ export async function POST(req: Request) {
           `___ ${t.borrower}`,
         ].join('\n');
         await audit(body.id);
-        return pdfResponse(await renderPdf({ title: t.loanTitle, body: text, drawnSignature: png(body.signature) }), 'predavaci-protokol.pdf');
+        return respond(await renderPdf({ title: t.loanTitle, body: text, drawnSignature: png(body.signature) }), 'predavaci-protokol.pdf');
       }
       case 'gift': {
         // Tiskový dárkový poukaz s kódem a věnováním (DOC-021).
@@ -150,7 +156,7 @@ export async function POST(req: Request) {
         if (!data) return jsonError('not_found', 404);
         const text = [`# ${data.value} Kč`, data.recipient as string, data.message as string, '', `# ${data.code}`, data.valid_until ? `${t.validUntil}: ${czDate(data.valid_until as string)}` : ''].join('\n');
         await audit(body.code);
-        return pdfResponse(await renderPdf({ title: t.giftTitle, body: text }), `poukaz-${data.code}.pdf`);
+        return respond(await renderPdf({ title: t.giftTitle, body: text }), `poukaz-${data.code}.pdf`);
       }
     }
   } catch (error) {

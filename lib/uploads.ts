@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
+import { compressPdf } from '@/lib/pdf-tools';
 import { ASSETS_BUCKET, IMAGE_MAX_BYTES, IMAGE_MIME_TYPES } from '@/lib/block-page';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -66,7 +67,7 @@ async function readPdf(req: Request): Promise<Buffer | { ok: false; code: 'inval
   if (file.type !== 'application/pdf') return { ok: false, code: 'invalid_file', status: 400 };
   const buffer = Buffer.from(await file.arrayBuffer());
   if (buffer.subarray(0, 5).toString('latin1') !== '%PDF-') return { ok: false, code: 'invalid_file', status: 400 };
-  return buffer;
+  return compressPdf(buffer);
 }
 
 export async function uploadPdf(req: Request): Promise<UploadResult> {

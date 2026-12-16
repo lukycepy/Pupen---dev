@@ -3021,7 +3021,9 @@
         "pocet_osob": "Number of people",
         "budova": "Building",
         "osoby": "People"
-      }
+      },
+      "pdfPassword": "Password to open the PDF (optional)",
+      "pdfPasswordHint": "At least 4 characters. Applies to downloaded PDFs; archived copies and e-mail attachments stay unprotected. The password is not stored."
     },
     "pr": {
       "segmentNames": {

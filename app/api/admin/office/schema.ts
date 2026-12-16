@@ -26,6 +26,8 @@ const lang = z.enum(['cs', 'en']);
 const values = z.record(z.string().regex(/^[a-z0-9_]{1,30}$/), text(2000));
 const signature = z.string().max(400_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/).optional();
 
+export const passwordSchema = z.string().min(4).max(64);
+
 export const pdfSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('preview'), template: z.string(), lang, values, stamp: z.boolean() }).strict(),
   z.object({ type: z.literal('issue'), template: z.string(), lang, values, stamp: z.boolean(), user_id: user, signature }).strict(),
