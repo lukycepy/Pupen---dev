@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- náhledy z úložiště a QR jako data URI */
+import { urgencyOf } from '@/lib/ai';
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
@@ -104,6 +105,7 @@ export default function ToolsTab({ canEdit }: { canEdit: boolean }) {
             {d.messages.map((m) => (
               <details key={m.id} className={box}>
                 <summary className="cursor-pointer">
+                  {m.status !== 'resolved' && urgencyOf(m.message) === 'high' ? <strong className="text-red-600 dark:text-red-400">⚠ {t.urgent} · </strong> : null}
                   <strong>{m.name}</strong> · {t.ticketStatus[m.status as 'new']} · {formatDateTime(m.created_at, lang)} · {who(m.assignee)}
                   {m.status !== 'resolved' && Date.parse(m.created_at) < query.dataUpdatedAt - 3 * 86_400_000 ? <strong className="text-red-600 dark:text-red-400"> · {t.late}</strong> : null}
                 </summary>

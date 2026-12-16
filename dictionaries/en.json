@@ -40,7 +40,8 @@
     "community": "Join us",
     "integrations": "Service status",
     "showcase": "Explore",
-    "board": "Board"
+    "board": "Board",
+    "ai": "Assistant"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -349,7 +350,8 @@
       "integrations": "Integrations",
       "admintools": "Admin tools",
       "showcase": "Association website",
-      "board": "Board and interaction"
+      "board": "Board and interaction",
+      "ai": "Pupen Intelligence"
     },
     "states": {
       "forbiddenTitle": "Access denied",
@@ -399,7 +401,8 @@
       "integrations": "Integrations",
       "admintools": "Admin tools",
       "showcase": "Association website",
-      "board": "Board and interaction"
+      "board": "Board and interaction",
+      "ai": "Pupen Intelligence"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -720,7 +723,10 @@
       "board_quiz": "Quiz created",
       "board_quiz_step": "Quiz control",
       "board_phones": "Phone list imported",
-      "showcase_approve": "Photo approved"
+      "showcase_approve": "Photo approved",
+      "ai_config": "AI settings",
+      "ai_knowledge": "Knowledge base edited",
+      "ai_delete": "Knowledge entry deleted"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3614,7 +3620,8 @@
         "community.approved": "Application: approved",
         "community.rejected": "Application: rejected",
         "community.info": "Application: more info"
-      }
+      },
+      "urgent": "Possibly urgent"
     },
     "showcase": {
       "saved": "Saved.",
@@ -3677,7 +3684,8 @@
         "accepted": "Accept",
         "rejected": "Reject"
       },
-      "approve": "Approve"
+      "approve": "Approve",
+      "blurry": "Possibly blurry"
     },
     "board": {
       "saved": "Saved.",
@@ -3726,7 +3734,117 @@
         "closed": "closed"
       },
       "songs": "Song queue",
-      "event": "Event"
+      "event": "Event",
+      "flags": {
+        "vulgar": "vulgar",
+        "links": "links",
+        "spam": "spam"
+      }
+    },
+    "ai": {
+      "saved": "Saved.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete?",
+      "nothing": "Nothing yet.",
+      "openChat": "Public assistant",
+      "killed": "AI is disabled by the server kill switch (AI_KILL_SWITCH).",
+      "notConfigured": "No model is configured (PI_LLM_BASE_URL). Data insights work without it.",
+      "off": "AI features are turned off in settings.",
+      "feature": "Task",
+      "source": "Load material",
+      "noSource": "only the text below",
+      "record": "Record",
+      "input": "Instructions or text",
+      "pdf": "Insert text from a PDF",
+      "run": "Generate draft",
+      "working": "The model is working…",
+      "failed": "The model did not produce a draft.",
+      "generated": "AI draft – review before use",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "assistantHint": "Runs on our server, so a reply can take a minute. Nothing is published automatically; e-mails, phone and account numbers are removed first.",
+      "calendarInsights": "Calendar and attendance",
+      "duplicates": "Possible duplicate entries",
+      "freeDates": "Free days for an event (Mon–Thu)",
+      "conflicts": "conflicts: {n}",
+      "predictions": "Attendance estimate",
+      "expected": "about {n} people (from {basis} events)",
+      "financeInsights": "Finance",
+      "anomalies": "Unusual expenses",
+      "budgetHint": "Typical event costs by type",
+      "volunteers": "Who fits open shifts",
+      "knowledgeHint": "The assistant answers from these texts, FAQ, articles, events and documents.",
+      "settingsHint": "The model is free and local, so limits count requests, not money.",
+      "defaultModel": "default model",
+      "usage": "Usage in the last 30 days",
+      "usageRow": "{n}× · {tokens} tokens · average {s} s",
+      "chatLog": "Public assistant questions",
+      "sections": {
+        "assistant": "Assistant",
+        "insights": "Data insights",
+        "knowledge": "Knowledge base",
+        "settings": "Settings"
+      },
+      "anomaly": {
+        "large": "Large amount:",
+        "duplicate": "Possible duplicate:",
+        "budget": "Over budget:"
+      },
+      "audience": {
+        "public": "Public",
+        "members": "Members only"
+      },
+      "fields": {
+        "title": "Title",
+        "body": "Text",
+        "url": "Link",
+        "audience": "Audience",
+        "enabled": "AI features enabled (kill switch)",
+        "chat_public": "Public assistant on the website",
+        "daily_limit": "Requests per day in total",
+        "user_limit": "Requests per day per user"
+      },
+      "sources": {
+        "event": "Event",
+        "article": "Article",
+        "meeting": "Meeting",
+        "feedback": "Event feedback",
+        "message": "Contact message",
+        "member": "Member",
+        "history": "Event history",
+        "news": "Latest news"
+      },
+      "features": {
+        "extract_dates": "Extract dates from text",
+        "improve": "Improve text",
+        "social": "Social media posts",
+        "translate": "Translate CZ ↔ EN",
+        "proofread": "Proofread",
+        "summarize_meeting": "Summarise meeting and tasks",
+        "feedback": "Analyse feedback",
+        "triage": "Triage a message",
+        "reply": "Draft a reply",
+        "newsletter": "Compose newsletter",
+        "ideas": "Event ideas",
+        "report": "Report and grant material",
+        "formal": "Formal letter",
+        "seo": "SEO title and description",
+        "template": "E-mail or PDF template",
+        "quiz": "Quiz questions",
+        "data": "Ask the data",
+        "summarize_doc": "Summarise document",
+        "faq": "Draft FAQ",
+        "brand": "Brand voice check",
+        "certificate": "Activity certificate text",
+        "contract": "Contract details",
+        "contract_risks": "Contract risks",
+        "tldr": "TL;DR",
+        "compare": "Compare two versions",
+        "chat": "Public assistant"
+      }
     }
   },
   "errorPage": {
@@ -5793,5 +5911,17 @@
       "hint": "Edit the plan and transactions in the Finance tab.",
       "row": "Plan {planned} · income {income} · expenses {expense} · balance {balance}"
     }
+  },
+  "aiPage": {
+    "title": "Pupen assistant",
+    "intro": "Answers are AI-generated from the association’s sources and may be wrong. Do not enter personal data.",
+    "ask": "Ask about the association, events or the faculty",
+    "send": "Ask",
+    "thinking": "Thinking, this may take a minute…",
+    "unknown": "I do not know that. Try rephrasing or contact us.",
+    "refused": "I cannot help with that; I only answer questions about the association.",
+    "excerpts": "I found these sources:",
+    "error": "Could not answer, try again later.",
+    "recommended": "You might like"
   }
 }

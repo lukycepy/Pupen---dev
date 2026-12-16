@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const name = `${album}/${randomUUID()}`;
     const storage = db.storage.from('gallery');
     for (const r of await Promise.all([storage.upload(`${name}.jpg`, image.full, { contentType: 'image/jpeg' }), storage.upload(`${name}.webp`, image.thumb, { contentType: 'image/webp' })])) if (r.error) throw r.error;
-    const { error } = await db.from('gallery_photos').insert({ album_id: album, path: `${name}.jpg`, thumb: `${name}.webp` });
+    const { error } = await db.from('gallery_photos').insert({ album_id: album, path: `${name}.jpg`, thumb: `${name}.webp` , blurry: image.blurry });
     if (error) throw error;
     await logAdminAction(ctx, { action: 'showcase.photo', targetType: 'showcase', details: { album } });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });

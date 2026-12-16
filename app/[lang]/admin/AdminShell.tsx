@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
-import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, Activity, Workflow, HeartHandshake, Plug, Wrench, Images, StickyNote, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
+import { CalendarDays, CalendarRange, KanbanSquare, BarChart3, Handshake, Package, Wallet, ShoppingBag, FileBadge, Send, Activity, Workflow, HeartHandshake, Plug, Wrench, Images, StickyNote, Sparkles, FolderOpen, Lock, LayoutDashboard, Newspaper, Settings, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import type { AdminTabKey } from '@/lib/admin-tabs';
@@ -30,6 +30,7 @@ const PollsTab = dynamic(() => import('./tabs/PollsTab'));
 const TasksTab = dynamic(() => import('./tabs/TasksTab'));
 const TrustboxTab = dynamic(() => import('./tabs/TrustboxTab'));
 const CalendarHeatmap = dynamic(() => import('./tabs/CalendarHeatmap'));
+const AiTab = dynamic(() => import('./tabs/AiTab'));
 const BoardTab = dynamic(() => import('./tabs/BoardTab'));
 const ShowcaseTab = dynamic(() => import('./tabs/ShowcaseTab'));
 const ToolsTab = dynamic(() => import('./tabs/ToolsTab'));
@@ -67,6 +68,7 @@ const ICONS: Record<AdminTabKey, typeof Users> = {
   admintools: Wrench,
   showcase: Images,
   board: StickyNote,
+  ai: Sparkles,
   users: Users,
   settings: Settings,
 };
@@ -100,7 +102,7 @@ export default function AdminShell({
     [
       { title: t.groups.overview, keys: ['dashboard'] },
       { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content'] },
-      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'automation', 'community', 'integrations', 'admintools', 'showcase', 'board', 'trustbox', 'users'] },
+      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'automation', 'community', 'integrations', 'admintools', 'showcase', 'board', 'ai', 'trustbox', 'users'] },
       { title: t.groups.system, keys: ['settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
   )
@@ -142,6 +144,7 @@ export default function AdminShell({
         {active === 'content' ? <ContentTab access={access} /> : null}
         {active === 'inventory' ? <InventoryTab canEdit={access.inventory === 'edit'} /> : null}
         {active === 'finance' ? <FinanceTab /> : null}
+        {active === 'ai' ? <AiTab canEdit={access.ai === 'edit'} /> : null}
         {active === 'board' ? <BoardTab canEdit={access.board === 'edit'} /> : null}
         {active === 'showcase' ? <ShowcaseTab canEdit={access.showcase === 'edit'} /> : null}
         {active === 'admintools' ? <ToolsTab canEdit={access.admintools === 'edit'} /> : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { moderationFlags } from '@/lib/ai';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +53,7 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
   const d = query.data;
   const busy = mutation.isPending;
   const post = (body: unknown) => mutation.mutate(body);
+  const flags = (text: string) => moderationFlags(text).map((f) => <strong key={f} className="mr-1 text-red-600 dark:text-red-400">⚠ {t.flags[f]}</strong>);
   const button = (label: string, body: unknown, confirm = false) => (
     <button type="button" className={smallButtonClass} disabled={busy || !canEdit} onClick={() => (!confirm || window.confirm(t.deleteConfirm)) && post(body)}>{label}</button>
   );
@@ -80,7 +82,7 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
               return (
                 <div key={i.id} className={box}>
                   <p><strong>{i.title}</strong> · {kinds[i.kind]} · {t.status[i.status]} · {d.names[i.author_id ?? ''] ?? ''} · {formatDateTime(i.created_at, lang)}</p>
-                  <p className="whitespace-pre-line">{i.body} {i.contact}</p>
+                  <p className="whitespace-pre-line">{flags(`${i.title} ${i.body}`)}{i.body} {i.contact}</p>
                   {SUPPORTABLE.includes(i.kind) ? (
                     <details>
                       <summary className="cursor-pointer">{fmt(t.support, { n: signers.length })}</summary>
@@ -105,7 +107,7 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
           {d.comments.map((c) => (
             <div key={c.id} className={box}>
               <p><strong>{d.names[c.user_id] || '—'}</strong> · {formatDateTime(c.created_at, lang)}</p>
-              <p className="whitespace-pre-line">{c.body}</p>
+              <p className="whitespace-pre-line">{flags(c.body)}{c.body}</p>
               {button(t.delete, { action: 'delete', table: 'content_comments', id: c.id }, true)}
             </div>
           ))}
@@ -121,7 +123,7 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
               <div className="flex gap-2">{button(r.open ? t.close : t.reopen, { action: 'room_open', id: r.id, open: !r.open })}{button(t.delete, { action: 'delete', table: 'qa_rooms', id: r.id }, true)}</div>
               {d.questions.filter((q) => q.room_id === r.id && q.status !== 'rejected').map((q) => (
                 <div key={q.id} className="flex flex-wrap items-center gap-2 border-t border-black pt-2 dark:border-white">
-                  <span className="mr-auto">{q.status === 'pending' ? '⏳ ' : q.status === 'answered' ? '✓ ' : ''}{q.body}</span>
+                  <span className="mr-auto">{q.status === 'pending' ? '⏳ ' : q.status === 'answered' ? '✓ ' : ''}{flags(q.body)}{q.body}</span>
                   {q.status === 'pending' ? button(t.approve, { action: 'question', id: q.id, status: 'approved' }) : null}
                   {q.status === 'approved' ? button(t.answered, { action: 'question', id: q.id, status: 'answered' }) : null}
                   {button(t.reject, { action: 'question', id: q.id, status: 'rejected' })}

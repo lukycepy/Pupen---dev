@@ -38,6 +38,7 @@ V `.env.production.local` (necommitovat):
 - `EMAIL_FROM`, `EMAIL_REPLY_TO` (+ `SMTP_*`, pokud se neposílá přímo na MX)
 - **Sandbox vypnout:** `NEXT_PUBLIC_SANDBOX` a `PUPEN_SANDBOX` nenastavovat nebo nastavit `false`, `SANDBOX_IP_WHITELIST_ENABLED=false`. IP whitelist (CUST-003) patří jen do sandboxu.
 - Placené služby (CUST-005) nechat prázdné: `PAYMENT_GATEWAY_*`, `APPLE_WALLET_*`.
+- Pupen Inteligence (volitelné): `PI_LLM_BASE_URL=http://127.0.0.1:11434/v1`, `PI_LLM_MODEL=qwen2.5:3b` (lokální Ollama). Bez toho veřejný pomocník vrací jen úryvky ze zdrojů. Na procesoru trvá krátká odpověď desítky sekund.
 
 ```bash
 npm run env:check

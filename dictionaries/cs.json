@@ -40,7 +40,8 @@
     "community": "Přihláška",
     "integrations": "Stav služeb",
     "showcase": "Objevuj",
-    "board": "Nástěnka"
+    "board": "Nástěnka",
+    "ai": "Pomocník"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -349,7 +350,8 @@
       "integrations": "Integrace",
       "admintools": "Nástroje správy",
       "showcase": "Web spolku",
-      "board": "Nástěnka a interakce"
+      "board": "Nástěnka a interakce",
+      "ai": "Pupen Inteligence"
     },
     "states": {
       "forbiddenTitle": "Přístup odepřen",
@@ -399,7 +401,8 @@
       "integrations": "Integrace",
       "admintools": "Nástroje správy",
       "showcase": "Web spolku",
-      "board": "Nástěnka a interakce"
+      "board": "Nástěnka a interakce",
+      "ai": "Pupen Inteligence"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -720,7 +723,10 @@
       "board_quiz": "Nový kvíz",
       "board_quiz_step": "Řízení kvízu",
       "board_phones": "Import telefonního seznamu",
-      "showcase_approve": "Schválená fotka"
+      "showcase_approve": "Schválená fotka",
+      "ai_config": "Nastavení AI",
+      "ai_knowledge": "Úprava znalostní báze",
+      "ai_delete": "Smazání ze znalostní báze"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3614,7 +3620,8 @@
         "community.approved": "Přihláška: schválena",
         "community.rejected": "Přihláška: zamítnuta",
         "community.info": "Přihláška: doplnit"
-      }
+      },
+      "urgent": "Možná naléhavé"
     },
     "showcase": {
       "saved": "Uloženo.",
@@ -3677,7 +3684,8 @@
         "accepted": "Přijmout",
         "rejected": "Zamítnout"
       },
-      "approve": "Schválit"
+      "approve": "Schválit",
+      "blurry": "Možná rozmazaná"
     },
     "board": {
       "saved": "Uloženo.",
@@ -3726,7 +3734,117 @@
         "closed": "uzavřeno"
       },
       "songs": "Fronta písniček",
-      "event": "Akce"
+      "event": "Akce",
+      "flags": {
+        "vulgar": "vulgární",
+        "links": "odkazy",
+        "spam": "spam"
+      }
+    },
+    "ai": {
+      "saved": "Uloženo.",
+      "save": "Uložit",
+      "cancel": "Zrušit",
+      "edit": "Upravit",
+      "delete": "Smazat",
+      "deleteConfirm": "Opravdu smazat?",
+      "nothing": "Zatím nic.",
+      "openChat": "Veřejný pomocník",
+      "killed": "AI je vypnutá nouzovým vypínačem na serveru (AI_KILL_SWITCH).",
+      "notConfigured": "Model není nastavený (PI_LLM_BASE_URL). Přehledy z dat fungují i bez něj.",
+      "off": "AI funkce jsou vypnuté v nastavení.",
+      "feature": "Co udělat",
+      "source": "Načíst podklady",
+      "noSource": "jen text níže",
+      "record": "Záznam",
+      "input": "Zadání nebo text",
+      "pdf": "Vložit text z PDF",
+      "run": "Vytvořit návrh",
+      "working": "Model pracuje…",
+      "failed": "Model návrh nevytvořil.",
+      "generated": "Návrh od AI – před použitím zkontroluj",
+      "copy": "Kopírovat",
+      "copied": "Zkopírováno.",
+      "assistantHint": "Běží na našem serveru, takže odpověď trvá i minutu. Nic se nezveřejňuje samo; e-maily, telefony a účty se před zpracováním odstraní.",
+      "calendarInsights": "Kalendář a účast",
+      "duplicates": "Možné duplicity v termínech",
+      "freeDates": "Volné dny pro akci (po–čt)",
+      "conflicts": "kolizí: {n}",
+      "predictions": "Odhad účasti",
+      "expected": "asi {n} lidí (podle {basis} akcí)",
+      "financeInsights": "Finance",
+      "anomalies": "Neobvyklé výdaje",
+      "budgetHint": "Obvyklé náklady akcí podle typu",
+      "volunteers": "Kdo se hodí na volné směny",
+      "knowledgeHint": "Z těchto textů, FAQ, článků, akcí a dokumentů pomocník odpovídá.",
+      "settingsHint": "Model je zdarma a lokální, limity proto počítají dotazy, ne peníze.",
+      "defaultModel": "výchozí model",
+      "usage": "Spotřeba za 30 dní",
+      "usageRow": "{n}× · {tokens} tokenů · průměr {s} s",
+      "chatLog": "Dotazy veřejného pomocníka",
+      "sections": {
+        "assistant": "Asistent",
+        "insights": "Přehledy z dat",
+        "knowledge": "Znalostní báze",
+        "settings": "Nastavení"
+      },
+      "anomaly": {
+        "large": "Vysoká částka:",
+        "duplicate": "Možná dvojí platba:",
+        "budget": "Překročený rozpočet:"
+      },
+      "audience": {
+        "public": "Veřejné",
+        "members": "Jen členové"
+      },
+      "fields": {
+        "title": "Název",
+        "body": "Text",
+        "url": "Odkaz",
+        "audience": "Pro koho",
+        "enabled": "AI funkce zapnuté (vypínač)",
+        "chat_public": "Veřejný pomocník na webu",
+        "daily_limit": "Dotazů denně celkem",
+        "user_limit": "Dotazů denně na uživatele"
+      },
+      "sources": {
+        "event": "Akce",
+        "article": "Článek",
+        "meeting": "Schůze",
+        "feedback": "Zpětná vazba akce",
+        "message": "Zpráva z kontaktu",
+        "member": "Člen",
+        "history": "Historie akcí",
+        "news": "Poslední novinky"
+      },
+      "features": {
+        "extract_dates": "Vytěžit termíny z textu",
+        "improve": "Vylepšit text",
+        "social": "Příspěvky na sítě",
+        "translate": "Překlad CZ ↔ EN",
+        "proofread": "Korektura",
+        "summarize_meeting": "Shrnout schůzi a úkoly",
+        "feedback": "Vyhodnotit zpětnou vazbu",
+        "triage": "Roztřídit podnět",
+        "reply": "Navrhnout odpověď",
+        "newsletter": "Sestavit newsletter",
+        "ideas": "Nápady na akce",
+        "report": "Podklady pro zprávu a granty",
+        "formal": "Formální dopis",
+        "seo": "SEO titulek a popis",
+        "template": "Šablona e-mailu nebo PDF",
+        "quiz": "Kvízové otázky",
+        "data": "Zeptat se dat",
+        "summarize_doc": "Shrnout dokument",
+        "faq": "Návrh FAQ",
+        "brand": "Kontrola tónu a identity",
+        "certificate": "Text potvrzení o činnosti",
+        "contract": "Údaje ze smlouvy",
+        "contract_risks": "Rizika ve smlouvě",
+        "tldr": "Krátké shrnutí",
+        "compare": "Porovnat dvě verze",
+        "chat": "Veřejný pomocník"
+      }
     }
   },
   "errorPage": {
@@ -5793,5 +5911,17 @@
       "hint": "Plán a pohyby se upravují v záložce Finance.",
       "row": "Plán {planned} · příjmy {income} · výdaje {expense} · saldo {balance}"
     }
+  },
+  "aiPage": {
+    "title": "Pomocník Pupenu",
+    "intro": "Odpovídá umělá inteligence jen ze zdrojů spolku a může se mýlit. Nepiš sem osobní údaje.",
+    "ask": "Zeptej se na spolek, akce nebo fakultu",
+    "send": "Zeptat se",
+    "thinking": "Přemýšlím, může to trvat i minutu…",
+    "unknown": "To bohužel nevím. Zkus se zeptat jinak nebo nám napiš přes kontakt.",
+    "refused": "S tímhle nepomůžu, odpovídám jen na dotazy o spolku.",
+    "excerpts": "Našel jsem tyhle zdroje:",
+    "error": "Odpověď se nepodařila, zkus to za chvíli.",
+    "recommended": "Mohlo by tě zajímat"
   }
 }

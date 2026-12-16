@@ -40,6 +40,7 @@ test('skrytý newsletter není veřejný a správa vyžaduje přihlášení', as
   expectNotPublic(res?.status(), page.url(), '/cs/newsletter');
   for (const url of ['/api/admin/pr', '/api/admin/pr/mail', '/api/admin/pr/monitor', '/api/admin/pr/graphic', '/api/members/notices']) expect([401, 404], url).toContain((await request.get(url)).status());
   for (const url of ['/api/admin/pr', '/api/admin/pr/mail', '/api/cron/newsletter']) expect([401, 404], url).toContain((await request.post(url)).status());
-  expect([404, 400]).toContain((await request.post('/api/newsletter/subscribe', { data: {} })).status());
+  // 429 = vyčerpaný limit (5/h na IP) po opakovaných bězích proti témuž serveru; i to je odmítnutí.
+  expect([404, 400, 429]).toContain((await request.post('/api/newsletter/subscribe', { data: {} })).status());
   expect((await request.post('/api/newsletter/confirm?token=x')).status()).toBe(404);
 });

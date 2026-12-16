@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     const name = `${album.id}/${randomUUID()}`;
     const storage = db.storage.from('gallery');
     for (const r of await Promise.all([storage.upload(`${name}.jpg`, image.full, { contentType: 'image/jpeg' }), storage.upload(`${name}.webp`, image.thumb, { contentType: 'image/webp' })])) if (r.error) throw r.error;
-    const { error } = await db.from('gallery_photos').insert({ album_id: album.id, path: `${name}.jpg`, thumb: `${name}.webp`, approved: false, registration_id: ticket.id });
+    const { error } = await db.from('gallery_photos').insert({ album_id: album.id, path: `${name}.jpg`, thumb: `${name}.webp`, approved: false, registration_id: ticket.id , blurry: image.blurry });
     if (error) throw error;
     return NextResponse.json({ ok: true }, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {

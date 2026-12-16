@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const [config, entries, albums, ideas] = await Promise.all([
       loadShowcase(),
       db.from('showcase_entries').select('*').order('kind').order('position'),
-      db.from('gallery_albums').select('*, photos:gallery_photos(id, approved)').order('taken_on', { ascending: false }),
+      db.from('gallery_albums').select('*, photos:gallery_photos(id, approved, blurry)').order('taken_on', { ascending: false }),
       db.from('ideas').select('*').order('created_at', { ascending: false }).limit(200),
     ]);
     for (const r of [entries, albums, ideas]) if (r.error) throw r.error;
