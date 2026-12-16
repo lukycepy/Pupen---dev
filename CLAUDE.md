@@ -120,6 +120,7 @@ Bez výslovného pokynu nespouštěj `next build`, `git commit`/`push` ani resta
 - Modul šifrovaný chat (migrace `049_chat.sql`, klíč `chat`, výchozí `hidden`): jen členové, obsah šifruje prohlížeč (`lib/chat-crypto.ts`, klíč v IndexedDB + záloha do souboru), server drží jen šifrát; API `/api/chat`, stránka `/chat`. Správce nemá do obsahu přístup.
 - Typy z DB `npm run db:types` → `lib/database.types.ts`; pre-commit `.githooks/pre-commit` (tsc + lint).
 - AI média (migrace `050_ai_media.sql`): `lib/ai-media.ts` (obrázek, zvuk, generování, vektory; každá schopnost jen s nastaveným modelem), `lib/ai-search.ts` (pgvector `ai_embeddings`, záloha slovní shoda), API `/api/admin/ai/media`, sekce `tabs/AiMedia.tsx`.
+- Platby (migrace `051_payments.sql`, vypnuté v `payments.config`): Stripe Checkout `lib/payments(-server).ts`, API `/api/payments/{checkout,webhook}`, `/api/admin/payments`; částku určuje DB, neshoda = `unmatched`. Zásilkovna `lib/packeta.ts`, panel `tabs/PaymentsPanel.tsx`.
 - `supabase/migrations/002_auth_rbac.sql`: `profiles.role` / `is_active` / `username` (staré `is_admin` / `is_superadmin` převedeny na roli a odstraněny), pojistka posledního superadmina, `admin_audit_logs` (`actor_type` user/system, `old_value` / `new_value`), `user_consents`, výchozí `site_settings`.
 
 ## Postup pro nový modul

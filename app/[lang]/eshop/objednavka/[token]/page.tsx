@@ -1,4 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- QR kódy jsou lokálně vygenerované data URI */
+import { cardEnabled, paymentsConfig } from '@/lib/payments-server';
+import { packetaWidgetKey } from '@/lib/packeta';
+import PacketaPicker from '@/app/components/payments/PacketaPicker';
+import CardPayButton from '@/app/components/payments/CardPayButton';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -31,6 +35,13 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
     : '';
   const pickupQr = order.status === 'cancelled' || order.status === 'issued' ? '' : await QRCode.toDataURL(`${getPublicBaseUrl()}/${lang}/admin?tab=shop&order=${order.number}`, options);
   const paid = ['paid', 'ready', 'issued'].includes(order.status);
+  const open = order.status === 'new' && order.total > 0 && order.channel === 'web';
+  const [card, payments, delivery] = await Promise.all([
+    open ? cardEnabled() : false,
+    paymentsConfig().catch(() => null),
+    db.from('shop_orders').select('shipping_czk, packeta_point_name, packet_id').eq('id', order.id).maybeSingle().then((r) => r.data),
+  ]);
+  const dict = (await getDictionary(lang)).paymentsPage;
   const ids = order.items.map((i) => i.product_id).filter(Boolean) as string[];
   const digital = paid && ids.length ? ((await db.from('shop_products').select('id, name_cs').in('id', ids).not('digital_path', 'is', null)).data ?? []) : [];
   const vouchers = paid ? ((await db.from('shop_codes').select('code, balance').eq('order_id', order.id).eq('active', true)).data ?? []) : [];
@@ -53,7 +64,7 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
               <td className="p-2 text-right">{i.unit_price * i.qty} Kč</td>
             </tr>
           ))}
-          {[[t.discount, -order.discount], [t.voucher, -order.voucher_used], [t.tipLine, order.tip]].map(([label, value]) =>
+          {[[t.discount, -order.discount], [t.voucher, -order.voucher_used], [t.tipLine, order.tip], [dict.shipping, delivery?.shipping_czk ?? 0]].map(([label, value]) =>
             value ? (
               <tr key={label as string}><td className="p-2">{label}</td><td className="p-2 text-right">{value} Kč</td></tr>
             ) : null,
@@ -62,6 +73,9 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
         </tbody>
       </table>
       <p className="text-sm">{t.seller} {t.paymentNote} {t.payments[order.payment]} · VS {order.vs}</p>
+      {delivery?.packeta_point_name ? <p className="text-sm font-bold">{dict.point}: {delivery.packeta_point_name}{delivery.packet_id ? ` · ${dict.packet} ${delivery.packet_id}` : ''}</p> : null}
+      {open && payments?.packeta && packetaWidgetKey() ? <PacketaPicker apiKey={packetaWidgetKey()} token={token} lang={lang} label={delivery?.packeta_point_name ? dict.changePoint : fmt(dict.choosePoint, { price: payments.shipping_czk })} error={dict.error} /> : null}
+      {card ? <CardPayButton kind="order" token={token} lang={lang} label={dict.payCard} error={dict.error} /> : null}
       {payQr ? (
         <div className="print:hidden">
           <p className="font-bold">{fmt(t.payNow, { days: config.expire_days })}</p>

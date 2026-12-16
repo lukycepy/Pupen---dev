@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `050_ai_media.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `051_payments.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `050_ai_media.sql` (moduly Kalendář, Schránka
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 748 |
+| `[DONE]` | 755 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 36 |
+| `[TODO-2]` | 29 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: platební brána a Zásilkovna (volitelné, jen po nastavení klíčů), passkeys, zásahy do serveru a zálohy, vývojářské a provozní položky; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: SHP-019, passkeys, zásahy do serveru a zálohy, vývojářské a provozní položky; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -273,7 +273,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-008** (Administrace, RBAC & řízení) Detailní audit log všech změn v administraci (kdo, kdy, co změnil, původní vs. nová hodnota) — **Zadání:** Detailní audit kompletně všeho včetně toho co provádí systém automaticky. po 90 dnech se maže s tím že na zvolenou adresu/zvolené adresy se zašle json a csv záznam jako záloha co se kdy dělo — `admin_audit_logs` včetně systémových akcí, retence 90 dní s exportem JSON + CSV.
 - `[DONE]` **SHP-001** (E-shop, merch & poukazy) Spolkový e-shop pro prodej merche Pupenu (trička, mikiny, placky, hrnky, tašky) — **Zadání:** včetně předobjednávek — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Napojení na Fio API (jen s FIO_API_TOKEN); na živém API neověřeno.
-- `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
+- `[DONE]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Stripe Checkout, výchozí vypnuto; zobrazí se po doplnění `STRIPE_*` a zapnutí. Brána účtuje poplatky. Proti Stripe neověřeno; vratky se dělají ručně.
 - `[DONE]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Kredit členů z přeplatků a refundací; pokladník jím uhradí další registraci (merch až s e-shopem).
 - `[DONE]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — Modul `chat` (výchozí skrytý): koncové šifrování v prohlížeči, záloha klíče do souboru, ověření otisků. Admin obsah nepřečte; kdo ovládá server, by mohl upravit web nebo podvrhnout klíč. UI neproklikáno.
 - `[DONE]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Ručně vybrané příspěvky (obrázek a odkaz) na homepage, bez napojení na Instagram API.
@@ -461,7 +461,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SHP-005** (E-shop, merch & poukazy) Speciální členské ceny v e-shopu po přihlášení do portálu — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-006** (E-shop, merch & poukazy) Slevové kupony (procentuální, pevné, s limitem použití nebo časovou platností) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-007** (E-shop, merch & poukazy) Osobní odběr v klubovně A341 / na akcích Pupenu jako hlavní způsob doručení — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
-- `[TODO-2]` **SHP-008** (E-shop, merch & poukazy) Integrace výdejních míst Zásilkovny (Packeta widget) pro alumni a mimopražské — Nový modul E-shop & poukazy.
+- `[DONE]` **SHP-008** (E-shop, merch & poukazy) Integrace výdejních míst Zásilkovny (Packeta widget) pro alumni a mimopražské — Výchozí vypnuto, po doplnění `PACKETA_*`; přepravné se platí. Proti Zásilkovně neověřeno. Místo se volí na stránce objednávky před zaplacením.
 - `[DONE]` **SHP-009** (E-shop, merch & poukazy) Platba objednávky přes QR kód (SPAYD) s automatickým spárováním — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-011** (E-shop, merch & poukazy) Možnost platby hotově při převzetí v klubovně / na stánku — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
 - `[DONE]` **SHP-012** (E-shop, merch & poukazy) Automatické stavy objednávky (Nová -> Zaplacena -> Připravena k odběru -> Vydána -> Storno) — Modul E-shop (`035_shop.sql`, `/eshop`, Admin → E-shop), modul výchozí skrytý a objednávky vypnuté.
@@ -515,7 +515,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **FIN-018** (Finance, platby & účetnictví) Ruční párování nespárovaných plateb (když student zapomene nebo splete variabilní symbol) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-019** (Finance, platby & účetnictví) Řešení přeplatků a nedoplatků (upozornění, vrácení rozdílu nebo kredit) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-020** (Finance, platby & účetnictví) Podpora více bankovních účtů (např. běžný účet, transparentní účet, spořicí účet) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
-- `[TODO-2]` **FIN-022** (Finance, platby & účetnictví) Automatické účtování a sledování poplatků platební brány — Nový modul Finance & účetnictví.
+- `[DONE]` **FIN-022** (Finance, platby & účetnictví) Automatické účtování a sledování poplatků platební brány — Po výběru účtu brány se zapíše příjem i poplatek do Financí; neověřeno proti Stripe.
 - `[DONE]` **FIN-023** (Finance, platby & účetnictví) Evidence darů a sponzorských příspěvků (finančních i věcných) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-024** (Finance, platby & účetnictví) Grafy cashflow (příjmy vs. výdaje po měsících a semestrech) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
 - `[DONE]` **FIN-025** (Finance, platby & účetnictví) Kontrola limitu pro povinnou registraci k DPH / vedlejší činnost spolku (hlídání obratu) — Modul Finance (`034_finance.sql`, Admin → Finance), modul výchozí skrytý.
@@ -612,7 +612,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-009** (Integrace & externí služby) Obousměrná nebo jednosměrná synchronizace s Google Calendar — Jednosměrně: Google Kalendář si odebírá /api/calendar/ics.
 - `[DONE]` **INT-011** (Integrace & externí služby) Napojení na Mailcow API (správa schránek, aliasů, kvót, statistik) — Už v modulu Newsletter & PR (schránky, aliasy, kvóta); bez statistik, neověřeno proti serveru.
 - `[DONE]` **INT-012** (Integrace & externí služby) Napojení na bankovní API (Fio banka) nebo IMAP parser (Air Bank) pro automatické platby — Už v modulu Finance (Fio API, IMAP).
-- `[TODO-2]` **INT-014** (Integrace & externí služby) Integrace Zásilkovny (Packeta API + výběr výdejního místa + tisk štítků) — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-014** (Integrace & externí služby) Integrace Zásilkovny (Packeta API + výběr výdejního místa + tisk štítků) — Výchozí vypnuto, po doplnění `PACKETA_*`; přepravné se platí. Proti Zásilkovně neověřeno. Zásilku i štítek vytváří správce v E-shopu.
 - `[DONE]` **INT-015** (Integrace & externí služby) Integrace s ARES API (automatické doplnění údajů partnera/sponzora podle IČO) — Tlačítko ARES u IČO: kontrola součtu, dotaz na veřejné bezplatné API ARES (jen IČO, timeout 6 s, limit 20/min), doplní název, DIČ a sídlo.
 - `[DONE]` **INT-017** (Integrace & externí služby) Meta Graph API (automatické publikování naplánovaných příspěvků na Facebook/Instagram) — Jen Facebook stránka (Instagram ne); potřebuje META_PAGE_TOKEN, neověřeno.
 - `[DONE]` **INT-018** (Integrace & externí služby) YouTube Data API (automatické načítání nových videí ze spolkového kanálu na web) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
@@ -756,7 +756,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SEC-048** (Supabase, bezpečnost & GDPR) Split-DNS a korektní síťová konfigurace mezi Nginx, Dockerem, Mailcow a Supabase na VPS — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[DONE]` **SEC-049** (Supabase, bezpečnost & GDPR) Automatická obnova SSL certifikátů (Let's Encrypt / Cloudflare Origin) bez výpadku — certbot.timer je na VPS aktivní (ověřeno čtením stavu).
 - `[DONE]` **SEC-050** (Supabase, bezpečnost & GDPR) Ochrana proti zneužití veřejného vyhledávání a AI endpointů (Cloudflare Turnstile + limity) — Limity na vyhledávání i AI, u pomocníka navíc Turnstile, je-li nastaven.
-- `[TODO-2]` **SEC-051** (Supabase, bezpečnost & GDPR) Podpis a ověření integrity příchozích webhooků (HMAC podpis od platební brány/GitHubu) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
+- `[DONE]` **SEC-051** (Supabase, bezpečnost & GDPR) Podpis a ověření integrity příchozích webhooků (HMAC podpis od platební brány/GitHubu) — Ověření HMAC podpisu a stáří webhooku platební brány (GitHub webhook se nepřijímá).
 - `[DONE]` **SEC-052** (Supabase, bezpečnost & GDPR) Databázové indexy a pravidelná kontrola pomalých dotazů (pg_stat_statements) — Migrace 040: pg_stat_statements a přehled pomalých dotazů v Analytice.
 - `[DONE]` **SEC-053** (Supabase, bezpečnost & GDPR) Bezpečné zpracování platebních dat (nikdy neukládat čísla karet na vlastním serveru – PCI DSS) — Web čísla karet nepřijímá ani neukládá.
 - `[DONE]` **SEC-054** (Supabase, bezpečnost & GDPR) Interní registr zpracování osobních údajů a smluv se zpracovateli (Contabo, Vercel, Cloudflare, AI) — Registr zpracování v adminu (032) a zpracovatelé v docs/bezpecnost.md.
@@ -814,8 +814,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 
 ## ⏳ POZDĚJI (V2 / Backlog) (4)
 
-- `[TODO-2]` **SHP-010** (E-shop, merch & poukazy) Platba kartou / Apple Pay / Google Pay přes platební bránu (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
-- `[TODO-2]` **INT-013** (Integrace & externí služby) Integrace platební brány (Stripe / Comgate / GoPay) — Backlog V2 (POZDĚJI v auditu).
+- `[DONE]` **SHP-010** (E-shop, merch & poukazy) Platba kartou / Apple Pay / Google Pay přes platební bránu (Stripe / Comgate / GoPay) — Stripe Checkout, výchozí vypnuto; zobrazí se po doplnění `STRIPE_*` a zapnutí. Brána účtuje poplatky. Proti Stripe neověřeno; vratky se dělají ručně.
+- `[DONE]` **INT-013** (Integrace & externí služby) Integrace platební brány (Stripe / Comgate / GoPay) — Stripe Checkout, výchozí vypnuto; zobrazí se po doplnění `STRIPE_*` a zapnutí. Brána účtuje poplatky. Proti Stripe neověřeno; vratky se dělají ručně.
 - `[DONE]` **INT-016** (Integrace & externí služby) Integrace kurzu ČNB API pro zahraniční platby — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **AI-010** (AI funkce & chytrý asistent) AI přepis hlasového záznamu ze schůze (Whisper) + strukturovaný zápis ze schůze — Zobrazí se po nastavení `PI_STT_BASE_URL` (lokální Whisper); se skutečným modelem neověřeno. Zápis vytvoří asistent „Shrnutí zápisu“.
 

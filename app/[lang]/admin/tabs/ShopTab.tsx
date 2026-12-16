@@ -1,5 +1,6 @@
 'use client';
 
+import PaymentsPanel from './PaymentsPanel';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,6 +56,7 @@ export default function ShopTab({ canEdit }: { canEdit: boolean }) {
       {section === 'products' ? <Products {...props} /> : null}
       {section === 'codes' ? <Codes {...props} /> : null}
       {section === 'settings' ? <Settings {...props} /> : null}
+      {section === 'settings' ? <PaymentsPanel canEdit={props.canEdit} /> : null}
     </div>
   );
 }

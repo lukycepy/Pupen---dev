@@ -39,6 +39,7 @@ V `.env.production.local` (necommitovat):
 - **Sandbox vypnout:** `NEXT_PUBLIC_SANDBOX` a `PUPEN_SANDBOX` nenastavovat nebo nastavit `false`, `SANDBOX_IP_WHITELIST_ENABLED=false`. IP whitelist (CUST-003) patří jen do sandboxu.
 - Placené služby (CUST-005) nechat prázdné: `PAYMENT_GATEWAY_*`, `APPLE_WALLET_*`.
 - Volitelné: `GOOGLE_WALLET_*` (tlačítka do Peněženky), `S3_*` (záloha vystavených PDF).
+- Platba kartou a Zásilkovna (volitelné, s poplatky): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (webhook `/api/payments/webhook`), `PACKETA_API_KEY`, `PACKETA_API_PASSWORD`; potom zapnout v E-shop → Nastavení. Nejdřív vyzkoušet s testovacími klíči.
 - AI nad fotkami a zvukem (volitelné): `PI_VISION_MODEL`, `PI_EMBED_MODEL` (běží v Ollamě), `PI_STT_BASE_URL`, `PI_IMAGE_BASE_URL`. Modely je potřeba stáhnout; na 8 GB bez GPU ověř paměť a rychlost.
 - Pupen Inteligence (volitelné): `PI_LLM_BASE_URL=http://127.0.0.1:11434/v1`, `PI_LLM_MODEL=qwen2.5:3b` (lokální Ollama). Bez toho veřejný pomocník vrací jen úryvky ze zdrojů. Na procesoru trvá krátká odpověď desítky sekund.
 

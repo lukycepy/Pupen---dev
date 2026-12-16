@@ -729,7 +729,9 @@
       "ai_config": "Nastavení AI",
       "ai_knowledge": "Úprava znalostní báze",
       "ai_delete": "Smazání ze znalostní báze",
-      "ai_task": "Úkol z AI výstupu"
+      "ai_task": "Úkol z AI výstupu",
+      "payments_config": "Nastavení plateb",
+      "payments_ship": "Podání zásilky"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -3893,6 +3895,31 @@
         "receipt": "Vytěžit účtenku nebo fakturu",
         "dates": "Termíny z plakátu"
       }
+    },
+    "payments": {
+      "title": "Platba kartou a Zásilkovna",
+      "hint": "Brána i dopravce účtují poplatky. Výplatu z brány na bankovní účet zaúčtuj jako převod, ne jako nový příjem. Nespárované platby vrať ručně ve Stripe.",
+      "noStripe": "Platba kartou čeká na STRIPE_SECRET_KEY a STRIPE_WEBHOOK_SECRET.",
+      "noPacketa": "Zásilkovna čeká na PACKETA_API_KEY (a PACKETA_API_PASSWORD pro štítky).",
+      "enabled": "Nabízet platbu kartou",
+      "account": "Účet brány v Financích (příjem a poplatky)",
+      "packeta": "Nabízet Zásilkovnu v e-shopu",
+      "shipping": "Cena dopravy (Kč)",
+      "save": "Uložit",
+      "saved": "Uloženo.",
+      "fee": "poplatek",
+      "label": "Stáhnout štítek",
+      "labelFailed": "Štítek se nepodařilo stáhnout.",
+      "ship": "Podat zásilku",
+      "shipConfirm": "Podat zásilku v Zásilkovně? Pošle jí jméno a e-mail zákazníka.",
+      "kinds": {
+        "order": "E-shop",
+        "registration": "Vstupenka"
+      },
+      "statuses": {
+        "paid": "zaplaceno",
+        "unmatched": "NESPÁROVÁNO – vrátit"
+      }
     }
   },
   "errorPage": {
@@ -6016,5 +6043,14 @@
     "invite": "Přidat: {name}",
     "leave": "Opustit místnost",
     "leaveConfirm": "Opravdu opustit místnost?"
+  },
+  "paymentsPage": {
+    "payCard": "Zaplatit kartou (Apple Pay, Google Pay)",
+    "error": "Nepovedlo se, zkus to znovu nebo zaplať převodem.",
+    "shipping": "Doprava Zásilkovnou",
+    "point": "Výdejní místo",
+    "packet": "zásilka",
+    "choosePoint": "Poslat Zásilkovnou (+{price} Kč)",
+    "changePoint": "Změnit výdejní místo"
   }
 }

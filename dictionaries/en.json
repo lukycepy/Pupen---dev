@@ -729,7 +729,9 @@
       "ai_config": "AI settings",
       "ai_knowledge": "Knowledge base edited",
       "ai_delete": "Knowledge entry deleted",
-      "ai_task": "Task from AI output"
+      "ai_task": "Task from AI output",
+      "payments_config": "Payment settings",
+      "payments_ship": "Parcel created"
     },
     "users": {
       "searchLabel": "Search users",
@@ -3893,6 +3895,31 @@
         "receipt": "Read a receipt or invoice",
         "dates": "Dates from a poster"
       }
+    },
+    "payments": {
+      "title": "Card payments and Packeta",
+      "hint": "The gateway and carrier charge fees. Record gateway payouts to the bank as a transfer, not new income. Refund unmatched payments manually in Stripe.",
+      "noStripe": "Card payments need STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.",
+      "noPacketa": "Packeta needs PACKETA_API_KEY (and PACKETA_API_PASSWORD for labels).",
+      "enabled": "Offer card payments",
+      "account": "Gateway account in Finance (income and fees)",
+      "packeta": "Offer Packeta in the shop",
+      "shipping": "Shipping price (CZK)",
+      "save": "Save",
+      "saved": "Saved.",
+      "fee": "fee",
+      "label": "Download label",
+      "labelFailed": "Could not download the label.",
+      "ship": "Create parcel",
+      "shipConfirm": "Create the parcel at Packeta? This sends them the customer name and e-mail.",
+      "kinds": {
+        "order": "Shop",
+        "registration": "Ticket"
+      },
+      "statuses": {
+        "paid": "paid",
+        "unmatched": "UNMATCHED – refund"
+      }
     }
   },
   "errorPage": {
@@ -6016,5 +6043,14 @@
     "invite": "Add: {name}",
     "leave": "Leave room",
     "leaveConfirm": "Really leave the room?"
+  },
+  "paymentsPage": {
+    "payCard": "Pay by card (Apple Pay, Google Pay)",
+    "error": "That failed, try again or pay by bank transfer.",
+    "shipping": "Packeta delivery",
+    "point": "Pickup point",
+    "packet": "parcel",
+    "choosePoint": "Send via Packeta (+{price} CZK)",
+    "changePoint": "Change pickup point"
   }
 }
