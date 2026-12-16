@@ -14,6 +14,7 @@ import { fmt, initials } from '@/lib/format';
 import { ROLES, accessRank, roleRank, type ModuleAccess, type ModulePermissions, type Profile, type Role } from '@/lib/rbac';
 import type { AdminViewer } from '../AdminShell';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
+import AccessReview from './AccessReview';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { LoadError, Loading, cardClass, useModuleName } from './shared';
 
@@ -101,6 +102,8 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
   return (
     <div className="space-y-6">
       {!canEdit ? <Notice tone="info">{t.states.readOnly}</Notice> : null}
+
+      {viewer.role === 'admin' || viewer.role === 'superadmin' ? <AccessReview /> : null}
 
       <div className={cardClass}>
         <label htmlFor="admin-user-search" className="sr-only">

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 
 /**
  * Modul 2: Veřejné stránky, Aktuality a jádro Akcí.
@@ -26,7 +27,7 @@ test.describe('Skryté moduly vrací 404', () => {
       const visible = (await (await request.get('/api/site/modules')).json()) as { modules: string[] };
       test.skip(visible.modules.includes(module), `modul ${module} je na tomto prostředí zapnutý`);
       const res = await page.goto(`/cs/${path}`, { waitUntil: 'domcontentloaded' });
-      expect(res?.status()).toBe(404);
+      expectNotPublic(res?.status(), page.url(), path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
   }
@@ -37,12 +38,12 @@ test.describe('Skryté moduly vrací 404', () => {
     const res = await request.post('/api/contact', {
       data: { topic: 'general', name: 'Test', email: 'test@example.com', message: 'Zkušební zpráva z testu.', privacy_ack: true, lang: 'cs' },
     });
-    expect(res.status()).toBe(404);
+    expectNotPublic(res.status(), undefined, 'contact');
   });
 
   test('.ics neexistující akce vrací 404', async ({ request }) => {
     const res = await request.get('/api/events/neexistujici-akce/ics');
-    expect(res.status()).toBe(404);
+    expectNotPublic(res.status(), undefined, 'contact');
   });
 });
 

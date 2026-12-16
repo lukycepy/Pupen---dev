@@ -275,7 +275,7 @@
     "automatedTitle": "Automated decision-making",
     "automatedText": "No automated decision-making or profiling takes place.",
     "cookiesTitle": "Cookies and browser storage",
-    "cookiesText": "We use only strictly necessary cookies: NEXT_LOCALE (selected language, 1 year) and pupen-at (sign-in, valid only until the sign-in token expires). Browser storage (localStorage) holds the sign-in session and your light or dark mode choice. We do not use analytics, advertising or any third-party cookies.",
+    "cookiesText": "We use only strictly necessary cookies: NEXT_LOCALE (selected language, 1 year) and pupen-at (sign-in, valid only until the sign-in token expires). Browser storage (localStorage) holds the sign-in session and your light or dark mode choice (in the admin area also unsaved drafts, which are never sent to the server). We do not use analytics, advertising or any third-party cookies.",
     "changesTitle": "Changes to this policy",
     "changesText": "The current version is always on this page. If we make a substantial change, we will ask you to confirm it again.",
     "myData": {
@@ -527,7 +527,10 @@
       "member_history_deleted": "Position history deleted",
       "member_bulk_updated": "Members bulk updated",
       "member_exported": "Member registry exported",
-      "voting_question_tiebreak": "Chair decision on a tied vote"
+      "voting_question_tiebreak": "Chair decision on a tied vote",
+      "access_review_completed": "Semester access review",
+      "member_end_requested": "Membership end requested",
+      "member_end_request_withdrawn": "Membership end request withdrawn"
     },
     "users": {
       "searchLabel": "Search users",
@@ -733,7 +736,16 @@
       "maintenanceMessageCs": "Message (Czech)",
       "maintenanceMessageEn": "Message (English)",
       "sandboxBannerEnabled": "Show the “test environment” label",
-      "sandboxBannerHint": "A yellow strip on every page for the sandbox and test deployments."
+      "sandboxBannerHint": "A yellow strip on every page for the sandbox and test deployments.",
+      "readonlyEnabled": "Emergency read-only mode",
+      "readonlyHint": "The site stays readable, but all writes from the public site and member portal (registrations, votes, messages…) are rejected. The admin area keeps working so you can turn this off. Use it when a compromise is suspected.",
+      "securityTitle": "Security events",
+      "securityHint": "Failed sign-ins and alerts to account owners (after 10 attempts in 15 minutes). Only irreversible hashes are stored, no e-mails or IP addresses. Records are deleted after 365 days.",
+      "securityFailed24h": "Failed in 24 h",
+      "securityFailed7d": "Failed in 7 days",
+      "securityAlerts7d": "Alerts in 7 days",
+      "securityKindFailed": "failed sign-in",
+      "securityKindAlert": "alert sent to account owner"
     },
     "errors": {
       "last_superadmin": "The last active superadmin cannot be removed or deactivated.",
@@ -1474,7 +1486,17 @@
           "bylaws": "Bylaws",
           "privacy_policy": "Privacy policy"
         },
-        "close": "Close"
+        "close": "Close",
+        "endRequested": "asks to leave",
+        "endRequestedOn": "The member asked to end the membership on {date}.",
+        "offboardingTitle": "Offboarding checklist",
+        "offboardingItems": [
+          "Confirm the request to the member and agree on the end date.",
+          "Settle any outstanding payments and get borrowed items back.",
+          "Remove access to shared accounts, channels and internal documents.",
+          "Change the membership status to “Ended” or “Alumni” (this ends the voting right).",
+          "Record the end in the register and, if needed, in the minutes of the next meeting."
+        ]
       }
     },
     "minutes": {
@@ -1971,6 +1993,34 @@
       "title": "Quick jump",
       "placeholder": "Search admin sections…",
       "empty": "Nothing found."
+    },
+    "eventAttendance": {
+      "title": "Attendance and no-shows",
+      "hint": "Registered vs. attended for past events with registration. It is only a basis for organisers; nothing is blocked automatically.",
+      "summary": "{attended} of {registered} confirmed people attended ({rate} %).",
+      "colEvent": "Event",
+      "colRegistered": "Registered",
+      "colAttended": "Attended",
+      "colRate": "Attendance",
+      "noShowTitle": "Repeat no-shows",
+      "noShowHint": "People who held a confirmed place and repeatedly did not come. Check for excuses before contacting them.",
+      "noShowMin": "At least",
+      "noShowEmpty": "Nobody reached the chosen number of no-shows.",
+      "noShowLine": "Missed {noShows}×, attended {attended}×"
+    },
+    "accessReview": {
+      "title": "Semester access review",
+      "hint": "Once a semester, go through who has admin access and remove permissions from those who no longer need them. Make changes on the user below.",
+      "neverReviewed": "No review has been done yet.",
+      "due": "The last review was on {date}. It is time for a new one.",
+      "ok": "Last review: {date} ({count} accounts).",
+      "inactive": "inactive",
+      "lastSignIn": "Last sign-in {date} ({days} days ago)",
+      "neverSignedIn": "Has never signed in",
+      "modules": "modules",
+      "confirm": "Confirm the review was done",
+      "confirmPrompt": "Confirm that you have checked the permissions of all accounts in the list?",
+      "confirmed": "The access review was recorded."
     }
   },
   "errorPage": {
@@ -2607,7 +2657,8 @@
     "pendingShort": "Pending confirmation",
     "counts": {
       "tickets": "Registrations: {count}",
-      "documents": "Documents: {count}"
+      "documents": "Documents: {count}",
+      "attended": "Events attended: {count}"
     },
     "consent": {
       "title": "Association bylaws",
@@ -2616,6 +2667,16 @@
       "sending": "Saving…",
       "accepted": "You agreed to the bylaws (version {version}).",
       "error": "The consent could not be saved."
+    },
+    "endRequest": {
+      "title": "Ending your membership",
+      "hint": "Want to leave the association? Send a request; an organiser will handle it and get back to you. You stay a member until then.",
+      "reason": "Reason (optional)",
+      "submit": "Request to end membership",
+      "confirm": "Do you really want to request ending your membership?",
+      "pending": "You requested ending your membership on {date}. It is waiting for an organiser.",
+      "withdraw": "Withdraw request",
+      "error": "The request could not be sent or withdrawn."
     }
   },
   "memberVerify": {
@@ -3020,5 +3081,9 @@
     "link": "You will find the questionnaire on your ticket:",
     "why": "Your answer is anonymous and helps us improve future events. We send this e-mail only once.",
     "signature": "Pupen student association"
+  },
+  "securityEmails": {
+    "alertSubject": "Pupen: repeated failed sign-ins to your account",
+    "alertText": "Hello,\n\nwe noticed several failed attempts to sign in to your account on pupen.org in the last few minutes. If it was not you, change your password and sign out unknown devices in the Privacy section. If it was you, you can ignore this e-mail.\n\nAutomatic message from pupen.org"
   }
 }

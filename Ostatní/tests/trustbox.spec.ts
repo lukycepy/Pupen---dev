@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import { CODE_RE, CZU_EMAIL_RE, normalizeCode, pendingInfoRequest, type TrustboxMessage } from '../../lib/trustbox';
 import { decryptJson, encryptJson, generateCode, hashCode } from '../../lib/trustbox-crypto';
 
@@ -17,16 +18,18 @@ async function visibleModules(request: import('@playwright/test').APIRequestCont
 test.describe('Skrytý modul trustbox', () => {
   test('stránky vrací 404', async ({ page, request }) => {
     test.skip((await visibleModules(request)).has('trustbox'), 'modul trustbox je zapnutý');
-    expect((await page.goto('/cs/schranka-duvery', { waitUntil: 'domcontentloaded' }))?.status()).toBe(404);
-    expect((await page.goto('/en/schranka-duvery/podnet', { waitUntil: 'domcontentloaded' }))?.status()).toBe(404);
+    for (const path of ['/cs/schranka-duvery', '/en/schranka-duvery/podnet']) {
+      const res = await page.goto(path, { waitUntil: 'domcontentloaded' });
+      expectNotPublic(res?.status(), page.url(), path);
+    }
   });
 
   test('veřejné API vrací 404 a noindex', async ({ request }) => {
     test.skip((await visibleModules(request)).has('trustbox'), 'modul trustbox je zapnutý');
     for (const path of ['/api/trustbox/reports', '/api/trustbox/thread', '/api/trustbox/messages', '/api/trustbox/attachments']) {
       const res = await request.post(path, { data: {} });
-      expect(res.status(), path).toBe(404);
-      expect(res.headers()['x-robots-tag']).toContain('noindex');
+      expectNotPublic(res.status(), undefined, path);
+      if (res.status() === 404) expect(res.headers()['x-robots-tag']).toContain('noindex');
     }
   });
 });

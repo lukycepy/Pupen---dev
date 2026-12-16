@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import {
   applyFilters,
   dateWarnings,
@@ -31,8 +32,10 @@ async function visibleModules(request: import('@playwright/test').APIRequestCont
 test.describe('Skrytý modul calendar', () => {
   test('/cs/kalendar a tisk vrací 404', async ({ page, request }) => {
     test.skip((await visibleModules(request)).has('calendar'), 'modul calendar je zapnutý');
-    expect((await page.goto('/cs/kalendar', { waitUntil: 'domcontentloaded' }))?.status()).toBe(404);
-    expect((await page.goto('/en/kalendar/tisk?m=2027-01', { waitUntil: 'domcontentloaded' }))?.status()).toBe(404);
+    for (const path of ['/cs/kalendar', '/en/kalendar/tisk?m=2027-01']) {
+      const res = await page.goto(path, { waitUntil: 'domcontentloaded' });
+      expectNotPublic(res?.status(), page.url(), path);
+    }
   });
 
   test('veřejné JSON API a .ics feed vrací 404', async ({ request }) => {

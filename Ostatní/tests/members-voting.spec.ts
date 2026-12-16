@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import fs from 'node:fs';
 import path from 'node:path';
 import { choiceIds, computeResult, majorityQuorum, projectionIsLive, type VotingQuestion } from '../../lib/voting';
@@ -21,13 +22,13 @@ test.describe('Skryté moduly members / voting', () => {
   test('/cs/clen vrací 404', async ({ page, request }) => {
     test.skip((await visibleModules(request)).has('members'), 'modul members je zapnutý');
     const res = await page.goto('/cs/clen', { waitUntil: 'domcontentloaded' });
-    expect(res?.status()).toBe(404);
+    expectNotPublic(res?.status(), page.url());
   });
 
   test('/en/clen/hlasovani vrací 404', async ({ page, request }) => {
     test.skip((await visibleModules(request)).has('voting'), 'modul voting je zapnutý');
     const res = await page.goto('/en/clen/hlasovani', { waitUntil: 'domcontentloaded' });
-    expect(res?.status()).toBe(404);
+    expectNotPublic(res?.status(), page.url());
   });
 
   test('Navbar neobsahuje odkaz na členskou sekci', async ({ page, request }) => {

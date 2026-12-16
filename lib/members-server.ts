@@ -79,6 +79,8 @@ export type MyRegistration = {
   payment_status: string;
   ticket_token: string;
   created_at: string;
+  /** EVT-057: byl na akci odbaven na check-inu. */
+  attended: boolean;
   event: { slug: string; title_cs: string; title_en: string; starts_at: string } | null;
 };
 
@@ -86,7 +88,7 @@ export async function listMyRegistrations(userId: string): Promise<MyRegistratio
   const supabase = getServerSupabase();
   const { data, error } = await supabase
     .from('event_registrations')
-    .select('id, event_id, status, payment_status, ticket_token, created_at')
+    .select('id, event_id, status, payment_status, ticket_token, created_at, checked_in_at')
     .eq('user_id', userId)
     .is('anonymized_at', null)
     .order('created_at', { ascending: false })
@@ -107,6 +109,7 @@ export async function listMyRegistrations(userId: string): Promise<MyRegistratio
       payment_status: r.payment_status as string,
       ticket_token: r.ticket_token as string,
       created_at: r.created_at as string,
+      attended: !!r.checked_in_at,
       event: events.get(r.event_id as string) ?? null,
     }))
     .filter((r) => r.event !== null);
@@ -120,18 +123,19 @@ export async function countEligibleVoters(): Promise<number> {
 }
 
 /** MEM-038 / MEM-054: moje historie funkcí a souhlas se stanovami aktuální verze. Chyba = prázdné hodnoty (render nesmí padat). */
-export async function loadMemberExtras(userId: string): Promise<{ history: { id: string; position: string; start_date: string; end_date: string | null }[]; bylawsAccepted: boolean }> {
+export async function loadMemberExtras(userId: string): Promise<{ history: { id: string; position: string; start_date: string; end_date: string | null }[]; bylawsAccepted: boolean; endRequestedAt: string | null }> {
   const supabase = getServerSupabase();
   try {
-    const [history, consent] = await Promise.all([
+    const [history, consent, endReq] = await Promise.all([
       supabase.from('member_position_history').select('id, position, start_date, end_date').eq('profile_id', userId).order('start_date', { ascending: false }).limit(50),
       supabase.from('user_consents').select('id').eq('user_id', userId).eq('document_type', 'bylaws').eq('document_version', BYLAWS_VERSION).is('revoked_at', null).maybeSingle(),
+      supabase.from('profiles').select('membership_end_requested_at').eq('id', userId).maybeSingle(),
     ]);
     if (history.error) throw history.error;
     if (consent.error) throw consent.error;
-    return { history: history.data ?? [], bylawsAccepted: !!consent.data };
+    return { history: history.data ?? [], bylawsAccepted: !!consent.data, endRequestedAt: endReq.error ? null : ((endReq.data?.membership_end_requested_at as string | null) ?? null) };
   } catch (error) {
     console.error('[members] extras:', error instanceof Error ? error.message : error);
-    return { history: [], bylawsAccepted: false };
+    return { history: [], bylawsAccepted: false, endRequestedAt: null };
   }
 }

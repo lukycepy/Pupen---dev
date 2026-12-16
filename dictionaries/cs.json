@@ -275,7 +275,7 @@
     "automatedTitle": "Automatizované rozhodování",
     "automatedText": "K automatizovanému rozhodování ani profilování nedochází.",
     "cookiesTitle": "Cookies a úložiště v prohlížeči",
-    "cookiesText": "Používáme jen technicky nezbytné cookies: NEXT_LOCALE (zvolený jazyk, 1 rok) a pupen-at (přihlášení, platí jen do vypršení přihlašovacího tokenu). V úložišti prohlížeče (localStorage) je uložena přihlašovací relace a volba světlého či tmavého režimu. Nepoužíváme analytické, reklamní ani žádné cookies třetích stran.",
+    "cookiesText": "Používáme jen technicky nezbytné cookies: NEXT_LOCALE (zvolený jazyk, 1 rok) a pupen-at (přihlášení, platí jen do vypršení přihlašovacího tokenu). V úložišti prohlížeče (localStorage) je uložena přihlašovací relace a volba světlého či tmavého režimu (ve správě webu také rozepsané koncepty, které se neodesílají na server). Nepoužíváme analytické, reklamní ani žádné cookies třetích stran.",
     "changesTitle": "Změny zásad",
     "changesText": "Aktuální verze je vždy na této stránce. Při podstatné změně tě požádáme o nové potvrzení.",
     "myData": {
@@ -527,7 +527,10 @@
       "member_history_deleted": "Smazání historie funkce",
       "member_bulk_updated": "Hromadná úprava členů",
       "member_exported": "Export evidence členů",
-      "voting_question_tiebreak": "Rozhodnutí předsedy při rovnosti hlasů"
+      "voting_question_tiebreak": "Rozhodnutí předsedy při rovnosti hlasů",
+      "access_review_completed": "Semestrální revize oprávnění",
+      "member_end_requested": "Žádost o ukončení členství",
+      "member_end_request_withdrawn": "Žádost o ukončení členství stažena"
     },
     "users": {
       "searchLabel": "Hledat uživatele",
@@ -733,7 +736,16 @@
       "maintenanceMessageCs": "Zpráva (česky)",
       "maintenanceMessageEn": "Zpráva (anglicky)",
       "sandboxBannerEnabled": "Zobrazit štítek „testovací prostředí“",
-      "sandboxBannerHint": "Žlutý pruh na všech stránkách pro sandbox a testovací nasazení."
+      "sandboxBannerHint": "Žlutý pruh na všech stránkách pro sandbox a testovací nasazení.",
+      "readonlyEnabled": "Nouzový režim jen pro čtení",
+      "readonlyHint": "Web zůstane čitelný, ale všechny zápisy z veřejného webu a členského portálu (registrace, hlasy, zprávy…) se odmítnou. Administrace funguje dál, aby šel režim vypnout. Použijte při podezření na napadení.",
+      "securityTitle": "Bezpečnostní události",
+      "securityHint": "Neúspěšná přihlášení a upozornění majitelům účtů (po 10 pokusech za 15 minut). Ukládají se jen nevratné otisky, žádné e-maily ani IP adresy. Záznamy se mažou po 365 dnech.",
+      "securityFailed24h": "Neúspěšných za 24 h",
+      "securityFailed7d": "Neúspěšných za 7 dní",
+      "securityAlerts7d": "Upozornění za 7 dní",
+      "securityKindFailed": "neúspěšné přihlášení",
+      "securityKindAlert": "upozornění majiteli účtu"
     },
     "errors": {
       "last_superadmin": "Posledního aktivního superadmina nelze odebrat ani deaktivovat.",
@@ -1474,7 +1486,17 @@
           "bylaws": "Stanovy",
           "privacy_policy": "Zásady ochrany osobních údajů"
         },
-        "close": "Zavřít"
+        "close": "Zavřít",
+        "endRequested": "žádá o ukončení",
+        "endRequestedOn": "Člen požádal o ukončení členství dne {date}.",
+        "offboardingTitle": "Checklist odchodu",
+        "offboardingItems": [
+          "Potvrdit žádost členovi a domluvit termín ukončení.",
+          "Vyrovnat případné nedoplatky a vrátit zapůjčené věci.",
+          "Odebrat přístup ke sdíleným účtům, kanálům a interním dokumentům.",
+          "Změnit stav členství na „Ukončeno“ nebo „Alumni“ (tím zaniká hlasovací právo).",
+          "Zapsat ukončení do evidence a případně do zápisu z nejbližší schůze."
+        ]
       }
     },
     "minutes": {
@@ -1971,6 +1993,34 @@
       "title": "Rychlý přechod",
       "placeholder": "Hledat sekci administrace…",
       "empty": "Nic nenalezeno."
+    },
+    "eventAttendance": {
+      "title": "Docházka a no-show",
+      "hint": "Přihlášeno vs. dorazilo na proběhlých akcích s registrací. Slouží jen jako podklad pro správce, nic se automaticky neblokuje.",
+      "summary": "Celkem dorazilo {attended} z {registered} potvrzených ({rate} %).",
+      "colEvent": "Akce",
+      "colRegistered": "Přihlášeno",
+      "colAttended": "Dorazilo",
+      "colRate": "Docházka",
+      "noShowTitle": "Opakované neúčasti (no-show)",
+      "noShowHint": "Lidé, kteří měli potvrzené místo a opakovaně nepřišli. Ověřte případné omluvy dřív, než je kontaktujete.",
+      "noShowMin": "Alespoň",
+      "noShowEmpty": "Nikdo nepřekročil zvolený počet neúčastí.",
+      "noShowLine": "Neúčast {noShows}×, dorazil {attended}×"
+    },
+    "accessReview": {
+      "title": "Semestrální revize oprávnění",
+      "hint": "Jednou za semestr projděte, kdo má přístup do administrace, a odeberte oprávnění těm, kdo je už nepotřebují. Úpravy provedete u uživatele níže.",
+      "neverReviewed": "Revize zatím neproběhla.",
+      "due": "Poslední revize proběhla {date}. Je čas na novou.",
+      "ok": "Poslední revize: {date} ({count} účtů).",
+      "inactive": "neaktivní",
+      "lastSignIn": "Poslední přihlášení {date} (před {days} dny)",
+      "neverSignedIn": "Dosud se nepřihlásil/a",
+      "modules": "moduly",
+      "confirm": "Potvrdit, že revize proběhla",
+      "confirmPrompt": "Potvrdit, že jste zkontrolovali oprávnění všech účtů v seznamu?",
+      "confirmed": "Revize oprávnění byla zapsána."
     }
   },
   "errorPage": {
@@ -2607,7 +2657,8 @@
     "pendingShort": "Čeká na potvrzení",
     "counts": {
       "tickets": "Registrací: {count}",
-      "documents": "Dokumentů: {count}"
+      "documents": "Dokumentů: {count}",
+      "attended": "Zúčastněno akcí: {count}"
     },
     "consent": {
       "title": "Stanovy spolku",
@@ -2616,6 +2667,16 @@
       "sending": "Ukládám…",
       "accepted": "Se stanovami (verze {version}) jste souhlasili.",
       "error": "Souhlas se nepodařilo uložit."
+    },
+    "endRequest": {
+      "title": "Ukončení členství",
+      "hint": "Chceš ve spolku skončit? Pošli žádost, správce ji vyřídí a ozve se ti. Do té doby zůstáváš členem.",
+      "reason": "Důvod (nepovinné)",
+      "submit": "Požádat o ukončení členství",
+      "confirm": "Opravdu chceš požádat o ukončení členství?",
+      "pending": "Žádost o ukončení členství jsi podal/a {date}. Čeká na vyřízení správcem.",
+      "withdraw": "Stáhnout žádost",
+      "error": "Žádost se nepodařilo odeslat nebo stáhnout."
     }
   },
   "memberVerify": {
@@ -3020,5 +3081,9 @@
     "link": "Dotazník najdete na své vstupence:",
     "why": "Odpověď je anonymní a pomůže nám zlepšit další akce. Tento e-mail posíláme jen jednou.",
     "signature": "Studentský spolek Pupen"
+  },
+  "securityEmails": {
+    "alertSubject": "Pupen: opakované neúspěšné přihlášení k vašemu účtu",
+    "alertText": "Dobrý den,\n\nv posledních minutách jsme zaznamenali několik neúspěšných pokusů o přihlášení k vašemu účtu na pupen.org. Pokud jste to nebyli vy, změňte si heslo a odhlaste neznámá zařízení v sekci Ochrana osobních údajů. Pokud ano, můžete tento e-mail ignorovat.\n\nAutomatická zpráva webu pupen.org"
   }
 }

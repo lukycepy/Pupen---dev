@@ -138,6 +138,9 @@ export default function LoginForm() {
         }
         const { data, error: signInError } = await getSupabase().auth.signInWithPassword({ email: id, password });
         if (signInError || !data.session) {
+          if (signInError?.code === 'invalid_credentials' || signInError?.status === 400) {
+            void fetch('/api/auth/login-failed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: id }) }).catch(() => undefined);
+          }
           setError(authErrorMessage(signInError, t));
           return;
         }

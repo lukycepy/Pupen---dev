@@ -32,6 +32,7 @@ import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { useDraftAutosave } from './useDraftAutosave';
+import EventAttendancePanel from './EventAttendance';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 import EventExport from './EventExport';
 import FeedbackSection from './EventFeedback';
@@ -84,6 +85,7 @@ export default function EventsTab() {
       />
       {trash ? <TrashHint /> : null}
       {trash ? <TrashList items={items} canEdit={canEdit} /> : <EventList items={items} onEdit={setEditing} />}
+      {trash ? null : <EventAttendancePanel />}
     </div>
   );
 }

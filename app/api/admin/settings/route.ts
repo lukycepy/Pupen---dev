@@ -106,6 +106,7 @@ const Body = z
     gdpr_self_service: z.object({ export: z.boolean(), erase: z.boolean() }).strict().optional(),
     maintenance: z.object({ enabled: z.boolean(), message_cs: z.string().trim().max(MAINTENANCE_MESSAGE_MAX), message_en: z.string().trim().max(MAINTENANCE_MESSAGE_MAX) }).strict().optional(),
     sandbox_banner: z.object({ enabled: z.boolean() }).strict().optional(),
+    readonly: z.object({ enabled: z.boolean() }).strict().optional(),
   })
   .strict();
 
@@ -243,6 +244,7 @@ export async function PATCH(req: Request) {
     }
 
     if (body.maintenance) queue(SITE_KEYS.maintenance, current.maintenance, body.maintenance);
+    if (body.readonly) queue(SITE_KEYS.readonly, current.readonly, body.readonly);
     if (body.sandbox_banner) queue(SITE_KEYS.sandboxBanner, current.sandbox_banner, body.sandbox_banner);
 
     if (changes.length) {

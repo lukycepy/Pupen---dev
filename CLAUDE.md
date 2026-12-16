@@ -89,6 +89,10 @@ Bez výslovného pokynu nespouštěj `next build`, `git commit`/`push` ani resta
 - Doplňky hlasování (migrace `022_voting_tiebreak_attachments.sql`): `voting_questions.tiebreak_option` / `tiebreak_by` / `tiebreak_at` (VOT-037, trigger zakazuje změnu a vyžaduje uzavřený bod; `computeResult()` bere `tiebreak_option` a vrací `tied` / `chairDecided`, API `POST /api/admin/voting/questions/[id]/tiebreak`), `attachments` jsonb (VOT-024, odkazy na `member_documents`), šablony bodů `lib/voting-templates.ts` (VOT-038), archiv `/[lang]/clen/hlasovani/archiv` (VOT-036, `loadVotingArchive()`).
 - Režim údržby a sandbox banner (migrace `023_maintenance_sandbox_banner.sql`): veřejné klíče `site.maintenance` (`enabled`, `message_cs/en`) a `sandbox.banner`, výchozí vypnuto. `proxy.ts` při zapnuté údržbě vrací 503 (`lib/maintenance-page.ts`), výjimky `maintenanceExempt()` v `lib/site-settings.ts` (admin, přihlášení, health, cron, site, me). Správa v Admin → Nastavení (`MaintenanceSection`).
 - Přihlášená zařízení (migrace `024_my_auth_sessions.sql`, ADM-036): SQL funkce `my_auth_sessions()` / `revoke_my_auth_session()` (SECURITY DEFINER, jen sessions volajícího, aktuální nelze zrušit), UI `SessionsPanel` na `/ochrana-osobnich-udaju`, „odhlásit ostatní“ přes `auth.signOut({scope:'others'})`. Command palette Ctrl+K v adminu: `app/[lang]/admin/CommandPalette.tsx` (ADM-033).
+- Žádost o ukončení členství (migrace `027_membership_end_request.sql`, MEM-035): `profiles.membership_end_requested_at` / `membership_end_reason`, `POST|DELETE /api/members/end-request` (jen eviduje záměr), `EndMembershipCard` v `/clen`, označení a offboarding checklist v evidenci členů.
+- Bezpečnostní události (migrace `026_security_events.sql`, SEC-028/AUT-039): `security_events` (jen HMAC otisky, bez politik), `lib/security-events.ts` + `-server.ts` (`recordFailedLogin`, tajemství `SECURITY_LOG_SECRET`, záloha service role key), `POST /api/auth/login-failed` (hlášení z přihlašovacího formuláře, limit 30/10 min na IP), `GET /api/admin/security-events` (settings/view), retence 365 dní v cronu `audit-retention`. `/api/auth/*` je vyjmuté z údržby i režimu jen pro čtení.
+- Revize oprávnění (SEC-038): `lib/access-review.ts`, `GET/POST /api/admin/access-review` (záznam v `site_settings` `security.access_review`, neveřejný), karta `tabs/AccessReview.tsx` v Uživatelé & role. Testy skrytých modulů používají `Ostatní/tests/not-public.ts` (modul ve stavu `members` anonyma přesměruje na přihlášení místo 404).
+- Doplňky bez nových tabulek (migrace `025_readonly_mode.sql` jen vkládá `site.readonly`): nouzový režim jen pro čtení (SEC-040, `proxy.ts` odmítne zápisy do `/api` mimo `readonlyExempt()`), globální limit 600 požadavků/min na IP pro `/api` (SEC-016), autosave konceptů článků a akcí do localStorage (`tabs/useDraftAutosave.tsx`, ADM-043), docházka a no-show (`lib/attendance.ts`, `/api/admin/events/attendance`, `tabs/EventAttendance.tsx`, EVT-032/033), počet absolvovaných akcí v `/clen` (EVT-057).
 - `supabase/migrations/002_auth_rbac.sql`: `profiles.role` / `is_active` / `username` (staré `is_admin` / `is_superadmin` převedeny na roli a odstraněny), pojistka posledního superadmina, `admin_audit_logs` (`actor_type` user/system, `old_value` / `new_value`), `user_consents`, výchozí `site_settings`.
 
 ## Postup pro nový modul
@@ -101,3 +105,32 @@ Bez výslovného pokynu nespouštěj `next build`, `git commit`/`push` ani resta
 
 ## Závazný produktový audit
 - Kompletní seznam rozhodnutí (820 položek) je v `docs/pupen-kviz-audit.md` — před implementací jakéhokoliv modulu si ověř příslušná ID.
+
+## AUTOPILOT V4 — PROVOZNÍ A ARCHITEKTONICKÁ PRAVIDLA
+_Závazná pravidla pro hlavní instanci i všechny sub-agenty (vygenerováno z architektonického dotazníku)._
+
+### 1. Řízení kontextu a úspora tokenů
+- **Ultra-stručný výstup (#11):** Odpovídej max 2–3 krátkými odrážkami, co přesně se změnilo. Nulová vata a žádné dlouhé rekapitulace.
+- **Tiché příkazy v terminálu (#3):** Všechny příkazy spouštěj s `--silent`, `--reporter=line` a ořezem `| tail -n 30` (plné logy přesměruj do `/tmp/`).
+- **Zákaz celoplošného grepování (#4):** Nikdy nespouštěj `grep -rn .` přes celý projekt. Pro přehled rout, API, komponent a migrací čti `docs/repo-map.md`.
+- **Cílené úpravy (#41):** Existující soubory upravuj výhradně nástrojem `Edit` (jen dotčené řádky); `Write` používej jen pro úplně nové soubory.
+- **Dočasné plány (#9, #23, #32):** Před novým `[TODO-2]` modulem zapiš stručný 15řádkový plán a 5řádkovou mikro-specifikaci do `/tmp/pupen-plan.md`, ověř shodu s tímto souborem a po dokončení modulu soubor smaž.
+- **Bez opakovaného čtení (#8):** Již přečtené soubory znovu nenačítej (výjimka jen pro `next.config.*` a `middleware.ts`).
+
+### 2. Dávkování, pořadí a sub-agenti
+- **Priorita `[TODO-1]` (#36):** Nejprve dokonči všech zbývajících 42 úprav `[TODO-1]`, poté systematicky implementuj moduly `[TODO-2]`.
+- **Dávkování (#35):** Zpracovávej ucelený submodul / dávku 5–10 souvisejících položek najednou před zavoláním deploye.
+- **Paralelní sub-agenti se Sonnetem (#16, #37):** U větších modulů rozděl práci na 2 paralelní sub-agenty na modelu **Sonnet** (kvůli konzistenci české terminologie): 1. SQL migrace + API routy, 2. UI komponenty + `cs.json`/`en.json`.
+- **Okamžitá aktualizace checklistu (#43):** Ihned po dokončení dílčí položky změň v `docs/v3-audit-checklist.md` její stav na `[DONE]` a aktualizuj sekci `Kde pokračovat`.
+- **Graceful fallback (#21):** Pokud položka vyžaduje externí API klíč, který není v `.env`, vytvoř kompletní DB, API a UI s bezpečným mock/fallback režimem, označ v checklistu a pokračuj.
+
+### 3. Next.js 16, databáze a UI standardy
+- **Next.js 16 async API (#30):** Ve všech nových `page.tsx` a `route.ts` povinně používej `await params` a `await searchParams`.
+- **Idempotentní SQL a RLS (#27):** Migrace v `supabase/migrations/*.sql` piš idempotentně (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`) se zapnutým `ROW LEVEL SECURITY` a striktními rolemi (`admin` / `member`).
+- **Skryté moduly v `module_settings` (#26, #50):** Každý nový `[TODO-2]` modul registruj v `module_settings` jako defaultně vypnutý (`404` pro veřejnost) a v jeho Playwright testu (`Ostatní/tests/<modul>.spec.ts`) ho zapni jen pro testovací relaci (`404` veřejnost + `200` admin).
+- **Ochrana hotových Modulů 1–4 (#25):** Do Modulů 1–4 zasahuj jen pro přidání odkazů do navigace/administrace nebo při plnění zbývajících `[TODO-1]` úkolů.
+- **Jednotný Admin layout (#31, #42):** Používej jednotný `AdminModuleLayout` a sdílené komponenty ze `src/components/admin/` a `src/components/ui/`.
+- **Překlady (#28):** Zákaz hardcodovaných českých textů v JSX; klíče doplňuj do `cs.json` i `en.json` souběžně.
+- **Formuláře, a11y a ikony (#24, #33, #34, #53):** Validace na klientu i v API, sanitizace HTML, toast notifikace místo `alert()`, `disabled` stav při ukládání, `focus-visible:ring-2 focus-visible:ring-emerald-500`, explicitní `dark:` varianty a ikony výhradně z `lucide-react` (0 `console.error`).
+- **Typová kontrola před deployem (#22):** Před spuštěním nasazení vždy ověř typy příkazem `npx tsc --noEmit | tail -n 30`.
+- **Při varování o limitu (#12):** Okamžitě dokonči rozdělaný soubor, zapiš stav do checklistu a spusť deploy.

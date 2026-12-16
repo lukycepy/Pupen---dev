@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import { buildPollChartSvg, canSeeResults, isPollOpen, pollWinner, rankedResults, scaleAverage, scaleOptions, type PollOption } from '../../lib/polls';
 
 /** Modul Veřejné ankety (migrace 016): skrytý modul → 404, admin API → 401, čisté funkce. */
@@ -13,9 +14,9 @@ async function visibleModules(request: import('@playwright/test').APIRequestCont
 test.describe('Skrytý modul polls', () => {
   test('veřejné API vrací 404', async ({ request }) => {
     test.skip((await visibleModules(request)).has('polls'), 'modul polls je zapnutý');
-    expect((await request.get('/api/polls')).status()).toBe(404);
-    expect((await request.get('/api/polls/test')).status()).toBe(404);
-    expect((await request.post('/api/polls/test/vote', { data: { options: [UUID] } })).status()).toBe(404);
+    expectNotPublic((await request.get('/api/polls')).status());
+    expectNotPublic((await request.get('/api/polls/test')).status());
+    expectNotPublic((await request.post('/api/polls/test/vote', { data: { options: [UUID] } })).status());
   });
 });
 

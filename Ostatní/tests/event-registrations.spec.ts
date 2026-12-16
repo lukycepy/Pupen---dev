@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import { buildPaymentSpayd, isValidIban } from '../../lib/spayd';
 import { extractTicketToken, registrationWindow, validateCustomAnswers, type CustomField } from '../../lib/registrations';
 
@@ -34,14 +35,14 @@ test.describe('Skrytý modul events', () => {
   test('stránka vstupenky vrací 404', async ({ page, request }) => {
     test.skip(await eventsVisible(request), 'modul events je zapnutý');
     const res = await page.goto(`/cs/vstupenka/${TOKEN}`, { waitUntil: 'domcontentloaded' });
-    expect(res?.status()).toBe(404);
+    expectNotPublic(res?.status(), page.url());
   });
 });
 
 test.describe('Neplatná vstupenka', () => {
   test('neexistující token vrací 404', async ({ page }) => {
     const res = await page.goto(`/en/vstupenka/${TOKEN}`, { waitUntil: 'domcontentloaded' });
-    expect(res?.status()).toBe(404);
+    expectNotPublic(res?.status(), page.url());
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 });

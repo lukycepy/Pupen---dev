@@ -17,10 +17,11 @@ export const SITE_KEYS = {
   gdprSelfService: 'gdpr.self_service',
   maintenance: 'site.maintenance',
   sandboxBanner: 'sandbox.banner',
+  readonly: 'site.readonly',
 } as const;
 
 /** Veřejně čitelné klíče (is_public = true). */
-export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods, SITE_KEYS.gdprSelfService, SITE_KEYS.maintenance, SITE_KEYS.sandboxBanner] as const;
+export const PUBLIC_SITE_KEYS = [SITE_KEYS.name, SITE_KEYS.contactEmail, SITE_KEYS.banner, SITE_KEYS.authMethods, SITE_KEYS.gdprSelfService, SITE_KEYS.maintenance, SITE_KEYS.sandboxBanner, SITE_KEYS.readonly] as const;
 
 /** Samoobsluha GDPR (SEC-013 export, SEC-014 výmaz). CUST-001: výchozí vypnuto, žádost pak jde e-mailem správci. */
 export type GdprSelfService = { export: boolean; erase: boolean };
@@ -52,11 +53,22 @@ export const MAINTENANCE_MESSAGE_MAX = 600;
 /** ADM-055: štítek „testovací prostředí“ na všech stránkách (CUST-001: výchozí vypnuto). */
 export type SandboxBannerSettings = { enabled: boolean };
 
+/** SEC-040: nouzový režim jen pro čtení (zápisy do API se odmítnou, čtení a administrace zůstávají). */
+export type ReadonlySettings = { enabled: boolean };
+export function parseReadonly(value: unknown): ReadonlySettings {
+  return { enabled: asObject(value).enabled === true };
+}
+
+/** Zápisy, které nouzový režim propustí: administrace (správce musí umět režim vypnout), cron, health, `me`. */
+export function readonlyExempt(pathname: string): boolean {
+  return /^\/api\/(admin|health|cron|site|me|auth)(\/|$)/.test(pathname);
+}
+
 /** Cesty, které režim údržby nikdy neblokuje (správa, přihlášení, zdraví, cron). */
 export function maintenanceExempt(pathname: string): boolean {
   return (
     /^\/(cs|en)\/(admin|prihlaseni|obnova-hesla)(\/|$)/.test(pathname) ||
-    /^\/api\/(admin|health|cron|site|me)(\/|$)/.test(pathname) ||
+    /^\/api\/(admin|health|cron|site|me|auth)(\/|$)/.test(pathname) ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/_next') ||
     /\.[^/]+$/.test(pathname)
@@ -142,6 +154,7 @@ export type PublicSiteSettings = {
   auth_methods: AuthMethods;
   gdpr_self_service: GdprSelfService;
   maintenance: MaintenanceSettings;
+  readonly: ReadonlySettings;
   sandbox_banner: SandboxBannerSettings;
 };
 
@@ -200,6 +213,7 @@ export function parsePublicSettings(rows: Row[]): PublicSiteSettings {
     auth_methods: parseAuthMethods(map.get(SITE_KEYS.authMethods)),
     gdpr_self_service: parseGdprSelfService(map.get(SITE_KEYS.gdprSelfService)),
     maintenance: parseMaintenance(map.get(SITE_KEYS.maintenance)),
+    readonly: parseReadonly(map.get(SITE_KEYS.readonly)),
     sandbox_banner: parseSandboxBanner(map.get(SITE_KEYS.sandboxBanner)),
   };
 }

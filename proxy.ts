@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_BLOCK_PAGE, renderBlockPage, type BlockPageSettings } from '@/lib/block-page';
 import { loadBlockPageConfig } from '@/lib/block-page-server';
 import { getClientIp, isValidIpOrCidr } from '@/lib/client-ip';
+import { rateLimit } from '@/lib/rate-limit';
 import { renderMaintenancePage } from '@/lib/maintenance-page';
-import { SITE_KEYS, maintenanceExempt, parseMaintenance, type MaintenanceSettings } from '@/lib/site-settings';
+import { SITE_KEYS, maintenanceExempt, parseMaintenance, parseReadonly, readonlyExempt, type MaintenanceSettings } from '@/lib/site-settings';
 import cs from '@/dictionaries/cs.json';
 
 /**
@@ -108,6 +109,9 @@ async function ipBlockedResponse(req: NextRequest, ip: string | null) {
   return new NextResponse(html, { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+const API_GLOBAL_LIMIT = 600;
+const API_LIMIT_EXEMPT = /^\/api\/(admin|cron|health|voting|public\/voting)(\/|$)/;
+
 // ---------------------------------------------------------------------------
 // Režim údržby (ADM-017)
 // ---------------------------------------------------------------------------
@@ -134,6 +138,31 @@ async function loadMaintenance(): Promise<MaintenanceSettings> {
   } catch (error) {
     console.error('[proxy] Načtení režimu údržby selhalo:', error instanceof Error ? error.message : error);
     return off;
+  }
+}
+
+let readonlyCache: { value: boolean; at: number } | null = null;
+
+/** Nouzový režim jen pro čtení (SEC-040): veřejný klíč `site.readonly`, cache 10 s, chyba DB = zápisy povolené. */
+async function isReadonlyMode(): Promise<boolean> {
+  if (readonlyCache && Date.now() - readonlyCache.at < 10_000) return readonlyCache.value;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return false;
+  try {
+    const res = await fetch(`${url}/rest/v1/site_settings?select=value&key=eq.${SITE_KEYS.readonly}&is_public=eq.true`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(2000),
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = (await res.json()) as { value: unknown }[];
+    const value = parseReadonly(rows[0]?.value).enabled;
+    readonlyCache = { value, at: Date.now() };
+    return value;
+  } catch (error) {
+    console.error('[proxy] Načtení režimu jen pro čtení selhalo:', error instanceof Error ? error.message : error);
+    return false;
   }
 }
 
@@ -193,6 +222,18 @@ export async function proxy(req: NextRequest) {
   if (pathname !== '/api/health' && isSandboxDeployment(req) && !skipsWhitelist(req)) {
     const ip = getClientIp(req.headers);
     if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);
+  }
+
+  // Globální pojistka proti zahlcení (SEC-016): na IP max. API_GLOBAL_LIMIT požadavků za minutu. Hlasovací kabina
+  // (polling členů sedících za jednou IP na schůzi), cron, health a administrace se nepočítají; jednotlivé
+  // veřejné endpointy mají navíc vlastní přísnější limity.
+  if (pathname.startsWith('/api/') && !API_LIMIT_EXEMPT.test(pathname) && !skipsWhitelist(req)) {
+    const rl = rateLimit(`api:${getClientIp(req.headers) ?? 'unknown'}`, API_GLOBAL_LIMIT, 60_000);
+    if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec), 'Cache-Control': 'no-store' } });
+  }
+
+  if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !readonlyExempt(pathname) && !skipsWhitelist(req) && (await isReadonlyMode())) {
+    return NextResponse.json({ error: 'readonly_mode' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '600' } });
   }
 
   if (!maintenanceExempt(pathname) && !skipsWhitelist(req)) {

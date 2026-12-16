@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 50;
 /** Neaktivní účet: bez přihlášení déle než 180 dní (MEM-051). */
 const INACTIVE_DAYS = 180;
-const COLUMNS = 'id, full_name, email, phone, faculty, study_program, study_year, is_member, member_since, member_position, membership_status, paused_until, tshirt_size, dietary, skills, is_active, created_at';
+const COLUMNS = 'id, full_name, email, phone, faculty, study_program, study_year, is_member, member_since, member_position, membership_status, paused_until, tshirt_size, dietary, skills, is_active, created_at, membership_end_requested_at, membership_end_reason';
 
 function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\:"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
@@ -64,6 +64,8 @@ export async function GET(req: Request) {
         last_sign_in_at: last,
         stale: !!r.is_active && (!last || Date.parse(last) < cutoff),
         is_active: r.is_active === true,
+        end_requested_at: (r.membership_end_requested_at as string | null) ?? null,
+        end_reason: canEdit ? ((r.membership_end_reason as string | null) ?? null) : null,
       };
     });
     return NextResponse.json({ items, total: count ?? 0, page, pageSize: PAGE_SIZE, canEdit }, { headers: NO_STORE_HEADERS });

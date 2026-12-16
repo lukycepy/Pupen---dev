@@ -31,6 +31,7 @@ import { ticketPath } from '@/lib/registrations';
 import MemberDocuments from './MemberDocuments';
 import MemberShell, { MEMBER_SECTIONS, type MemberSection } from './MemberShell';
 import ConsentCard from './ConsentCard';
+import EndMembershipCard from './EndMembershipCard';
 import ProfileForm from './ProfileForm';
 
 export const dynamic = 'force-dynamic';
@@ -93,7 +94,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   let documents: MemberDocument[] = [];
   let cardToken: string | null = null;
   let votingVisible = false;
-  let extras: Awaited<ReturnType<typeof loadMemberExtras>> = { history: [], bylawsAccepted: false };
+  let extras: Awaited<ReturnType<typeof loadMemberExtras>> = { history: [], bylawsAccepted: false, endRequestedAt: null };
   let loadFailed = false;
   try {
     member = await loadMemberProfile(session.user.id);
@@ -198,7 +199,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
               href={`/${lang}/clen?sekce=vstupenky`}
               icon={<Ticket size={20} aria-hidden="true" />}
               title={t.events.title}
-              text={registrations.length ? fmt(t.counts.tickets, { count: registrations.length }) : t.events.empty}
+              text={registrations.length ? `${fmt(t.counts.tickets, { count: registrations.length })}${registrations.some((r) => r.attended) ? ` · ${fmt(t.counts.attended, { count: registrations.filter((r) => r.attended).length })}` : ''}` : t.events.empty}
             />
             {canDocs ? (
               <QuickLink
@@ -280,6 +281,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
             </p>
           ) : null}
           {isMember ? <ConsentCard accepted={extras.bylawsAccepted} /> : null}
+          {isMember ? <EndMembershipCard requestedAt={extras.endRequestedAt} /> : null}
           {extras.history.length ? (
             <div className="space-y-2 rounded-2xl border-2 border-black p-5 dark:border-white">
               <h3 className="text-sm font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.profile.historyTitle}</h3>

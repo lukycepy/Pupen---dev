@@ -17,7 +17,8 @@ import { AUDIT_RETENTION_DAYS, BANNER_MAX_LENGTH, EMAIL_RE, IP_LABEL_MAX, whitel
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import BlockPageEditor from './BlockPageEditor';
 import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
-import { LoadError, Loading, cardClass, cardTitleClass, useModuleName } from './shared';
+import { LoadError, Loading, cardClass, cardTitleClass, formatDateTime, useModuleName } from './shared';
+import type { SecurityEventSummary } from '@/lib/security-events';
 
 type SettingsResponse = {
   modules: { module_key: string; visibility: ModuleVisibility; updated_at: string }[];
@@ -39,6 +40,7 @@ type Patch = Partial<{
   sandbox_ip_block_page: AdminSiteSettings['sandbox_ip_block_page'];
   gdpr_self_service: AdminSiteSettings['gdpr_self_service'];
   maintenance: AdminSiteSettings['maintenance'];
+  readonly: AdminSiteSettings['readonly'];
   sandbox_banner: AdminSiteSettings['sandbox_banner'];
 }>;
 
@@ -90,6 +92,7 @@ export default function SettingsTab({ canEdit }: { canEdit: boolean }) {
       <AuditExportSection data={query.data} editable={editable} />
       <GdprSelfServiceSection data={query.data} editable={editable} />
       <MaintenanceSection data={query.data} editable={editable} />
+      <SecurityEventsSection />
       <SandboxSection data={query.data} editable={editable} />
     </div>
   );
@@ -348,12 +351,47 @@ function AuditExportSection({ data, editable }: { data: SettingsResponse; editab
   );
 }
 
+/** SEC-028: přehled bezpečnostních událostí (neúspěšná přihlášení, upozornění). Jen počty, bez identifikace osob. */
+function SecurityEventsSection() {
+  const t = useDictionary().admin.settings;
+  const lang = useLang();
+  const errorMessage = useAdminErrorMessage();
+  const query = useQuery({ queryKey: ['admin', 'security-events'], queryFn: () => authFetch<SecurityEventSummary>('/api/admin/security-events') });
+  return (
+    <Section title={t.securityTitle} hint={t.securityHint}>
+      {query.isPending ? <Loading /> : query.isError ? <LoadError message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-3 gap-3">
+            {[[t.securityFailed24h, query.data.failed24h], [t.securityFailed7d, query.data.failed7d], [t.securityAlerts7d, query.data.alerts7d]].map(([label, value]) => (
+              <div key={String(label)} className="rounded-2xl border-2 border-black p-4 dark:border-white">
+                <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:text-stone-400">{label}</dt>
+                <dd className="mt-1 text-2xl font-black tabular-nums text-black dark:text-white">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {query.data.recent.length ? (
+            <ul className="space-y-1 text-xs font-medium text-stone-600 dark:text-stone-300">
+              {query.data.recent.map((e) => (
+                <li key={e.id}>
+                  {formatDateTime(e.created_at, lang)} · {e.kind === 'login_alert' ? t.securityKindAlert : t.securityKindFailed}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      )}
+    </Section>
+  );
+}
+
 /** ADM-017 režim údržby a ADM-055 sandbox banner (CUST-001: výchozí vypnuto). */
 function MaintenanceSection({ data, editable }: { data: SettingsResponse; editable: boolean }) {
   const t = useDictionary().admin.settings;
   const mutation = useSettingsMutation();
   const [value, setValue] = useState(data.site.maintenance);
   const [sandbox, setSandbox] = useState(data.site.sandbox_banner);
+  const [readonlyMode, setReadonlyMode] = useState(data.site.readonly);
+  useEffect(() => setReadonlyMode(data.site.readonly), [data.site.readonly]);
   useEffect(() => setValue(data.site.maintenance), [data.site.maintenance]);
   useEffect(() => setSandbox(data.site.sandbox_banner), [data.site.sandbox_banner]);
   return (
@@ -361,7 +399,7 @@ function MaintenanceSection({ data, editable }: { data: SettingsResponse; editab
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          mutation.mutate({ maintenance: value, sandbox_banner: sandbox });
+          mutation.mutate({ maintenance: value, sandbox_banner: sandbox, readonly: readonlyMode });
         }}
         className="space-y-5"
       >
@@ -374,6 +412,7 @@ function MaintenanceSection({ data, editable }: { data: SettingsResponse; editab
           {t.maintenanceMessageEn}
           <textarea className={`${inputClass} mt-1 normal-case tracking-normal`} rows={3} maxLength={600} value={value.message_en} disabled={!editable} onChange={(e) => setValue({ ...value, message_en: e.target.value })} />
         </label>
+        <Toggle label={t.readonlyEnabled} hint={t.readonlyHint} checked={readonlyMode.enabled} disabled={!editable} onChange={(v) => setReadonlyMode({ enabled: v })} />
         <Toggle label={t.sandboxBannerEnabled} hint={t.sandboxBannerHint} checked={sandbox.enabled} disabled={!editable} onChange={(v) => setSandbox({ enabled: v })} />
         {editable ? <SaveButton busy={mutation.isPending} /> : null}
       </form>

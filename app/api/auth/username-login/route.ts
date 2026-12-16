@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { jsonError, NO_STORE_HEADERS } from '@/lib/auth';
 import { getClientIp } from '@/lib/client-ip';
 import { rateLimit } from '@/lib/rate-limit';
+import { recordFailedLogin } from '@/lib/security-events-server';
 import { loadPublicSiteSettings } from '@/lib/site-settings-server';
 import { USERNAME_RE } from '@/lib/site-settings';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
       if (code === 'email_not_confirmed') return jsonError('email_not_confirmed', 401);
       if (code === 'user_banned') return jsonError('inactive', 403);
       if (signInError?.status === 429) return jsonError('rate_limited', 429);
+      await recordFailedLogin(username, ip);
       return jsonError('invalid_credentials', 401);
     }
     if (profile.is_active === false) {

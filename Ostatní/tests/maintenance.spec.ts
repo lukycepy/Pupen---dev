@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { maintenanceExempt, parseMaintenance, parseSandboxBanner, parsePublicSettings } from '../../lib/site-settings';
+import { maintenanceExempt, parseMaintenance, parseReadonly, readonlyExempt, parseSandboxBanner, parsePublicSettings } from '../../lib/site-settings';
 import { renderMaintenancePage } from '../../lib/maintenance-page';
 
 /** ADM-017 režim údržby a ADM-055 sandbox banner: výchozí vypnuto, správa a přihlášení nikdy neblokované. */
@@ -28,5 +28,16 @@ test.describe('Režim údržby', () => {
 
   test('API nastavení bez přihlášení → 401', async ({ request }) => {
     expect((await request.patch('/api/admin/settings', { data: { maintenance: { enabled: true, message_cs: '', message_en: '' } } })).status()).toBe(401);
+  });
+});
+
+/** SEC-040 nouzový režim jen pro čtení. */
+test.describe('Režim jen pro čtení', () => {
+  test('výchozí vypnuto a administrace zápisy dál smí', () => {
+    expect(parseReadonly(undefined).enabled).toBe(false);
+    expect(parseReadonly({ enabled: true }).enabled).toBe(true);
+    expect(readonlyExempt('/api/admin/settings')).toBe(true);
+    expect(readonlyExempt('/api/cron/voting')).toBe(true);
+    for (const p of ['/api/voting/vote', '/api/contact', '/api/public/events/x/register', '/api/trustbox/messages']) expect(readonlyExempt(p), p).toBe(false);
   });
 });

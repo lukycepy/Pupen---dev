@@ -8,6 +8,7 @@ import { dangerButtonClass, inputClass, labelClass, primaryButtonClass, secondar
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
 import { authFetch, authFetchBlob } from '@/lib/auth-fetch';
+import Notice from '@/app/components/ui/Notice';
 import { formatDate } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { MEMBERSHIP_STATUSES, type MembershipStatus } from '@/lib/members';
@@ -33,6 +34,8 @@ type Row = {
   last_sign_in_at: string | null;
   stale: boolean;
   is_active: boolean;
+  end_requested_at: string | null;
+  end_reason: string | null;
 };
 type Registry = { items: Row[]; total: number; page: number; pageSize: number; canEdit: boolean };
 type Details = { note: string; noteUpdatedAt: string | null; history: { id: string; position: string; start_date: string; end_date: string | null }[]; consents: { document_type: string; document_version: string; accepted_at: string }[] };
@@ -194,6 +197,7 @@ export default function MemberRegistry({ canEdit }: { canEdit: boolean }) {
                     </td>
                     <td className="py-3 pr-4">
                       <StatusPill tone={TONE[r.status]}>{t.statuses[r.status]}</StatusPill>
+                      {r.end_requested_at ? <p className="mt-1"><StatusPill tone="red">{t.endRequested}</StatusPill></p> : null}
                       {r.status === 'paused' && r.paused_until ? <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">{fmt(t.pausedUntil, { date: formatDate(r.paused_until, lang) })}</p> : null}
                     </td>
                     <td className="py-3 pr-4 text-stone-700 dark:text-stone-300">
@@ -290,6 +294,19 @@ function MemberDetail({ row, canEdit, onClose, onChanged }: { row: Row; canEdit:
           {row.tshirt_size ? <div><dt className={labelClass}>{t.tshirt}</dt><dd className="font-bold">{row.tshirt_size}</dd></div> : null}
           {row.dietary ? <div><dt className={labelClass}>{t.dietary}</dt><dd className="font-bold">{row.dietary}</dd></div> : null}
         </dl>
+
+        {row.end_requested_at ? (
+          <Notice tone="error">
+            <p className="font-bold">{fmt(t.endRequestedOn, { date: formatDate(row.end_requested_at, lang) })}</p>
+            {row.end_reason ? <p className="mt-1 whitespace-pre-line">{row.end_reason}</p> : null}
+            <p className="mt-2 text-xs font-bold uppercase tracking-[0.1em]">{t.offboardingTitle}</p>
+            <ul className="mt-1 list-disc pl-5 text-sm">
+              {t.offboardingItems.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </Notice>
+        ) : null}
 
         <fieldset disabled={!canEdit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

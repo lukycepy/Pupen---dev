@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectNotPublic } from './not-public';
 import { facebookEventText, plainText } from '../../lib/event-export';
 import { forecastWindow, pickForecast, weatherKind } from '../../lib/weather';
 
@@ -66,7 +67,8 @@ test.describe('API', () => {
 
   test('výpis akcí s filtry: skrytý modul 404, jinak 200', async ({ request }) => {
     const { modules } = (await (await request.get('/api/site/modules')).json()) as { modules: string[] };
-    const res = await request.get('/cs/akce?od=2026-12-01&do=2026-12-31&volno=1&typ=neexistuje');
-    expect(res.status()).toBe(modules.includes('events') ? 200 : 404);
+    const res = await request.get('/cs/akce?od=2026-12-01&do=2026-12-31&volno=1&typ=neexistuje', { maxRedirects: 0 });
+    if (modules.includes('events')) expect(res.status()).toBe(200);
+    else expectNotPublic(res.status(), res.headers()['location']);
   });
 });

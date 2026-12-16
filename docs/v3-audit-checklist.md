@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 15. 12. 2026, po migraci `024_my_auth_sessions.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 15. 12. 2026, po migraci `027_membership_end_request.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,8 +10,8 @@ Stav k 15. 12. 2026, po migraci `024_my_auth_sessions.sql` (moduly Kalendář, S
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 209 |
-| `[TODO-1]` | 40 |
+| `[DONE]` | 221 |
+| `[TODO-1]` | 28 |
 | `[TODO-2]` | 536 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
@@ -46,7 +46,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-1]` **WEB-028** (Veřejný web, obsah & UX) Podpora přístupnosti podle standardu WCAG 2.1 AA (kontrast, klávesnice, čtečky) — Průběžný WCAG 2.1 AA audit (axe v Playwright, kontrast, focus).
 - `[DONE]` **WEB-029** (Veřejný web, obsah & UX) Vlastní 404 a 500 chybové stránky v grafice Pupenu s užitečnými odkazy — Vlastní 404 / 500.
 - `[TODO-2]` **WEB-030** (Veřejný web, obsah & UX) Stránka 'Status služeb' (web, e-mail, portál, přihlášky) pro členy — Nový modul Status služeb (Uptime Kuma self-hosted).
-- `[TODO-1]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Web zatím nepoužívá analytické cookies; potřeba jen ověřit a uvést v zásadách (lišta až s analytikou).
+- `[DONE]` **WEB-034** (Veřejný web, obsah & UX) Cookie lišta s granulárním nastavením (nezbytné vs. analytika) – nebo bez cookies úplně — Ověřeno: web používá jen technicky nezbytné cookies a localStorage (jazyk, přihlášení, režim, koncepty v adminu), což uvádí sekce Cookies v zásadách; cookie lištu nevyžaduje, přibude až s analytikou.
 - `[DONE]` **WEB-036** (Veřejný web, obsah & UX) Stránka s pravidly a provozním řádem klubovny (A341 / A237) — `/klubovna` (pravidla a provozní řád).
 - `[TODO-2]` **WEB-044** (Veřejný web, obsah & UX) Veřejný formulář 'Navrhni akci nebo nápad pro Pupen' — Nový modul Box nápadů.
 - `[DONE]` **WEB-047** (Veřejný web, obsah & UX) Možnost připnout důležitý článek nebo akci na začátek výpisu (Featured / Pinned) — `is_featured` u akcí a článků.
@@ -88,8 +88,8 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-029** (Akce, přihlášky & ticketing) Hromadné rozeslání e-mailu všem přihlášeným účastníkům konkrétní akce — **Nově (migrace 012):** `POST /api/admin/events/[id]/notify` (kind custom), formulář „Zpráva účastníkům“, dávky po 10, limit 5/h, audit bez textu.
 - `[DONE]` **EVT-030** (Akce, přihlášky & ticketing) Automatická připomínka akce (24h a 2h předem) e-mailem — **Nově (migrace 012):** `events.reminders_enabled` (výchozí false), cron `/api/cron/events-notifications` posílá 24 h a 2 h předem.
 - `[DONE]` **EVT-031** (Akce, přihlášky & ticketing) Automatický dotazník zpětné vazby rozeslaný 1 den po skončení akce — Dotazník zpětné vazby (migrace 020, `feedback_enabled` výchozí vypnuto): cron `events-notifications` den po akci pošle e-mail, formulář je na vstupence, v adminu průměr, doporučení a komentáře bez jmen.
-- `[TODO-1]` **EVT-032** (Akce, přihlášky & ticketing) Zobrazení souhrnných statistik zpětné vazby a docházky (přihlášeno vs. dorazilo) — Statistiky docházky a zpětné vazby (přihlášeno vs. dorazilo).
-- `[TODO-1]` **EVT-033** (Akce, přihlášky & ticketing) Blacklist / evidence chronických 'no-show' (přihlásí se a nedorazí bez omluvy) — Evidence chronických no-show.
+- `[DONE]` **EVT-032** (Akce, přihlášky & ticketing) Zobrazení souhrnných statistik zpětné vazby a docházky (přihlášeno vs. dorazilo) — Panel „Docházka a no-show“ v seznamu akcí: přihlášeno vs. dorazilo po akcích a celkem (`/api/admin/events/attendance`, `lib/attendance.ts`).
+- `[DONE]` **EVT-033** (Akce, přihlášky & ticketing) Blacklist / evidence chronických 'no-show' (přihlásí se a nedorazí bez omluvy) — Evidence opakovaných no-show (potvrzené místo bez check-inu, práh 1–10×, podle e-mailu) ve stejném panelu; jen podklad pro správce, nic se neblokuje automaticky.
 - `[TODO-2]` **EVT-034** (Akce, přihlášky & ticketing) Nahrávání fotek účastníky po akci přes sdílený odkaz (ke schválení do galerie) — Nový modul Fotogalerie (vodoznak, ZIP, nahrávání účastníky).
 - `[DONE]` **EVT-035** (Akce, přihlášky & ticketing) Tlačítko 'Přidat do kalendáře' (Google, Apple, Outlook .ics) na každé akci — `.ics` u akce.
 - `[DONE]` **EVT-036** (Akce, přihlášky & ticketing) Zobrazení obsazenosti akce (např. 'Zbývá posledních 5 míst' nebo progress bar) — Obsazenost (`event_registration_stats`).
@@ -111,7 +111,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **EVT-053** (Akce, přihlášky & ticketing) Integrace s Facebook Events (synchronizace nebo rychlý export textu/parametrů) — Admin → akce → Podklady: připravený text a parametry pro Facebook Events (kopírování, odkaz na vytvoření události); bez automatické synchronizace, nic se nikam neodesílá.
 - `[DONE]` **EVT-054** (Akce, přihlášky & ticketing) Generátor QR kódu na plakát vedoucí přímo na přihlášku konkrétní akce (s UTM) — QR na plakát s UTM.
 - `[DONE]` **EVT-056** (Akce, přihlášky & ticketing) Zobrazení počasí pro venkovní akce na detailu akce (pár dní předem) — Předpověď počasí z Open-Meteo na detailu venkovní akce (`outdoor`, GPS, do 14 dní předem; odesílají se jen zaokrouhlené souřadnice, při chybě se sekce nezobrazí).
-- `[TODO-1]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — Statistika účastí v profilu člena.
+- `[DONE]` **EVT-057** (Akce, přihlášky & ticketing) Bodování / účastnická statistika v profilu člena ('Zúčastnil se 12 akcí') — V členském portálu `/clen` karta registrací ukazuje i počet akcí, kterých se člen skutečně zúčastnil (check-in).
 - `[DONE]` **EVT-058** (Akce, přihlášky & ticketing) Poznámky organizátorů po akci ('Lessons learned' pro příští ročník) — Poznámky po akci (`lessons_learned`).
 - `[DONE]` **EVT-060** (Akce, přihlášky & ticketing) Podpora online akcí (skrytý odkaz na Teams/Zoom/Meet viditelný jen registrovaným) — Online akce: odkaz (`online_url`, https) není ve veřejných sloupcích, ukáže se jen potvrzenému účastníkovi na vstupence.
 - `[DONE]` **CAL-001** (Kalendář & PDF harmonogramy) Interaktivní kalendář spolku (měsíční, týdenní, seznamový/agenda pohled) — Modul Kalendář (migrace 013): `/kalendar` s pohledy měsíc / týden / seznam, totéž v Admin → Kalendář.
@@ -161,7 +161,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **ADM-016** (Administrace, RBAC & řízení) Feature flags (zapínání a vypínání celých modulů: e-shop, půjčovna, hlasování, AI) — Feature flagy modulů.
 - `[DONE]` **ADM-017** (Administrace, RBAC & řízení) Režim údržby (Maintenance mode) zapínatelný v adminu s vlastní zprávou — Režim údržby v Admin → Nastavení (migrace 023, `site.maintenance`, výchozí vypnuto): proxy vrací HTML 503 s vlastní zprávou CZ/EN, admin, přihlášení, health a cron zůstávají dostupné.
 - `[TODO-2]` **ADM-018** (Administrace, RBAC & řízení) Správa přesměrování a zkracovač odkazů (pupen.org/go/karaoke -> cílová URL) — Nový modul Přesměrování & dynamické QR.
-- `[TODO-1]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš existuje u článků a obsahu; doplnit akce a obnovu členů.
+- `[DONE]` **ADM-019** (Administrace, RBAC & řízení) Koš (Soft delete) pro smazané akce, články a členy s možností obnovy do 30 dnů — Koš pro články i akce s obnovou (akce `trash`/`restore`, automatické smazání po 30 dnech cronem content-retention); členové se nemažou, ale převádějí do stavu inactive/ended (obnovitelné, evidence členů).
 - `[TODO-1]` **ADM-020** (Administrace, RBAC & řízení) Hromadné akce v tabulkách adminu (hromadné schválení, změna stavu, export, smazání) — Hromadné akce v admin tabulkách.
 - `[TODO-1]` **ADM-021** (Administrace, RBAC & řízení) Ukládání vlastních pohledů a filtrů v admin tabulkách — Uložené pohledy a filtry v admin tabulkách.
 - `[TODO-2]` **ADM-022** (Administrace, RBAC & řízení) Průvodce předáním funkce (Handover checklist) při změně vedení spolku — Nový modul Předání funkce (handover).
@@ -184,7 +184,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **ADM-039** (Administrace, RBAC & řízení) Evidenční modul pro granty a dotace (výzvy, deadliny, podané žádosti, vyúčtování) — Nový modul Granty & dotace.
 - `[TODO-2]` **ADM-040** (Administrace, RBAC & řízení) Správa dobrovolnických příležitostí (vypsání směn na akci, členové se hlásí sami) — Nový modul Dobrovolnické směny (navazuje na směny akcí).
 - `[TODO-2]` **ADM-041** (Administrace, RBAC & řízení) Interní plánovač rozpočtů a schvalování výdajů nad určitou částku (např. nad 2 000 Kč) — Součást modulu Finance (schvalování výdajů).
-- `[TODO-1]` **ADM-043** (Administrace, RBAC & řízení) Automatické ukládání konceptů (autosave) při psaní článků a akcí v adminu — Autosave konceptů článků a akcí.
+- `[DONE]` **ADM-043** (Administrace, RBAC & řízení) Automatické ukládání konceptů (autosave) při psaní článků a akcí v adminu — Autosave konceptů článků a akcí do localStorage prohlížeče (hook `useDraftAutosave`, 1,5 s po psaní, nabídka obnovy při dalším otevření, mazání po uložení, platnost 14 dní).
 - `[TODO-2]` **ADM-044** (Administrace, RBAC & řízení) Správa a zobrazení vývojové roadmapy webu přímo v adminu — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[TODO-2]` **ADM-045** (Administrace, RBAC & řízení) Automatický audit stavu implementace roadmapy (kontrola souborů a DB tabulek) — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
 - `[TODO-2]` **ADM-046** (Administrace, RBAC & řízení) Možnost pro členy výboru hlasovat o prioritách nových funkcí webu v roadmapě — Nový modul Roadmapa & changelog (changelog jen v sandboxu).
@@ -341,7 +341,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **MEM-031** (Členský portál & evidence) Interní nástěnka / feed důležitých oznámení pro členy s potvrzením přečtení — Nový modul Interní nástěnka s potvrzením přečtení.
 - `[DONE]` **MEM-032** (Členský portál & evidence) Přihlášení do portálu pomocí Magic Link (jednorázový odkaz na e-mail bez hesla) — Magic link (přepínač v Nastavení).
 - `[TODO-2]` **MEM-034** (Členský portál & evidence) Možnost člena nahrát vlastní fakturu / účtenku k proplacení v portálu — Součást modulu Finance (proplácení účtenek).
-- `[TODO-1]` **MEM-035** (Členský portál & evidence) Žádost o ukončení členství v portálu (s automatickým offboarding checklistem) — Žádost o ukončení členství z portálu.
+- `[DONE]` **MEM-035** (Členský portál & evidence) Žádost o ukončení členství v portálu (s automatickým offboarding checklistem) — Žádost o ukončení členství z portálu `/clen` (migrace 027, `profiles.membership_end_requested_at`): člen může žádost podat s důvodem a stáhnout, v evidenci členů je označena a detail zobrazí offboarding checklist; stav členství mění ručně správce.
 - `[DONE]` **MEM-036** (Členský portál & evidence) Evidence zdravotních/stravovacích preferencí (alergie) v profilu pro výjezdní akce — Alergie a stravovací omezení v profilu (nepovinné), vidí jen správci s oprávněním členy upravovat.
 - `[DONE]` **MEM-037** (Členský portál & evidence) Velikost trička v profilu člena pro rychlé objednávání spolkového merche — Velikost trička v profilu, vidí jen správci s oprávněním členy upravovat.
 - `[DONE]` **MEM-038** (Členský portál & evidence) Historie funkcí člena ve spolku (např. 2024–2025 PR, 2025–2026 Místopředseda) — Historie funkcí člena: automatický zápis při změně funkce, ruční doplnění dřívějších období, člen vidí svou historii v portálu.
@@ -664,7 +664,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **AUT-036** (Automatizace & workflow) Vizuální přehled běžících cron jobů a automatizací v adminu (poslední běh, stav, ruční spuštění) — Nový modul Technický přehled (DB, úložiště, crony). Tabulka `cron_runs` z migrace 012 je připravený základ.
 - `[TODO-2]` **AUT-037** (Automatizace & workflow) Vlastní jednoduchý rule builder ('Když se stane X -> udělej Y') v adminu — Nový modul Rule builder automatizací.
 - `[DONE]` **AUT-038** (Automatizace & workflow) Automatické anonymizování osobních údajů účastníků starých akcí po X letech (GDPR retence) — `anonymize_event_registrations()`.
-- `[TODO-1]` **AUT-039** (Automatizace & workflow) Automatické pozastavení účtu nebo upozornění při podezřelé aktivitě (mnoho neúspěšných přihlášení) — Upozornění / pozastavení účtu po mnoha neúspěšných přihlášeních.
+- `[DONE]` **AUT-039** (Automatizace & workflow) Automatické pozastavení účtu nebo upozornění při podezřelé aktivitě (mnoho neúspěšných přihlášení) — Po 10 neúspěšných přihláších za 15 minut dostane majitel účtu varovný e-mail (CZ + EN, max. 1× za hodinu); účet se záměrně nepozastavuje (šlo by ho zamknout cizím útokem).
 - `[TODO-2]` **AUT-040** (Automatizace & workflow) Automatický export měsíčních dat pro účetní a uložení do připravené složky 1. den v měsíci — Modul Finance (měsíční reporty a export pro účetní).
 - `[TODO-2]` **AUT-041** (Automatizace & workflow) Automatické sestavení konceptu měsíčního newsletteru z nových akcí a článků — Modul Newsletter.
 - `[TODO-2]` **AUT-042** (Automatizace & workflow) Automatický přenos schválených nápadů z Boxu nápadů do úkolů/plánu akcí — Nový modul Box nápadů.
@@ -721,7 +721,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **AI-059** (AI funkce & chytrý asistent) AI podpora pro hlasové zadávání úkolů nebo poznámek v mobilním adminu — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
 - `[TODO-2]` **AI-060** (AI funkce & chytrý asistent) Využití pgvector v self-hosted Supabase místo externí vektorové databáze (Pinecone apod.) — Nový modul AI (CUST-004 „Pupen Inteligence“; jen self-hosted / bezplatné modely kvůli CUST-005).
 - `[DONE]` **SEC-015** (Supabase, bezpečnost & GDPR) Automatická datová retence (mazání/anonymizace starých přihlášek a logů po X letech) — Retence: audit log, kontaktní zprávy, koš, registrace.
-- `[TODO-1]` **SEC-016** (Supabase, bezpečnost & GDPR) Rate limiting na všech API endpointech, přihlašování a veřejných formulářích — Rate limit na všech endpointech (teď in-memory jen u části), sdílené úložiště limitů.
+- `[DONE]` **SEC-016** (Supabase, bezpečnost & GDPR) Rate limiting na všech API endpointech, přihlašování a veřejných formulářích — Rate limit na všech API: globální pojistka v `proxy.ts` (600 požadavků/min na IP, mimo admin, cron, health a hlasování), veřejné formuláře a přihlášení mají navíc vlastní limity. Úložiště je v paměti procesu (sdílené mezi instancemi není, nasazení běží jako jedna instance PM2).
 - `[DONE]` **SEC-017** (Supabase, bezpečnost & GDPR) Přísné bezpečnostní HTTP hlavičky (CSP, HSTS, X-Frame-Options, Referrer-Policy) — CSP, HSTS, X-Frame-Options, Referrer-Policy (`next.config.mjs`).
 - `[DONE]` **SEC-018** (Supabase, bezpečnost & GDPR) Validace všech vstupů na serveru pomocí Zod schémat (nikdy nevěřit klientovi) — Zod na všech vstupech.
 - `[DONE]` **SEC-019** (Supabase, bezpečnost & GDPR) Antivirová / MIME kontrola a limity velikosti u všech nahraných souborů (účtenky, PDF, fotky) — MIME a limity uploadu, EXIF pryč přes `sharp`.
@@ -733,7 +733,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[TODO-2]` **SEC-025** (Supabase, bezpečnost & GDPR) Plán obnovy po havárii (Disaster Recovery Runbook): přesný návod, jak zvednout celý web z nuly — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-026** (Supabase, bezpečnost & GDPR) Pravidlo záloh 3-2-1 (3 kopie, 2 média, 1 mimo Contabo – např. Cloudflare R2 / Backblaze) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-027** (Supabase, bezpečnost & GDPR) Šifrování záloh před nahráním do externího úložiště (age / GPG / Restic) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-1]` **SEC-028** (Supabase, bezpečnost & GDPR) Archivní log bezpečnostních událostí (neúspěšná přihlášení, změny rolí, exporty PII) — Archivní log bezpečnostních událostí (neúspěšná přihlášení).
+- `[DONE]` **SEC-028** (Supabase, bezpečnost & GDPR) Archivní log bezpečnostních událostí (neúspěšná přihlášení, změny rolí, exporty PII) — Archivní log bezpečnostních událostí (migrace 026, `security_events`: jen HMAC otisky, bez e-mailů a IP, retence 365 dní): neúspěšná přihlášení hlásí formulář i `/api/auth/username-login`; přehled počtů v Admin → Nastavení. Změny rolí a exporty PII jsou v audit logu.
 - `[DONE]` **SEC-029** (Supabase, bezpečnost & GDPR) Omezení hromadného exportu osobních údajů členů jen na nejvyšší role + notifikace vedení — Export osobních údajů členů jen pro role admin a superadmin s oprávněním členy upravovat, audit log a e-mailové upozornění superadminům při každém exportu.
 - `[DONE]` **SEC-030** (Supabase, bezpečnost & GDPR) Ochrana proti CSRF u všech mutujících operací — Zapisující API jen s Bearer tokenem (cookie se nepřijímá).
 - `[TODO-2]` **SEC-031** (Supabase, bezpečnost & GDPR) Čisté oddělení tajemství (.env) mezi sandboxem a produkcí (žádné sdílené klíče) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
@@ -743,9 +743,9 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **SEC-035** (Supabase, bezpečnost & GDPR) Jasné právní podmínky pro anonymní schránku důvěry (co se ukládá, zda se maže IP adresa) — Sekce „Co ukládáme“ na `/schranka-duvery`: e-mail, IP, obsah, kód, přístup, retence a logy serverů.
 - `[TODO-2]` **SEC-036** (Supabase, bezpečnost & GDPR) Kontrola vlastnictví domény pupen.org, VPS a účtů (přístupy uložené bezpečně i pro předsedkyni) — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
 - `[TODO-2]` **SEC-037** (Supabase, bezpečnost & GDPR) Sdílený správce hesel pro spolek (např. self-hosted Vaultwarden / Bitwarden) pro spolkové účty — Infrastruktura a provoz VPS (zálohy, firewall, DNS, monitoring). Mimo kód webu; runbook do `docs/`.
-- `[TODO-1]` **SEC-038** (Supabase, bezpečnost & GDPR) Periodická kontrola oprávnění v adminu jednou za semestr ('Mají tito lidé stále mít přístup?') — Semestrální revize oprávnění v adminu.
+- `[DONE]` **SEC-038** (Supabase, bezpečnost & GDPR) Periodická kontrola oprávnění v adminu jednou za semestr ('Mají tito lidé stále mít přístup?') — Semestrální revize oprávnění v Uživatelé & role (`AccessReview`, `/api/admin/access-review`): seznam účtů s přístupem do adminu a posledním přihlášením, upozornění po 6 měsících, potvrzení revize do audit logu.
 - `[TODO-2]` **SEC-039** (Supabase, bezpečnost & GDPR) Penetrační / bezpečnostní checklist (OWASP Top 10) před velkým spuštěním nových modulů — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
-- `[TODO-1]` **SEC-040** (Supabase, bezpečnost & GDPR) Možnost přepnout web do 'Read-only nouzového režimu' při podezření na napadení — Read-only nouzový režim webu.
+- `[DONE]` **SEC-040** (Supabase, bezpečnost & GDPR) Možnost přepnout web do 'Read-only nouzového režimu' při podezření na napadení — Nouzový režim jen pro čtení (migrace 025, `site.readonly`, výchozí vypnuto): proxy odmítne zápisy do API (503), čtení a administrace běží dál; zapíná se v Admin → Nastavení.
 - `[TODO-2]` **SEC-041** (Supabase, bezpečnost & GDPR) Ochrana API pro generování PDF proti SSRF a zneužití paměti (limity velikosti, sandbox) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
 - `[TODO-2]` **SEC-042** (Supabase, bezpečnost & GDPR) Modulární architektura (každý modul izolovaný ve vlastní složce/schématu, snadno vypnutelný) — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).
 - `[TODO-2]` **SEC-043** (Supabase, bezpečnost & GDPR) Zjednodušení architektury: vyhodnotit, které moduly opravdu musí být v Next.js a co stačí externě — Architektura a bezpečnost napříč moduly (fronta úloh, generované typy, Turnstile, HMAC webhooků, registr zpracování).

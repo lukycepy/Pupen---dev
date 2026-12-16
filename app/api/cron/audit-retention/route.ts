@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { isMailerConfigured, sendMail } from '@/lib/mailer';
+import { SECURITY_RETENTION_DAYS } from '@/lib/security-events';
 import { AUDIT_RETENTION_DAYS } from '@/lib/site-settings';
 import { loadAdminSiteSettings } from '@/lib/site-settings-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -47,6 +48,8 @@ export async function POST(req: Request) {
   try {
     const supabase = getServerSupabase();
     const cutoff = new Date(Date.now() - AUDIT_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    // SEC-028: bezpečnostní události (jen HMAC otisky) se drží SECURITY_RETENTION_DAYS.
+    await supabase.from('security_events').delete().lt('created_at', new Date(Date.now() - SECURITY_RETENTION_DAYS * 86_400_000).toISOString());
 
     const { data, error } = await supabase
       .from('admin_audit_logs')
