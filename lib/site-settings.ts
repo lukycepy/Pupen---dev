@@ -31,11 +31,8 @@ export const AUTH_METHOD_KEYS = ['email_password', 'username_password', 'magic_l
 export type AuthMethodKey = (typeof AUTH_METHOD_KEYS)[number];
 export type AuthMethods = Record<AuthMethodKey, boolean>;
 
-/**
- * Metody, které umí UI i API už teď. Passkeys (WebAuthn) a povinné 2FA pro adminy jsou v DB připravené
- * jako vypnuté flagy, API je ale nedovolí zapnout, dokud nevznikne jejich modul.
- */
-export const IMPLEMENTED_AUTH_METHODS: readonly AuthMethodKey[] = ['email_password', 'username_password', 'magic_link', 'google'];
+/** Metody, které umí UI i API. Passkeys (WebAuthn) jsou doplněk, samy o sobě nestačí (nutno je napřed přidat). */
+export const IMPLEMENTED_AUTH_METHODS: readonly AuthMethodKey[] = ['email_password', 'username_password', 'magic_link', 'google', 'passkeys'];
 /** Metody, které umí přihlásit samostatně (bez nich by se nikdo nepřihlásil). */
 export const PRIMARY_AUTH_METHODS: readonly AuthMethodKey[] = ['email_password', 'username_password', 'magic_link', 'google'];
 

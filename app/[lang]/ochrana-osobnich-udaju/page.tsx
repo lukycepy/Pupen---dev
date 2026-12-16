@@ -6,6 +6,7 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { fmt } from '@/lib/format';
 import { PRIVACY_POLICY_EFFECTIVE_DATE, PRIVACY_POLICY_VERSION } from '@/lib/legal';
 import MyDataPanel from './MyDataPanel';
+import PasskeyPanel from './PasskeyPanel';
 import { PURPOSE_COLUMNS, type ProcessingPurpose } from '@/lib/processing';
 import { getReaderSupabase } from '@/lib/public-content';
 import SessionsPanel from './SessionsPanel';
@@ -118,6 +119,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ lang: 
             <p>{withEmail(t.rightsHow, email)}</p>
             <MyDataPanel />
             <SessionsPanel />
+            <PasskeyPanel />
           </Section>
           <Section title={t.complaintTitle}>
             <p>{t.complaintText}</p>

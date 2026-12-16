@@ -188,7 +188,9 @@
       "magicLinkSent": "Pokud k e-mailu existuje účet, poslali jsme na něj přihlašovací odkaz.",
       "google": "Pokračovat přes Google",
       "methodDisabled": "Tento způsob přihlášení je vypnutý.",
-      "noMethods": "Přihlašování je dočasně vypnuté."
+      "noMethods": "Přihlašování je dočasně vypnuté.",
+      "passkey": "Přihlásit passkey (otisk, Face ID)",
+      "passkeyFailed": "Přihlášení passkey se nepovedlo. Použij jiný způsob."
     },
     "register": {
       "metaTitle": "Registrace",
@@ -318,7 +320,18 @@
       "revokedOthers": "Ostatní zařízení byla odhlášena.",
       "error": "Odhlášení se nepodařilo, zkuste to znovu."
     },
-    "registerTitle": "Registr účelů zpracování"
+    "registerTitle": "Registr účelů zpracování",
+    "passkeys": {
+      "title": "Přístupové klíče (passkeys)",
+      "hint": "Přihlášení otiskem prstu, obličejem nebo PINem zařízení, bez hesla.",
+      "name": "Název zařízení",
+      "add": "Přidat tento přístroj",
+      "added": "Passkey přidán.",
+      "delete": "Smazat",
+      "confirmDelete": "Smazat tento passkey?",
+      "unnamed": "Bez názvu",
+      "error": "Nepovedlo se to."
+    }
   },
   "admin": {
     "metaTitle": "Administrace",
@@ -795,7 +808,8 @@
         "email_password": "E-mail a heslo",
         "username_password": "Uživatelské jméno a heslo",
         "magic_link": "Přihlašovací odkaz e-mailem (Magic Link)",
-        "google": "Účet Google"
+        "google": "Účet Google",
+        "passkeys": "Passkeys (otisk prstu, Face ID)"
       },
       "googleHint": "Vyžaduje zapnutého poskytovatele Google v Supabase Auth.",
       "auditTitle": "Export audit logu",

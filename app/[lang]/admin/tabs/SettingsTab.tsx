@@ -277,7 +277,7 @@ function AuthMethodsSection({ data, editable }: { data: SettingsResponse; editab
   const [methods, setMethods] = useState<AuthMethods>(data.site.auth_methods);
   useEffect(() => setMethods(data.site.auth_methods), [data.site.auth_methods]);
 
-  // Zobrazují se jen metody, které jsou hotové (passkeys a 2FA zatím jen jako vypnuté flagy v DB).
+  // Zobrazují se jen metody, které jsou hotové (názvy metod ze slovníku).
   const visible = data.implementedAuthMethods.filter((key) => key in labels);
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();

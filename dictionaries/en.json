@@ -188,7 +188,9 @@
       "magicLinkSent": "If an account exists for this email, we have sent a sign-in link to it.",
       "google": "Continue with Google",
       "methodDisabled": "This sign-in method is turned off.",
-      "noMethods": "Sign-in is temporarily turned off."
+      "noMethods": "Sign-in is temporarily turned off.",
+      "passkey": "Sign in with a passkey",
+      "passkeyFailed": "Passkey sign-in failed. Use another method."
     },
     "register": {
       "metaTitle": "Sign up",
@@ -318,7 +320,18 @@
       "revokedOthers": "The other devices were signed out.",
       "error": "Signing out failed, please try again."
     },
-    "registerTitle": "Register of processing purposes"
+    "registerTitle": "Register of processing purposes",
+    "passkeys": {
+      "title": "Passkeys",
+      "hint": "Sign in with your device fingerprint, face or PIN, without a password.",
+      "name": "Device name",
+      "add": "Add this device",
+      "added": "Passkey added.",
+      "delete": "Delete",
+      "confirmDelete": "Delete this passkey?",
+      "unnamed": "Unnamed",
+      "error": "That did not work."
+    }
   },
   "admin": {
     "metaTitle": "Administration",
@@ -795,7 +808,8 @@
         "email_password": "Email and password",
         "username_password": "Username and password",
         "magic_link": "Sign-in link by email (Magic Link)",
-        "google": "Google account"
+        "google": "Google account",
+        "passkeys": "Passkeys (fingerprint, Face ID)"
       },
       "googleHint": "Requires the Google provider to be enabled in Supabase Auth.",
       "auditTitle": "Audit log export",

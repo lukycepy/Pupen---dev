@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { LogIn, Mail } from 'lucide-react';
+import { startAuthentication } from '@simplewebauthn/browser';
+import { KeyRound, LogIn, Mail } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import AuthCard from '@/app/components/auth/AuthCard';
 import FormField from '@/app/components/ui/FormField';
@@ -71,7 +72,7 @@ export default function LoginForm() {
   const [magicEmail, setMagicEmail] = useState('');
   const [error, setError] = useState<string | null>(params.get('error') === 'callback' ? t.common.callbackError : null);
   const [info, setInfo] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'password' | 'magic' | 'google' | null>(null);
+  const [busy, setBusy] = useState<'password' | 'magic' | 'google' | 'passkey' | null>(null);
   const [showSignedIn, setShowSignedIn] = useState(false);
   const checked = useRef(false);
 
@@ -207,6 +208,28 @@ export default function LoginForm() {
     }
   };
 
+  const onPasskey = async () => {
+    setError(null);
+    setInfo(null);
+    setBusy('passkey');
+    const post = async (body: unknown) => {
+      const res = await fetch('/api/auth/passkey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error();
+      return res.json();
+    };
+    try {
+      const { options, challenge } = await post({ action: 'login-options' });
+      const { token_hash } = await post({ action: 'login-verify', challenge, response: await startAuthentication({ optionsJSON: options }) });
+      const { data, error: otpError } = await getSupabase().auth.verifyOtp({ token_hash, type: 'email' });
+      if (otpError || !data.session) throw new Error();
+      await finishLogin(data.session);
+    } catch {
+      setError(t.login.passkeyFailed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const onGoogle = async () => {
     setError(null);
     setBusy('google');
@@ -323,6 +346,13 @@ export default function LoginForm() {
                   </button>
                 </form>
               </>
+            ) : null}
+
+            {methods?.passkeys ? (
+              <button type="button" onClick={onPasskey} disabled={busy !== null} className={`${secondaryButtonClass} w-full`}>
+                <KeyRound size={16} aria-hidden="true" />
+                {t.login.passkey}
+              </button>
             ) : null}
 
             {methods?.google ? (
