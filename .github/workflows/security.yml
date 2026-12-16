@@ -1,0 +1,20 @@
+name: Security
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Zranitelnosti závislostí
+        run: npm audit --omit=dev --audit-level=high
+      - name: Tajné klíče v historii
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest detect --source=/repo --redact --no-banner

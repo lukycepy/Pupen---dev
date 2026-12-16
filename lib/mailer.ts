@@ -10,6 +10,7 @@ import { getPublicHost } from '@/lib/public-base-url';
  * příjemce (MX, port 25, bez přihlášení), u pupen.org tedy Mailcow.
  */
 export function isMailerConfigured(): boolean {
+  if (process.env.MAIL_SINK_HOST) return true;
   return !!process.env.SMTP_HOST && !!(process.env.EMAIL_FROM || process.env.SMTP_USER);
 }
 
@@ -39,6 +40,9 @@ type MailOptions = {
 async function createTransport(options: MailOptions) {
   const timeouts = { connectionTimeout: 10_000, socketTimeout: 20_000 };
   const tls = { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== 'false' };
+
+  // Sandbox (SEC-033): všechny e-maily končí v lokálním náhledu (Mailpit), nikdy u skutečných příjemců.
+  if (process.env.MAIL_SINK_HOST) return nodemailer.createTransport({ ...timeouts, host: process.env.MAIL_SINK_HOST, port: Number(process.env.MAIL_SINK_PORT) || 1025, secure: false, ignoreTLS: true });
 
   if (isMailerConfigured()) {
     const port = Number(process.env.SMTP_PORT) || 465;

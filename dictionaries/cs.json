@@ -3243,7 +3243,8 @@
         "planned": "plánováno",
         "doing": "rozpracováno",
         "done": "hotovo"
-      }
+      },
+      "slowQueries": "Nejpomalejší databázové dotazy"
     },
     "automation": {
       "saved": "Uloženo.",

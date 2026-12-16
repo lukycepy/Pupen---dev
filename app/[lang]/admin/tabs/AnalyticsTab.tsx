@@ -27,7 +27,7 @@ type Data = {
   people: { id: string; name: string }[];
   config: { experiment: Experiment; share_token: string | null; debug_until: string | null };
   push: boolean;
-  system: { node: string; next: string; latency: number; uptime: number; counts: [string, number | null][]; cron: { job: string; last: string | null; ok: boolean | null }[] };
+  system: { node: string; next: string; latency: number; uptime: number; counts: [string, number | null][]; slow: { query: string; calls: number; mean_ms: number }[]; cron: { job: string; last: string | null; ok: boolean | null }[] };
 };
 
 const SECTIONS = ['overview', 'people', 'web', 'roadmap', 'system'] as const;
@@ -166,6 +166,10 @@ export default function AnalyticsTab({ canEdit }: { canEdit: boolean }) {
             {canEdit ? <button type="button" className={smallButtonClass} disabled={busy} onClick={() => post({ action: 'debug', enabled: true })}>{t.debug}</button> : null}
             {d.config.debug_until ? <p className="text-sm text-black dark:text-white">{fmt(t.debugUntil, { date: formatDateTime(d.config.debug_until, lang) })}</p> : null}
             <Link href={`/${lang}/admin/komponenty`} className={smallButtonClass}>{t.components}</Link>
+          </EditorCard>
+          <EditorCard title={t.slowQueries}>
+            {d.system.slow.length ? null : <p className="text-sm text-black dark:text-white">{t.nothing}</p>}
+            {d.system.slow.map((q, i) => <p key={i} className={box}><span>{q.mean_ms} ms · {q.calls}×</span><code className="block break-all text-xs">{q.query}</code></p>)}
           </EditorCard>
           <EditorCard title={t.errors}>
             {d.errors.length ? null : <p className="text-sm text-black dark:text-white">{t.nothing}</p>}

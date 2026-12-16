@@ -35,6 +35,7 @@ export async function GET(req: Request) {
       Promise.all(COUNT_TABLES.map(async (table) => [table, (await db.from(table).select('*', { count: 'exact', head: true })).count ?? null] as const)),
     ]);
     const config = await loadAnalyticsConfig();
+    const slow = await db.rpc('slow_queries', { p_limit: 10 });
     return NextResponse.json(
       {
         summary,
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
           next: packageInfo.dependencies.next,
           latency,
           uptime: Math.round(process.uptime()),
-          counts,
+          counts, slow: (slow.data ?? []) as { query: string; calls: number; mean_ms: number }[],
           cron: cronJobsList(cron.data ?? []),
         },
       },

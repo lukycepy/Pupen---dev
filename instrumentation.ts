@@ -11,6 +11,7 @@ import * as Sentry from '@sentry/nextjs';
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     await import('./sentry.server.config');
+    if (process.env.LOG_FORMAT === 'json') (await import('./lib/log')).useJsonConsole();
   }
   if (process.env.NEXT_RUNTIME === 'edge') {
     await import('./sentry.edge.config');
@@ -26,5 +27,6 @@ export const onRequestError: typeof Sentry.captureRequestError = async (...args)
   if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.NODE_ENV !== 'production') return;
   const [error, request] = args;
   const { recordError } = await import('./lib/error-log');
+  console.error(`[request ${request.headers['x-request-id'] ?? '-'}] ${request.method} ${request.path}:`, error instanceof Error ? error.message : error);
   await recordError(error instanceof Error ? error.message : String(error), request.path);
 };

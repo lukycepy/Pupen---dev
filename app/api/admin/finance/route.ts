@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { openField } from '@/lib/field-crypto';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { readJson } from '@/lib/admin-content-server';
 import { money, toIban, type Account } from '@/lib/finance';
@@ -43,6 +44,7 @@ export async function GET(req: Request) {
       if (r.error) throw r.error;
       data[keys[i]] = (r.data ?? []) as Record<string, unknown>[];
     });
+    data.reimbursements = data.reimbursements.map((r) => ({ ...r, account_number: openField(r.account_number as string) }));
     const sums = new Map<string, number>();
     for (const b of data.balances) if (b.account_id) sums.set(b.account_id as string, (sums.get(b.account_id as string) ?? 0) + Number(b.amount));
     const rest: Record<string, unknown> = { ...data };

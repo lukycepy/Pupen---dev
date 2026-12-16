@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sealField } from '@/lib/field-crypto';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser, type AuthContext } from '@/lib/auth';
 import { uuidSchema } from '@/lib/admin-content-server';
 import { FIN_CATEGORIES, toIban } from '@/lib/finance';
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
         return jsonError('invalid_input', 415);
       }
     }
-    const { error } = await db.from('fin_reimbursements').insert({ user_id: ctx.user.id, claimant_name: ctx.profile.full_name || ctx.profile.email || ctx.user.id, kind, amount, spent_on: spentOn, category, event_id: eventId, account_number: account, note: get('note').slice(0, 500), km: kind === 'travel' ? km : null, receipts });
+    const { error } = await db.from('fin_reimbursements').insert({ user_id: ctx.user.id, claimant_name: ctx.profile.full_name || ctx.profile.email || ctx.user.id, kind, amount, spent_on: spentOn, category, event_id: eventId, account_number: sealField(account), note: get('note').slice(0, 500), km: kind === 'travel' ? km : null, receipts });
     if (error) throw error;
     await mailFinance((await loadFinConfig()).treasurer_emails, 'payable', { what: 'žádost o proplacení', amount: `${amount} Kč`, due: spentOn });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });

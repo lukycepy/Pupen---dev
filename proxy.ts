@@ -241,6 +241,17 @@ export async function proxy(req: NextRequest) {
     if (maintenance.enabled) return maintenanceResponse(req, maintenance);
   }
 
+  // Korelační ID požadavku (SEC-047): jde do handleru i do odpovědi, v logu spojí chybu s požadavkem.
+  if (pathname.startsWith('/api/')) {
+    const given = req.headers.get('x-request-id') ?? '';
+    const id = /^[\w-]{8,64}$/.test(given) ? given : crypto.randomUUID();
+    const headers = new Headers(req.headers);
+    headers.set('x-request-id', id);
+    const res = NextResponse.next({ request: { headers } });
+    res.headers.set('x-request-id', id);
+    return res;
+  }
+
   const isPublicFile = /\.[^/]+$/.test(pathname);
   if (
     pathname.startsWith('/api') ||

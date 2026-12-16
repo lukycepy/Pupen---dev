@@ -108,7 +108,12 @@ export type RenderInput = {
   chart?: { title: string; rows: [string, number][] }[];
 };
 
+/** Limity proti zahlcení paměti (SEC-041). Generátor nenačítá žádné adresy, obrázky přicházejí jen jako data. */
+export const PDF_LIMITS = { body: 60_000, image: 3 * 1024 * 1024 };
+
 export async function renderPdf(input: RenderInput): Promise<Buffer> {
+  if (input.body.length > PDF_LIMITS.body) throw new Error('Dokument je příliš dlouhý');
+  if ((input.drawnSignature?.length ?? 0) > PDF_LIMITS.image || (input.stamp?.signature?.length ?? 0) > PDF_LIMITS.image) throw new Error('Obrázek je příliš velký');
   const ctx = await open(input.letterhead ?? true);
   for (const line of wrap(input.title, ctx.bold, 18, A4[0] - 2 * MARGIN)) {
     ctx.page.drawText(line, { x: MARGIN, y: ctx.y - 18, size: 18, font: ctx.bold });

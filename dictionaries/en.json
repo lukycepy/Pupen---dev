@@ -3243,7 +3243,8 @@
         "planned": "planned",
         "doing": "in progress",
         "done": "done"
-      }
+      },
+      "slowQueries": "Slowest database queries"
     },
     "automation": {
       "saved": "Saved.",

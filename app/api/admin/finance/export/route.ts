@@ -1,3 +1,4 @@
+import { openField } from '@/lib/field-crypto';
 import { authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { buildSepaXml, toIban } from '@/lib/finance';
 import { FIN_BUCKET, loadFinConfig } from '@/lib/finance-server';
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
       if (claims.error) throw claims.error;
       if (invoices.error) throw invoices.error;
       const payments = [
-        ...claims.data.map((c) => ({ id: c.id as string, name: c.claimant_name as string, iban: toIban(c.account_number as string), amount: Number(c.amount), vs: '', note: c.note as string })),
+        ...claims.data.map((c) => ({ id: c.id as string, name: c.claimant_name as string, iban: toIban(openField(c.account_number as string)), amount: Number(c.amount), vs: '', note: c.note as string })),
         ...invoices.data.map((i) => ({ id: i.id as string, name: i.party_name as string, iban: toIban(i.party_account as string), amount: Number(i.amount), vs: i.vs as string, note: `Faktura ${i.number}` })),
       ].filter((p): p is typeof p & { iban: string } => !!p.iban);
       if (!payments.length) return jsonError('nothing_to_pay', 400);
