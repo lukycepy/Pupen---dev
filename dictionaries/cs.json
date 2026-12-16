@@ -41,7 +41,8 @@
     "integrations": "Stav služeb",
     "showcase": "Objevuj",
     "board": "Nástěnka",
-    "ai": "Pomocník"
+    "ai": "Pomocník",
+    "chat": "Chat"
   },
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
@@ -402,7 +403,8 @@
       "admintools": "Nástroje správy",
       "showcase": "Web spolku",
       "board": "Nástěnka a interakce",
-      "ai": "Pupen Inteligence"
+      "ai": "Pupen Inteligence",
+      "chat": "Šifrovaný chat"
     },
     "visibility": {
       "hidden": "Skryto",
@@ -5941,5 +5943,37 @@
     "working": "Model píše…",
     "generated": "Text vytvořila AI.",
     "error": "Nepovedlo se, zkus to později."
+  },
+  "chatPage": {
+    "title": "Šifrovaný chat",
+    "intro": "Zprávy se šifrují v tvém prohlížeči, správci ani server je nepřečtou. Kdo má přístup k serveru, by ale mohl upravit web nebo podvrhnout klíč, proto si citlivé kontakty ověř otiskem.",
+    "denied": "Chat je jen pro přihlášené členy.",
+    "create": "Vytvořit klíč",
+    "createHint": "Stáhne se ti záloha klíče chráněná heslem (aspoň 12 znaků). Bez ní a bez hesla starší zprávy na jiném zařízení neotevřeš.",
+    "replaceConfirm": "Nový klíč nahradí starý a dosavadní místnosti se zamknou, dokud ti je někdo znovu nezpřístupní. Pokračovat?",
+    "restore": "Obnovit klíč ze zálohy",
+    "backupFile": "Soubor se zálohou",
+    "passphrase": "Heslo k záloze",
+    "badBackup": "Zálohu se nepodařilo otevřít (špatné heslo nebo soubor).",
+    "useLocal": "Použít klíč z tohoto zařízení",
+    "otherDevice": "Klíč máš založený na jiném zařízení. Obnov ho ze zálohy.",
+    "error": "Nepovedlo se to.",
+    "newRoom": "Nová místnost",
+    "roomName": "Název místnosti",
+    "members": "Členové",
+    "nobody": "Zatím si nikdo další nezaložil klíč.",
+    "locked": "Zamčená místnost",
+    "lockedHint": "Tuhle místnost neumíš otevřít. Požádej člena, ať ti ji znovu zpřístupní.",
+    "unreadable": "(zprávu nelze dešifrovat)",
+    "message": "Zpráva",
+    "send": "Odeslat",
+    "delete": "Smazat",
+    "keyChanged": "Pozor, {name} má jiný klíč než dřív. Ověř otisk, než budeš psát.",
+    "verified": "Ověřeno, důvěřuji",
+    "shareConfirm": "Zpřístupnit místnost: {name}? Jeho/její otisk je {print}.",
+    "restoreFor": "Obnovit přístup: {name}",
+    "invite": "Přidat: {name}",
+    "leave": "Opustit místnost",
+    "leaveConfirm": "Opravdu opustit místnost?"
   }
 }

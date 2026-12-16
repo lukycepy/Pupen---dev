@@ -11,6 +11,8 @@
     "test:e2e:ui": "playwright test --ui",
     "admin:create-superadmin": "node \"Ostatní/scripts/admin/create-superadmin.mjs\"",
     "db:migrate": "node \"Ostatní/scripts/db/migrate.js\"",
+    "db:types": "node \"Ostatní/scripts/db/gen-types.js\"",
+    "prepare": "git config core.hooksPath .githooks || true",
     "db:migrate:staging": "node \"Ostatní/scripts/db/migrate.js\" --env staging",
     "db:migrate:prod": "node \"Ostatní/scripts/db/migrate.js\" --env prod",
     "db:drift-check": "node \"Ostatní/scripts/db/drift-check.js\"",

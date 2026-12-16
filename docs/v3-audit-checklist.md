@@ -1,6 +1,6 @@
 # v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
-Stav k 16. 12. 2026, po migraci `048_wallet_backup_loyalty.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
+Stav k 16. 12. 2026, po migraci `049_chat.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
 **Kategorie**
 - `[DONE]`: implementováno ve `v3-clean` (Moduly 1–4, doplňky z migrace 012, moduly Kalendář (013), Schránka důvěry (014), Úkoly (015), Ankety (016) a Partneři (017)).
@@ -10,13 +10,13 @@ Stav k 16. 12. 2026, po migraci `048_wallet_backup_loyalty.sql` (moduly Kalendá
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 733 |
+| `[DONE]` | 737 |
 | `[TODO-1]` | 1 |
-| `[TODO-2]` | 51 |
+| `[TODO-2]` | 47 |
 | `[EXCLUDED]` | 35 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené); FIN-021/022 a SHP-008/010 jsou placené služby (CUST-005); SHP-019 (vstupenky v košíku) a SHP-042 (body) zatím chybí; u dokumentů chybí komprese PDF (DOC-032), heslo (DOC-038) a záloha na externí úložiště (DOC-044); z členské agendy zůstává MEM-009 (Wallet vyžaduje placený účet Apple); z integrací zůstávají INT-013, 014 (smlouva a poplatky), 027, 029, 036, 039, 040, 044 (s modulem AI); ze zabezpečení zůstává infrastruktura na serveru a v Cloudflare (SEC-002–004, 009, 010, 023, 024, 026, 036, 037, 044, 048, 050, 051); z automatizace zůstávají AUT-023, 027, 033, 035, 042, 048; u komunikace chybí interní chat (COM-043, čeká na rozhodnutí); z vývoje zůstávají procesní a infrastrukturní položky (DEV-002, 009, 010, 014, 030, 031, 035–037, 041, 047, 048). Potom moduly `[TODO-2]` se dělají po jednom (CLAUDE.md, pravidlo 1). Hotové: Kalendář (`013_calendar.sql`, `/kalendar`) Schránka důvěry (`014_trustbox.sql`, `/schranka-duvery`, cron `/api/cron/trustbox`) Úkoly & Kanban (`015_tasks.sql`, Admin → Úkoly, cron `/api/cron/tasks`) Veřejné ankety (`016_polls.sql`, `/ankety`) a Partneři & CRM (`017_partners.sql`, `/partneri`, cron `/api/cron/partners`). Z kalendáře zbývá: hlasování o termínu schůzky (CAL-022/023), dostupnost členů (CAL-024), notifikace a odběr kategorií (CAL-025/039, potřebují modul Notifikace), vrstva výpůjček (CAL-032, modul Sklad), narozeniny a výročí (CAL-037, AUT-043), PR redakční kalendář (CAL-038, COM-039), heatmapa (CAL-045, Analytika), hlídání PDF na webu fakulty (AUT-045), OCR plakátů (CAL-033) a AI vytěžování (AI-001). Pořadí dalších modulů (nejdřív bez externích API/AI): Finance/Pokladna, Sklad & půjčovna…; AI až nakonec a jen lokálně (CUST-005). VOT-014 (samočinná aktualizace Linky) čeká na strojově čitelný zdroj kontaktů ČZU; web ČZU se nestahuje, import je ruční z CSV. EVT-015 (Wallet: potřebuje vydavatelský účet Google/Apple) a CAL-033 (OCR z obrázků, jen self-hosted) zůstávají otevřené. Z AI zůstávají: AI-010 (přepis řeči), 011 (OCR účtenek), 017 a 060 (pgvector, chybí lokální embedding model), 020, 021, 035, 046 (obrazový model), 039 (generování obrázků), 058 (Wrapped), 059 (hlasové zadávání).
+**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`, které potřebují placené služby, další modely, zásah do serveru, data ČZU nebo rozhodnutí správce; SEC-044 má hotový skript `npm run db:types`, typy je potřeba vygenerovat s `DATABASE_URL`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -275,7 +275,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **FIN-005** (Finance, platby & účetnictví) Napojení na přímé bankovní API (např. Fio banka API pro transparentní účet) — **Zadání:** volitelné — Napojení na Fio API (jen s FIO_API_TOKEN); na živém API neověřeno.
 - `[TODO-2]` **FIN-021** (Finance, platby & účetnictví) Integrace platební brány (Stripe / Comgate / GoPay) pro okamžité online platby kartou — **Zadání:** připravit jako možnost, ale pokud není nastavena tak nezobrazovat — Modul Finance: volitelné Fio API, brána jen když je nastavená, kredit s možností vrácení.
 - `[DONE]` **FIN-035** (Finance, platby & účetnictví) Kreditní systém pro členy (přeplatek ze zrušené akce zůstane jako kredit na další akci/merch) — **Zadání:** volitelné, může si nechat ten přeplatek vrátit — Kredit členů z přeplatků a refundací; pokladník jím uhradí další registraci (merch až s e-shopem).
-- `[TODO-2]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — E2E šifrovaný chat (nový modul).
+- `[DONE]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — Modul `chat` (výchozí skrytý): koncové šifrování v prohlížeči, záloha klíče do souboru, ověření otisků. Admin obsah nepřečte; kdo ovládá server, by mohl upravit web nebo podvrhnout klíč. UI neproklikáno.
 - `[DONE]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Ručně vybrané příspěvky (obrázek a odkaz) na homepage, bez napojení na Instagram API.
 - `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
 - `[TODO-2]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
@@ -633,7 +633,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-035** (Integrace & externí služby) Automatický export účasti a statistik pro IS/portál ČZU (pokud fakulta vyžaduje formát) — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[TODO-2]` **INT-036** (Integrace & externí služby) Propojení se Spotify API (sdílený playlist akce / hlasování o písničkách) — Karaoke fronta / Spotify: samostatný modul Live akce.
 - `[DONE]` **INT-037** (Integrace & externí služby) Napojení na počasí API (Open-Meteo zdarma) pro předpověď u venkovních akcí — Napojení na Open-Meteo (zdarma, bez klíče, cache 1 h, timeout 3 s) pro předpověď u venkovních akcí.
-- `[TODO-2]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Integrace (samostatná agenda, jen bezplatné služby).
+- `[DONE]` **INT-039** (Integrace & externí služby) S3-kompatibilní externí objektové úložiště (Cloudflare R2 / Backblaze B2) pro fotky a zálohy — Vystavená PDF a schválené fotky z galerie se kopírují do S3 úložiště po doplnění `S3_*`; neověřeno proti skutečnému úložišti.
 - `[TODO-2]` **INT-040** (Integrace & externí služby) Integrace s n8n (self-hosted na Contabo VPS) jako vizuální orchestrátor automatizací — Integrace (samostatná agenda, jen bezplatné služby).
 - `[DONE]` **INT-041** (Integrace & externí služby) Export/Import z Google Sheets (pro lidi ve výboru, kteří milují tabulky) — Přes CSV: import členů a exporty (bez přímého API Google).
 - `[DONE]` **INT-044** (Integrace & externí služby) Integrace s LLM API (OpenAI / Anthropic / Gemini / lokální Ollama) s jednotným rozhraním — Už v modulu AI: rozhraní kompatibilní s OpenAI (`PI_LLM_*`), výchozí lokální Ollama.
@@ -790,7 +790,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-027** (Analytika, výkon & vývoj) Analytika demografie účastníků podle ročníku / studijního programu (anonymizovaně) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-028** (Analytika, výkon & vývoj) Sledování výkonnosti UTM kampaní (Instagram vs. plakáty na FAPPZ vs. newsletter vs. Discord) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-029** (Analytika, výkon & vývoj) Automatická kontrola přístupnosti (axe / Lighthouse CI) v GitHub Actions — Automatická kontrola přístupnosti axe-core (WCAG 2.0/2.1 A + AA) v Playwright testu `a11y-axe.spec.ts` pro veřejné stránky ve světlém i tmavém režimu, běží v CI (`playwright.yml`).
-- `[TODO-2]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-030** (Analytika, výkon & vývoj) Strict TypeScript režim a ESLint/Prettier pravidla vynucovaná pre-commit hookem — Strict režim byl zapnutý; `.githooks/pre-commit` pouští tsc a lint (bez Prettier, aby se nepřeformátoval celý repozitář).
 - `[TODO-2]` **DEV-031** (Analytika, výkon & vývoj) Měsíční 'Tech debt & Cleanup' vlna (promazání mrtvého kódu, aktualizace balíčků, refaktoring) — Vývoj, analytika a infrastruktura.
 - `[DONE]` **DEV-032** (Analytika, výkon & vývoj) Rozdělení vývoje do jasných fází: MVP (Jádro) -> V1.5 (Provoz) -> V2 (E-shop/AI/Bonusy) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-033** (Analytika, výkon & vývoj) Sběr zpětné vazby k samotnému webu od studentů (nenápadné tlačítko 'Jak se ti líbí nový web?') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
@@ -801,7 +801,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-038** (Analytika, výkon & vývoj) Optimalizace velikosti JS bundlu (analýza těžkých knihoven jako PDF/grafy přes lazy loading) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-039** (Analytika, výkon & vývoj) Interní stránka 'System Diagnostics' (verze Node/Next, latence DB, počet řádků, stav cronů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-040** (Analytika, výkon & vývoj) Možnost přepnout detailní debug logování dočasně na 15 minut přímo z adminu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
-- `[TODO-2]` **DEV-041** (Analytika, výkon & vývoj) Automatický screenshot test klíčových stránek (visual regression) při velkém redesignu — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-041** (Analytika, výkon & vývoj) Automatický screenshot test klíčových stránek (visual regression) při velkém redesignu — `VISUAL=1 npx playwright test visual`; snímky se drží jen místně.
 - `[DONE]` **DEV-042** (Analytika, výkon & vývoj) Standardizované chybové hlášky v češtině/angličtině pro uživatele (žádné surové 'Error 500' nebo SQL) — Chybové kódy přeložené přes slovník.
 - `[DONE]` **DEV-043** (Analytika, výkon & vývoj) Skeleton loadery a optimistické UI aktualizace (aplikace působí okamžitě a svižně) — Skeleton loadery (`app/components/ui/Skeleton.tsx`) v administraci (sdílené `Loading`) i v hlasovací kabině člena; animace respektuje „omezit pohyb“, čtečka dostane text.
 - `[DONE]` **DEV-044** (Analytika, výkon & vývoj) Dashboard 'Zdraví spolku' pro děkanát FAPPZ (veřejný/sdílený přehled počtu akcí a zapojených studentů) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.

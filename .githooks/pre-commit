@@ -1,0 +1,7 @@
+#!/bin/sh
+# DEV-030: před commitem typová kontrola a lint změněných souborů.
+set -e
+files=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM -- '*.ts' '*.tsx')
+[ -z "$files" ] && exit 0
+npx --no-install tsc --noEmit
+git -c core.quotepath=off diff --cached --name-only -z --diff-filter=ACM -- '*.ts' '*.tsx' | xargs -0 npx --no-install eslint

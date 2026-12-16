@@ -41,7 +41,8 @@
     "integrations": "Service status",
     "showcase": "Explore",
     "board": "Board",
-    "ai": "Assistant"
+    "ai": "Assistant",
+    "chat": "Chat"
   },
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
@@ -402,7 +403,8 @@
       "admintools": "Admin tools",
       "showcase": "Association website",
       "board": "Board and interaction",
-      "ai": "Pupen Intelligence"
+      "ai": "Pupen Intelligence",
+      "chat": "Encrypted chat"
     },
     "visibility": {
       "hidden": "Hidden",
@@ -5941,5 +5943,37 @@
     "working": "The model is writing…",
     "generated": "Written by AI.",
     "error": "That failed, try again later."
+  },
+  "chatPage": {
+    "title": "Encrypted chat",
+    "intro": "Messages are encrypted in your browser; admins and the server cannot read them. Someone controlling the server could still alter the site or swap a key, so verify fingerprints for sensitive contacts.",
+    "denied": "The chat is for signed-in members only.",
+    "create": "Create key",
+    "createHint": "A passphrase-protected key backup (at least 12 characters) will download. Without it you cannot read older messages on another device.",
+    "replaceConfirm": "A new key replaces the old one and your rooms stay locked until someone shares them again. Continue?",
+    "restore": "Restore key from backup",
+    "backupFile": "Backup file",
+    "passphrase": "Backup passphrase",
+    "badBackup": "Could not open the backup (wrong passphrase or file).",
+    "useLocal": "Use the key on this device",
+    "otherDevice": "Your key was created on another device. Restore it from the backup.",
+    "error": "That did not work.",
+    "newRoom": "New room",
+    "roomName": "Room name",
+    "members": "Members",
+    "nobody": "Nobody else has created a key yet.",
+    "locked": "Locked room",
+    "lockedHint": "You cannot open this room. Ask a member to share it with you again.",
+    "unreadable": "(message cannot be decrypted)",
+    "message": "Message",
+    "send": "Send",
+    "delete": "Delete",
+    "keyChanged": "Careful, {name} has a different key than before. Verify the fingerprint before writing.",
+    "verified": "Verified, I trust it",
+    "shareConfirm": "Share the room with {name}? Their fingerprint is {print}.",
+    "restoreFor": "Restore access: {name}",
+    "invite": "Add: {name}",
+    "leave": "Leave room",
+    "leaveConfirm": "Really leave the room?"
   }
 }
