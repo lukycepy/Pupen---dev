@@ -8,6 +8,7 @@ import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { MEMBER_CARD_TOKEN_RE } from '@/lib/members';
 import { getModuleVisibility } from '@/lib/members-server';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { displayName } from '@/lib/real-name';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export default async function MemberVerifyPage({ params }: Props) {
   if (!row) notFound();
 
   const t = (await getDictionary(lang)).memberVerify;
-  const name = row.full_name || row.username || '—';
+  const name = displayName(row);
   return (
     <PageShell narrow>
       <section className="space-y-5 rounded-[2.5rem] border-2 border-green-600 bg-green-50 p-8 text-center sm:p-12 dark:border-green-500 dark:bg-green-950">

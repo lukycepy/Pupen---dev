@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser } from '@/lib/auth';
-import { AVATAR_BUCKET, avatarPath } from '@/lib/avatars-server';
+import { AVATAR_BUCKET, avatarPath, signAvatars } from '@/lib/avatars-server';
 import { ModuleHidden, assertMemberModule } from '@/lib/members-server';
 import { rateLimit } from '@/lib/rate-limit';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -42,6 +42,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof ModuleHidden) return jsonError('not_found', 404);
+    return authErrorResponse(error, 'members/avatar');
+  }
+}
+
+/** Vlastní fotka jako krátkodobý podepsaný odkaz (hlavička, menu). Bez fotky `url: null`, tedy iniciály. */
+export async function GET(req: Request) {
+  try {
+    const ctx = await requireUser(req);
+    const { data, error } = await getServerSupabase().from('profiles').select('avatar_path').eq('id', ctx.user.id).maybeSingle();
+    if (error) throw error;
+    const path = (data?.avatar_path as string | null) ?? null;
+    const url = path ? ((await signAvatars([path])).get(path) ?? null) : null;
+    return NextResponse.json({ url }, { headers: NO_STORE_HEADERS });
+  } catch (error) {
     return authErrorResponse(error, 'members/avatar');
   }
 }

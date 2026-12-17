@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { hasModulePermission } from '@/lib/rbac';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { COMMENT_MAX } from '@/lib/voting';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,7 @@ export async function GET(req: Request) {
     const ids = [...new Set((data ?? []).map((c) => c.user_id as string))];
     const profiles = ids.length ? await supabase.from('profiles').select('id, full_name, username').in('id', ids) : { data: [], error: null };
     if (profiles.error) throw profiles.error;
-    const names = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.full_name as string) || (p.username as string) || '—']));
+    const names = new Map((profiles.data ?? []).map((p) => [p.id as string, displayName(p as Parameters<typeof displayName>[0])]));
     return NextResponse.json(
       {
         writable: question.writable,

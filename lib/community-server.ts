@@ -4,6 +4,7 @@ import { todayPrague } from '@/lib/calendar';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
+import { displayName } from '@/lib/real-name';
 import { renderPdf } from '@/lib/office-pdf';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -38,7 +39,7 @@ export async function loadMine(userId: string, isMember: boolean, isAlumni: bool
     db().from('profiles').select('id, full_name, is_member, membership_status').or('is_member.eq.true,membership_status.eq.alumni').limit(5000),
   ]);
   if (prefs.error) throw prefs.error;
-  const names = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.full_name as string) || '—']));
+  const names = new Map((profiles.data ?? []).map((p) => [p.id as string, displayName(p as Parameters<typeof displayName>[0])]));
   const mine = total.get(userId) ?? { hours: 0, events: 0, kudos: 0 };
   const own = async <T>(q: PromiseLike<{ data: T[] | null; error: unknown }>) => {
     const r = await q;
@@ -74,7 +75,7 @@ export async function loadMine(userId: string, isMember: boolean, isAlumni: bool
     wrapped: year.get(userId) ?? { hours: 0, events: 0, kudos: 0 },
     leaderboard: isMember ? listed('leaderboard').map((id) => ({ name: names.get(id) ?? '—', points: points(semester.get(id) ?? { hours: 0, events: 0, kudos: 0 }) })).sort((a, b) => b.points - a.points).slice(0, 20) : [],
     alumni: isAlumni || isMember ? listed('alumni_listed').map((id) => names.get(id)).filter(Boolean) : [],
-    members: isMember ? (profiles.data ?? []).filter((p) => p.is_member && p.id !== userId).map((p) => ({ id: p.id as string, name: (p.full_name as string) || '—' })).sort((a, b) => a.name.localeCompare(b.name, 'cs')) : [],
+    members: isMember ? (profiles.data ?? []).filter((p) => p.is_member && p.id !== userId).map((p) => ({ id: p.id as string, name: displayName(p as Parameters<typeof displayName>[0]) })).sort((a, b) => a.name.localeCompare(b.name, 'cs')) : [],
     kudos: kudos.map((k) => ({ ...k, from: names.get(k.from_user as string) ?? '—' })),
     notices: isMember ? notices.filter((n) => !n.team || myTeams.includes(n.team as string)).map((n) => ({ ...n, read: read.has(n.id as string) })) : [],
     loans,

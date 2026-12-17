@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- náhledy z úložiště a QR jako data URI */
 import { urgencyOf } from '@/lib/ai';
+import { displayName } from '@/lib/real-name';
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
@@ -69,7 +70,7 @@ export default function ToolsTab({ canEdit }: { canEdit: boolean }) {
   const busy = mutation.isPending;
   const post = (body: unknown) => mutation.mutate(body);
   const f = t.fields;
-  const who = (id: string | null) => d.staff.find((s) => s.id === id)?.full_name || d.staff.find((s) => s.id === id)?.username || '—';
+  const who = (id: string | null) => (() => { const p = d.staff.find((s) => s.id === id); return p ? displayName(p) : '?'; })();
   const opts = (values: readonly string[], labels?: Record<string, string>) => values.map((v) => ({ value: v, label: labels?.[v] ?? v }));
   const staffOptions = d.staff.map((s) => ({ value: s.id, label: s.full_name || s.username || '?' }));
   const crud = (table: string, title: string, rows: Row[], fields: Field[], empty: Values, label: (r: Row) => React.ReactNode, hint?: string) => (

@@ -16,6 +16,7 @@ import {
   type VotingQuestion,
   type VotingSession,
 } from '@/lib/voting';
+import { displayName } from '@/lib/real-name';
 
 /**
  * Modul 4: serverové pomocníky hlasování (service role). Volat až po guardu: requireUser + viditelnost modulu,
@@ -58,7 +59,7 @@ export async function loadProfileNames(ids: string[]): Promise<Map<string, strin
   if (!unique.length) return out;
   const { data, error } = await getServerSupabase().from('profiles').select('id, full_name, username').in('id', unique);
   if (error) throw error;
-  for (const p of data ?? []) out.set(p.id as string, (p.full_name as string) || (p.username as string) || '—');
+  for (const p of data ?? []) out.set(p.id as string, displayName(p as Parameters<typeof displayName>[0]));
   return out;
 }
 
@@ -88,7 +89,7 @@ export async function loadNamedVotes(question: Pick<VotingQuestion, 'id' | 'is_s
   if (ids.length) {
     const { data: profiles, error: pError } = await supabase.from('profiles').select('id, full_name, username').in('id', ids);
     if (pError) throw pError;
-    for (const p of profiles ?? []) names.set(p.id as string, (p.full_name as string) || (p.username as string) || '—');
+    for (const p of profiles ?? []) names.set(p.id as string, displayName(p as Parameters<typeof displayName>[0]));
   }
   return (data ?? [])
     .map((b) => ({ name: names.get(b.voter_user_id as string) ?? '—', selected: Array.isArray(b.selected_options) ? (b.selected_options as string[]) : [] }))
@@ -127,7 +128,7 @@ export async function buildMemberPayload(userId: string, eligible: boolean): Pro
       ]);
       if (peopleError) throw peopleError;
       if (doneError) throw doneError;
-      proxies = (people ?? []).map((p) => ({ id: p.id as string, name: (p.full_name as string) || (p.username as string) || '—' }));
+      proxies = (people ?? []).map((p) => ({ id: p.id as string, name: displayName(p as Parameters<typeof displayName>[0]) }));
       for (const row of done ?? []) proxyVoted.set(row.question_id as string, [...(proxyVoted.get(row.question_id as string) ?? []), row.user_id as string]);
     }
   }

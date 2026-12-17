@@ -9,6 +9,7 @@ import { inBatches } from '@/lib/cron';
 import { pushConfigured, sendPush } from '@/lib/push';
 import { getServerSupabase } from '@/lib/supabase-server';
 import packageInfo from '@/package.json';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
         roadmap: roadmap.data ?? [],
         owners: owners.data ?? [],
         modules: modules.data ?? [],
-        people: (people.data ?? []).map((p) => ({ id: p.id, name: p.full_name || p.username || '—' })),
+        people: (people.data ?? []).map((p) => ({ id: p.id, name: displayName(p) })),
         config: { ...config, share_token: ctx.profile.role === 'superadmin' || ctx.profile.role === 'admin' ? config.share_token : null },
         push: pushConfigured(),
         system: {

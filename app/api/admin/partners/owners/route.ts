@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, authErrorResponse, requireModulePermission } from '@/lib/auth';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
       .order('full_name')
       .limit(300);
     if (error) throw error;
-    return NextResponse.json({ items: (data ?? []).map((p) => ({ id: p.id, name: p.full_name || p.username || '—' })) }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ items: (data ?? []).map((p) => ({ id: p.id, name: displayName(p) })) }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/partners/assignees');
   }

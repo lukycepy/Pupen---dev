@@ -8,6 +8,7 @@ import Popover from '@/app/components/ui/Popover';
 import { useAuth } from '@/app/context/AuthContext';
 import { useVisibleModules } from '@/app/components/site/useVisibleModules';
 import type { Dictionary, Locale } from '@/lib/dictionary-types';
+import UserAvatar from '@/app/components/ui/UserAvatar';
 import { fmt, initials } from '@/lib/format';
 import { isStaff } from '@/lib/rbac';
 
@@ -65,9 +66,7 @@ export function NavbarAuthDesktop({ lang, dict }: { lang: Locale; dict: Dictiona
         aria-label={fmt(dict.userMenu, { name })}
         className="flex h-10 shrink-0 items-center gap-2 rounded-xl border-2 border-black bg-white pl-1 pr-2 text-black transition hover:border-green-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-green-600 text-[11px] font-black text-white dark:bg-green-500 dark:text-black" aria-hidden="true">
-          {initials(profile?.full_name, user.email)}
-        </span>
+        <UserAvatar userId={user.id} text={initials(profile?.full_name, user.email)} className="flex h-7 w-7 items-center justify-center rounded-lg bg-green-600 text-[11px] font-black text-white dark:bg-green-500 dark:text-black" />
         <span className="hidden max-w-[8rem] truncate text-xs font-bold 2xl:inline" aria-hidden="true">
           {name}
         </span>
@@ -132,9 +131,7 @@ export function NavbarAuthMobile({ lang, dict, onNavigate }: { lang: Locale; dic
   return (
     <div className="space-y-3 border-t-2 border-black pt-5 dark:border-white">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-xs font-black text-white dark:bg-green-500 dark:text-black" aria-hidden="true">
-          {initials(profile?.full_name, user.email)}
-        </span>
+        <UserAvatar userId={user.id} text={initials(profile?.full_name, user.email)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-xs font-black text-white dark:bg-green-500 dark:text-black" />
         <span className="min-w-0 truncate text-sm font-bold text-black dark:text-white">{fmt(dict.signedInAs, { name })}</span>
       </div>
       {showMembers ? (

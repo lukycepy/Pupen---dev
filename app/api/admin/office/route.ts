@@ -6,6 +6,7 @@ import { ISSUED_COLUMNS, OFFICE_BUCKET, SIGNER_KEY, loadSigner, shareHash } from
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { actionSchema } from './schema';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
         shares: shares.data,
         mail: mail.data,
         minutes: minutes.data,
-        people: (people.data ?? []).map((p) => ({ id: p.id, name: p.full_name || p.username || '—', staff: p.role !== 'member', member: p.is_member })),
+        people: (people.data ?? []).map((p) => ({ id: p.id, name: displayName(p), staff: p.role !== 'member', member: p.is_member })),
         events: events.data ?? [],
         loans: loans.data ?? [],
         gifts: gifts.data ?? [],

@@ -9,6 +9,7 @@ import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getDictionary } from '@/lib/get-dictionary';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { ENTITIES, actionSchema } from './schema';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
     return NextResponse.json(
       {
         campaigns, subscribers, sends, posts, snippets, places, contacts, press, media, days, notices, inbox, teams, events,
-        people: (people as { id: string; full_name: string | null; username: string | null; role: string }[]).map((p) => ({ id: p.id, name: p.full_name || p.username || '—', staff: p.role !== 'member' })),
+        people: (people as { id: string; full_name: string | null; username: string | null; role: string }[]).map((p) => ({ id: p.id, name: displayName(p), staff: p.role !== 'member' })),
         registrations: (registrations.data ?? []).map((r) => r.event_id),
         mailcow: mailcowConfigured(),
         inboxConfigured: !!process.env.INBOX_IMAP_HOST,

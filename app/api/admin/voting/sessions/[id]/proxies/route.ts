@@ -4,6 +4,7 @@ import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, require
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { loadSession } from '@/lib/voting-server';
+import { displayName } from '@/lib/real-name';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export async function GET(req: Request, { params }: Params) {
     if (proxies.error) throw proxies.error;
     if (members.error) throw members.error;
     return NextResponse.json(
-      { enabled: session.allow_proxies, items: proxies.data, members: (members.data ?? []).map((m) => ({ id: m.id as string, name: (m.full_name as string) || (m.username as string) || '—' })) },
+      { enabled: session.allow_proxies, items: proxies.data, members: (members.data ?? []).map((m) => ({ id: m.id as string, name: displayName(m as Parameters<typeof displayName>[0]) })) },
       { headers: NO_STORE_HEADERS },
     );
   } catch (error) {

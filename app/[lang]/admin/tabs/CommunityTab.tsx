@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inputClass, labelClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
-import { authFetch } from '@/lib/auth-fetch';
+import { authFetch, authFetchBlob } from '@/lib/auth-fetch';
 import { CERT_KINDS, PAGE_KINDS } from '@/lib/community';
 import { fmt } from '@/lib/format';
 import { downloadWithAuth } from '@/lib/office-client';
@@ -69,7 +69,13 @@ export default function CommunityTab({ canEdit }: { canEdit: boolean }) {
           <label className={labelClass}>{t.decisionNote}<input className={inputClass} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           {d.applications.map((a) => (
             <div key={a.id} className={box}>
-              <span><strong>{a.full_name}</strong> · {a.email} · {a.study_program} · {t.statuses[a.status as 'new']}{a.duplicate ? ` · ${t.duplicate}` : ''}{a.status === 'approved' && !a.linked_at ? ` · ${t.notLinked}` : ''}<br />{a.motivation}</span>
+              <span><strong>{a.full_name}</strong> · {a.email}{a.phone ? ` · ${a.phone}` : ''} · {t.membershipTypes[(a.membership_type === 'external' ? 'external' : 'regular')]}{a.university_email ? ` · ${a.university_email}` : ''} · {a.study_program} · {t.statuses[a.status as 'new']}{a.duplicate ? ` · ${t.duplicate}` : ''}{a.status === 'approved' && !a.linked_at ? ` · ${t.notLinked}` : ''}<br />{a.motivation}</span>
+              {d.personal && a.signature_path ? (
+                <button type="button" className={smallButtonClass} onClick={() => void authFetchBlob(`/api/admin/community/signature?id=${a.id}`).then((b) => window.open(URL.createObjectURL(b), '_blank', 'noopener')).catch(() => showToast(t.signatureFailed, 'error'))}>{t.signatureView}</button>
+              ) : null}
+              {d.personal && a.signature_path ? (
+                <button type="button" className={smallButtonClass} onClick={() => void downloadWithAuth(`/api/admin/community/signature?id=${a.id}&format=pdf`, `prihlaska-${String(a.id).slice(0, 8)}.pdf`).catch(() => showToast(t.signatureFailed, 'error'))}>{t.applicationPdf}</button>
+              ) : null}
               {canEdit && (a.status === 'new' || a.status === 'info') ? (
                 <span className="flex gap-2">
                   {(['approved', 'info', 'rejected'] as const).map((status) => (

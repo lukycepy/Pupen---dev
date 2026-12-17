@@ -1,5 +1,6 @@
 'use client';
 
+import { displayName, isRealName } from '@/lib/real-name';
 import React, { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Search, Trash2, UserCog } from 'lucide-react';
@@ -188,7 +189,7 @@ export default function MemberRegistry({ canEdit }: { canEdit: boolean }) {
                       </td>
                     ) : null}
                     <td className="py-3 pr-4">
-                      <p className="font-bold text-black dark:text-white">{r.full_name || '–'}</p>
+                      <p className="font-bold text-black dark:text-white">{displayName(r)}</p>
                       <p className="text-xs text-stone-600 dark:text-stone-400">
                         {r.email}
                         {r.phone ? ` · ${r.phone}` : ''}
@@ -244,6 +245,16 @@ function MemberDetail({ row, canEdit, onClose, onChanged }: { row: Row; canEdit:
   const queryClient = useQueryClient();
   const detailsKey = ['admin', 'member-details', row.id];
   const query = useQuery({ queryKey: detailsKey, queryFn: () => authFetch<Details>(`/api/admin/members/${row.id}/details`) });
+  const [fullName, setFullName] = useState(row.full_name ?? '');
+  const [phone, setPhone] = useState(row.phone ?? '');
+  const saveIdentity = useMutation({
+    mutationFn: () => authFetch(`/api/admin/members/${row.id}/identity`, { method: 'PATCH', body: JSON.stringify({ full_name: fullName.trim(), phone: phone.trim() }) }),
+    onSuccess: () => {
+      showToast(t.identitySaved, 'success');
+      onChanged();
+    },
+    onError: (e) => showToast(errorMessage(e), 'error'),
+  });
   const [status, setStatus] = useState<MembershipStatus>(row.status);
   const [position, setPosition] = useState(row.member_position ?? '');
   const [since, setSince] = useState(row.member_since ?? '');
@@ -294,6 +305,22 @@ function MemberDetail({ row, canEdit, onClose, onChanged }: { row: Row; canEdit:
           {row.tshirt_size ? <div><dt className={labelClass}>{t.tshirt}</dt><dd className="font-bold">{row.tshirt_size}</dd></div> : null}
           {row.dietary ? <div><dt className={labelClass}>{t.dietary}</dt><dd className="font-bold">{row.dietary}</dd></div> : null}
         </dl>
+
+        {canEdit ? (
+          <form
+            className="grid gap-3 rounded-2xl border-2 border-black p-4 sm:grid-cols-2 dark:border-white"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isRealName(fullName)) return showToast(t.identityInvalid, 'error');
+              saveIdentity.mutate();
+            }}
+          >
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-black sm:col-span-2 dark:text-white">{t.identityTitle}</p>
+            <label className={labelClass}>{t.identityName}<input className={inputClass} value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} autoComplete="off" /></label>
+            <label className={labelClass}>{t.identityPhone}<input className={inputClass} type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></label>
+            <div className="sm:col-span-2"><button type="submit" className={smallButtonClass} disabled={saveIdentity.isPending}>{t.identitySave}</button></div>
+          </form>
+        ) : null}
 
         {row.end_requested_at ? (
           <Notice tone="error">

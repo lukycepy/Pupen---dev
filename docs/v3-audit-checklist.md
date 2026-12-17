@@ -1,4 +1,4 @@
-# v3 audit checklist (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
+# v3 audit checklist (archiv, dokončeno; aktivní úkoly jsou v `docs/active-tasks.md`) (`docs/pupen-kviz-audit.md` × větev `v3-clean`)
 
 Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schránka důvěry, Úkoly & Kanban, Veřejné ankety, Partneři & CRM). Každá z 820 položek auditu je tu jednou.
 
@@ -856,14 +856,3 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[EXCLUDED]` **INT-042** (Integrace & externí služby) Integrace s QR čtečkou / NFC (načítání studentských karet ČZU pro check-in v klubovně) — ❌ NE v auditu
 - `[EXCLUDED]` **INT-043** (Integrace & externí služby) Propojení s webem FAPPZ / iZUN přes RSS nebo JSON feed pro vzájemnou propagaci akcí — ❌ NE v auditu
 - `[EXCLUDED]` **AI-057** (AI funkce & chytrý asistent) AI Discord bot napojený na stejnou znalostní bázi Pupenu jako webový chatbot — ❌ NE v auditu (Discord je zakázaný)
-
-## Post-audit vylepšení (2026-12)
-
-- `[DONE]` **NEW-001** (Schránka důvěry) Oprava chyby „Přihlášení vypršelo“ ve formuláři Nový podnět. Příčina: modul měl viditelnost `members`, ale formulář posílal požadavek bez cookie (`credentials: 'omit'`), takže API vrátilo 401. Cookie se nyní posílá, server identitu neukládá; 401 má srozumitelnou hlášku `trustboxPage.loginRequired`.
-- `[DONE]` **NEW-002** (Stav služeb) Kontrola odesílání e-mailů (SMTP). Stránka Stav služeb bere e-maily jako funkční, jen když je nastaveno `SMTP_HOST` a `EMAIL_FROM`; šablona proměnných je v reportu.
-- `[DONE]` **NEW-003** (Výbor spolku) Telefon (`tel:` odkaz) a volitelné sociální sítě s ikonou u člena výboru na `/o-spolku`, editace v Admin → Obsah → O spolku. Data jsou v jsonb `content.about`, migrace není potřeba.
-- `[TODO-1]` **NEW-004** (Přihláška) Přihláška do spolku: výběr členství, vlastnoruční podpis a vzhled podle předchozí verze.
-- `[TODO-1]` **NEW-005** (Admin) (Super)admin: úprava údajů a vynucený zápis skutečných jmen bez pomlček (plné moci, PDF, výbor).
-- `[TODO-1]` **NEW-006** (Profil) Uživatelské avatary a nastavení profilu (upload, jméno, telefon, bio, soc. sítě, heslo, jazyk, notifikace).
-- `[TODO-1]` **NEW-007** (Kvalita) Kontrola všech stránek proti HTTP 500, čistý build + pm2 restart pupen-sandbox a E2E testy.
-- `[TODO-1]` **NEW-008** (Dokumentace) Podrobný PDF manuál na `public/cs/manual.pdf` a pokus o odeslání na cepelak@pupen.org.

@@ -1,5 +1,6 @@
 'use client';
 
+import { isRealName } from '@/lib/real-name';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -48,6 +49,7 @@ export default function RegisterForm() {
   const validate = (): Errors => {
     const next: Errors = {};
     if (!fullName.trim()) next.fullName = t.register.nameRequired;
+    else if (!isRealName(fullName)) next.fullName = t.register.nameInvalid;
     const uname = username.trim().toLowerCase();
     if (usernameOn && (uname || usernameRequired)) {
       if (!uname) next.username = t.common.required;
