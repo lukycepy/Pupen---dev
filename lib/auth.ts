@@ -1,3 +1,4 @@
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { debugLog } from '@/lib/debug-log';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -215,6 +216,8 @@ function auditPayload(entry: AuditEntry) {
 
 /** Zápis akce administrátora (změny rolí, oprávnění, nastavení). Hesla a tokeny se maskují. */
 export async function logAdminAction(actor: AuthContext, entry: AuditEntry): Promise<boolean> {
+  // Každý admin zápis se audituje, proto se tady zneplatní i cache veřejného obsahu (DEV-010).
+  revalidatePublicContent();
   return insertAudit({
     actor_type: 'user',
     actor_id: actor.user.id,

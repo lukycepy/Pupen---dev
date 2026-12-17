@@ -19,6 +19,7 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 86400,
+    qualities: [60, 75],
     remotePatterns: [
       {
         protocol: 'http',

@@ -78,7 +78,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       <header className="relative min-h-[70vh] sm:min-h-[85vh] lg:min-h-[90vh] flex items-center justify-center text-center px-4 overflow-visible bg-black">
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-black/40 z-10" />
-          <Image src="/img/prezentace_pupen.jpg" alt={t.heroImageAlt} fill priority sizes="100vw" className="object-cover" />
+          <Image src="/img/prezentace_pupen.jpg" alt={t.heroImageAlt} fill priority quality={60} sizes="100vw" className="object-cover" />
         </div>
         <div className="relative z-20 w-full max-w-5xl mx-auto -mt-10 sm:-mt-20">
           <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold mb-4 leading-tight tracking-tighter text-white drop-shadow-2xl px-2">

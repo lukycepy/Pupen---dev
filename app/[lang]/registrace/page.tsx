@@ -11,8 +11,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={null}>
-      <RegisterForm />
-    </Suspense>
+    // min-h drží patičku pod obrazovkou, než se formulář vykreslí (CLS, DEV-009).
+    <div className="min-h-screen">
+      <Suspense fallback={null}>
+        <RegisterForm />
+      </Suspense>
+    </div>
   );
 }

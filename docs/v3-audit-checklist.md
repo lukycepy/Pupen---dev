@@ -11,9 +11,9 @@ Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schr�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 774 |
+| `[DONE]` | 776 |
 | `[TODO-1]` | 0 |
-| `[TODO-2]` | 6 |
+| `[TODO-2]` | 4 |
 | `[EXCLUDED]` | 35 |
 | `[VYŘAZENO]` | 5 |
 | **Celkem** | **820** |
@@ -772,7 +772,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-007** (Analytika, výkon & vývoj) Web Push notifikace v PWA (upozornění na blížící se akci nebo novou zprávu v portálu) — Web Push bez knihovny; potřebuje VAPID klíče, neověřeno na skutečném zařízení.
 - `[DONE]` **DEV-008** (Analytika, výkon & vývoj) Offline podpora v PWA pro členskou kartičku, zakoupené QR vstupenky a check-in čtečku — Vstupenky a průkaz se ukládají do zařízení (/aplikace); čtečka check-in funguje offline jen z už otevřené stránky.
 - `[TODO-2]` **DEV-009** (Analytika, výkon & vývoj) Optimalizace Core Web Vitals (LCP < 2.5s, CLS < 0.1) a Lighthouse skóre 90+ na mobilu — Vývoj, analytika a infrastruktura.
-- `[TODO-2]` **DEV-010** (Analytika, výkon & vývoj) Chytré cachování veřejných stránek (Next.js ISR / on-demand revalidation při změně v adminu) — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-010** (Analytika, výkon & vývoj) Chytré cachování veřejných stránek (Next.js ISR / on-demand revalidation při změně v adminu) — Veřejné výpisy (aktuality, akce, dokumenty, FAQ) se pro nepřihlášené cachují 60 s (`lib/public-cache.ts`) a každý admin zápis je hned zneplatní (`revalidateTag`).
 - `[DONE]` **DEV-011** (Analytika, výkon & vývoj) Automatizované E2E testy klíčových cest (Playwright: registrace na akci, přihlášení, admin, platba) — Playwright testy v `Ostatní/tests`.
 - `[DONE]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Testy kvóra, čtení bankovních výpisů a kontroly duplicit importu kalendáře.
 - `[DONE]` **DEV-013** (Analytika, výkon & vývoj) CI/CD pipeline v GitHub Actions (lint, typecheck, build, testy před každým mergem do main) — GitHub Actions CI.
@@ -810,7 +810,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-045** (Analytika, výkon & vývoj) Sledování konverzí náboru (kolik návštěvníků stránky 'Přidej se' dokončí přihlášku) — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-046** (Analytika, výkon & vývoj) Pravidelný export anonymizované analytiky do PDF pro výroční zprávu — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-047** (Analytika, výkon & vývoj) Využití GitHub Issues / Projects jako zrcadla roadmapy pro snadné zapojení dalších studentů-vývojářů — `npm run roadmap:issues` vypíše nehotové položky; s `-- --create` je založí jako issues (spouští se ručně).
-- `[TODO-2]` **DEV-048** (Analytika, výkon & vývoj) Jednoduchý lokální dev setup přes `docker compose up` na 1 příkaz — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-048** (Analytika, výkon & vývoj) Jednoduchý lokální dev setup přes `docker compose up` na 1 příkaz — `docker compose up` spustí web pro lokální vývoj (`docker-compose.yml`); lokální Supabase se spouští zvlášť (`npx supabase start`).
 - `[DONE]` **DEV-049** (Analytika, výkon & vývoj) Pravidlo 'Každý nový modul musí mít svého vlastníka ve výboru, který ho bude reálně používat' — Vlastníka modulu lze nastavit v Analytice; dodržování je organizační pravidlo.
 - `[DONE]` **DEV-050** (Analytika, výkon & vývoj) Pravidelná pololetní revize funkcí webu ('Co používáme, co zrušit, co zjednodušit') — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 

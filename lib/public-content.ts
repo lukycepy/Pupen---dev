@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/auth-cookie';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { cachedPublic } from '@/lib/public-cache';
 import {
   ARTICLE_LIST_COLUMNS,
   ARTICLE_PUBLIC_COLUMNS,
@@ -60,6 +61,33 @@ function logError(context: string, error: unknown) {
   console.error(`[public-content] ${context}:`, error instanceof Error ? error.message : (error as { message?: string })?.message ?? error);
 }
 
+/** Návštěvník bez platné session: jeho výsledky jsou pro všechny stejné, takže se smí cachovat. */
+async function isAnonymous(): Promise<boolean> {
+  try {
+    const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+    return !token || !tokenIsFresh(token);
+  } catch {
+    return false;
+  }
+}
+
+/** Veřejné výpisy: anonymní z cache (DEV-010), přihlášený vždy čte čerstvě pod svým JWT. Chyba se necachuje. */
+async function readList<T>(key: string[], client: SupabaseClient | null | undefined, load: (supabase: SupabaseClient) => Promise<T[]>): Promise<T[]> {
+  try {
+    if (await isAnonymous()) {
+      return await cachedPublic(key, async () => {
+        const anon = await getReaderSupabase({ withSession: false });
+        return anon ? load(anon) : [];
+      });
+    }
+    const supabase = client === undefined ? await getReaderSupabase() : client;
+    return supabase ? await load(supabase) : [];
+  } catch (error) {
+    logError(key[0], error);
+    return [];
+  }
+}
+
 /** Smí návštěvník vidět modul? 'login' = modul je jen pro členy a návštěvník není přihlášený. */
 export async function getModuleAccess(module: SiteModule, client?: SupabaseClient | null): Promise<ModuleAccessResult> {
   const supabase = client === undefined ? await getReaderSupabase() : client;
@@ -92,9 +120,8 @@ export type ArticleListItem = Pick<
 export async function listArticles(
   options: { limit?: number; category?: string; tag?: string; excludeId?: string; client?: SupabaseClient | null } = {},
 ): Promise<ArticleListItem[]> {
-  const supabase = options.client === undefined ? await getReaderSupabase() : options.client;
-  if (!supabase) return [];
-  try {
+  const { client, ...filters } = options;
+  return readList(['listArticles', JSON.stringify(filters)], client, async (supabase) => {
     // RLS vrací jen publikované (published_at <= now()). Podmínka status = 'published' tu je kvůli adminům,
     // kterým RLS ukáže i koncepty.
     let query = supabase
@@ -112,10 +139,7 @@ export async function listArticles(
     const { data, error } = await query.abortSignal(AbortSignal.timeout(TIMEOUT_MS));
     if (error) throw error;
     return (data ?? []) as ArticleListItem[];
-  } catch (error) {
-    logError('listArticles', error);
-    return [];
-  }
+  });
 }
 
 export async function getArticle(slug: string): Promise<Article | null> {
@@ -153,12 +177,11 @@ export async function relatedArticles(article: Pick<Article, 'id' | 'category' |
 export async function listEvents(
   options: { scope?: 'upcoming' | 'past' | 'all'; limit?: number; excludeId?: string; client?: SupabaseClient | null } = {},
 ): Promise<PublicEvent[]> {
-  const supabase = options.client === undefined ? await getReaderSupabase() : options.client;
-  if (!supabase) return [];
-  const scope = options.scope ?? 'upcoming';
-  // Hodnoty v or() s tečkami a dvojtečkami musí být v uvozovkách (syntaxe PostgREST).
-  const now = `"${new Date().toISOString()}"`;
-  try {
+  const { client, ...filters } = options;
+  const scope = filters.scope ?? 'upcoming';
+  return readList(['listEvents', JSON.stringify(filters)], client, async (supabase) => {
+    // Hodnoty v or() s tečkami a dvojtečkami musí být v uvozovkách (syntaxe PostgREST).
+    const now = `"${new Date().toISOString()}"`;
     let query = supabase
       .from('events')
       .select(EVENT_PUBLIC_COLUMNS)
@@ -178,10 +201,7 @@ export async function listEvents(
     const { data, error } = await query.abortSignal(AbortSignal.timeout(TIMEOUT_MS));
     if (error) throw error;
     return (data ?? []).map((row) => normalizeEvent(row as Record<string, unknown>));
-  } catch (error) {
-    logError('listEvents', error);
-    return [];
-  }
+  });
 }
 
 /** Detail akce: veřejná / pro členy přes RLS, neveřejná jen se správným tokenem (RPC get_private_event). */
@@ -222,9 +242,7 @@ export async function relatedEvents(event: Pick<PublicEvent, 'id' | 'event_type'
 // Dokumenty, FAQ, texty stránek
 // ---------------------------------------------------------------------------
 export async function listDocuments(): Promise<PublicDocument[]> {
-  const supabase = await getReaderSupabase();
-  if (!supabase) return [];
-  try {
+  return readList(['listDocuments'], undefined, async (supabase) => {
     const { data, error } = await supabase
       .from('public_documents')
       .select('id, title_cs, title_en, description_cs, description_en, category, file_url, year, position, is_published')
@@ -234,16 +252,11 @@ export async function listDocuments(): Promise<PublicDocument[]> {
       .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
     if (error) throw error;
     return (data ?? []) as PublicDocument[];
-  } catch (error) {
-    logError('listDocuments', error);
-    return [];
-  }
+  });
 }
 
 export async function listFaq(): Promise<FaqItem[]> {
-  const supabase = await getReaderSupabase();
-  if (!supabase) return [];
-  try {
+  return readList(['listFaq'], undefined, async (supabase) => {
     const { data, error } = await supabase
       .from('faq_items')
       .select('id, category, question_cs, question_en, answer_cs, answer_en, position, is_published')
@@ -252,10 +265,7 @@ export async function listFaq(): Promise<FaqItem[]> {
       .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
     if (error) throw error;
     return (data ?? []) as FaqItem[];
-  } catch (error) {
-    logError('listFaq', error);
-    return [];
-  }
+  });
 }
 
 /** Text stránky (content.*) přes RPC get_module_content: vrací null, když modul není pro návštěvníka viditelný. */
