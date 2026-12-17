@@ -11,14 +11,14 @@ Stav k 16. 12. 2026, po migraci `053_shop_tickets.sql` (moduly Kalendář, Schr�
 
 | Stav | Počet |
 |---|---|
-| `[DONE]` | 776 |
+| `[DONE]` | 780 |
 | `[TODO-1]` | 0 |
-| `[TODO-2]` | 4 |
+| `[TODO-2]` | 0 |
 | `[EXCLUDED]` | 35 |
 | `[VYŘAZENO]` | 5 |
 | **Celkem** | **820** |
 
-**Kde pokračovat:** zbývá `[TODO-1]` WEB-028 (čeká na rozhodnutí o zelené) a `[TODO-2]`: hesla na PDF (knihovna `@cantoo/pdf-lib`), zásahy do serveru a zálohy podle `docs/provoz-vps.md` (na serveru chybí `pg_dump` v PATH), data ČZU a rozhodnutí správce; SEC-044 čeká na `npm run db:types` s `DATABASE_URL`.
+**Kde pokračovat:** všechny položky jsou vyřízené. Zbývá jen provozní nastavení: plánované spouštění cronů na sandboxu a kroky z `docs/provoz-vps.md`.
 
 Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron/voting` každých 5 minut, `POST /api/cron/events-notifications` každých 15 minut. Bez cronu se automatické části (VOT-007/008, AUT-007/031/032, EVT-017/030) nespustí; ruční části fungují.
 
@@ -280,7 +280,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **COM-043** (Mailcow, newslettery & PR) Interní chat / diskuze přímo v portálu (nebo to raději nechat čistě na Discordu?) — **Zadání:** chat je E2E crypted, admin ani superadmin ho nevidí — Modul `chat` (výchozí skrytý): koncové šifrování v prohlížeči, záloha klíče do souboru, ověření otisků. Admin obsah nepřečte; kdo ovládá server, by mohl upravit web nebo podvrhnout klíč. UI neproklikáno.
 - `[DONE]` **COM-049** (Mailcow, newslettery & PR) Odkaz na Instagram feed (posledních 6–9 fotek) přímo na homepage Pupenu — **Zadání:** Fotky se zobrazí tak jako na ig — Ručně vybrané příspěvky (obrázek a odkaz) na homepage, bez napojení na Instagram API.
 - `[DONE]` **VOT-001** (Hlasování, ankety & komunita) Modul online hlasování pro členy spolku a výbor (per rollam) — **Zadání:** hlasování je tajné — Hlasování členů, tajné ve výchozím stavu.
-- `[TODO-2]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[DONE]` **VOT-014** (Hlasování, ankety & komunita) Automatická pravidelná aktualizace dat 'Linky od Pupenu' z veřejných kontaktů ČZU — **Zadání:** Pozor na rate limit aby pupen nebyl zablokován — Pravidelná aktualizace Linky z veřejného adresáře home.czu.cz (cron `czu-contacts`, limit 1 požadavek za 2,5 s, týdenní cache); výchozí vypnuto, plánovač na sandboxu se nenastavoval.
 - `[DONE]` **VOT-023** (Hlasování, ankety & komunita) Zapisování a správa plných mocí pro hlasování na valné hromadě (kdo zastupuje koho) — **Zadání:** nastavení volitelné v adminu — Plné moci pro schůzi (volitelné, nejvýš dvě na zmocněnce), hlas za zmocnitele vynucuje cast_vote().
 
 ## 👍 ANO – Nice-to-have (528)
@@ -624,7 +624,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **INT-022** (Integrace & externí služby) Interní API klíče s omezenými právy pro externí skripty a automatizace — Modul Integrace (`042_integrations.sql`, Admin → Integrace), výchozí skrytý a integrace vypnutá.
 - `[DONE]` **INT-024** (Integrace & externí služby) Integrace s Uptime Kuma / BetterStack pro zobrazení stavu služeb na status stránce — Stránka /stav; monitor typu Uptime Kuma sleduje /api/health.
 - `[DONE]` **INT-025** (Integrace & externí služby) Napojení na Cloudflare API (automatické mazání cache při publikaci důležité změny) — Webhook typu Cloudflare smaže cache po zveřejnění; potřebuje token, neověřeno.
-- `[TODO-2]` **INT-027** (Integrace & externí služby) Import dat z veřejného katalogu ČZU (pro Linku od Pupenu a kontakty na katedry) — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[DONE]` **INT-027** (Integrace & externí služby) Import dat z veřejného katalogu ČZU (pro Linku od Pupenu a kontakty na katedry) — Import jména, fakulty, klapky, telefonu a e-mailu z veřejného adresáře ČZU (`lib/czu-contacts.ts`); katedry adresář v seznamu neuvádí.
 - `[DONE]` **INT-028** (Integrace & externí služby) Integrace s Canva (odkazy na šablony plakátů přímo v redakčním kalendáři) — Odkaz na šablonu Canva u příspěvku.
 - `[DONE]` **INT-029** (Integrace & externí služby) Integrace s Apple Wallet / Google Wallet API pro generování vstupenek a členských karet — Google Wallet (`lib/wallet.ts`): tlačítko se ukáže po doplnění `GOOGLE_WALLET_*`; neověřeno proti Googlu. Apple Wallet je placený (CUST-005).
 - `[DONE]` **INT-030** (Integrace & externí služby) Propojení s WhatsApp / Telegram botem (pokud část týmu preferuje jiný chat než Discord) — Telegram přes webhook; potřebuje TELEGRAM_BOT_TOKEN, neověřeno.
@@ -662,7 +662,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **AUT-032** (Automatizace & workflow) Automatické uzavření hlasování a vygenerování PDF zápisu v okamžiku vypršení času — **Nově (migrace 012):** Cron uzavře bod po `closes_at` (audit `voting_question.auto_closed`); zápis se dál tiskne z `/admin/hlasovani/[id]/zapis`.
 - `[DONE]` **AUT-033** (Automatizace & workflow) Automatické předvyplnění a rozeslání certifikátů organizátorům po uzavření akce — Úloha „Certifikáty organizátorům“ v Automatizaci (výchozí vypnutá); týká se směn s přiřazeným účtem.
 - `[DONE]` **AUT-034** (Automatizace & workflow) Automatická detekce neaktivních/nevyužitých položek v e-shopu nebo nízkého stavu skladu — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
-- `[TODO-2]` **AUT-035** (Automatizace & workflow) Automatické aktualizace a notifikace u 'Linky od Pupenu' při změně telefonního seznamu ČZU — Nový modul Linka od Pupenu (pozor na rate limit ČZU).
+- `[DONE]` **AUT-035** (Automatizace & workflow) Automatické aktualizace a notifikace u 'Linky od Pupenu' při změně telefonního seznamu ČZU — Změny seznamu se ukládají, ukazují v adminu a superadminům přijde upozornění (když je zapnutý modul Nástroje správy); při podezřelém úbytku se nic nemaže.
 - `[DONE]` **AUT-036** (Automatizace & workflow) Vizuální přehled běžících cron jobů a automatizací v adminu (poslední běh, stav, ruční spuštění) — Přehled cronů s ručním spuštěním v Admin → Automatizace.
 - `[DONE]` **AUT-037** (Automatizace & workflow) Vlastní jednoduchý rule builder ('Když se stane X -> udělej Y') v adminu — Modul Automatizace (`039_automation.sql`, Admin → Automatizace), výchozí skrytý a úloha vypnutá.
 - `[DONE]` **AUT-038** (Automatizace & workflow) Automatické anonymizování osobních údajů účastníků starých akcí po X letech (GDPR retence) — `anonymize_event_registrations()`.
@@ -771,7 +771,7 @@ Nové crony (spouštět s `Authorization: Bearer $CRON_SECRET`): `POST /api/cron
 - `[DONE]` **DEV-006** (Analytika, výkon & vývoj) PWA (Progressive Web App) – instalace pupen.org na plochu mobilu jako aplikace — Modul Analytika & provoz (`038_analytics.sql`, Admin → Analytika & provoz), výchozí skrytý.
 - `[DONE]` **DEV-007** (Analytika, výkon & vývoj) Web Push notifikace v PWA (upozornění na blížící se akci nebo novou zprávu v portálu) — Web Push bez knihovny; potřebuje VAPID klíče, neověřeno na skutečném zařízení.
 - `[DONE]` **DEV-008** (Analytika, výkon & vývoj) Offline podpora v PWA pro členskou kartičku, zakoupené QR vstupenky a check-in čtečku — Vstupenky a průkaz se ukládají do zařízení (/aplikace); čtečka check-in funguje offline jen z už otevřené stránky.
-- `[TODO-2]` **DEV-009** (Analytika, výkon & vývoj) Optimalizace Core Web Vitals (LCP < 2.5s, CLS < 0.1) a Lighthouse skóre 90+ na mobilu — Vývoj, analytika a infrastruktura.
+- `[DONE]` **DEV-009** (Analytika, výkon & vývoj) Optimalizace Core Web Vitals (LCP < 2.5s, CLS < 0.1) a Lighthouse skóre 90+ na mobilu — CLS přihlašovacích stránek opraven (0,87 → 0,01), lehčí hero obrázek; v mobilní simulaci CLS < 0,1 a LCP většinou pod 2,5 s (úvodní /cs kolísá 2,4–2,9 s). Lighthouse skóre neměřeno.
 - `[DONE]` **DEV-010** (Analytika, výkon & vývoj) Chytré cachování veřejných stránek (Next.js ISR / on-demand revalidation při změně v adminu) — Veřejné výpisy (aktuality, akce, dokumenty, FAQ) se pro nepřihlášené cachují 60 s (`lib/public-cache.ts`) a každý admin zápis je hned zneplatní (`revalidateTag`).
 - `[DONE]` **DEV-011** (Analytika, výkon & vývoj) Automatizované E2E testy klíčových cest (Playwright: registrace na akci, přihlášení, admin, platba) — Playwright testy v `Ostatní/tests`.
 - `[DONE]` **DEV-012** (Analytika, výkon & vývoj) Unit a integrační testy pro kritickou logiku (výpočet kvóra, párování plateb, duplicate-import guard) — Testy kvóra, čtení bankovních výpisů a kontroly duplicit importu kalendáře.

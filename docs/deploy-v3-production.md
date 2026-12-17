@@ -62,7 +62,7 @@ Volitelně zapni v nginx servisní stránku (blok `maintenance` v šabloně), ab
 ## 4. Migrace databáze
 
 ```bash
-npm run db:migrate:prod        # 001 … 013 (idempotentní, kontrola checksumu, transakci řídí migrate.js)
+npm run db:migrate:prod        # 001 … 054 (idempotentní, kontrola checksumu, transakci řídí migrate.js)
 npm run db:drift-check:prod    # schéma odpovídá migracím
 npm run db:rls-check:prod      # všechny tabulky mají zapnuté RLS (SEC-005)
 ```
@@ -106,6 +106,7 @@ curl -fsS https://pupen.org/api/health                     # očekávej "ok"
    | `/api/cron/integrations` | každých 5 minut |
    | `/api/cron/admin-tools` | denně (např. 8:30) |
    | `/api/cron/calendar-notify` | denně (např. 17:00) |
+   | `/api/cron/czu-contacts` | denně v noci (jen se zapnutým importem kontaktů ČZU) |
 
    Finance, volitelné proměnné: `FIO_API_TOKEN` + `FIO_ACCOUNT_ID` (id účtu v modulu) a `FIN_IMAP_HOST`, `FIN_IMAP_PORT`, `FIN_IMAP_USER`, `FIN_IMAP_PASS`, `FIN_IMAP_SENDER`, `FIN_IMAP_ACCOUNT_ID`. Pro jeden účet zapni jen jeden automatický zdroj (Fio, nebo e-maily) a nekombinuj ho s ručním importem stejného období, jinak vzniknou dvojité pohyby.
 

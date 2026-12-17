@@ -23,6 +23,7 @@ type Data = {
   questions: { id: string; room_id: string; body: string; status: string }[];
   quizzes: { id: string; code: string; title: string; questions: QuizQuestion[]; current: number; revealed: boolean }[];
   phoneCount: number;
+  czu: { enabled: boolean; pages: number; changes: { id: string; created_at: string; added: number; changed: number; removed: number; suspicious: number; names: string[] }[] };
   events: { id: string; title_cs: string }[];
   support: { item_id: string; user_id: string }[];
   names: Record<string, string>;
@@ -162,6 +163,19 @@ export default function BoardTab({ canEdit }: { canEdit: boolean }) {
               if (file && window.confirm(t.phoneConfirm)) void file.text().then((csv) => post({ action: 'phones', csv }));
             }} />
           ) : null}
+          <div className={box}>
+            <p className="font-bold">{t.czuTitle}</p>
+            <p>{t.czuHint}</p>
+            <label className="flex gap-2 font-bold"><input type="checkbox" checked={d.czu.enabled} disabled={busy || !canEdit} onChange={(e) => post({ action: 'czu_config', enabled: e.target.checked })} />{t.czuOn}</label>
+            <p>{fmt(t.czuPages, { n: d.czu.pages })}</p>
+            {d.czu.enabled ? button(t.czuSync, { action: 'czu_sync' }) : null}
+            {d.czu.changes.map((c) => (
+              <details key={c.id}>
+                <summary className="cursor-pointer">{formatDateTime(c.created_at, lang)} · {fmt(t.czuNotify, { added: c.added, changed: c.changed, removed: c.removed })}{c.suspicious ? ` · ${fmt(t.czuSuspicious, { suspicious: c.suspicious })}` : ''}</summary>
+                <p>{c.names.join(', ')}</p>
+              </details>
+            ))}
+          </div>
         </EditorCard>
       ) : null}
     </div>

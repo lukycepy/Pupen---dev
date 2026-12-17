@@ -3764,7 +3764,14 @@
         "vulgar": "vulgar",
         "links": "links",
         "spam": "spam"
-      }
+      },
+      "czuTitle": "Import from the public ČZU directory",
+      "czuHint": "Downloads public work contacts from home.czu.cz: one request every 2.5 seconds, about 20 requests per run, each letter at most once a week. A run takes up to a minute. The manually uploaded list is kept.",
+      "czuOn": "Enable import",
+      "czuPages": "Letters loaded: {n} of 26",
+      "czuSync": "Load next batch",
+      "czuNotify": "ČZU contacts: {added} new, {changed} changed, {removed} removed",
+      "czuSuspicious": "suspicious letters: {suspicious} (nothing was deleted from them)"
     },
     "ai": {
       "saved": "Saved.",

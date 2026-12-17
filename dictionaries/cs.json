@@ -3764,7 +3764,14 @@
         "vulgar": "vulgární",
         "links": "odkazy",
         "spam": "spam"
-      }
+      },
+      "czuTitle": "Import z veřejného adresáře ČZU",
+      "czuHint": "Stahuje veřejné služební kontakty z home.czu.cz: jeden požadavek za 2,5 sekundy, asi 20 požadavků na jedno spuštění, každé písmeno nejvýš jednou za týden. Jedno spuštění trvá až minutu. Ručně nahraný seznam zůstává.",
+      "czuOn": "Zapnout import",
+      "czuPages": "Načteno písmen: {n} z 26",
+      "czuSync": "Načíst další dávku",
+      "czuNotify": "Kontakty ČZU: nové {added}, změněné {changed}, odebrané {removed}",
+      "czuSuspicious": "podezřelá písmena: {suspicious} (nic se z nich nemazalo)"
     },
     "ai": {
       "saved": "Uloženo.",
