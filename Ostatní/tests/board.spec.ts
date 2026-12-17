@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { parsePhoneCsv, parseQuiz, quizScores } from '../../lib/board';
+import { expectNotPublic } from './not-public';
 
 test('kvíz: bloky otázek s jednou správnou odpovědí', () => {
   expect(parseQuiz('Kolik je 1+1?\n*2\n3\n\nBarva trávy?\nrudá\n*zelená')).toEqual([{ q: 'Kolik je 1+1?', options: ['2', '3'], correct: 0 }, { q: 'Barva trávy?', options: ['rudá', 'zelená'], correct: 1 }]);
@@ -24,7 +25,7 @@ test('import telefonního seznamu z CSV', () => {
 test('skrytý modul: stránky 404 a API chráněné', async ({ request }) => {
   const sql = readFileSync(path.join(process.cwd(), 'supabase/migrations/045_board.sql'), 'utf8');
   expect(sql).toContain("values ('board', 'hidden')");
-  for (const url of ['/cs/nastenka', '/cs/linka', '/cs/qa/abcdef', '/cs/kviz/abcdef', '/api/board?kind=idea', '/api/board/qa/abcdef', '/api/board/quiz/abcdef']) expect((await request.get(url)).status(), url).toBe(404);
+  for (const url of ['/cs/nastenka', '/cs/linka', '/cs/qa/abcdef', '/cs/kviz/abcdef', '/api/board?kind=idea', '/api/board/qa/abcdef', '/api/board/quiz/abcdef']) { const r = await request.get(url); expectNotPublic(r.status(), r.url(), url); }
   for (const url of ['/api/admin/board', '/api/board/comments', '/api/board/phone?q=ab']) expect([401, 404], url).toContain((await request.get(url)).status());
   for (const url of ['/api/admin/board', '/api/board', '/api/board/support', '/api/board/comments']) expect([401, 404], url).toContain((await request.post(url, { data: {} })).status());
 });

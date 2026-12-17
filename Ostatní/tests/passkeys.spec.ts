@@ -10,7 +10,8 @@ test('passkeys jsou výchozí vypnuté a nejsou jediným způsobem přihlášen�
 });
 
 test('bez zapnutí nejde začít přihlášení a podvržená odpověď neprojde', async ({ request }) => {
-  expect([404, 429]).toContain((await request.post('/api/auth/passkey', { data: { action: 'login-options' } })).status());
+  // Metoda může být na sandboxu zapnutá správcem: pak je 200 v pořádku, podvržená odpověď musí stejně selhat.
+  expect([200, 404, 429]).toContain((await request.post('/api/auth/passkey', { data: { action: 'login-options' } })).status());
   const response = { id: 'x'.repeat(20), rawId: 'x', type: 'public-key', response: { clientDataJSON: 'x' } };
   expect([401, 404, 429]).toContain((await request.post('/api/auth/passkey', { data: { action: 'login-verify', challenge: '00000000-0000-4000-8000-000000000000', response } })).status());
   expect([401, 404]).toContain((await request.get('/api/auth/passkey')).status());

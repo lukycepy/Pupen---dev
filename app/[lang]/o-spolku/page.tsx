@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Heart, Mail, Sprout, UserRound } from 'lucide-react';
+import { Facebook, Globe, Heart, Instagram, Linkedin, Mail, Phone, Sprout, UserRound } from 'lucide-react';
 import Cover from '@/app/components/content/Cover';
 import PageIntro, { EmptyBox, PageShell } from '@/app/components/content/PageIntro';
 import RichText from '@/app/components/content/RichText';
-import { pick } from '@/lib/content';
+import { COMMITTEE_SOCIAL_KEYS, pick } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { getDictionary, normalizeLocale } from '@/lib/get-dictionary';
 import { ensureModuleVisible } from '@/lib/module-page';
@@ -77,6 +77,26 @@ export default async function AboutPage({ params }: { params: Promise<{ lang: st
                       <Mail size={14} aria-hidden="true" />
                       {m.email}
                     </a>
+                  ) : null}
+                  {m.phone ? (
+                    <a href={`tel:${m.phone.replace(/[^+0-9]/g, '')}`} className="mt-2 flex items-center gap-2 text-sm font-bold text-black underline-offset-4 hover:text-green-700 hover:underline dark:text-white dark:hover:text-green-400">
+                      <Phone size={14} aria-hidden="true" />
+                      {m.phone}
+                    </a>
+                  ) : null}
+                  {COMMITTEE_SOCIAL_KEYS.some((k) => m.socials[k]) ? (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {COMMITTEE_SOCIAL_KEYS.filter((k) => m.socials[k]).map((k) => {
+                        const Icon = { instagram: Instagram, facebook: Facebook, linkedin: Linkedin, web: Globe }[k];
+                        return (
+                          <li key={k}>
+                            <a href={m.socials[k]} target="_blank" rel="noopener noreferrer" aria-label={fmt(t.socialAria, { name: m.name, network: t.socialLabels[k] })} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black text-black hover:bg-green-600 hover:text-white focus-visible:ring-2 focus-visible:ring-green-600 dark:border-white dark:text-white dark:hover:bg-green-500">
+                              <Icon size={16} aria-hidden="true" />
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   ) : null}
                 </div>
               </li>

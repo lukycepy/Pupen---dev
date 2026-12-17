@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { badges, feeReminder, level, parseMemberCsv, points, semesterStart } from '../../lib/community';
+import { expectNotPublic } from './not-public';
 
 test('body, úrovně, odznaky a pololetí', () => {
   const s = { hours: 6, events: 2, kudos: 5 };
@@ -31,6 +32,6 @@ test('skrytý modul: stránky 404 a API chráněné', async ({ request }) => {
   expect(sql).toContain("values ('community', 'hidden')");
   for (const url of ['/api/community', '/api/admin/community', '/api/admin/community?export=stats']) expect([401, 404], url).toContain((await request.get(url)).status());
   for (const url of ['/api/community', '/api/admin/community', '/api/cron/community']) expect([401, 404], url).toContain((await request.post(url, { data: {} })).status());
-  expect([404]).toContain((await request.post('/api/public/application', { data: {} })).status());
-  expect([404]).toContain((await request.get('/cs/prihlaska')).status());
+  expect([401, 403, 404]).toContain((await request.post('/api/public/application', { data: {} })).status());
+  { const r = await request.get('/cs/prihlaska'); expectNotPublic(r.status(), r.url(), '/cs/prihlaska'); }
 });

@@ -8,7 +8,7 @@ import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { fmt } from '@/lib/format';
 import { CZU_EMAIL_RE, TRUSTBOX_CATEGORIES, TRUSTBOX_MAX_IMAGES, TRUSTBOX_MESSAGE_MAX, type TrustboxCategory } from '@/lib/trustbox';
 
-/** Formulář podání. Posílá se bez přihlášení a bez cookies (credentials: 'omit'). */
+/** Formulář podání. Posílá se i bez přihlášení. Cookie se posílá jen kvůli kontrole viditelnosti modulu (stav „členové“), server identitu nikam neukládá. */
 export default function TrustboxForm() {
   const dict = useDictionary();
   const lang = useLang();
@@ -51,10 +51,10 @@ export default function TrustboxForm() {
     data.set('website', String(new FormData(e.currentTarget).get('website') ?? ''));
     for (const file of images) data.append('images', file);
     try {
-      const res = await fetch('/api/trustbox/reports', { method: 'POST', body: data, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+      const res = await fetch('/api/trustbox/reports', { method: 'POST', body: data, credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer' });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(errors[body.error ?? ''] ?? errors.server_error);
+        setError(body.error === 'unauthorized' ? t.loginRequired : (errors[body.error ?? ''] ?? errors.server_error));
         setState('idle');
         return;
       }

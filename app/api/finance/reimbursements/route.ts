@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     const [claims, credits, events] = await Promise.all([
       db.from('fin_reimbursements').select('id, kind, amount, spent_on, status, note, created_at').eq('user_id', ctx.user.id).order('created_at', { ascending: false }).limit(100),
       db.from('fin_credits').select('amount').eq('user_id', ctx.user.id),
-      db.from('events').select('id, title').order('starts_at', { ascending: false }).limit(30),
+      db.from('events').select('id, title:title_cs').order('starts_at', { ascending: false }).limit(30),
     ]);
     for (const r of [claims, credits, events]) if (r.error) throw r.error;
     return NextResponse.json(

@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_SHOWCASE, SECTIONS, isSection, summarizeFinance } from '../../lib/showcase';
 import { processPhoto } from '../../lib/showcase-server';
+import { expectNotPublic } from './not-public';
 
 test('výchozí stav je vypnutý a sekce se poznají jen podle seznamu', () => {
   expect(DEFAULT_SHOWCASE).toEqual({ season: 'none', finance_public: false, embed: false });
@@ -30,7 +31,7 @@ test('fotka se zmenší, ztratí metadata a dostane vodoznak', async () => {
 test('skrytý modul: stránky 404 a API chráněné', async ({ request }) => {
   const sql = readFileSync(path.join(process.cwd(), 'supabase/migrations/044_showcase.sql'), 'utf8');
   expect(sql).toContain("values ('showcase', 'hidden')");
-  for (const url of ['/cs/objevuj', '/cs/objevuj/prvaci', '/cs/galerie', '/cs/hospodareni', '/cs/napady', '/embed/akce', '/api/gallery/neco/zip']) expect((await request.get(url)).status(), url).toBe(404);
+  for (const url of ['/cs/objevuj', '/cs/objevuj/prvaci', '/cs/galerie', '/cs/hospodareni', '/cs/napady', '/embed/akce', '/api/gallery/neco/zip']) { const r = await request.get(url); expectNotPublic(r.status(), r.url(), url); }
   expect([401, 404]).toContain((await request.get('/api/admin/showcase')).status());
   for (const url of ['/api/admin/showcase', '/api/admin/showcase/photos']) expect([401, 404], url).toContain((await request.post(url, { data: {} })).status());
   expect((await request.post('/api/public/ideas', { data: {} })).status()).toBe(404);

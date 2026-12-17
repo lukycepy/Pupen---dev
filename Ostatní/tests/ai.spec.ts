@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_AI, isMisuse, moderationFlags, rankChunks, scrubPii, similarity, urgencyOf } from '../../lib/ai';
 import { processPhoto } from '../../lib/showcase-server';
+import { expectNotPublic } from './not-public';
 
 test('osobní údaje se před modelem odstraní, text a data zůstanou', () => {
   const out = scrubPii('Piš na jan@example.invalid, tel. +420 777 123 456, účet 123456-7890123456/0800, RČ 900101/1234. Akce 5. 10. 2026 v A341.');
@@ -36,8 +37,8 @@ test('rozmazaná fotka se pozná', async () => {
 
 test('skrytý modul: stránka i API chráněné', async ({ request }) => {
   expect(readFileSync(path.join(process.cwd(), 'supabase/migrations/047_ai.sql'), 'utf8')).toContain("values ('ai', 'hidden')");
-  expect((await request.get('/cs/pomocnik')).status()).toBe(404);
-  expect((await request.post('/api/ai/chat', { data: { question: 'Kde je klubovna?' } })).status()).toBe(404);
+  { const r = await request.get('/cs/pomocnik'); expectNotPublic(r.status(), r.url(), '/cs/pomocnik'); }
+  expect([401, 403, 404]).toContain((await request.post('/api/ai/chat', { data: { question: 'Kde je klubovna?' } })).status());
   for (const url of ['/api/admin/ai', '/api/admin/ai?insights=1', '/api/ai/recommend']) expect([401, 404], url).toContain((await request.get(url)).status());
   expect([401, 404]).toContain((await request.post('/api/admin/ai', { data: {} })).status());
 });

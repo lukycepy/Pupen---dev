@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_INTEGRATIONS, isCzuEmail, isPrivateAddress, parseCnbRates, parseYoutubeFeed } from '../../lib/integrations';
+import { expectNotPublic } from './not-public';
 
 test('vše vypnuté, e-mail jen ČZU a webhooky jen na veřejné adresy', () => {
   expect(DEFAULT_INTEGRATIONS).toEqual({ youtube_channel: '', czu_verification: false, public_api: false, meta_publish: false });
@@ -19,7 +20,8 @@ test('čtení YouTube RSS a kurzů ČNB', () => {
 test('skrytý modul: API nedostupné a správa chráněná', async ({ request }) => {
   const sql = readFileSync(path.join(process.cwd(), 'supabase/migrations/042_integrations.sql'), 'utf8');
   expect(sql).toContain("values ('integrations', 'hidden')");
-  for (const url of ['/api/v1/events', '/api/v1/articles', '/api/v1/stats', '/api/v1/openapi.json', '/cs/stav', '/cs/videa']) expect([404], url).toContain((await request.get(url)).status());
+  for (const url of ['/api/v1/events', '/api/v1/articles', '/api/v1/stats', '/api/v1/openapi.json']) expect([401, 403, 404], url).toContain((await request.get(url)).status());
+  for (const url of ['/cs/stav', '/cs/videa']) { const r = await request.get(url); expectNotPublic(r.status(), r.url(), url); }
   for (const url of ['/api/admin/integrations', '/api/me/czu']) expect([401, 404], url).toContain((await request.get(url)).status());
   for (const url of ['/api/admin/integrations', '/api/cron/integrations', '/api/me/czu']) expect([401, 404], url).toContain((await request.post(url, { data: {} })).status());
 });

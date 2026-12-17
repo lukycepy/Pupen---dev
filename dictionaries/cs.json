@@ -1273,6 +1273,13 @@
         "memberName": "Jméno",
         "role": "Funkce",
         "email": "E-mail (volitelný, bude veřejný)",
+        "phone": "Telefon (volitelný, bude veřejný)",
+        "social": {
+          "instagram": "Instagram (odkaz, volitelný)",
+          "facebook": "Facebook (odkaz, volitelný)",
+          "linkedin": "LinkedIn (odkaz, volitelný)",
+          "web": "Web (odkaz, volitelný)"
+        },
         "photo": "Fotografie",
         "addMember": "Přidat člena výboru"
       },
@@ -4283,6 +4290,8 @@
     "title": "Studentský spolek Pupen",
     "missionTitle": "Naše poslání",
     "historyTitle": "Historie",
+    "socialLabels": {"instagram": "Instagram", "facebook": "Facebook", "linkedin": "LinkedIn", "web": "Web"},
+    "socialAria": "{name}: {network}",
     "committeeTitle": "Výbor spolku",
     "photoAlt": "Fotografie: {name}",
     "empty": "Představení spolku připravujeme."
@@ -4966,6 +4975,7 @@
     "badge": "Schránka důvěry",
     "title": "Schránka důvěry",
     "subtitle": "Bezpečné a anonymní místo pro podněty, stížnosti a nahlášení nevhodného chování.",
+    "loginRequired": "Tato schránka je dostupná jen přihlášeným členům. Přihlas se prosím a zkus to znovu.",
     "formTitle": "Nový podnět",
     "category": "Téma",
     "categories": {

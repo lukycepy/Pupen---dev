@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import * as crypt from '../../lib/chat-crypto';
+import { expectNotPublic } from './not-public';
 
 test('klíč místnosti a zprávy přečte jen adresát, změna kontextu neprojde', async () => {
   const [alice, bob, eve] = await Promise.all([crypt.generateIdentity(), crypt.generateIdentity(), crypt.generateIdentity()]);
@@ -30,7 +31,7 @@ test('skrytý modul a API bez přihlášení; server nemá sloupec s čitelným 
   const sql = readFileSync(path.join(process.cwd(), 'supabase/migrations/049_chat.sql'), 'utf8');
   expect(sql).toContain("values ('chat', 'hidden')");
   expect(sql).not.toMatch(/^\s+(body|text|name)\s+text/m);
-  expect((await request.get('/cs/chat')).status()).toBe(404);
+  { const r = await request.get('/cs/chat'); expectNotPublic(r.status(), r.url(), '/cs/chat'); }
   expect([401, 404]).toContain((await request.get('/api/chat')).status());
   expect([401, 404]).toContain((await request.post('/api/chat', { data: {} })).status());
 });

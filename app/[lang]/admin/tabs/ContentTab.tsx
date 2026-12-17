@@ -11,9 +11,12 @@ import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { authFetch } from '@/lib/auth-fetch';
 import {
   CONTACT_STATUSES,
+  COMMITTEE_SOCIAL_KEYS,
   CONTACT_TOPICS,
   DOCUMENT_CATEGORIES,
   EMAIL_RE,
+  emptyCommitteeSocials,
+  PHONE_RE,
   FAQ_CATEGORIES,
   isSafeLinkUrl,
   type ContactMessage,
@@ -648,12 +651,12 @@ function AboutEditor({ initial, canEdit }: { initial: ContentValues['about']; ca
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (v.committee.some((m) => !m.name.trim() || (m.email.trim() && !EMAIL_RE.test(m.email.trim())))) {
+        if (v.committee.some((m) => !m.name.trim() || (m.email.trim() && !EMAIL_RE.test(m.email.trim())) || (m.phone.trim() && !PHONE_RE.test(m.phone.trim())) || COMMITTEE_SOCIAL_KEYS.some((k) => m.socials[k].trim() && !/^https:\/\//i.test(m.socials[k].trim())))) {
           setError(t.errors.invalid_input);
           return;
         }
         setError(null);
-        save.mutate({ key: 'about', value: { ...v, committee: v.committee.map((m) => ({ ...m, name: m.name.trim(), email: m.email.trim() })) } });
+        save.mutate({ key: 'about', value: { ...v, committee: v.committee.map((m) => ({ ...m, name: m.name.trim(), email: m.email.trim(), phone: m.phone.trim(), socials: Object.fromEntries(COMMITTEE_SOCIAL_KEYS.map((k) => [k, m.socials[k].trim()])) as typeof m.socials })) } });
       }}
     >
       <EditorCard title={t.content.sections.about}>
@@ -669,12 +672,18 @@ function AboutEditor({ initial, canEdit }: { initial: ContentValues['about']; ca
               <FormField label={`${t.content.about.role} (CZ)`} value={m.role_cs} maxLength={120} disabled={!canEdit} onChange={(e) => setMember(i, { role_cs: e.target.value })} />
               <FormField label={`${t.content.about.role} (EN)`} value={m.role_en} maxLength={120} disabled={!canEdit} onChange={(e) => setMember(i, { role_en: e.target.value })} />
             </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormField label={t.content.about.phone} type="tel" value={m.phone} maxLength={30} disabled={!canEdit} onChange={(e) => setMember(i, { phone: e.target.value })} />
+              {COMMITTEE_SOCIAL_KEYS.map((k) => (
+                <FormField key={k} label={t.content.about.social[k]} type="url" placeholder="https://" value={m.socials[k]} maxLength={300} disabled={!canEdit} onChange={(e) => setMember(i, { socials: { ...m.socials, [k]: e.target.value } })} />
+              ))}
+            </div>
             <ImageField module="about" label={t.content.about.photo} value={m.photo_url} disabled={!canEdit} onChange={(url) => setMember(i, { photo_url: url })} />
             <ItemControls index={i} length={v.committee.length} disabled={!canEdit} onMove={(d) => setV({ ...v, committee: move(v.committee, i, d) })} onRemove={() => setV({ ...v, committee: v.committee.filter((_, j) => j !== i) })} />
           </div>
         ))}
         {canEdit && v.committee.length < 30 ? (
-          <button type="button" className={smallButtonClass} onClick={() => setV({ ...v, committee: [...v.committee, { id: newItemId(), name: '', role_cs: '', role_en: '', email: '', photo_url: null }] })}>
+          <button type="button" className={smallButtonClass} onClick={() => setV({ ...v, committee: [...v.committee, { id: newItemId(), name: '', role_cs: '', role_en: '', email: '', phone: '', socials: emptyCommitteeSocials(), photo_url: null }] })}>
             <Plus size={14} aria-hidden="true" />
             {t.content.about.addMember}
           </button>

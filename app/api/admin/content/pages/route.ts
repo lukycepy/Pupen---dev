@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission, requireUser, type AuthContext } from '@/lib/auth';
 import { readJson } from '@/lib/admin-content-server';
-import { CONTACT_TOPICS, CONTENT_KEY_MODULE, CONTENT_KEYS, EMAIL_RE, isHttpsUrl, isSafeLinkUrl, parseContent, type ContentKey } from '@/lib/content';
+import { CONTACT_TOPICS, CONTENT_KEY_MODULE, CONTENT_KEYS, EMAIL_RE, isHttpsUrl, PHONE_RE, isSafeLinkUrl, parseContent, type ContentKey } from '@/lib/content';
 import { effectiveAccess, hasModulePermission } from '@/lib/rbac';
 import { isValidIban } from '@/lib/spayd';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -35,6 +35,15 @@ const schemas: Record<ContentKey, z.ZodTypeAny> = {
               role_cs: text(120),
               role_en: text(120),
               email: emptyOr(email),
+              phone: emptyOr(z.string().trim().regex(PHONE_RE)),
+              socials: z
+                .object({
+                  instagram: emptyOr(z.string().trim().max(300).refine(isHttpsUrl)),
+                  facebook: emptyOr(z.string().trim().max(300).refine(isHttpsUrl)),
+                  linkedin: emptyOr(z.string().trim().max(300).refine(isHttpsUrl)),
+                  web: emptyOr(z.string().trim().max(300).refine(isHttpsUrl)),
+                })
+                .strict(),
               photo_url: z.string().trim().max(500).refine(isHttpsUrl).nullable(),
             })
             .strict(),

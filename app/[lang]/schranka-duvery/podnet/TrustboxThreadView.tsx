@@ -13,13 +13,13 @@ import { CODE_RE, normalizeCode, TRUSTBOX_MAX_IMAGES, TRUSTBOX_MESSAGE_MAX, type
 const STORAGE_KEY = 'pupen_trustbox_code';
 const noopSubscribe = () => () => undefined;
 
-/** Požadavky bez cookies a bez Refereru: oznamovatel se neprozradí ani přihlášenou session. */
+/** Požadavky bez Refereru; cookie jde jen kvůli kontrole viditelnosti modulu, server identitu neukládá. */
 async function post(path: string, body: BodyInit, json = true): Promise<Response> {
   return fetch(path, {
     method: 'POST',
     body,
     headers: json ? { 'Content-Type': 'application/json' } : undefined,
-    credentials: 'omit',
+    credentials: 'same-origin',
     cache: 'no-store',
     referrerPolicy: 'no-referrer',
   });
@@ -169,7 +169,7 @@ function InfoForm({ code, fields, onDone }: { code: string; fields: TrustboxInfo
         setBusy(false);
         if (!res?.ok) {
           const body = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};
-          setError(errors[body.error ?? ''] ?? errors.server_error);
+          setError(body.error === 'unauthorized' ? t.loginRequired : (errors[body.error ?? ''] ?? errors.server_error));
           return;
         }
         onDone();
@@ -219,7 +219,7 @@ function ReplyForm({ code, onDone }: { code: string; onDone: () => void }) {
         setBusy(false);
         if (!res?.ok) {
           const body = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};
-          setError(errors[body.error ?? ''] ?? errors.server_error);
+          setError(body.error === 'unauthorized' ? t.loginRequired : (errors[body.error ?? ''] ?? errors.server_error));
           return;
         }
         setText('');

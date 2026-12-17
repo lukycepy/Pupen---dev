@@ -200,7 +200,13 @@ export const CONTENT_KEYS = {
 } as const;
 export type ContentKey = keyof typeof CONTENT_KEYS;
 
-export type CommitteeMember = { id: string; name: string; role_cs: string; role_en: string; email: string; photo_url: string | null };
+/** Volitelné sociální sítě člena výboru (prázdný řetězec = nevyplněno). */
+export type CommitteeSocials = { instagram: string; facebook: string; linkedin: string; web: string };
+export const COMMITTEE_SOCIAL_KEYS = ['instagram', 'facebook', 'linkedin', 'web'] as const;
+/** Telefon: číslice, mezery, +, závorky, pomlčky (5–30 znaků). */
+export const PHONE_RE = /^\+?[0-9 ()\-]{5,30}$/;
+export const emptyCommitteeSocials = (): CommitteeSocials => ({ instagram: '', facebook: '', linkedin: '', web: '' });
+export type CommitteeMember = { id: string; name: string; role_cs: string; role_en: string; email: string; phone: string; socials: CommitteeSocials; photo_url: string | null };
 export type AboutContent = {
   intro_cs: string;
   intro_en: string;
@@ -278,6 +284,12 @@ export function parseContent<K extends ContentKey>(key: K, raw: unknown): Conten
           role_cs: str(m.role_cs, 120),
           role_en: str(m.role_en, 120),
           email: str(m.email, 254),
+          phone: typeof m.phone === 'string' && PHONE_RE.test(m.phone.trim()) ? m.phone.trim() : '',
+          socials: (() => {
+            const so = (m.socials && typeof m.socials === 'object' ? m.socials : {}) as Record<string, unknown>;
+            const url = (k: string) => (typeof so[k] === 'string' && isHttpsUrl(so[k] as string) ? (so[k] as string) : '');
+            return { instagram: url('instagram'), facebook: url('facebook'), linkedin: url('linkedin'), web: url('web') };
+          })(),
           photo_url: typeof m.photo_url === 'string' && isHttpsUrl(m.photo_url) ? m.photo_url : null,
         })),
       } as ContentValues[K];

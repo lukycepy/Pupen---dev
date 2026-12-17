@@ -1273,6 +1273,13 @@
         "memberName": "Name",
         "role": "Position",
         "email": "E-mail (optional, will be public)",
+        "phone": "Phone (optional, will be public)",
+        "social": {
+          "instagram": "Instagram (link, optional)",
+          "facebook": "Facebook (link, optional)",
+          "linkedin": "LinkedIn (link, optional)",
+          "web": "Website (link, optional)"
+        },
         "photo": "Photo",
         "addMember": "Add board member"
       },
@@ -4283,6 +4290,8 @@
     "title": "Pupen student association",
     "missionTitle": "Our mission",
     "historyTitle": "History",
+    "socialLabels": {"instagram": "Instagram", "facebook": "Facebook", "linkedin": "LinkedIn", "web": "Website"},
+    "socialAria": "{name}: {network}",
     "committeeTitle": "Board",
     "photoAlt": "Photo: {name}",
     "empty": "We are preparing the introduction of the association."
@@ -4966,6 +4975,7 @@
     "badge": "Trust box",
     "title": "Trust box",
     "subtitle": "A safe and anonymous place for suggestions, complaints and reports of inappropriate behaviour.",
+    "loginRequired": "This box is available to signed-in members only. Please sign in and try again.",
     "formTitle": "New report",
     "category": "Topic",
     "categories": {
