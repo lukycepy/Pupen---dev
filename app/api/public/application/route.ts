@@ -53,8 +53,16 @@ export async function POST(req: Request) {
     if (png.length < 200 || png.length > 400_000) return jsonError('invalid', 400);
     const meta = await sharp(png, { limitInputPixels: 4_000_000 }).metadata().catch(() => null);
     if (meta?.format !== 'png') return jsonError('invalid', 400);
-    const stats = await sharp(png).ensureAlpha().extractChannel(3).stats();
-    if (stats.channels[0].max === 0) return jsonError('invalid', 400);
+    // Prázdné plátno (vše průhledné) se nepřijímá: hledá se aspoň jeden neprůhledný pixel.
+    const raw = await sharp(png).ensureAlpha().raw().toBuffer();
+    let inked = false;
+    for (let i = 3; i < raw.length; i += 4) {
+      if (raw[i] > 0) {
+        inked = true;
+        break;
+      }
+    }
+    if (!inked) return jsonError('invalid', 400);
     const id = randomUUID();
     const full_name = `${b.first_name} ${b.last_name}`;
     const { error } = await db.from('member_applications').insert({ id, full_name, first_name: b.first_name, last_name: b.last_name, membership_type: b.membership_type, phone: b.phone, university_email: b.membership_type === 'regular' ? b.university_email : '', signature_path: `${id}.png`, email: b.email, study_program: b.study_program, faculty: b.faculty, motivation: b.motivation, lang: b.lang, referrer_id: referrer ?? null });

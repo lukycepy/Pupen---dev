@@ -7,8 +7,8 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-001** Oprava chyby „Přihlášení vypršelo“ ve formuláři Nový podnět. Příčina: modul měl viditelnost `members` a formulář posílal požadavek bez cookie, takže API vrátilo 401. Cookie se nyní posílá, 401 má srozumitelnou hlášku.
 - [DONE] **NEW-002** Kontrola odesílání e-mailů ve Stavu služeb (SMTP). Stav je OK, když je nastaveno `SMTP_HOST` a `EMAIL_FROM`; šablona proměnných je v reportu a v manuálu.
 - [DONE] **NEW-003** Výbor spolku: telefon (odkaz `tel:`) a volitelné sociální sítě s ikonou na `/o-spolku`, editace v Obsah & zprávy → O spolku.
-- [TODO-1] **NEW-004** Přihláška do spolku: výběr členství, vlastnoruční podpis a vzhled podle předchozí verze.
-- [TODO-1] **NEW-005** (Super)admin: úprava údajů a vynucený zápis skutečných jmen bez pomlček (plné moci, PDF, výbor).
-- [TODO-1] **NEW-006** Uživatelské avatary a nastavení profilu (upload, jméno, telefon, bio, sociální sítě, heslo, jazyk, notifikace).
-- [TODO-1] **NEW-007** Kontrola všech stránek proti HTTP 500, čistý build, pm2 restart pupen-sandbox a E2E testy.
-- [TODO-1] **NEW-008** Podrobný PDF manuál na `public/cs/manual.pdf` a pokus o odeslání na cepelak@pupen.org.
+- [DONE] **NEW-004** Přihláška do spolku: typ členství (řádné/externí), vlastnoruční podpis (plátno, PNG v privátním bucketu), jméno a příjmení zvlášť, souhlas se stanovami, v administraci náhled podpisu a PDF přihlášky. Ověřeno ostrým odesláním na sandbox (migrace 056).
+- [DONE] **NEW-005** (Super)admin: úprava skutečného jména a telefonu člena (`PATCH /api/admin/members/[id]/identity`, jen admin a superadmin, audit), kontrola skutečného jména při registraci, přihlášce a v profilu a zobrazení bez pomlček (`lib/real-name.ts`).
+- [DONE] **NEW-006** Avatary a nastavení profilu: nahrání a smazání fotky už existovalo, nově fotka v hlavičce a menu, karta Nastavení profilu (jméno, přezdívka, telefon, bio, sociální sítě, jazyk, e-mailová upozornění, migrace 057). Změna hesla byla už v profilu. Fotka se zatím nezobrazuje v administraci členů ani u podnětů.
+- [DONE] **NEW-007** Kontrola stránek proti HTTP 500: 104 stránek (cs a en) a 146 API tras bez jediného 5xx, build a restart prošly, testy 870 passed. Opraveny testy skrytých modulů, které předpokládaly výchozí stav databáze.
+- [TODO-1] **NEW-008** Podrobný PDF manuál na `public/cs/manual.pdf` (hotovo, 9 stran, dostupný na `/cs/manual.pdf`). Zbývá odeslat e-mailem na cepelak@pupen.org: pokus o odeslání byl zablokován a čeká na schválení.
