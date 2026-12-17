@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { parseBulkUsers } from '../../lib/bulk-users';
 import { normalizeNotify, normalizeSocials } from '../../lib/profile-prefs';
 import { displayName, isNamePart, isRealName } from '../../lib/real-name';
 
@@ -39,4 +40,10 @@ test('nová API nejsou veřejná', async ({ request }) => {
   // Přihláška bez podpisu a se jménem „-“ nikdy neprojde.
   const r = await request.post('/api/public/application', { data: { first_name: '-', last_name: '-', email: 'a@b.cz', membership_type: 'external', study_program: '', faculty: '', motivation: '', phone: '', university_email: '', signature: '', bylaws_consent: true, lang: 'cs', gdpr_consent: true } });
   expect([400, 404, 429]).toContain(r.status());
+});
+
+test('hromadné přidání: rozbor seznamu hlídá e-mail, skutečné jméno a duplicity', async ({ request }) => {
+  const rows = parseBulkUsers('e-mail;jméno\njan@czu.cz;Jan Novák\nEva Svobodová <eva@example.org>\nbad;Karel Dvořák\npetr@x.cz;-\njan@czu.cz;Jan Novák');
+  expect(rows.map((r) => r.error)).toEqual([null, null, 'email', 'name', 'duplicate']);
+  expect([401, 403, 404]).toContain((await request.post('/api/admin/users/bulk', { data: {} })).status());
 });

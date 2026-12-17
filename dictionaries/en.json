@@ -335,6 +335,30 @@
     }
   },
   "admin": {
+    "bulkInvite": {
+      "title": "Add users in bulk",
+      "hint": "Paste one person per line (up to {max}): e-mail;First Last, or First Last <e-mail>. The name must be real, not a dash. Everyone gets an e-mail with a link to set a password.",
+      "list": "List",
+      "role": "Default role",
+      "membership": "Membership",
+      "membershipNone": "No membership",
+      "membershipRegular": "Regular member",
+      "check": "Check",
+      "invite": "Invite ({count})",
+      "confirm": "Really create {count} accounts and send invitations?",
+      "done": "Accounts created: {count}.",
+      "errors": {
+        "email": "invalid e-mail",
+        "name": "real first and last name missing",
+        "duplicate": "duplicate e-mail"
+      },
+      "status": {
+        "created": "created",
+        "exists": "already exists",
+        "invalid": "skipped",
+        "failed": "error"
+      }
+    },
     "metaTitle": "Administration",
     "badge": "Admin",
     "title": "Administration",
@@ -751,6 +775,7 @@
       "searchLabel": "Search users",
       "searchPlaceholder": "Name, email or username…",
       "total": "Found: {count}",
+      "missingName": "no name",
       "colUser": "User",
       "colRole": "Role",
       "colStatus": "Status",
@@ -6089,6 +6114,7 @@
   },
   "aiPage": {
     "title": "Pupen assistant",
+    "disabledText": "The assistant is not switched on yet. An administrator turns it on in Admin → Pupen Intelligence. In the meantime, write to us via the contact page.",
     "intro": "Answers are AI-generated from the association’s sources and may be wrong. Do not enter personal data.",
     "ask": "Ask about the association, events or the faculty",
     "send": "Ask",
@@ -6100,6 +6126,7 @@
     "recommended": "You might like"
   },
   "perksPage": {
+    "appleWallet": "Add to Apple Wallet",
     "wallet": "Save to Google Wallet",
     "pointsTitle": "Volunteer points",
     "points": "Unused hours: {hours} (voucher worth {value} CZK)",

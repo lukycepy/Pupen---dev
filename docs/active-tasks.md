@@ -15,12 +15,12 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 
 ## Vylepšení hlavičky, podpisu, wallet a administrace (2026-12-17)
 
-- [TODO-1] **NEW-009** Hlavička: název spolku se nikdy neořezává na „Studentský spol...“ (krátký tvar na menších obrazovkách, celý název na širokých).
-- [TODO-1] **NEW-010** Sjednocení oficiálního názvu na „Studentský spolek Pupen, z.s.“ (web, šablony, patička, podpisy, texty).
-- [TODO-1] **NEW-011** HTML e-mailový podpis: nový dvousloupcový vizuál (logo + sítě, svislá linka, jméno, funkce, kontakty M/E/A, odkaz, CTA).
-- [TODO-1] **NEW-012** Oprava 404 na `/cs/pomocnik`.
-- [TODO-1] **NEW-013** Apple Wallet a Google Wallet: ověřit a doplnit integraci.
-- [TODO-1] **NEW-014** Administrace uživatelů: skutečné jméno a iniciály, role bez zkrácení, akční tlačítka bez horizontálního posuvníku.
-- [TODO-1] **NEW-015** Hromadné přidání a pozvání členů a adminů (CSV / seznam, role, typ členství, validace jmen).
-- [TODO-1] **NEW-016** Stav integrací: převzetí chybějících nastavení z `pupen-app` do sandboxu.
-- [TODO-1] **NEW-017** Scrollování v administraci: pravý panel nesmí být prázdný při odscrollování levého menu.
+- [DONE] **NEW-009** Hlavička: místo ořezaného „Studentský spol...“ je krátký tvar „Pupen“, celý název čtou čtečky obrazovky a je v patičce.
+- [DONE] **NEW-010** Oficiální název „Studentský spolek Pupen, z.s.“: jediná odchylka byla v podpisu („Pupen, z. s.“), opravena. Web, patička, metadata, DB nastavení i šablony dokumentů už měly správný tvar.
+- [DONE] **NEW-011** HTML e-mailový podpis v novém dvousloupcovém vizuálu (logo a ikony Facebook, Instagram, Threads, svislá linka, jméno, funkce žlutě velkými písmeny, kontakty M/E/A, odkaz, žluté CTA). Ikony jsou v `public/img/social/`, odkaz na Threads je odhad (`@pupenfappz`).
+- [DONE] **NEW-012** `/cs/pomocnik`: stránka vracela 404, protože Pupen Inteligence není zapnutá (`ai.config.enabled`). Nově ukáže srozumitelný text, že pomocník ještě není zapnutý; zapíná se v Admin → Pupen Inteligence.
+- [DONE] **NEW-013** Wallet: Google Wallet je nastavený a klíč podepisuje. Apple Wallet má platné certifikáty (platí do 1. 2028), ale generování `.pkpass` v kódu chybělo. Doplněno (`lib/apple-wallet.ts`, členská karta a vstupenka, tlačítka). Pas nebyl otevřen v reálném iPhonu.
+- [DONE] **NEW-014** Tabulka uživatelů: jméno bez duplicitního e-mailu s upozorněním „bez jména“, širší výběr role, tlačítka se zalamují a tabulka nemá horizontální posuvník. Skutečná jména se doplňují v Členové & hlasování → detail člena.
+- [DONE] **NEW-015** Hromadné přidání uživatelů v Uživatelé & role: seznam „e-mail;Jméno Příjmení“, kontrola, výchozí role a členství (bez / řádný), pozvánka e-mailem s odkazem na nastavení hesla. Typ „externí“ zatím není.
+- [DONE] **NEW-016** Stav integrací: `pupen-app` žádnou z hledaných proměnných nemá, nebylo co převzít. Přesný seznam proměnných k doplnění je v `docs/integrace-nastaveni.md`.
+- [DONE] **NEW-017** Administrace: levé menu se posouvá samostatně (omezená výška) a obsah vpravo zůstává na místě.

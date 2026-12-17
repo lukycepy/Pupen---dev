@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import Chat from './Chat';
 import { killed, loadAiConfig } from '@/lib/ai-server';
 import type { SiteModule } from '@/lib/content';
@@ -17,6 +16,15 @@ export default async function AssistantPage({ params }: { params: Promise<{ lang
   const lang = normalizeLocale((await params).lang);
   await ensureModuleVisible('ai' as SiteModule, lang, `/${lang}/pomocnik`);
   const config = await loadAiConfig().catch(() => null);
-  if (!config?.enabled || !config.chat_public || killed()) notFound();
+  if (!config?.enabled || !config.chat_public || killed()) {
+    // Modul je viditelný, ale pomocník ještě není zapnutý: srozumitelná stránka místo 404.
+    const t = (await getDictionary(lang)).aiPage;
+    return (
+      <div className="workspace mx-auto max-w-xl space-y-4 px-4 py-16 text-black dark:text-white">
+        <h1 className="border-b-2 border-black pb-5 text-3xl font-extrabold tracking-tight dark:border-white">{t.title}</h1>
+        <p className="text-sm font-medium">{t.disabledText}</p>
+      </div>
+    );
+  }
   return <Chat />;
 }

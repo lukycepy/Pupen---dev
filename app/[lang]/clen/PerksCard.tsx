@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Notice from '@/app/components/ui/Notice';
 import { smallButtonClass } from '@/app/components/ui/formStyles';
 import { useDictionary } from '@/app/context/DictionaryContext';
+import { downloadWithAuth } from '@/lib/office-client';
 import { authFetch } from '@/lib/auth-fetch';
 import { fmt } from '@/lib/format';
 
@@ -14,7 +15,7 @@ const card = 'space-y-3 rounded-2xl border-2 border-black p-5 text-black dark:bo
 export default function PerksCard() {
   const t = useDictionary().perksPage;
   const client = useQueryClient();
-  const wallet = useQuery({ queryKey: ['members', 'wallet'], queryFn: () => authFetch<{ url: string | null }>('/api/members/wallet'), retry: false });
+  const wallet = useQuery({ queryKey: ['members', 'wallet'], queryFn: () => authFetch<{ url: string | null; apple?: boolean }>('/api/members/wallet'), retry: false });
   const points = useQuery({ queryKey: ['members', 'points'], queryFn: () => authFetch<{ enabled: boolean; hours?: number; value?: number; codes?: string[] }>('/api/members/points'), retry: false });
   const wrapped = useQuery({ queryKey: ['ai', 'wrapped'], queryFn: () => authFetch<{ enabled: boolean; events?: number; hours?: number }>('/api/ai/wrapped'), retry: false });
   const [comment, setComment] = useState('');
@@ -47,6 +48,7 @@ export default function PerksCard() {
 
   return (
     <>
+      {wallet.data?.apple ? <button type="button" className={smallButtonClass} onClick={() => void downloadWithAuth('/api/members/wallet/apple', 'pupen-clen.pkpass')}>{t.appleWallet}</button> : null}
       {wallet.data?.url ? <a href={wallet.data.url} target="_blank" rel="noopener noreferrer" className={smallButtonClass}>{t.wallet}</a> : null}
       {points.data?.enabled ? (
         <section className={card}>

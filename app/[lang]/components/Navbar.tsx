@@ -80,7 +80,11 @@ export default function Navbar({ lang, dict }: NavbarProps) {
             <div className="relative flex h-8 w-8 items-center justify-center rounded-full transition duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
               <Image src="/logo.png" alt={dict.logoAlt} fill sizes="36px" className="logo-outline object-contain" />
             </div>
-            <span className="hidden sm:inline max-w-[180px] truncate font-bold text-base tracking-tight text-black transition group-hover:text-green-600 sm:text-lg md:max-w-[140px] xl:max-w-[150px] 2xl:max-w-[220px] dark:text-white dark:group-hover:text-green-400">
+            {/* Krátký tvar značky: celý název se do hlavičky vedle menu nevejde, tak se nikdy neořezává na „Studentský spol…“. Celý název čtou čtečky a je v patičce. */}
+            <span className="hidden whitespace-nowrap text-base font-extrabold tracking-tight text-black transition group-hover:text-green-600 sm:inline sm:text-lg dark:text-white dark:group-hover:text-green-400" aria-hidden="true">
+              Pupen
+            </span>
+            <span className="sr-only">
               <SiteName fallback="Studentský spolek Pupen, z.s." />
             </span>
           </Link>

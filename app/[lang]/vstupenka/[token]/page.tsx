@@ -2,6 +2,7 @@
 import { shopOrderToken } from '@/lib/shop-tickets';
 import { cardEnabled } from '@/lib/payments-server';
 import CardPayButton from '@/app/components/payments/CardPayButton';
+import { appleWalletEnabled } from '@/lib/apple-wallet';
 import { walletLink } from '@/lib/wallet';
 import PhotoUpload from './PhotoUpload';
 import { visibleShowcase } from '@/lib/showcase-server';
@@ -205,6 +206,10 @@ export default async function TicketPage({ params }: Props) {
         ) : null}
 
         {canUpload ? <PhotoUpload token={ticket.ticket_token} /> : null}
+
+        {valid && appleWalletEnabled() ? (
+          <a href={`/api/public/tickets/${ticket.ticket_token}/apple`} className="block rounded-xl border-2 border-black px-4 py-3 text-center text-sm font-bold text-black dark:border-white dark:text-white">{dict.perksPage.appleWallet}</a>
+        ) : null}
 
         {walletUrl ? (
           <a href={walletUrl} target="_blank" rel="noopener noreferrer" className="block rounded-xl border-2 border-black px-4 py-3 text-center text-sm font-bold text-black dark:border-white dark:text-white">{dict.perksPage.wallet}</a>

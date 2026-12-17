@@ -10,7 +10,9 @@ import { useDictionary } from '@/app/context/DictionaryContext';
 import { checkboxClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass, smallButtonClass } from '@/app/components/ui/formStyles';
 import { MEMBER_LIMITS, type AdminMembership } from '@/lib/members';
 import { authFetch } from '@/lib/auth-fetch';
+import BulkInvite from './BulkInvite';
 import { fmt, initials } from '@/lib/format';
+import { displayName as realDisplayName, isRealName } from '@/lib/real-name';
 import { ROLES, accessRank, roleRank, type ModuleAccess, type ModulePermissions, type Profile, type Role } from '@/lib/rbac';
 import type { AdminViewer } from '../AdminShell';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
@@ -85,7 +87,8 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
   const canManage = (user: Profile) => canEdit && user.id !== viewer.id && (isSuper || roleRank(user.role) < viewerRank);
   const assignableRoles = ROLES.filter((role) => isSuper || roleRank(role) < viewerRank);
 
-  const displayName = (user: Profile) => user.full_name || user.username || user.email || t.users.noName;
+  const displayName = (user: Profile) => realDisplayName(user) || t.users.noName;
+  const hasRealName = (user: Profile) => isRealName(user.full_name);
 
   const toggleActive = (user: Profile) => {
     if (user.is_active && !window.confirm(fmt(t.users.confirmDeactivate, { name: displayName(user) }))) return;
@@ -171,8 +174,9 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
             },
           ]}
         />
+        {canEdit && viewerRank >= roleRank('admin') ? <BulkInvite roles={assignableRoles} /> : null}
         <div className={`${cardClass} overflow-x-auto p-0 sm:p-0`}>
-          <table className="w-full min-w-[52rem] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b-2 border-black text-[11px] font-black uppercase tracking-[0.12em] text-stone-600 dark:border-white dark:text-stone-300">
                 <th scope="col" className="w-10 py-4 pl-6">
@@ -182,7 +186,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                 <th scope="col" className="px-4 py-4">{t.users.colRole}</th>
                 <th scope="col" className="px-4 py-4">{t.users.colStatus}</th>
                 {showMembership ? <th scope="col" className="px-4 py-4">{t.users.colMembership}</th> : null}
-                <th scope="col" className="px-6 py-4 text-right">{t.users.colActions}</th>
+                <th scope="col" className="px-4 py-4 text-right">{t.users.colActions}</th>
               </tr>
             </thead>
             <tbody>
@@ -198,11 +202,12 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-600 text-[11px] font-black text-white dark:bg-green-500 dark:text-black" aria-hidden="true">
-                          {initials(user.full_name, user.email)}
+                          {initials(hasRealName(user) ? user.full_name : displayName(user), user.email)}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-bold text-black dark:text-white">
                             {displayName(user)}
+                            {!hasRealName(user) ? <span className="ml-2 rounded-md border-2 border-amber-600 px-1.5 py-0.5 text-[10px] font-black uppercase text-amber-700 dark:border-amber-400 dark:text-amber-300">{t.users.missingName}</span> : null}
                             {isSelf ? <span className="ml-2 text-xs font-black uppercase text-green-600 dark:text-green-400">({t.users.you})</span> : null}
                           </p>
                           <p className="truncate text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -219,7 +224,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                           disabled={busy}
                           onChange={(e) => mutation.mutate({ id: user.id, patch: { role: e.target.value as Role } })}
                           aria-label={fmt(t.users.roleLabel, { name: displayName(user) })}
-                          className={`${inputClass} w-auto py-2 pr-8`}
+                          className={`${inputClass} w-auto min-w-[9.5rem] py-2 pr-8`}
                         >
                           {(assignableRoles.includes(user.role) ? assignableRoles : [user.role, ...assignableRoles]).map((role) => (
                             <option key={role} value={role}>
@@ -255,8 +260,8 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                         )}
                       </td>
                     ) : null}
-                    <td className="px-6 py-4">
-                      <div className="flex justify-end gap-2">
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap justify-end gap-2">
                         {showMembership && membersAccess === 'edit' ? (
                           <button type="button" onClick={() => setEditingMembership(user)} className={smallButtonClass}>
                             <IdCard size={14} aria-hidden="true" />

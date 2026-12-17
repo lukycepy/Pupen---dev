@@ -52,7 +52,37 @@ export function abWinner(sends: { variant: string; opened_at: string | null }[])
   return rate('b') > rate('a') ? 'b' : 'a';
 }
 
-/** Podpis pro e-mailového klienta (COM-023). */
+/** Oficiální název spolku (přesný tvar, bez mezery v „z.s.“). */
+export const OFFICIAL_NAME = 'Studentský spolek Pupen, z.s.';
+export const SIGNATURE_ADDRESS = 'Kamýcká 129, 165 00 Praha - Suchdol';
+const SIGNATURE_BASE = 'https://www.pupen.org';
+const SIGNATURE_YELLOW = '#d89b00';
+const SIGNATURE_SOCIALS = [
+  { key: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/pupenfappz' },
+  { key: 'instagram', label: 'Instagram', url: 'https://instagram.com/pupenfappz' },
+  { key: 'threads', label: 'Threads', url: 'https://www.threads.net/@pupenfappz' },
+] as const;
+
+/**
+ * Podpis pro e-mailového klienta (COM-023): dvousloupcový, vlevo logo a sítě, svislá linka, vpravo jméno, funkce,
+ * název spolku, kontakty M / E / A, odkaz a tlačítko. Jen tabulky a inline styly, obrázky z absolutních adres (e-mailové klienty).
+ */
 export function signatureHtml(p: { name: string; role: string; email: string; phone: string }): string {
-  return `<table style="font-family:Arial,sans-serif;font-size:13px;color:#000"><tr><td style="border-left:4px solid #16a34a;padding-left:12px"><strong style="font-size:15px">${escapeHtml(p.name)}</strong><br>${escapeHtml(p.role)}<br>Pupen, z. s.<br><a href="mailto:${escapeHtml(p.email)}">${escapeHtml(p.email)}</a>${p.phone ? `<br>${escapeHtml(p.phone)}` : ''}<br><a href="https://pupen.org">pupen.org</a></td></tr></table>`;
+  const e = escapeHtml;
+  const font = 'font-family:Arial,Helvetica,sans-serif';
+  const socials = SIGNATURE_SOCIALS.map((s) => `<a href="${s.url}" style="text-decoration:none"><img src="${SIGNATURE_BASE}/img/social/${s.key}.png" width="20" height="20" alt="${s.label}" style="border:0;margin-right:6px"></a>`).join('');
+  const line = (prefix: string, value: string) => `<tr><td style="${font};font-size:13px;color:#111;padding:1px 0"><strong>${prefix}</strong> ${value}</td></tr>`;
+  return `<table cellpadding="0" cellspacing="0" style="${font};font-size:13px;color:#111;border-collapse:collapse"><tr>`
+    + `<td valign="top" style="padding-right:16px"><img src="${SIGNATURE_BASE}/logo.png" width="84" alt="Pupen" style="display:block;border:0;margin-bottom:10px">${socials}</td>`
+    + `<td style="border-left:1px solid #bdbdbd;width:1px;font-size:0">&nbsp;</td>`
+    + `<td valign="top" style="padding-left:16px"><table cellpadding="0" cellspacing="0" style="border-collapse:collapse">`
+    + `<tr><td style="${font};font-size:17px;font-weight:bold;color:#111">${e(p.name)}</td></tr>`
+    + (p.role ? `<tr><td style="${font};font-size:12px;font-weight:bold;letter-spacing:1px;color:${SIGNATURE_YELLOW};padding-bottom:4px">${e(p.role.toLocaleUpperCase('cs-CZ'))}</td></tr>` : '')
+    + `<tr><td style="${font};font-size:13px;font-weight:bold;color:#111;padding-bottom:4px">${e(OFFICIAL_NAME)}</td></tr>`
+    + (p.phone ? line('M:', e(p.phone)) : '')
+    + line('E:', `<a href="mailto:${e(p.email)}" style="color:#111;text-decoration:none">${e(p.email)}</a>`)
+    + line('A:', e(SIGNATURE_ADDRESS))
+    + `<tr><td style="padding:3px 0 8px"><a href="${SIGNATURE_BASE}" style="${font};font-size:13px;font-weight:bold;color:${SIGNATURE_YELLOW};text-decoration:none">www.pupen.org</a></td></tr>`
+    + `<tr><td><a href="${SIGNATURE_BASE}/" style="${font};display:inline-block;background:#f5b800;color:#111;font-size:12px;font-weight:bold;text-decoration:none;padding:8px 14px;border-radius:4px">PŘIDEJ SE K NÁM DO PUPENU! →</a></td></tr>`
+    + `</table></td></tr></table>`;
 }

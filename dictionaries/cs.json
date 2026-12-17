@@ -335,6 +335,30 @@
     }
   },
   "admin": {
+    "bulkInvite": {
+      "title": "Hromadné přidání uživatelů",
+      "hint": "Vlož jednoho člověka na řádek (nejvýš {max}): e-mail;Jméno Příjmení, nebo Jméno Příjmení <e-mail>. Jméno musí být skutečné, ne pomlčka. Každý dostane e-mail s odkazem pro nastavení hesla.",
+      "list": "Seznam",
+      "role": "Výchozí role",
+      "membership": "Členství",
+      "membershipNone": "Bez členství",
+      "membershipRegular": "Řádný člen",
+      "check": "Zkontrolovat",
+      "invite": "Pozvat ({count})",
+      "confirm": "Opravdu vytvořit {count} účtů a rozeslat pozvánky?",
+      "done": "Vytvořeno účtů: {count}.",
+      "errors": {
+        "email": "neplatný e-mail",
+        "name": "chybí skutečné jméno a příjmení",
+        "duplicate": "duplicitní e-mail"
+      },
+      "status": {
+        "created": "vytvořeno",
+        "exists": "už existuje",
+        "invalid": "přeskočeno",
+        "failed": "chyba"
+      }
+    },
     "metaTitle": "Administrace",
     "badge": "Admin",
     "title": "Administrace",
@@ -751,6 +775,7 @@
       "searchLabel": "Hledat uživatele",
       "searchPlaceholder": "Jméno, e-mail nebo uživatelské jméno…",
       "total": "Nalezeno: {count}",
+      "missingName": "bez jména",
       "colUser": "Uživatel",
       "colRole": "Role",
       "colStatus": "Stav",
@@ -6089,6 +6114,7 @@
   },
   "aiPage": {
     "title": "Pomocník Pupenu",
+    "disabledText": "Pomocník zatím není zapnutý. Správce ho zapíná v Admin → Pupen Inteligence. Mezitím nám napiš přes kontakt.",
     "intro": "Odpovídá umělá inteligence jen ze zdrojů spolku a může se mýlit. Nepiš sem osobní údaje.",
     "ask": "Zeptej se na spolek, akce nebo fakultu",
     "send": "Zeptat se",
@@ -6100,6 +6126,7 @@
     "recommended": "Mohlo by tě zajímat"
   },
   "perksPage": {
+    "appleWallet": "Přidat do Apple Wallet",
     "wallet": "Uložit do Google Peněženky",
     "pointsTitle": "Body za pomoc",
     "points": "Nevyužité hodiny: {hours} (poukaz za {value} Kč)",
