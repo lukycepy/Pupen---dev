@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { czuPageUrl, czuTotal, diffContacts, parseCzuPage } from '../../lib/czu-contacts';
+import { czuPageUrl, czuRowCount, czuTotal, diffContacts, parseCzuPage } from '../../lib/czu-contacts';
 
 const row = (slug: string, name: string, phone: string) => `<tr>
   <td><a href="/${slug}"> ${name} </a>Ing.</td>
@@ -11,6 +11,8 @@ const row = (slug: string, name: string, phone: string) => `<tr>
 test('VOT-014: z řádku adresáře se vyčte kontakt, odkazy bez kontaktu ne', () => {
   const [first, ...rest] = parseCzuPage(`<a href="/napoveda">Nápověda</a><table>${row('novak', 'Novák Jan', '+420 22438 2921')}<tr><td><a href="/x">Menu</a></td></tr></table>`);
   expect(rest).toHaveLength(0);
+  // Člověk bez kontaktu se neimportuje, do kontroly úplnosti se ale počítá.
+  expect(czuRowCount(`<table>${row('novak', 'Novák Jan', '+420 22438 2921')}<tr><td><a href="/x">Bez Kontaktu</a></td></tr>`)).toBe(2);
   expect(first).toEqual({ source_key: 'novak', name: 'Novák Jan', department: 'FAPPZ', extension: '2921', phone: '+420 22438 2921', email: 'novak@af.czu.cz' });
 });
 

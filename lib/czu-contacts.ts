@@ -16,6 +16,9 @@ export type CzuContact = { source_key: string; name: string; department: string;
 const decode = (s: string) =>
   s.replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+/** Počet lidí v tabulce včetně těch bez kontaktu; porovnává se s celkovým počtem na stránce. */
+export const czuRowCount = (html: string) => html.split(/<tr[\s>]/i).slice(1).filter((row) => /<a href="\/[^"?/]+"[^>]*>[^<]+<\/a>/.test(row)).length;
+
 export function parseCzuPage(html: string): CzuContact[] {
   const out = new Map<string, CzuContact>();
   for (const row of html.split(/<tr[\s>]/i).slice(1)) {

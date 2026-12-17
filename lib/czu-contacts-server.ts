@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { notify } from '@/lib/admin-tools-server';
-import { CZU_LETTERS, CZU_PAGE_SIZE, czuPageUrl, czuTotal, diffContacts, parseCzuPage, type CzuContact } from '@/lib/czu-contacts';
+import { CZU_LETTERS, CZU_PAGE_SIZE, czuPageUrl, czuRowCount, czuTotal, diffContacts, parseCzuPage, type CzuContact } from '@/lib/czu-contacts';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -64,13 +64,15 @@ export async function syncCzuContacts(): Promise<CzuSyncResult> {
         result.status = 'backoff';
         break;
       }
-      const contacts = parseCzuPage(html.join('\n'));
+      const joined = html.join('\n');
+      const contacts = parseCzuPage(joined);
+      const rows = czuRowCount(joined);
       const page = pages.get(letter);
       const previous = Number(page?.entries ?? 0);
       const hash = createHash('sha256').update(JSON.stringify(contacts)).digest('hex');
       result.pages += 1;
       // Náhlý úbytek nejspíš znamená jinou podobu stránky: nic se nemaže, jen se to nahlásí.
-      const suspicious = (previous > 0 && contacts.length < previous / 2) || (total !== null && contacts.length < total * 0.9);
+      const suspicious = (previous > 0 && contacts.length < previous / 2) || (total === null ? rows >= CZU_PAGE_SIZE : rows < total * 0.9);
       if (suspicious) result.suspicious += 1;
       else if (hash !== page?.hash) {
         const before = await db.from('phone_contacts').select('source_key, name, department, extension, phone, email').eq('czu_page', letter).limit(5000);
