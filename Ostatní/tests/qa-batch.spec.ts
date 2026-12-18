@@ -106,3 +106,10 @@ test('české formáty: telefon, účet, PSČ', () => {
   expect(isValidPsc('160 00')).toBe(true);
   expect(isValidPsc('1600')).toBe(false);
 });
+
+import { isPrivateAddress } from '../../lib/safe-fetch';
+test('SSRF: soukromé adresy jsou zakázané, logo z URL chce přihlášení', async ({ request }) => {
+  for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.0.1', '169.254.169.254', '172.20.0.1', '::1', 'fd00::1', '::ffff:127.0.0.1']) expect(isPrivateAddress(ip)).toBe(true);
+  expect(isPrivateAddress('93.184.216.34')).toBe(false);
+  expect((await request.post('/api/admin/partners/logo-from-url', { data: { url: 'https://example.com' } })).status()).toBe(401);
+});

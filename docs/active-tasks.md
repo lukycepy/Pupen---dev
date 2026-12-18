@@ -145,7 +145,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-124** (B20) Přepnutí jazyka CS/EN zůstane na stejné stránce
 - [DONE] **NEW-125** (B21) Náhled a testovací e-mail u hromadných e-mailů a potvrzení
 - [DONE] **NEW-126** (B22) Hromadné označení členů jako Alumni (limit, potvrzení, audit)
-- [TODO-1] **NEW-127** (B23) Automatické logo/náhled partnera z URL
+- [DONE] **NEW-127** (B23) Automatické logo/náhled partnera z URL
 - [DONE] **NEW-128** (B24) Changelog novinek v administraci
 - [DONE] **NEW-129** (B25) Neměnné ceny ve starých objednávkách (snapshot)
 - [DONE] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export

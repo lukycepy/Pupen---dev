@@ -2222,6 +2222,8 @@
       "contactName": "Jméno",
       "contactRole": "Funkce",
       "contactEmail": "E-mail",
+      "logoFromUrl": "Načíst logo z webu partnera",
+      "logoFromUrlFailed": "Logo se z webu nepodařilo načíst",
       "contactPhone": "Telefon",
       "contactNote": "Poznámka",
       "addContact": "Přidat kontakt",

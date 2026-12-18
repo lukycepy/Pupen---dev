@@ -2222,6 +2222,8 @@
       "contactName": "Name",
       "contactRole": "Role",
       "contactEmail": "E-mail",
+      "logoFromUrl": "Fetch logo from partner's website",
+      "logoFromUrlFailed": "Could not fetch the logo from the website",
       "contactPhone": "Phone",
       "contactNote": "Note",
       "addContact": "Add contact",

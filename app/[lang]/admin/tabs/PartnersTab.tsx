@@ -348,6 +348,19 @@ function OrgDetail({ id, canEdit, onBack, onCreated }: { id: string | 'new'; can
                 </div>
               </div>
               <ImageField module="partners_logo" label={t.logo} value={draft.logo_url} onChange={(url) => set('logo_url', url)} />
+              {draft.website ? (
+                <button
+                  type="button"
+                  className={smallButtonClass}
+                  onClick={() => {
+                    authFetch<{ url: string }>('/api/admin/partners/logo-from-url', { method: 'POST', body: JSON.stringify({ url: draft.website }) })
+                      .then((r) => set('logo_url', r.url))
+                      .catch(() => showToast(t.logoFromUrlFailed, 'error'));
+                  }}
+                >
+                  {t.logoFromUrl}
+                </button>
+              ) : null}
               <Bilingual>
                 <TextArea label={t.publicTextCs} value={draft.public_text_cs} rows={2} maxLength={600} onChange={(v) => set('public_text_cs', v)} />
                 <TextArea label={t.publicTextEn} value={draft.public_text_en} rows={2} maxLength={600} onChange={(v) => set('public_text_en', v)} />
