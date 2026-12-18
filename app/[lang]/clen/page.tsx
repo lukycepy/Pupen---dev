@@ -153,6 +153,8 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   const communityVisible = (await getModuleAccess('community' as SiteModule)) === 'ok';
   const shopVisible = (await getModuleAccess('shop' as SiteModule)) === 'ok';
   const financeVisible = (await getModuleAccess('finance' as SiteModule)) === 'ok';
+  const boardVisible = (await getModuleAccess('board' as SiteModule)) === 'ok';
+  const suggestionsVisible = (await getModuleAccess('showcase' as SiteModule)) === 'ok';
   const minutesVisible = isMember && (await getModuleAccess('admintools' as SiteModule)) === 'ok';
   const requested = parseMemberSection(sekce);
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
@@ -174,6 +176,8 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       officeVisible={officeVisible}
       communityVisible={communityVisible}
       minutesVisible={minutesVisible}
+      boardVisible={boardVisible}
+      suggestionsVisible={suggestionsVisible}
       noticesVisible={noticesVisible}
       isStaff={isStaff(session.profile)}
       title={active === 'prehled' ? fmt(t.title, { name }) : t.sections[active]}

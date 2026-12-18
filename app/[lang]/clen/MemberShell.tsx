@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CalendarDays, Receipt, ShoppingBag, FileBadge, Send, HeartHandshake, FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote } from 'lucide-react';
+import { CalendarDays, Receipt, ShoppingBag, FileBadge, Send, HeartHandshake, FileText, IdCard, LayoutDashboard, Ticket, UserCog, Users, Vote, Search, Lightbulb } from 'lucide-react';
 import SidebarLayout, { type SidebarGroup, type SidebarItem } from '@/app/components/ui/SidebarLayout';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { initials } from '@/lib/format';
@@ -30,6 +30,8 @@ export default function MemberShell({
   calendarVisible = false,
   isStaff,
   minutesVisible = false,
+  boardVisible = false,
+  suggestionsVisible = false,
   title,
   subtitle,
   children,
@@ -53,6 +55,9 @@ export default function MemberShell({
   communityVisible?: boolean;
   /** Zápisy ze schůzí (modul Nástroje správy je viditelný, jen členové). */
   minutesVisible?: boolean;
+  /** Moduly Nástěnka (ztráty a nálezy) a Objevuj (návrhy pro spolek) jsou viditelné. */
+  boardVisible?: boolean;
+  suggestionsVisible?: boolean;
   isStaff: boolean;
   title: string;
   subtitle?: string;
@@ -78,6 +83,8 @@ export default function MemberShell({
         communityVisible ? { key: 'community', label: dict.communityPage.title, icon: HeartHandshake, href: `${base}/spolek` } : null,
         noticesVisible ? { key: 'notices', label: dict.nav.notices, icon: Send, href: `${base}/oznameni` } : null,
         officeVisible ? { key: 'office', label: dict.nav.office, icon: FileBadge, href: `${base}/potvrzeni` } : null,
+        boardVisible ? { key: 'lostfound', label: t.lostFound, icon: Search, href: `/${lang}/nastenka` } : null,
+        suggestionsVisible ? { key: 'suggestions', label: t.suggestions, icon: Lightbulb, href: `/${lang}/napady` } : null,
         shopVisible ? { key: 'eshop', label: dict.nav.shop, icon: ShoppingBag, href: `/${lang}/eshop` } : null,
       ].filter((i): i is SidebarItem => i !== null),
     },

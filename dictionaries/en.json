@@ -1758,6 +1758,8 @@
         "apply": "Apply to selection",
         "bulkDone": "Members updated: {count}",
         "export": "Export CSV",
+        "attendanceCsv": "Attendance list CSV",
+        "attendanceXlsx": "Attendance list XLSX",
         "exported": "The export was downloaded and the leadership was notified.",
         "prev": "Previous",
         "next": "Next",
@@ -3615,6 +3617,9 @@
       "confirm": "Are you sure?",
       "nothing": "Nothing yet.",
       "shownOnce": "Copy now, it is not shown again:",
+      "appleCert": "Apple Wallet certificate",
+      "appleCertUntil": "valid until {date} ({days} days left)",
+      "appleCertStates": { "off": "not configured", "ok": "healthy", "soon": "EXPIRES SOON (within 30 days)", "expired": "EXPIRED", "error": "unreadable" },
       "backupCheck": "Backup",
       "backupAge": "age {hours} h",
       "backupStates": { "none": "no backup record", "ok": "healthy", "stale": "STALE (older than 26 h)", "failed": "LAST RUN FAILED", "small": "SUSPICIOUSLY SMALL" },
@@ -4688,6 +4693,8 @@
     }
   },
   "memberPortal": {
+    "lostFound": "Lost and found",
+    "suggestions": "Suggestions for the club",
     "fee": {
       "title": "Membership fee {period}",
       "paid": "Paid",

@@ -1758,6 +1758,8 @@
         "apply": "Použít na výběr",
         "bulkDone": "Upraveno členů: {count}",
         "export": "Export CSV",
+        "attendanceCsv": "Prezenční listina CSV",
+        "attendanceXlsx": "Prezenční listina XLSX",
         "exported": "Export byl stažen a vedení bylo upozorněno.",
         "prev": "Předchozí",
         "next": "Další",
@@ -3615,6 +3617,9 @@
       "confirm": "Opravdu?",
       "nothing": "Zatím nic.",
       "shownOnce": "Zkopíruj si hned, znovu se nezobrazí:",
+      "appleCert": "Certifikát Apple Wallet",
+      "appleCertUntil": "platí do {date} (zbývá {days} dní)",
+      "appleCertStates": { "off": "nenastaven", "ok": "v pořádku", "soon": "BRZY VYPRŠÍ (do 30 dní)", "expired": "VYPRŠEL", "error": "nelze přečíst" },
       "backupCheck": "Záloha",
       "backupAge": "stáří {hours} h",
       "backupStates": { "none": "žádný záznam o záloze", "ok": "v pořádku", "stale": "ZASTARALÁ (starší než 26 h)", "failed": "POSLEDNÍ BĚH SELHAL", "small": "PODEZŘELE MALÁ" },
@@ -4688,6 +4693,8 @@
     }
   },
   "memberPortal": {
+    "lostFound": "Ztráty a nálezy",
+    "suggestions": "Návrhy pro spolek",
     "fee": {
       "title": "Členský příspěvek {period}",
       "paid": "Zaplaceno",

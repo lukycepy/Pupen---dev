@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signatureHtml } from '../../lib/newsletter';
+import { buildXlsx } from '../../lib/xlsx-mini';
 
 test('OAuth callback: nepropojený Google účet skončí chybou na přihlášení bez osiřelého záznamu', async ({ request }) => {
   const res = await request.get('/auth/callback?error=server_error&error_description=Database%20error%20saving%20new%20user', { maxRedirects: 0 });
@@ -41,3 +42,10 @@ for (const width of [375, 768]) {
     }
   });
 }
+
+test('prezenční listina: export chce přihlášení; XLSX má platný obal', async ({ request }) => {
+  expect((await request.get('/api/admin/members/attendance-export?format=xlsx')).status()).toBe(401);
+  const buf = buildXlsx([['Jméno', 'Podpis'], ['=1+1', '']]);
+  expect(buf.subarray(0, 2).toString()).toBe('PK');
+  expect(buf.toString('utf8')).toContain("&apos;=1+1".replace('&apos;', "'"));
+});

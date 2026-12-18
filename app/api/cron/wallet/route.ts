@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS } from '@/lib/auth';
-import { applePassType, pushApplePass } from '@/lib/apple-wallet';
+import { notify } from '@/lib/admin-tools-server';
+import { appleCertHealth, applePassType, pushApplePass } from '@/lib/apple-wallet';
 import { cronAuthorized, recordCronRun } from '@/lib/cron';
 import { loadMemberCard, memberSerial } from '@/lib/member-card';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -46,6 +47,12 @@ export async function POST(req: Request) {
         stats.failed++;
         console.error('[cron/wallet]', e instanceof Error ? e.message : e);
       }
+    }
+    // Certifikát Apple Wallet: upozornění správcům 30 dní předem (jednou denně, při vypršení pokaždé).
+    const cert = await appleCertHealth();
+    if ((cert.state === 'soon' || cert.state === 'expired') && new Date().getUTCHours() === 6) {
+      const { data: admins } = await db.from('profiles').select('id').eq('role', 'superadmin').eq('is_active', true);
+      await notify((admins ?? []).map((a) => a.id as string), `Certifikát Apple Wallet ${cert.state === 'expired' ? 'vypršel' : `vyprší za ${cert.daysLeft} dní`} (${cert.expires})`, '/cs/admin?tab=integrations').catch(() => {});
     }
     await recordCronRun('wallet', stats.failed === 0, stats);
     return NextResponse.json({ ok: true, ...stats }, { headers: NO_STORE_HEADERS });

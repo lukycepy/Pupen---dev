@@ -175,3 +175,25 @@ export async function pushApplePass(pushToken: string): Promise<'ok' | 'gone' | 
     req.end('{}');
   });
 }
+
+export type CertHealth = { state: 'off' | 'ok' | 'soon' | 'expired' | 'error'; daysLeft: number | null; expires: string | null };
+
+/** Čistá logika: stav podle počtu dnů do expirace (upozornění 30 dní předem). */
+export function certState(daysLeft: number): CertHealth['state'] {
+  return daysLeft < 0 ? 'expired' : daysLeft <= 30 ? 'soon' : 'ok';
+}
+
+/** Expirace certifikátu Pass Type ID (openssl x509 -enddate); bez nastavení 'off'. Hodnoty certifikátu se nevracejí. */
+export async function appleCertHealth(now = Date.now()): Promise<CertHealth> {
+  const c = config();
+  if (!c) return { state: 'off', daysLeft: null, expires: null };
+  try {
+    const { stdout } = await run('openssl', ['x509', '-in', c.cert, '-noout', '-enddate'], { timeout: 8000 });
+    const at = Date.parse(stdout.replace('notAfter=', '').trim());
+    if (!Number.isFinite(at)) throw new Error('date');
+    const daysLeft = Math.floor((at - now) / 86_400_000);
+    return { state: certState(daysLeft), daysLeft, expires: new Date(at).toISOString().slice(0, 10) };
+  } catch {
+    return { state: 'error', daysLeft: null, expires: null };
+  }
+}

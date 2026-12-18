@@ -76,6 +76,25 @@ export default function MemberRegistry({ canEdit }: { canEdit: boolean }) {
     onError: (e) => showToast(errorMessage(e), 'error'),
   });
 
+  const exportAttendance = async (format: 'csv' | 'xlsx') => {
+    setExporting(true);
+    try {
+      const blob = await authFetchBlob(`/api/admin/members/attendance-export?format=${format}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prezencni-listina-${new Date().toISOString().slice(0, 10)}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      showToast(errorMessage(e), 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const exportCsv = async () => {
     setExporting(true);
     try {
@@ -109,12 +128,16 @@ export default function MemberRegistry({ canEdit }: { canEdit: boolean }) {
       title={t.title}
       hint={t.hint}
       actions={
-        canEdit ? (
-          <button type="button" className={smallButtonClass} disabled={exporting} onClick={() => void exportCsv()}>
-            <Download size={14} aria-hidden="true" />
-            {t.export}
-          </button>
-        ) : null
+        <>
+          {canEdit ? (
+            <button type="button" className={smallButtonClass} disabled={exporting} onClick={() => void exportCsv()}>
+              <Download size={14} aria-hidden="true" />
+              {t.export}
+            </button>
+          ) : null}
+          <button type="button" className={smallButtonClass} disabled={exporting} onClick={() => void exportAttendance('csv')}>{t.attendanceCsv}</button>
+          <button type="button" className={smallButtonClass} disabled={exporting} onClick={() => void exportAttendance('xlsx')}>{t.attendanceXlsx}</button>
+        </>
       }
     >
       <form

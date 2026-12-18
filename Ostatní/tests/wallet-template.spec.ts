@@ -53,3 +53,11 @@ test('.pkpass: platná struktura, SHA-1 manifest a webServiceURL', async () => {
   expect(pass.storeCard.secondaryFields.map((f: { value: string }) => f.value)).toEqual(['AKTIVNÍ – ZAPLACENO', 'Tajemník']);
   expect(execFileSync('ls', [out]).toString()).toContain('signature');
 });
+
+test('certifikát Apple Wallet: upozornění 30 dní předem', async () => {
+  const { certState } = await import('../../lib/apple-wallet');
+  expect(certState(120)).toBe('ok');
+  expect(certState(30)).toBe('soon');
+  expect(certState(0)).toBe('soon');
+  expect(certState(-1)).toBe('expired');
+});

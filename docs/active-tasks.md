@@ -55,9 +55,9 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-037** (A5) Test HTML e-mailových šablon (podpis, upozornění o mazání, absolutní URL obrázků)
 - [DONE] **NEW-038** (A6) Favicon, Open Graph a Twitter Card s oficiálním názvem
 - [DONE] **NEW-039** (A7) Sandbox: X-Robots-Tag noindex a blokující robots.txt (vypnout na ostré doméně)
-- [TODO-1] **NEW-040** (A8) Monitoring expirace Apple Wallet certifikátu ve Stavu integrací + alert 30 dní předem
-- [TODO-1] **NEW-041** (A9) Export aktivních členů CSV/XLSX pro prezenční listinu
-- [TODO-1] **NEW-042** (A10) Ztráty a nálezy a Návrhy pro spolek v /clen
+- [DONE] **NEW-040** (A8) Monitoring expirace Apple Wallet certifikátu ve Stavu integrací + alert 30 dní předem
+- [DONE] **NEW-041** (A9) Export aktivních členů CSV/XLSX pro prezenční listinu
+- [DONE] **NEW-042** (A10) Ztráty a nálezy a Návrhy pro spolek v /clen
 - [TODO-1] **NEW-043** (B11) Rate limiting citlivých endpointů
 - [TODO-1] **NEW-044** (B12) HTTP bezpečnostní hlavičky a CSP
 - [TODO-1] **NEW-045** (B13) CSRF: kontrola Origin/Referer u mutačních API
