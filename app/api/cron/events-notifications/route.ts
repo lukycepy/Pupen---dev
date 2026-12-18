@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
-import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { ADMIN_REGISTRATION_COLUMNS, type AdminRegistration } from '@/lib/registrations';
 import { loadTicketEvent, notifyPromotions, sendFeedbackMail, sendTicketMail, type TicketEvent } from '@/lib/registrations-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -25,6 +25,7 @@ const HOUR = 3600_000;
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const supabase = getServerSupabase();
   const now = Date.now();
   const result = { reminders_24h: 0, reminders_2h: 0, expired: 0, unconfirmed: 0, feedback: 0, promoted: 0, finished: 0 };

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { todayPrague } from '@/lib/calendar';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { sendMail } from '@/lib/mailer';
 import { getDictionary } from '@/lib/get-dictionary';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 /** Denně: maže stará data měření a jednou za půl roku připomene revizi funkcí (DEV-050). */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const result = { reminded: false };
   try {
     const db = getServerSupabase();

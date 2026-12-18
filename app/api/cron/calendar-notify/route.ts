@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
-import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { sendMail } from '@/lib/mailer';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 /** Přehled nových a změněných termínů pro odběratele vybraných kategorií (CAL-025, CAL-039). */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   try {
     const db = getServerSupabase();
     const settings = (await db.from('module_settings').select('visibility').eq('module_key', 'calendar').maybeSingle()).data;

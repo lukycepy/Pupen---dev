@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { QUESTION_COLUMNS, VOTING_REMINDER_HOURS, normalizeQuestion } from '@/lib/voting';
 import { sendNonVoterReminders } from '@/lib/voting-reminders';
@@ -18,6 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const supabase = getServerSupabase();
   const now = new Date();
   const result = { closed: 0, opened: 0, reminded_questions: 0, reminder_emails: 0 };

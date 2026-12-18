@@ -14,11 +14,32 @@ export function cronAuthorized(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Doba, po kterou zámek platí, když běh skončí násilně a nikdo ho neuvolní (s). */
+const LOCK_SECONDS = 240;
+
+/**
+ * Zámek proti souběžnému běhu jobu (`/api/cron/<job>`): vrací false, když stejný job už běží (volající odpoví 202 a skončí).
+ * Uvolní ho `recordCronRun` na konci běhu, jinak sám vyprší. Chyba DB job nezablokuje (fail-open).
+ */
+export async function acquireCronLock(req: Request): Promise<boolean> {
+  const job = new URL(req.url).pathname.split('/').filter(Boolean).pop() ?? '';
+  if (!job) return true;
+  try {
+    const { data, error } = await getServerSupabase().rpc('try_cron_lock', { p_job: job.slice(0, 60), p_seconds: LOCK_SECONDS });
+    if (error) throw error;
+    return data === true;
+  } catch (error) {
+    console.error(`[cron/${job}] Zámek se nepodařilo získat:`, error instanceof Error ? error.message : error);
+    return true;
+  }
+}
+
 /** Poslední běh automatizace (tabulka cron_runs, migrace 012). Chyba zápisu běh neshodí. */
 export async function recordCronRun(job: string, ok: boolean, result: Record<string, unknown>): Promise<void> {
   try {
     const { error } = await getServerSupabase().from('cron_runs').upsert({ job, ok, result, last_run_at: new Date().toISOString() }, { onConflict: 'job' });
     if (error) throw error;
+    await getServerSupabase().from('cron_locks').delete().eq('job', job);
   } catch (error) {
     console.error(`[cron/${job}] Zápis do cron_runs selhal:`, error instanceof Error ? error.message : error);
   }

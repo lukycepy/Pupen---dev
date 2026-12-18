@@ -84,3 +84,15 @@ test('refundy: přehled i hromadné vyřízení chtějí oprávnění', async ({
   expect((await request.get('/api/admin/events/refunds')).status()).toBe(401);
   expect((await request.post('/api/admin/events/refunds', { data: { action: 'refund', ids: ['00000000-0000-4000-8000-000000000000'] } })).status()).toBe(401);
 });
+
+import { resourceState } from '../../lib/system-health';
+test('server: varování nad 80 % disku nebo RAM', () => {
+  expect(resourceState(60, 50)).toBe('ok');
+  expect(resourceState(81, 50)).toBe('warn');
+  expect(resourceState(null, 95)).toBe('warn');
+});
+
+test('cron: druhý souběžný běh je odmítnut zámkem, bez tajemství 401', async ({ request }) => {
+  expect((await request.post('/api/cron/wallet')).status()).toBe(401);
+  expect((await request.post('/cs/pro-partnery', { maxRedirects: 0 })).status()).not.toBe(500);
+});

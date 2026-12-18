@@ -3,7 +3,7 @@ import { backupGalleryPhotos } from '@/lib/photo-backup';
 import { backupIssuedPdfs } from '@/lib/pdf-backup';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { todayPrague } from '@/lib/calendar';
-import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 /** Denně: 30 dní před koncem platnosti upozorní zodpovědnou osobu (DOC-023, DOC-045). */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const result = { reminded: 0 };
   try {
     const db = getServerSupabase();

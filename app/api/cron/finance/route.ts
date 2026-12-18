@@ -2,7 +2,7 @@ import { ImapFlow } from 'imapflow';
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { addDays, todayPrague } from '@/lib/calendar';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { money, parseBankEmail, type BankRow } from '@/lib/finance';
 import { importRows, loadFinConfig, mailFinance } from '@/lib/finance-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -61,6 +61,7 @@ async function syncImap(): Promise<number> {
 /** Denně (FIN-004/005/014/015/032): stažení pohybů a upomínky splatnosti. */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const result: Record<string, number | string> = { fio: 0, imap: 0, reminders: 0, payables: 0, recurring: 0 };
   let failed = false;
   // Výpadek banky nesmí zastavit upomínky.

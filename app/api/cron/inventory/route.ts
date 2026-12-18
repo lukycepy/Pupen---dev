@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { notify } from '@/lib/admin-tools-server';
-import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { loadLoans, mailLoan, type MailKind } from '@/lib/inventory-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -13,6 +13,7 @@ const DAY = 86_400_000;
 /** Každou hodinu: připomínka vyzvednutí den předem (INV-039) a vrácení den předem a po termínu (INV-011). */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const result = { pickup: 0, returnSoon: 0, overdue: 0, lowStock: 0 };
   try {
     const now = Date.now();

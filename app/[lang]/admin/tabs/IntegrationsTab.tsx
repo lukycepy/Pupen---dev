@@ -23,6 +23,7 @@ type Data = {
   deliveries: { id: string; event: string; attempts: number; done_at: string | null; error: string; created_at: string }[];
   posts: { id: string; title: string; canva_url: string }[];
   status: { key: string; ok: boolean }[];
+  system: { diskUsedPct: number | null; ramUsedPct: number; state: 'ok' | 'warn' };
   appleCert: { state: 'off' | 'ok' | 'soon' | 'expired' | 'error'; daysLeft: number | null; expires: string | null };
   backup: { state: 'none' | 'ok' | 'stale' | 'failed' | 'small'; ageHours: number | null; sizeBytes: number | null };
 };
@@ -65,6 +66,7 @@ export default function IntegrationsTab({ canEdit }: { canEdit: boolean }) {
         <div className="flex flex-wrap gap-2">
           {d.status.map((s) => <StatusPill key={s.key} tone={s.ok ? 'green' : 'neutral'}>{(t.services as Record<string, string>)[s.key]}: {s.ok ? t.set : t.unset}</StatusPill>)}
         </div>
+        <p role={d.system.state === 'warn' ? 'alert' : undefined} className="text-sm font-bold text-black dark:text-white">{t.system}: {fmt(t.systemValue, { disk: d.system.diskUsedPct === null ? '?' : String(d.system.diskUsedPct), ram: String(d.system.ramUsedPct) })}{d.system.state === 'warn' ? ` · ${t.systemWarn}` : ''}</p>
         <p role={d.appleCert.state === 'soon' || d.appleCert.state === 'expired' || d.appleCert.state === 'error' ? 'alert' : undefined} className="text-sm font-bold text-black dark:text-white">{t.appleCert}: {(t.appleCertStates as Record<string, string>)[d.appleCert.state]}{d.appleCert.expires ? ` · ${fmt(t.appleCertUntil, { date: d.appleCert.expires, days: String(d.appleCert.daysLeft) })}` : ''}</p>
         <p role={d.backup.state === 'ok' || d.backup.state === 'none' ? undefined : 'alert'} className="text-sm font-bold text-black dark:text-white">{t.backupCheck}: {(t.backupStates as Record<string, string>)[d.backup.state]}{d.backup.ageHours !== null ? ` · ${fmt(t.backupAge, { hours: String(d.backup.ageHours) })}` : ''}{d.backup.sizeBytes !== null ? ` · ${Math.max(1, Math.round(d.backup.sizeBytes / 1024))} kB` : ''}</p>
         <p className="flex gap-3 text-sm font-bold text-black underline dark:text-white"><Link href={`/${lang}/stav`}>{t.statusPage}</Link><Link href={`/${lang}/videa`}>{t.videosPage}</Link></p>

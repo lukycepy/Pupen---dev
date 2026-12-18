@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS } from '@/lib/auth';
 import { notify } from '@/lib/admin-tools-server';
 import { appleCertHealth, applePassType, pushApplePass } from '@/lib/apple-wallet';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { loadMemberCard, memberSerial } from '@/lib/member-card';
 import { getServerSupabase } from '@/lib/supabase-server';
 import { getPublicBaseUrl } from '@/lib/public-base-url';
@@ -18,6 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const db = getServerSupabase();
   const cfg = await loadWalletConfig();
   const stats = { processed: 0, google: 0, apple: 0, failed: 0 };

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS } from '@/lib/auth';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { runLifecycle } from '@/lib/member-lifecycle-server';
 
 export const runtime = 'nodejs';
@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const dryRun = new URL(req.url).searchParams.get('dry_run') === '1';
   try {
     const result = await runLifecycle(dryRun);

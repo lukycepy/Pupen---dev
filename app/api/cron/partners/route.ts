@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
 import { addDays, todayPrague } from '@/lib/calendar';
-import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
@@ -20,6 +20,7 @@ type Line = { owner: string | null; text: string };
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const supabase = getServerSupabase();
   const today = todayPrague();
   const result = { followups: 0, contracts: 0, emails: 0 };

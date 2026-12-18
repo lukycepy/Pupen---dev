@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
 import { API_SCOPES, WEBHOOK_EVENTS, WEBHOOK_KINDS, parseCnbRates } from '@/lib/integrations';
+import { readSystemHealth } from '@/lib/system-health';
 import { appleCertHealth } from '@/lib/apple-wallet';
 import { checkBackup } from '@/lib/backup-check';
 import { INTEGRATIONS_KEY, integrationStatus, loadIntegrations, newApiKey } from '@/lib/integrations-server';
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       db.from('pr_posts').select('id, title, canva_url').order('created_at', { ascending: false }).limit(50),
     ]);
     return NextResponse.json(
-      { config, keys: keys.data ?? [], hooks: hooks.data ?? [], deliveries: deliveries.data ?? [], posts: posts.data ?? [], status: integrationStatus(), backup: await checkBackup(), appleCert: await appleCertHealth() },
+      { config, keys: keys.data ?? [], hooks: hooks.data ?? [], deliveries: deliveries.data ?? [], posts: posts.data ?? [], status: integrationStatus(), backup: await checkBackup(), appleCert: await appleCertHealth(), system: await readSystemHealth() },
       { headers: NO_STORE_HEADERS },
     );
   } catch (error) {

@@ -65,6 +65,10 @@ const nextConfig = {
       ...configuredImageHosts,
     ],
   },
+  async redirects() {
+    return [{ source: '/:lang(cs|en)/pro-partnery', destination: '/:lang/partneri#spoluprace', permanent: false }];
+  },
+
   async headers() {
     const csp = [
       "base-uri 'self'",

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (!parsed.success) return jsonError('invalid_input', 400);
     const { ids, status, member_position } = parsed.data;
     const supabase = getServerSupabase();
-    const { data: rows, error } = await supabase.from('profiles').select('id, is_member, membership_status, member_position, member_since').in('id', ids);
+    const { data: rows, error } = await supabase.from('profiles').select('id, role, is_member, membership_status, member_position, member_since').in('id', ids);
     if (error) throw error;
     let changed = 0;
     for (const r of rows ?? []) {
@@ -44,6 +44,8 @@ export async function POST(req: Request) {
         member_position: nextPosition,
         member_since: isMember ? (r.member_since as string | null) ?? new Date().toISOString().slice(0, 10) : (r.member_since as string | null),
         ...(status && status !== 'paused' ? { paused_until: null } : {}),
+        // Alumni nemá práva výboru: správcovská role a oprávnění modulů se odeberou (superadmin se nemění).
+        ...(nextStatus === 'alumni' && (r.role === 'admin' || r.role === 'moderator') ? { role: 'member', module_permissions: {} } : {}),
       };
       const { error: updateError } = await supabase.from('profiles').update(update).eq('id', r.id);
       if (updateError) throw updateError;

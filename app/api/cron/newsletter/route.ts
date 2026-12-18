@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { todayPrague } from '@/lib/calendar';
-import { cronAuthorized, recordCronRun } from '@/lib/cron';
+import { acquireCronLock, cronAuthorized, recordCronRun } from '@/lib/cron';
 import { fmt } from '@/lib/format';
 import { getDictionary } from '@/lib/get-dictionary';
 import { sendMail } from '@/lib/mailer';
@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
+  if (!(await acquireCronLock(req))) return new Response(JSON.stringify({ skipped: 'locked' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   const db = getServerSupabase();
   const result = { sent: 0, failed: 0, welcome: 0, inbox: 0, bounced: 0, inactive: 0, digest: 0 };
   try {
