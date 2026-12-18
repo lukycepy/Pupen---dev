@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Notice from '@/app/components/ui/Notice';
 import { inputClass, labelClass, smallButtonClass } from '@/app/components/ui/formStyles';
+import { fmt } from '@/lib/format';
 import { useDictionary, useLang } from '@/app/context/DictionaryContext';
 import { useToast } from '@/app/context/ToastContext';
 import { authFetch } from '@/lib/auth-fetch';
@@ -21,6 +22,7 @@ type Data = {
   deliveries: { id: string; event: string; attempts: number; done_at: string | null; error: string; created_at: string }[];
   posts: { id: string; title: string; canva_url: string }[];
   status: { key: string; ok: boolean }[];
+  backup: { state: 'none' | 'ok' | 'stale' | 'failed' | 'small'; ageHours: number | null; sizeBytes: number | null };
 };
 
 const box = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black p-3 text-sm font-medium text-black dark:border-white dark:text-white';
@@ -61,6 +63,7 @@ export default function IntegrationsTab({ canEdit }: { canEdit: boolean }) {
         <div className="flex flex-wrap gap-2">
           {d.status.map((s) => <StatusPill key={s.key} tone={s.ok ? 'green' : 'neutral'}>{(t.services as Record<string, string>)[s.key]}: {s.ok ? t.set : t.unset}</StatusPill>)}
         </div>
+        <p role={d.backup.state === 'ok' || d.backup.state === 'none' ? undefined : 'alert'} className="text-sm font-bold text-black dark:text-white">{t.backupCheck}: {(t.backupStates as Record<string, string>)[d.backup.state]}{d.backup.ageHours !== null ? ` · ${fmt(t.backupAge, { hours: String(d.backup.ageHours) })}` : ''}{d.backup.sizeBytes !== null ? ` · ${Math.max(1, Math.round(d.backup.sizeBytes / 1024))} kB` : ''}</p>
         <p className="flex gap-3 text-sm font-bold text-black underline dark:text-white"><Link href={`/${lang}/stav`}>{t.statusPage}</Link><Link href={`/${lang}/videa`}>{t.videosPage}</Link></p>
       </EditorCard>
 
