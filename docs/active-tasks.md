@@ -116,8 +116,8 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-098** (G66) QR generátor vstupenek: podepsaný token, QR v `/clen`, v e-mailu a hromadný export/testovací vstupenka v adminu (ověřit stávající `ticket_token` a `/vstupenka/[token]`)
 - [DONE] **NEW-099** (G67) Čtečka QR pro odbavení u vstupu: ověření na backendu, POUŽITO s časem a jménem, alert „JIŽ ODBAVENO v HH:MM“, zvuk/vibrace, počítadlo X / Y (ověřit stávající `/admin/check-in/[eventId]`)
 - [DONE] **NEW-100** Android aplikace „Pupen“ v samostatné složce `/opt/pupen-android` (Capacitor, `org.pupen.app`, 5 záložek, offline členská karta, README s postupem na podepsané APK); mimo repozitář webu.
-- [TODO-1] **NEW-101** (H68) Předání vstupenky v `/clen` s jednorázovým odkazem (48 h), zneplatněním starého a novým QR, možností zrušit převod (ověřit stávající `/api/public/tickets/[token]/transfer`)
-- [TODO-1] **NEW-102** (H69) Žádost o storno/refund vstupenky z profilu podle podmínek akce, stav `ČEKÁ NA REFUND`, upozornění adminům
+- [DONE] **NEW-101** (H68) Předání vstupenky v `/clen` s jednorázovým odkazem (48 h), zneplatněním starého a novým QR, možností zrušit převod (ověřit stávající `/api/public/tickets/[token]/transfer`)
+- [DONE] **NEW-102** (H69) Žádost o storno/refund vstupenky z profilu podle podmínek akce, stav `ČEKÁ NA REFUND`, upozornění adminům
 - [DONE] **NEW-103** (H70) Admin přehled refundů: schválit a vrátit (částečně i hromadně při zrušení akce), zamítnout s důvodem
 - [DONE] **NEW-104** (H71) Audit log a potvrzovací e-maily pro převody, storna a refundy obou stranám
 

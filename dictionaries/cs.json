@@ -4554,7 +4554,7 @@
     "onlineTitle": "Online připojení",
     "onlineHint": "Odkaz je jen pro registrované účastníky, nesdílejte ho dál.",
     "onlineOpen": "Připojit se online",
-    "refundAmount": "Podle storno podmínek vám bude vráceno {amount}. Vratku vyřídí organizátoři.",
+    "refundAmount": "ČEKÁ NA REFUND. Podle storno podmínek vám bude vráceno {amount}. Vratku vyřídí organizátoři.",
     "refundNone": "Podle storno podmínek akce se při zrušení v tomto termínu platba nevrací.",
     "feedback": {
       "title": "Jak se vám akce líbila?",
@@ -4568,6 +4568,7 @@
       "thanks": "Děkujeme za zpětnou vazbu!",
       "error": "Odeslání se nepodařilo, zkuste to prosím znovu."
     },
+    "transferLink": {"title": "Předat vstupenku odkazem", "hint": "Vytvoříte jednorázový odkaz platný 48 hodin. Kdo ho otevře a zadá své údaje, vstupenku převezme; váš odkaz a QR kód přestanou platit. Dokud není převzata, můžete převod zrušit.", "create": "Vytvořit odkaz", "renew": "Vytvořit nový odkaz", "copy": "Kopírovat", "cancel": "Zrušit převod", "pending": "Převod čeká na přijetí. Z bezpečnostních důvodů se odkaz zobrazí jen při vytvoření; pro nový klikněte na Vytvořit nový odkaz.", "validUntil": "Platí do", "error": "Akci se nepodařilo provést.", "metaTitle": "Převzetí vstupenky", "acceptTitle": "Převzít vstupenku", "acceptIntro": "Někdo vám předává vstupenku na akci {title} ({when}). Zadejte své jméno a e-mail, nová vstupenka s QR kódem vám přijde e-mailem.", "name": "Jméno a příjmení", "email": "E-mail", "agree": "Beru na vědomí zpracování osobních údajů pro účely akce.", "accept": "Převzít vstupenku", "accepted": "Hotovo, vstupenku jsme poslali na váš e-mail.", "acceptError": "Odkaz už neplatí nebo vstupenku nelze převést."},
     "transfer": {
       "title": "Předat vstupenku někomu jinému",
       "hint": "Nový držitel dostane e-mailem vlastní odkaz a tento přestane platit. Platby a vratky si vyrovnáte mezi sebou.",

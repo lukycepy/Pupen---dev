@@ -4554,7 +4554,7 @@
     "onlineTitle": "Online access",
     "onlineHint": "This link is for registered attendees only, please do not share it.",
     "onlineOpen": "Join online",
-    "refundAmount": "Under the cancellation terms you will be refunded {amount}. The organisers will process it.",
+    "refundAmount": "REFUND PENDING. Under the cancellation terms you will be refunded {amount}. The organisers will process it.",
     "refundNone": "Under the event cancellation terms, no refund is due for a cancellation at this time.",
     "feedback": {
       "title": "How did you like the event?",
@@ -4568,6 +4568,7 @@
       "thanks": "Thank you for your feedback!",
       "error": "Sending failed, please try again."
     },
+    "transferLink": {"title": "Hand over the ticket via a link", "hint": "You create a one-time link valid for 48 hours. Whoever opens it and enters their details takes over the ticket; your link and QR code stop working. You can cancel the transfer until it is accepted.", "create": "Create link", "renew": "Create a new link", "copy": "Copy", "cancel": "Cancel transfer", "pending": "The transfer is waiting to be accepted. For security the link is shown only when created; click Create a new link for another one.", "validUntil": "Valid until", "error": "The action could not be completed.", "metaTitle": "Accept ticket", "acceptTitle": "Accept a ticket", "acceptIntro": "Someone is handing you a ticket for {title} ({when}). Enter your name and e-mail; the new ticket with a QR code will be sent to you.", "name": "Full name", "email": "E-mail", "agree": "I acknowledge the processing of my personal data for the event.", "accept": "Accept ticket", "accepted": "Done, we sent the ticket to your e-mail.", "acceptError": "The link is no longer valid or the ticket cannot be transferred."},
     "transfer": {
       "title": "Transfer the ticket to someone else",
       "hint": "The new holder gets their own link by e-mail and this one stops working. Settle any payment between yourselves.",

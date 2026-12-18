@@ -113,3 +113,10 @@ test('SSRF: soukromé adresy jsou zakázané, logo z URL chce přihlášení', a
   expect(isPrivateAddress('93.184.216.34')).toBe(false);
   expect((await request.post('/api/admin/partners/logo-from-url', { data: { url: 'https://example.com' } })).status()).toBe(401);
 });
+
+test('převod vstupenky odkazem: neplatný kód a bez tokenu', async ({ request }) => {
+  const code = 'a'.repeat(43);
+  expect([404]).toContain((await request.post(`/api/public/transfers/${code}/accept`, { data: { full_name: 'Test Test', email: 'a@b.cz', agreed: true } })).status());
+  expect([404]).toContain((await request.post(`/api/public/tickets/${code}/transfer-link`, { data: {} })).status());
+  expect([307, 404]).toContain((await request.get(`/cs/vstupenka/prevod/${code}`, { maxRedirects: 0 })).status());
+});

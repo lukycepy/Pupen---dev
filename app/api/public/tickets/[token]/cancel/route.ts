@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError, logSystemAction } from '@/lib/auth';
+import { notify } from '@/lib/admin-tools-server';
 import { getClientIp } from '@/lib/client-ip';
 import { getModuleAccess } from '@/lib/public-content';
 import { rateLimit } from '@/lib/rate-limit';
@@ -51,6 +52,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
     const promoted = await notifyPromotions(ticket.event.id);
     await sendTicketMail('cancelled', data, ticket.event);
+    // Admini a superadmini dostanou upozornění (zvoneček, případně e-mail), že čeká vratka.
+    if (Number(data.refund_due_czk) > 0) {
+      const { data: admins } = await supabase.from('profiles').select('id').in('role', ['admin', 'superadmin']).eq('is_active', true).limit(50);
+      await notify((admins ?? []).map((a) => a.id as string), `Čeká na refund: ${Number(data.refund_due_czk)} Kč (${ticket.event.title_cs})`, '/cs/admin?tab=events').catch(() => {});
+    }
     await logSystemAction({
       action: 'event_registration.self_cancelled',
       targetType: 'event',

@@ -26,6 +26,8 @@ import CancelTicketButton from './CancelTicketButton';
 import ConfirmSeatButton from './ConfirmSeatButton';
 import FeedbackForm from './FeedbackForm';
 import TransferForm from './TransferForm';
+import TransferLink from './TransferLink';
+import { pendingTransfer } from '@/lib/ticket-transfer-server';
 import BlockSignups from './BlockSignups';
 import { loadBlocksWithCounts } from '@/lib/event-program-server';
 import { DEFAULT_EXTRAS, canCertificate, canTransfer } from '@/lib/event-extras';
@@ -292,6 +294,7 @@ export default async function TicketPage({ params }: Props) {
           </Link>
         ) : null}
 
+        {canTransfer(ticket, extras) ? <TransferLink token={ticket.ticket_token} pendingUntil={(await pendingTransfer(ticket.id).catch(() => null))?.expiresAt ?? null} /> : null}
         {canTransfer(ticket, extras) ? <TransferForm token={ticket.ticket_token} /> : null}
 
         <p className="text-center text-xs font-medium text-stone-500 dark:text-stone-400">{t.keepPrivate}</p>
