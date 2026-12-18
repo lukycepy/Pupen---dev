@@ -23,6 +23,9 @@ function account(): { issuer: string; email: string; key: string } | null {
   return email && key ? { issuer, email, key } : null;
 }
 
+/** Je Google Wallet nastavený (Issuer ID + service account)? Jen pro stavovou stránku. */
+export const googleWalletEnabled = () => account() !== null;
+
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 export function walletLink(pass: { kind: 'ticket' | 'member'; id: string; title: string; subtitle: string; barcode: string; info?: string }, origin: string): string | null {

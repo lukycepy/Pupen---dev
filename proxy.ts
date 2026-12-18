@@ -219,6 +219,13 @@ function skipsWhitelist(req: NextRequest): boolean {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Samostatná stavová stránka na subdoméně status.*: bez locale přesměrování a bez hlavní navigace.
+  if (req.nextUrl.hostname.startsWith('status.') && !pathname.startsWith('/api/') && !pathname.startsWith('/_next') && !/\.[^/]+$/.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/status-site';
+    return NextResponse.rewrite(url);
+  }
+
   if (pathname !== '/api/health' && isSandboxDeployment(req) && !skipsWhitelist(req)) {
     const ip = getClientIp(req.headers);
     if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);

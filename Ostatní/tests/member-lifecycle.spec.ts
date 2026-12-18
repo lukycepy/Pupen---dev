@@ -13,3 +13,12 @@ test('správa životního cyklu účtu chce přihlášení', async ({ request })
 test('stav členského příspěvku chce přihlášení', async ({ request }) => {
   expect((await request.get('/api/members/fee')).status()).toBe(401);
 });
+
+test('stavová stránka a /api/status jsou veřejné', async ({ request }) => {
+  expect((await request.get('/cs/stav')).status()).toBe(200);
+  expect((await request.get('/en/stav')).status()).toBe(200);
+  const api = await request.get('/api/status');
+  expect([200, 503]).toContain(api.status());
+  const body = await api.json();
+  expect(body.services.map((s: { key: string }) => s.key)).toEqual(['web', 'api', 'database', 'mail', 'shop', 'wallet']);
+});

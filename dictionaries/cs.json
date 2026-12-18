@@ -5930,6 +5930,12 @@
       "mailText": "Tvůj kód: {code}\nPlatí 15 minut. Pokud jsi o ověření nežádal(a), zprávu ignoruj."
     },
     "status": {
+      "subtitle": "Aktuální stav klíčových služeb.",
+      "allOk": "Všechny služby fungují.",
+      "someDown": "Některé služby mají výpadek.",
+      "updated": "Zkontrolováno {time}",
+      "off": "nenastaveno",
+      "services": { "web": "Web", "api": "API a přihlášení", "database": "Databáze", "mail": "E-mail (mail.pupen.org)", "shop": "E-shop", "wallet": "Apple / Google Wallet" },
       "title": "Stav služeb",
       "web": "Web",
       "database": "Databáze",
