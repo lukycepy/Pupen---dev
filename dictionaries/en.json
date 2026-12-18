@@ -3366,6 +3366,9 @@
         "b_href": "Link B"
       },
       "pushFields": {
+        "interest": "Send to",
+        "everyone": "All subscribers",
+        "interests": { "party": "Interest: parties and social events", "lecture": "Interest: expert talks", "charity": "Interest: charity", "volunteer": "Interest: volunteering" },
         "title": "Title",
         "body": "Text (no personal data)",
         "url": "Site path (starts with /)"
@@ -4647,6 +4650,9 @@
         "linkedin": "LinkedIn",
         "web": "Website"
       },
+      "interests": "Interests for event notifications",
+      "interestsHint": "We send Web Push only about events in the areas you pick. Nothing is selected by default.",
+      "interestNames": { "party": "Parties and social events", "lecture": "Expert talks", "charity": "Charity", "volunteer": "Volunteering and help" },
       "notifications": "E-mail notifications",
       "notificationsHint": "Everything is off by default. Turn on only what you want to receive.",
       "notifyNames": {

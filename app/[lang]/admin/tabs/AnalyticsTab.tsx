@@ -139,7 +139,7 @@ export default function AnalyticsTab({ canEdit }: { canEdit: boolean }) {
           <EditorCard title={t.push}>
             {d.push ? null : <p className={box}>{t.pushMissing}</p>}
             {canEdit && d.push ? (
-              <FinForm busy={busy} submit={t.pushSend} initial={{ title: '', body: '', url: '' }} fields={[{ key: 'title', label: t.pushFields.title }, { key: 'body', label: t.pushFields.body }, { key: 'url', label: t.pushFields.url }]} onSubmit={(v, reset) => { if (window.confirm(t.pushConfirm)) { post({ action: 'push', ...v }); reset(); } }} />
+              <FinForm busy={busy} submit={t.pushSend} initial={{ title: '', body: '', url: '', interest: null }} fields={[{ key: 'interest', label: t.pushFields.interest, type: 'select', options: [{ value: '', label: t.pushFields.everyone }, ...(['party', 'lecture', 'charity', 'volunteer'] as const).map((k) => ({ value: k, label: t.pushFields.interests[k] }))] }, { key: 'title', label: t.pushFields.title }, { key: 'body', label: t.pushFields.body }, { key: 'url', label: t.pushFields.url }]} onSubmit={(v, reset) => { if (window.confirm(t.pushConfirm)) { post({ action: 'push', ...v }); reset(); } }} />
             ) : null}
           </EditorCard>
           <EditorCard title={t.share}>

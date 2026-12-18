@@ -7,10 +7,10 @@ import { checkboxClass, inputClass, labelClass, primaryButtonClass } from '@/app
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { MEMBER_PHONE_RE } from '@/lib/members';
-import { NOTIFY_KEYS, SOCIAL_KEYS, type NotifyPrefs, type Socials } from '@/lib/profile-prefs';
+import { INTEREST_KEYS, NOTIFY_KEYS, SOCIAL_KEYS, type InterestKey, type NotifyPrefs, type Socials } from '@/lib/profile-prefs';
 import { isRealName } from '@/lib/real-name';
 
-type Prefs = { full_name: string; nickname: string; phone: string; bio: string; socials: Socials; preferred_lang: 'cs' | 'en'; notify: NotifyPrefs };
+type Prefs = { full_name: string; nickname: string; phone: string; bio: string; socials: Socials; preferred_lang: 'cs' | 'en'; notify: NotifyPrefs; interests: InterestKey[] };
 const ICONS = { instagram: Instagram, facebook: Facebook, linkedin: Linkedin, web: Globe } as const;
 
 /** Nastavení profilu: skutečné jméno, přezdívka, telefon, bio, sociální sítě, jazyk a e-mailová upozornění. */
@@ -81,6 +81,16 @@ export default function PreferencesCard() {
           <label key={k} className="flex items-center gap-2 text-sm font-medium text-black dark:text-white">
             <input type="checkbox" className={checkboxClass} checked={data.notify[k]} onChange={(e) => set('notify', { ...data.notify, [k]: e.target.checked })} />
             {t.notifyNames[k]}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className={labelClass}>{t.interests}</legend>
+        <p className="text-xs font-medium text-black/70 dark:text-white/70">{t.interestsHint}</p>
+        {INTEREST_KEYS.map((k) => (
+          <label key={k} className="flex items-center gap-2 text-sm font-medium text-black dark:text-white">
+            <input type="checkbox" className={checkboxClass} checked={data.interests.includes(k)} onChange={(e) => set('interests', e.target.checked ? [...data.interests, k] : data.interests.filter((x) => x !== k))} />
+            {t.interestNames[k]}
           </label>
         ))}
       </fieldset>

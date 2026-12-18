@@ -74,7 +74,7 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('share'), enabled: z.boolean() }).strict(),
   z.object({ action: z.literal('debug'), enabled: z.boolean() }).strict(),
   z.object({ action: z.literal('error_clear'), signature: z.string().max(64) }).strict(),
-  z.object({ action: z.literal('push'), title: text(120).min(1), body: text(300), url: z.union([z.literal(''), z.string().max(200).regex(/^\/(?!\/)/)]) }).strict(),
+  z.object({ action: z.literal('push'), interest: z.enum(['party', 'lecture', 'charity', 'volunteer']).nullable().optional(), title: text(120).min(1), body: text(300), url: z.union([z.literal(''), z.string().max(200).regex(/^\/(?!\/)/)]) }).strict(),
 ]);
 
 export async function POST(req: Request) {
@@ -121,7 +121,17 @@ export async function POST(req: Request) {
         // Urgentní oznámení (DEV-007, COM-025): všem, kdo si je v portálu zapnuli.
         if (!pushConfigured()) return jsonError('not_configured', 409);
         ok(await db.from('push_messages').insert({ title: body.title, body: body.body, url: body.url }));
-        const subs = ok(await db.from('push_subscriptions').select('endpoint').limit(2000)).data ?? [];
+        // Cílení podle zájmu člena (nevybráno = všichni odběratelé).
+        let subsQuery = db.from('push_subscriptions').select('endpoint').limit(2000);
+        if (body.interest) {
+          const ids = (ok(await db.from('profiles').select('id').contains('interests', [body.interest]).eq('is_active', true).limit(5000)).data ?? []).map((p) => p.id as string);
+          if (!ids.length) {
+            result = { ok: true, count: 0 };
+            break;
+          }
+          subsQuery = subsQuery.in('user_id', ids);
+        }
+        const subs = ok(await subsQuery).data ?? [];
         let sent = 0;
         await inBatches(subs, 20, 200, async (s) => {
           const state = await sendPush(s.endpoint as string);
@@ -132,7 +142,7 @@ export async function POST(req: Request) {
         break;
       }
     }
-    await logAdminAction(ctx, { action: `analytics.${body.action}`, targetType: 'analytics', targetId: ('id' in body && body.id) || 'analytics' });
+    await logAdminAction(ctx, { action: `analytics.${body.action}`, targetType: 'analytics', targetId: ('id' in body && body.id) || 'analytics', ...(body.action === 'push' ? { newValue: { interest: body.interest ?? 'all' } } : {}) });
     return NextResponse.json(result, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/analytics');

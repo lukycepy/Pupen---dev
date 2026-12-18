@@ -3366,6 +3366,9 @@
         "b_href": "Odkaz B"
       },
       "pushFields": {
+        "interest": "Komu poslat",
+        "everyone": "Všem odběratelům",
+        "interests": { "party": "Zájem: párty a společenské akce", "lecture": "Zájem: odborné přednášky", "charity": "Zájem: charita", "volunteer": "Zájem: brigády a výpomoc" },
         "title": "Nadpis",
         "body": "Text (bez osobních údajů)",
         "url": "Odkaz na webu (začíná /)"
@@ -4647,6 +4650,9 @@
         "linkedin": "LinkedIn",
         "web": "Web"
       },
+      "interests": "Zájmy pro oznámení o akcích",
+      "interestsHint": "Pošleme ti Web Push jen o akcích z vybraných oblastí. Výchozí stav je nic nevybráno.",
+      "interestNames": { "party": "Párty a společenské akce", "lecture": "Odborné přednášky", "charity": "Charita", "volunteer": "Brigády a výpomoc" },
       "notifications": "E-mailová upozornění",
       "notificationsHint": "Výchozí stav je vypnuto. Zapni jen to, co chceš dostávat.",
       "notifyNames": {

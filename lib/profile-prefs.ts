@@ -19,3 +19,12 @@ export function normalizeNotify(value: unknown): NotifyPrefs {
   const o = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   return Object.fromEntries(NOTIFY_KEYS.map((k) => [k, o[k] === true])) as NotifyPrefs;
 }
+
+/** Zájmové kategorie pro cílená Web Push oznámení (výchozí žádná). */
+export const INTEREST_KEYS = ['party', 'lecture', 'charity', 'volunteer'] as const;
+export type InterestKey = (typeof INTEREST_KEYS)[number];
+
+export function normalizeInterests(value: unknown): InterestKey[] {
+  const list = Array.isArray(value) ? value : [];
+  return INTEREST_KEYS.filter((k) => list.includes(k));
+}
