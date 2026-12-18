@@ -32,6 +32,7 @@ import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { useDraftAutosave } from './useDraftAutosave';
+import RefundsPanel from './RefundsPanel';
 import { useAuth } from '@/app/context/AuthContext';
 import { useEditLock } from './useEditLock';
 import EventAttendancePanel from './EventAttendance';
@@ -91,6 +92,7 @@ export default function EventsTab() {
       />
       {trash ? <TrashHint /> : null}
       {trash ? <TrashList items={items} canEdit={canEdit} /> : <EventList items={items} onEdit={setEditing} />}
+      {trash ? null : <RefundsPanel canEdit={canEdit} />}
       {trash ? null : <EventAttendancePanel />}
     </div>
   );

@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { requireUser, type AuthContext } from '@/lib/auth';
 import { mailTemplate } from '@/lib/admin-tools-server';
 import { formatDate, pick, type Lang } from '@/lib/content';
@@ -182,8 +183,11 @@ export async function sendTicketMail(kind: TicketMailKind, reg: MailRegistration
   lines.push('', t.privacy, '', t.signature);
 
   try {
-    const attachments = kind === 'paid' ? await paymentReceipt(reg, title, lang).catch(() => undefined) : undefined;
-    await sendMail({ to: [reg.email], allowDirect: true, retry: true, attachments, subject: fmt(custom.subject ?? t.subject[kind], { title }), text: lines.join('\n') });
+    const receipt = kind === 'paid' ? await paymentReceipt(reg, title, lang).catch(() => undefined) : undefined;
+    // QR vstupenky jako příloha (potvrzená vstupenka): jde ukázat z telefonu i bez otevření webu; obsahuje jen odkaz na vstupenku.
+    const qr = reg.status === 'confirmed' && kind !== 'cancelled' && kind !== 'expired' ? await QRCode.toBuffer(link, { width: 480, margin: 2, errorCorrectionLevel: 'M' }).catch(() => null) : null;
+    const attachments = [...(receipt ?? []), ...(qr ? [{ filename: 'vstupenka-qr.png', content: qr, contentType: 'image/png' }] : [])];
+    await sendMail({ to: [reg.email], allowDirect: true, retry: true, attachments: attachments.length ? attachments : undefined, subject: fmt(custom.subject ?? t.subject[kind], { title }), text: lines.join('\n') });
     return true;
   } catch (error) {
     console.error(`[registrations] E-mail (${kind}) se nepodařilo odeslat:`, error instanceof Error ? error.message : error);

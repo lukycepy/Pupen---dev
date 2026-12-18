@@ -3559,6 +3559,7 @@
       },
       "duplicate": "possible duplicate"
     },
+    "refunds": {"title": "Pending refunds ({count})", "hint": "Cancelled paid tickets with a refund due. Mark them refunded once the money is sent.", "select": "Select: {name}", "refund": "Mark as refunded", "reject": "Reject with reason", "reasonPrompt": "Reason for rejecting the refund:", "confirmRefund": "Mark {count} refunds ({total} CZK) as refunded?", "done": "Processed: {count}"},
     "wallet": {
       "title": "Member card in Wallet",
       "hint": "Card template for Google Wallet, Apple Wallet and the .pkpass file. After saving, changes reach every card already added.",

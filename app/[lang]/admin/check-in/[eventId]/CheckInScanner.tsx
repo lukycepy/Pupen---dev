@@ -40,6 +40,28 @@ const SAME_CODE_COOLDOWN_MS = 4000;
  * (nativní BarcodeDetector, jinak knihovna jsQR), nic se neodesílá službám třetích stran (CUST-005).
  * Zelená = platný vstup, oranžová = už odbaveno, červená = neplatná / nezaplacená vstupenka.
  */
+/** Zvukové potvrzení u vstupu: krátké pípnutí pro OK, dvě nižší pro zamítnuto / již odbaveno. Bez zvuku (blokace prohlížeče) nic nedělá. */
+function beep(ok: boolean) {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const tones = ok ? [880] : [330, 330];
+    tones.forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.value = 0.08;
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.2);
+      o.stop(ctx.currentTime + i * 0.2 + 0.12);
+    });
+    window.setTimeout(() => void ctx.close(), 800);
+  } catch {
+    /* zvuk je jen doplněk */
+  }
+}
+
 export default function CheckInScanner({ eventId, title, startsAt, customFields, canEdit }: { eventId: string; title: string; startsAt: string; customFields: CustomField[]; canEdit: boolean }) {
   const dict = useDictionary();
   const lang = useLang();
@@ -135,6 +157,7 @@ export default function CheckInScanner({ eventId, title, startsAt, customFields,
       persist(res.store);
       setFeedback({ result: res.result, registration: res.row ? { ...res.row, email: '', payment_status: '' } : null, offline: true });
       setCounts({ confirmed: res.store.rows.filter((r) => r.status === 'confirmed').length, checked_in: res.store.rows.filter((r) => r.checked_in_at).length });
+      beep(res.result === 'ok');
       if ('vibrate' in navigator) navigator.vibrate(res.result === 'ok' ? 80 : [60, 60, 60]);
       return true;
     },
@@ -155,6 +178,7 @@ export default function CheckInScanner({ eventId, title, startsAt, customFields,
         const res = await authFetch<CheckInResponse>(`/api/admin/events/${eventId}/check-in`, { method: 'POST', body: JSON.stringify(body) });
         setFeedback({ result: res.result, registration: res.registration });
         setCounts(res.counts);
+        beep(res.result === 'ok');
         if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(res.result === 'ok' ? 80 : [60, 60, 60]);
         void queryClient.invalidateQueries({ queryKey: listKey });
       } catch (error) {

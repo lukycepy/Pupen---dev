@@ -79,3 +79,8 @@ test('citlivé cesty vrací 404 bez přesměrování', async ({ request }) => {
     expect(res.status(), p).toBe(404);
   }
 });
+
+test('refundy: přehled i hromadné vyřízení chtějí oprávnění', async ({ request }) => {
+  expect((await request.get('/api/admin/events/refunds')).status()).toBe(401);
+  expect((await request.post('/api/admin/events/refunds', { data: { action: 'refund', ids: ['00000000-0000-4000-8000-000000000000'] } })).status()).toBe(401);
+});

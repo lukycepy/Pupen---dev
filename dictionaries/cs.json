@@ -3559,6 +3559,7 @@
       },
       "duplicate": "možný duplikát"
     },
+    "refunds": {"title": "Čekající refundy ({count})", "hint": "Zrušené zaplacené vstupenky s vratkou. Po odeslání peněz je označte jako vráceno.", "select": "Vybrat: {name}", "refund": "Označit jako vráceno", "reject": "Zamítnout s důvodem", "reasonPrompt": "Důvod zamítnutí refundu:", "confirmRefund": "Označit {count} refundů ({total} Kč) jako vrácené?", "done": "Vyřízeno: {count}"},
     "wallet": {
       "title": "Členská karta ve Wallet",
       "hint": "Šablona karty pro Google Wallet, Apple Wallet a soubor .pkpass. Po uložení se změny propíšou do všech už přidaných karet.",
