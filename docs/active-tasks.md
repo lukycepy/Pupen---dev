@@ -29,7 +29,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 
 - [DONE] **NEW-018** Přihlášení přes Google na sandboxu: v self-hosted Supabase (GoTrue) zapnutý provider Google, `ADDITIONAL_REDIRECT_URLS=https://sandbox.pupen.org/**`, kontejner `auth` znovu vytvořen. `/auth/v1/authorize?provider=google` vrací 302 na accounts.google.com. Klíče jsou jen v `.env` Supabase mimo git.
 - [DONE] **NEW-019** `/cs/ochrana-osobnich-udaju` a `/en/ochrana-osobnich-udaju`: chyba 500 se na sandboxu nepodařilo reprodukovat (HTTP 200, bez error boundary a bez chyb v konzoli, ověřeno curlem i Playwrightem; v logu žádná chyba této routy). Kód stránky se nemění. `/en/privacy` neexistuje (404), anglická verze je na stejné cestě `/en/ochrana-osobnich-udaju`.
-- [TODO-1] **NEW-020** Google přihlášení jen pro propojené účty: migrace `058` (trigger `block_oauth_signup` zruší vložení nového Google uživatele do `auth.users`, žádný osiřelý účet), callback mapuje chybu na `?error=google_not_linked` s hláškou, karta „Způsoby přihlášení“ v `/clen` → profil (`linkIdentity` / `unlinkIdentity`), `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true`. `DISABLE_SIGNUP` zůstává vypnuté (rozbilo by `/registrace`).
+- [DONE] **NEW-020** Google přihlášení jen pro propojené účty: migrace `058` (trigger `block_oauth_signup` zruší vložení nového Google uživatele do `auth.users`, žádný osiřelý účet), callback mapuje chybu na `?error=google_not_linked` s hláškou, karta „Způsoby přihlášení“ v `/clen` → profil (`linkIdentity` / `unlinkIdentity`), `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true`. `DISABLE_SIGNUP` zůstává vypnuté (rozbilo by `/registrace`).
 
 ## Administrace, členové a provoz (2026-12-18)
 
