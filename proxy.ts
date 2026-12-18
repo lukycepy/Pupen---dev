@@ -166,6 +166,36 @@ async function isReadonlyMode(): Promise<boolean> {
   }
 }
 
+const staffCache = new Map<string, { staff: boolean; at: number }>();
+
+/**
+ * Přihlášený správce (admin, moderátor, superadmin) projde režimem údržby i na veřejný web. Token se ověřuje u Supabase
+ * Auth, role se čte přes RLS vlastního profilu; výsledek se 60 s drží v paměti (podle otisku tokenu).
+ */
+async function isStaffRequest(req: NextRequest): Promise<boolean> {
+  const token = req.cookies.get('pupen-at')?.value;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!token || !url || !key || token.length > 4000) return false;
+  const cached = staffCache.get(token);
+  if (cached && Date.now() - cached.at < 60_000) return cached.staff;
+  try {
+    const headers = { apikey: key, Authorization: `Bearer ${token}` };
+    const userRes = await fetch(`${url}/auth/v1/user`, { headers, signal: AbortSignal.timeout(2000), cache: 'no-store' });
+    if (!userRes.ok) throw new Error('auth');
+    const user = (await userRes.json()) as { id?: string };
+    if (!user.id || !/^[0-9a-f-]{36}$/i.test(user.id)) throw new Error('user');
+    const profRes = await fetch(`${url}/rest/v1/profiles?select=role,is_active&id=eq.${user.id}`, { headers, signal: AbortSignal.timeout(2000), cache: 'no-store' });
+    const rows = profRes.ok ? ((await profRes.json()) as { role: string; is_active: boolean }[]) : [];
+    const staff = rows[0]?.is_active === true && ['moderator', 'admin', 'superadmin'].includes(rows[0].role);
+    if (staffCache.size > 200) staffCache.clear();
+    staffCache.set(token, { staff, at: Date.now() });
+    return staff;
+  } catch {
+    return false;
+  }
+}
+
 async function maintenanceResponse(req: NextRequest, settings: MaintenanceSettings) {
   const { pathname } = req.nextUrl;
   const headers = { 'Cache-Control': 'no-store', 'Retry-After': '600' };
@@ -246,7 +276,7 @@ export async function proxy(req: NextRequest) {
 
   if (!maintenanceExempt(pathname) && !skipsWhitelist(req)) {
     const maintenance = await loadMaintenance();
-    if (maintenance.enabled) return maintenanceResponse(req, maintenance);
+    if (maintenance.enabled && !(await isStaffRequest(req))) return maintenanceResponse(req, maintenance);
   }
 
   // Korelační ID požadavku (SEC-047): jde do handleru i do odpovědi, v logu spojí chybu s požadavkem.

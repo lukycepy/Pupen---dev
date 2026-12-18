@@ -40,7 +40,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-025** Web Push podle zájmových kategorií členů, cílení oznámení o nových akcích.
 - [DONE] **NEW-026** Zápisy z jednání výboru a valné hromady: šablona, viditelnost, úkoly do příště.
 - [DONE] **NEW-027** Členská karta v Apple/Google Wallet se stavem příspěvku a funkcí („Řadový člen“) a automatickou aktualizací.
-- [TODO-1] **NEW-028** Režim údržby jedním kliknutím v Nastavení (ověřit stávající `site.maintenance`, 503, výjimka admin).
+- [DONE] **NEW-028** Režim údržby jedním kliknutím v Nastavení (ověřit stávající `site.maintenance`, 503, výjimka admin).
 - [TODO-1] **NEW-029** Kontrola záloh: stáří, velikost, ověření integrity, indikátor ve Stavu integrací.
 - [TODO-1] **NEW-030** Koš (soft delete) pro aktuality, akce a produkty e-shopu, limity a potvrzení hromadných akcí.
 - [TODO-1] **NEW-031** Edit lock: zámky záznamů při úpravě v administraci s heartbeat/expirací a převzetím superadminem.
