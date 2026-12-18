@@ -65,7 +65,7 @@ export async function GET(req: Request, { params }: Params) {
 
 // `at` = čas naskenování v offline režimu (EVT-012), přijímá se jen z posledních 48 hodin.
 const at = z.string().datetime().optional();
-const Body = z.union([z.object({ token: z.string().regex(TICKET_TOKEN_RE), at }).strict(), z.object({ registration_id: uuidSchema, at }).strict()]);
+const Body = z.union([z.object({ token: z.string().regex(TICKET_TOKEN_RE), at }).strict(), z.object({ registration_id: uuidSchema, at }).strict(), z.object({ member_card: z.string().regex(/^[A-Za-z0-9_-]{32,80}$/), at }).strict()]);
 
 /**
  * Odbavení na vstupu (EVT-011/013/014). Zápis je jediný podmíněný UPDATE (jen potvrzená a dosud neodbavená
@@ -78,12 +78,39 @@ export async function POST(req: Request, { params }: Params) {
     if (!uuidSchema.safeParse(id).success) return jsonError('not_found', 404);
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
-    const by = 'token' in parsed.data ? { column: 'ticket_token', value: parsed.data.token } : { column: 'id', value: parsed.data.registration_id };
-
     const scanned = parsed.data.at ? Date.parse(parsed.data.at) : NaN;
     const checkedAt = scanned <= Date.now() && scanned > Date.now() - 48 * 3600_000 ? new Date(scanned) : new Date();
 
     const supabase = getServerSupabase();
+
+    // Členská karta (jeden QR): odbaví všechny potvrzené vstupenky člena na této akci.
+    if ('member_card' in parsed.data) {
+      const { data: member, error: memberError } = await supabase.from('profiles').select('id').eq('member_card_token', parsed.data.member_card).eq('is_active', true).maybeSingle();
+      if (memberError) throw memberError;
+      const { data: own, error: ownError } = member
+        ? await supabase.from('event_registrations').select(CHECK_IN_COLUMNS).eq('event_id', id).eq('user_id', member.id).is('anonymized_at', null).neq('status', 'cancelled')
+        : { data: [], error: null };
+      if (ownError) throw ownError;
+      const rows = (own ?? []) as Row[];
+      const open = rows.filter((r) => r.status === 'confirmed' && !r.checked_in_at);
+      if (open.length) {
+        const { data: done, error: doneError } = await supabase
+          .from('event_registrations')
+          .update({ checked_in_at: checkedAt.toISOString(), checked_in_by: ctx.user.id })
+          .in('id', open.map((r) => r.id))
+          .eq('status', 'confirmed')
+          .is('checked_in_at', null)
+          .select(CHECK_IN_COLUMNS);
+        if (doneError) throw doneError;
+        const checked = (done ?? []) as Row[];
+        for (const r of checked) await logAdminAction(ctx, { action: 'event_registration.checked_in', targetType: 'event', targetId: id, details: { registration_id: r.id, via: 'member_card' } });
+        if (checked.length) return NextResponse.json({ result: 'ok', registration: checked[0], tickets: checked.length, counts: await counts(id) }, { headers: NO_STORE_HEADERS });
+      }
+      const first = rows[0] ?? null;
+      const result: CheckInResult = !first ? 'invalid' : first.checked_in_at ? 'already' : first.status === 'pending_payment' ? 'unpaid' : first.status === 'waitlist' ? 'waitlist' : 'already';
+      return NextResponse.json({ result, registration: first, counts: await counts(id) }, { headers: NO_STORE_HEADERS });
+    }
+    const by = 'token' in parsed.data ? { column: 'ticket_token', value: parsed.data.token } : { column: 'id', value: parsed.data.registration_id };
     const { data: updated, error } = await supabase
       .from('event_registrations')
       .update({ checked_in_at: checkedAt.toISOString(), checked_in_by: ctx.user.id })

@@ -12,7 +12,7 @@ import { ApiError, authFetch } from '@/lib/auth-fetch';
 import { formatDate } from '@/lib/content';
 import { fmt } from '@/lib/format';
 import { OFFLINE_MAX_AGE_MS, loadOffline, offlineCheckIn, saveOffline, sha256Hex, type OfflineRow, type OfflineStore } from '@/lib/offline-checkin';
-import { describeAnswers, extractTicketToken, type CheckInResult, type CustomAnswers, type CustomField, type RegistrationStatus } from '@/lib/registrations';
+import { describeAnswers, extractMemberCardToken, extractTicketToken, type CheckInResult, type CustomAnswers, type CustomField, type RegistrationStatus } from '@/lib/registrations';
 
 type Row = {
   id: string;
@@ -127,8 +127,9 @@ export default function CheckInScanner({ eventId, title, startsAt, customFields,
   }, [sync]);
 
   const submitOffline = useCallback(
-    async (body: { token: string } | { registration_id: string }): Promise<boolean> => {
+    async (body: { token: string } | { registration_id: string } | { member_card: string }): Promise<boolean> => {
       const store = offlineRef.current;
+      if ('member_card' in body) return false;
       if (!store || Date.now() - Date.parse(store.savedAt) > OFFLINE_MAX_AGE_MS) return false;
       const res = offlineCheckIn(store, 'token' in body ? { hash: await sha256Hex(body.token) } : { id: body.registration_id });
       persist(res.store);
@@ -145,7 +146,7 @@ export default function CheckInScanner({ eventId, title, startsAt, customFields,
   }, [list.data]);
 
   const submit = useCallback(
-    async (body: { token: string } | { registration_id: string }) => {
+    async (body: { token: string } | { registration_id: string } | { member_card: string }) => {
       if (!canEdit) return;
       setBusy(true);
       pausedRef.current = true;
@@ -175,6 +176,11 @@ export default function CheckInScanner({ eventId, title, startsAt, customFields,
       if (raw === lastCode.current.value && now - lastCode.current.at < SAME_CODE_COOLDOWN_MS) return;
       lastCode.current = { value: raw, at: now };
       const token = extractTicketToken(raw);
+      const card = token ? null : extractMemberCardToken(raw);
+      if (card) {
+        void submit({ member_card: card });
+        return;
+      }
       if (!token) {
         pausedRef.current = true;
         setFeedback({ result: 'not_ticket', registration: null });

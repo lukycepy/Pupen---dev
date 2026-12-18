@@ -153,3 +153,4 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-132** (B28) Klikací tel: a mailto: v administraci
 - [TODO-1] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
 - [TODO-1] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.
+- [DONE] **NEW-135** Google Wallet: opravit chybějící logo (veřejné PNG 660×660) a model „jeden QR“: členská karta při check-inu ověří i všechny platné vstupenky člena na akci, karta ukazuje nejbližší akci / počet vstupenek.

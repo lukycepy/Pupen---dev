@@ -187,6 +187,11 @@ export function extractTicketToken(text: string): string | null {
   return TICKET_TOKEN_RE.test(value) ? value : null;
 }
 
+/** Token členské karty z QR (`…/clen/overeni/<token>`): jedním skenem se odbaví všechny vstupenky člena na akci. */
+export function extractMemberCardToken(text: string): string | null {
+  return text.trim().match(/\/clen\/overeni\/([A-Za-z0-9_-]{32,80})(?:[/?#]|$)/)?.[1] ?? null;
+}
+
 export function ticketPath(lang: Lang, token: string): string {
   return `/${lang}/vstupenka/${token}`;
 }

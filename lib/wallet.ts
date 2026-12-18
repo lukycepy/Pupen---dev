@@ -25,7 +25,7 @@ function account(): { issuer: string; email: string; key: string } | null {
 
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-export function walletLink(pass: { kind: 'ticket' | 'member'; id: string; title: string; subtitle: string; barcode: string }, origin: string): string | null {
+export function walletLink(pass: { kind: 'ticket' | 'member'; id: string; title: string; subtitle: string; barcode: string; info?: string }, origin: string): string | null {
   const a = account();
   if (!a) return null;
   const classId = `${a.issuer}.pupen_${pass.kind}`;
@@ -38,7 +38,7 @@ export function walletLink(pass: { kind: 'ticket' | 'member'; id: string; title:
     origins: [origin],
     payload: {
       genericClasses: [{ id: classId }],
-      genericObjects: [{ id: `${a.issuer}.${pass.id.replace(/[^\w.-]/g, '_')}`, classId, cardTitle: text('Pupen'), header: text(pass.title), subheader: text(pass.subtitle), barcode: { type: 'QR_CODE', value: pass.barcode }, hexBackgroundColor: '#16a34a' }],
+      genericObjects: [{ id: `${a.issuer}.${pass.id.replace(/[^\w.-]/g, '_')}`, classId, cardTitle: text('Pupen'), header: text(pass.title), subheader: text(pass.subtitle), barcode: { type: 'QR_CODE', value: pass.barcode }, hexBackgroundColor: '#16a34a', logo: { sourceUri: { uri: `${origin}/wallet-logo.png` }, contentDescription: text('Pupen') }, ...(pass.info ? { textModulesData: [{ id: 'info', header: 'Pupen', body: pass.info.slice(0, 120) }] } : {}) }],
     },
   };
   try {

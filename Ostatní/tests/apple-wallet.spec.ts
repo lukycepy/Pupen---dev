@@ -19,3 +19,9 @@ test('Apple Wallet: API bez přihlášení a s neplatným tokenem nic nevydá', 
   expect([401, 403, 404]).toContain((await request.get('/api/members/wallet/apple')).status());
   expect([404, 429]).toContain((await request.get('/api/public/tickets/neplatny/apple')).status());
 });
+
+test('logo pro Google Wallet je veřejné PNG bez přesměrování', async ({ request }) => {
+  const res = await request.get('/wallet-logo.png', { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('image/png');
+});
