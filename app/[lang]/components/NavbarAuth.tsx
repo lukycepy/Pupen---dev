@@ -2,8 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ChevronDown, IdCard, LayoutDashboard, LogIn, LogOut } from 'lucide-react';
+import { ChevronDown, IdCard, LayoutDashboard, LogOut, UserPlus } from 'lucide-react';
 import Popover from '@/app/components/ui/Popover';
 import { useAuth } from '@/app/context/AuthContext';
 import { useVisibleModules } from '@/app/components/site/useVisibleModules';
@@ -15,14 +14,11 @@ import { isStaff } from '@/lib/rbac';
 const iconButtonClass =
   'inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-black bg-white px-3 text-[11px] font-black uppercase tracking-[0.12em] text-black transition-all hover:border-green-600 hover:bg-green-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white dark:bg-black dark:text-white dark:hover:border-green-500 dark:hover:bg-green-500 dark:hover:text-black';
 
+const joinButtonClass =
+  'inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-green-600 bg-green-600 px-4 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-green-500 dark:bg-green-500 dark:text-black dark:hover:border-green-400 dark:hover:bg-green-400';
+
 const menuItemClass =
   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-black transition hover:bg-green-600 hover:text-white focus:outline-none focus-visible:bg-green-600 focus-visible:text-white dark:text-white dark:hover:bg-green-500 dark:hover:text-black dark:focus-visible:bg-green-500 dark:focus-visible:text-black';
-
-function useLoginHref(lang: Locale) {
-  const pathname = usePathname() ?? `/${lang}`;
-  const isAuthPage = /\/(prihlaseni|registrace|obnova-hesla)(\/|$)/.test(pathname);
-  return isAuthPage || pathname === `/${lang}` ? `/${lang}/prihlaseni` : `/${lang}/prihlaseni?next=${encodeURIComponent(pathname)}`;
-}
 
 function signOutAndGoHome(signOut: () => Promise<void>, lang: Locale) {
   void signOut().then(() => window.location.assign(`/${lang}`));
@@ -34,7 +30,6 @@ function signOutAndGoHome(signOut: () => Promise<void>, lang: Locale) {
  */
 export function NavbarAuthDesktop({ lang, dict }: { lang: Locale; dict: Dictionary['nav'] }) {
   const { status, user, profile, signOut } = useAuth();
-  const loginHref = useLoginHref(lang);
   const showMembers = useVisibleModules().has('members');
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -45,10 +40,9 @@ export function NavbarAuthDesktop({ lang, dict }: { lang: Locale; dict: Dictiona
 
   if (status === 'anonymous' || !user) {
     return (
-      <Link href={loginHref} className={iconButtonClass}>
-        <LogIn size={16} aria-hidden="true" />
-        <span className="hidden lg:inline">{dict.login}</span>
-        <span className="sr-only lg:hidden">{dict.login}</span>
+      <Link href={`/${lang}/prihlaska`} className={joinButtonClass}>
+        <UserPlus size={16} aria-hidden="true" />
+        <span>{dict.join}</span>
       </Link>
     );
   }
@@ -111,7 +105,6 @@ export function NavbarAuthDesktop({ lang, dict }: { lang: Locale; dict: Dictiona
 /** Mobilní menu: stejné akce jako na desktopu, ve větším formátu. */
 export function NavbarAuthMobile({ lang, dict, onNavigate }: { lang: Locale; dict: Dictionary['nav']; onNavigate: () => void }) {
   const { status, user, profile, signOut } = useAuth();
-  const loginHref = useLoginHref(lang);
   const showMembers = useVisibleModules().has('members');
   const itemClass =
     'flex items-center gap-3 rounded-2xl border-2 border-black px-5 py-4 text-sm font-black uppercase tracking-[0.12em] text-black transition hover:border-green-600 hover:text-green-600 dark:border-white dark:text-white dark:hover:border-green-500 dark:hover:text-green-400';
@@ -120,9 +113,9 @@ export function NavbarAuthMobile({ lang, dict, onNavigate }: { lang: Locale; dic
 
   if (status === 'anonymous' || !user) {
     return (
-      <Link href={loginHref} onClick={onNavigate} className={itemClass}>
-        <LogIn size={18} aria-hidden="true" />
-        {dict.login}
+      <Link href={`/${lang}/prihlaska`} onClick={onNavigate} className={`${itemClass} border-green-600 bg-green-600 !text-white hover:!text-white dark:border-green-500 dark:bg-green-500 dark:!text-black`}>
+        <UserPlus size={18} aria-hidden="true" />
+        {dict.join}
       </Link>
     );
   }

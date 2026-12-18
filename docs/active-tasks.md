@@ -44,7 +44,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-029** Kontrola záloh: stáří, velikost, ověření integrity, indikátor ve Stavu integrací.
 - [TODO-1] **NEW-030** Koš (soft delete) pro aktuality, akce a produkty e-shopu, limity a potvrzení hromadných akcí.
 - [TODO-1] **NEW-031** Edit lock: zámky záznamů při úpravě v administraci s heartbeat/expirací a převzetím superadminem.
-- [TODO-1] **NEW-032** Hlavička: skrýt „Přihlásit se“ nepřihlášeným (navbar i mobilní menu), výrazné CTA „Přidej se“ na `/prihlaska`, přihlašovací stránka `noindex, nofollow`.
+- [DONE] **NEW-032** Hlavička: skrýt „Přihlásit se“ nepřihlášeným (navbar i mobilní menu), výrazné CTA „Přidej se“ na `/prihlaska`, přihlašovací stránka `noindex, nofollow`.
 
 ## Předstartovní QA, bezpečnost, výkon, členská sekce, provoz (2026-12-18, NEW-033 až NEW-097)
 
@@ -113,3 +113,10 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-095** (F63) docs/go-live-checklist.md
 - [TODO-1] **NEW-096** (F64) npm run smoke
 - [TODO-1] **NEW-097** (F65) Závěrečný report
+- [TODO-1] **NEW-098** (G66) QR generátor vstupenek: podepsaný token, QR v `/clen`, v e-mailu a hromadný export/testovací vstupenka v adminu (ověřit stávající `ticket_token` a `/vstupenka/[token]`)
+- [TODO-1] **NEW-099** (G67) Čtečka QR pro odbavení u vstupu: ověření na backendu, POUŽITO s časem a jménem, alert „JIŽ ODBAVENO v HH:MM“, zvuk/vibrace, počítadlo X / Y (ověřit stávající `/admin/check-in/[eventId]`)
+- [TODO-1] **NEW-100** Android aplikace „Pupen“ v samostatné složce `/opt/pupen-android` (Capacitor, `org.pupen.app`, 5 záložek, offline členská karta, README s postupem na podepsané APK); mimo repozitář webu.
+- [TODO-1] **NEW-101** (H68) Předání vstupenky v `/clen` s jednorázovým odkazem (48 h), zneplatněním starého a novým QR, možností zrušit převod (ověřit stávající `/api/public/tickets/[token]/transfer`)
+- [TODO-1] **NEW-102** (H69) Žádost o storno/refund vstupenky z profilu podle podmínek akce, stav `ČEKÁ NA REFUND`, upozornění adminům
+- [TODO-1] **NEW-103** (H70) Admin přehled refundů: schválit a vrátit (částečně i hromadně při zrušení akce), zamítnout s důvodem
+- [TODO-1] **NEW-104** (H71) Audit log a potvrzovací e-maily pro převody, storna a refundy obou stranám
