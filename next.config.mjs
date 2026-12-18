@@ -88,6 +88,14 @@ const nextConfig = {
     return [
       ...['/img/:path*', '/fonts/:path*', '/logo.png', '/wallet-logo.png', '/apple-icon.png', '/favicon.ico'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: staticCache }] })),
       {
+        source: '/downloads/pupen.apk',
+        headers: [
+          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+          { key: 'Content-Disposition', value: 'attachment; filename="pupen.apk"' },
+          { key: 'Cache-Control', value: 'no-cache' },
+        ],
+      },
+      {
         source: '/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
       },

@@ -120,3 +120,17 @@ test('převod vstupenky odkazem: neplatný kód a bez tokenu', async ({ request 
   expect([404]).toContain((await request.post(`/api/public/tickets/${code}/transfer-link`, { data: {} })).status());
   expect([307, 404]).toContain((await request.get(`/cs/vstupenka/prevod/${code}`, { maxRedirects: 0 })).status());
 });
+
+test('/aplikace: karta Android aplikace, odkaz jen když .apk existuje', async ({ request }) => {
+  const html = await (await request.get('/cs/aplikace')).text();
+  expect(html).toContain('Android aplikace Pupen');
+  const apk = await request.get('/downloads/pupen.apk');
+  if (html.includes('href="/downloads/pupen.apk"')) {
+    expect(apk.status()).toBe(200);
+    expect(apk.headers()['content-type']).toContain('application/vnd.android.package-archive');
+    expect(apk.headers()['content-disposition']).toContain('attachment');
+  } else {
+    expect(html).toContain('Brzy ke stažení');
+    expect(apk.status()).toBe(404);
+  }
+});

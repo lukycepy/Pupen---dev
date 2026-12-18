@@ -5802,6 +5802,15 @@
       "pushOn": "Turn notifications on",
       "pushOff": "Turn notifications off",
       "pushError": "Notifications could not be set up.",
+      "pwaTitle": "Web app (PWA)",
+      "apkTitle": "Pupen Android app (.apk)",
+      "apkDownload": "Download for Android (.apk)",
+      "apkInfo": "Built {date}, {size} MB",
+      "apkSoon": "Coming soon, the app is being prepared.",
+      "apkFeaturesTitle": "What the app does",
+      "apkFeatures": ["Overview of upcoming events and news of Studentský spolek Pupen, z.s.", "Member card with a QR code, saved for reading without signal (entry check-in)", "Quick access to the shop, application form, meeting minutes and Trust box via the society website", "QR check-in scanner for authorised committee members and organisers (depending on account permissions)"],
+      "apkStepsTitle": "Installing on Android",
+      "apkSteps": ["Download the pupen.apk file to your phone.", "When you open it, allow installation from this source (unknown apps).", "Sign in with your Pupen account and save the member card for offline use."],
       "changelog": "What’s new on the site"
     },
     "changelog": {

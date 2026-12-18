@@ -5802,6 +5802,15 @@
       "pushOn": "Zapnout upozornění",
       "pushOff": "Vypnout upozornění",
       "pushError": "Upozornění se nepodařilo nastavit.",
+      "pwaTitle": "Webová aplikace (PWA)",
+      "apkTitle": "Android aplikace Pupen (.apk)",
+      "apkDownload": "Stáhnout pro Android (.apk)",
+      "apkInfo": "Sestaveno {date}, {size} MB",
+      "apkSoon": "Brzy ke stažení, aplikace se připravuje.",
+      "apkFeaturesTitle": "Co aplikace umí",
+      "apkFeatures": ["Přehled nejbližších akcí a aktualit Studentského spolku Pupen, z.s.", "Členská karta s QR kódem, uložená i pro čtení bez signálu (odbavení u vstupu)", "Rychlý přístup k E-shopu, Přihlášce, Zápisům ze schůzí a Schránce důvěry přes web spolku", "QR čtečka check-inu pro oprávněné členy výboru a pořadatele (podle oprávnění v účtu)"],
+      "apkStepsTitle": "Instalace v Androidu",
+      "apkSteps": ["Stáhni soubor pupen.apk do telefonu.", "Po otevření povol instalaci z tohoto zdroje (neznámé aplikace).", "Přihlas se svým účtem Pupenu a ulož si členskou kartu pro offline použití."],
       "changelog": "Co je na webu nového"
     },
     "changelog": {
