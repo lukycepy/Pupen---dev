@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       siteName: 'Studentský spolek Pupen, z.s.',
       locale,
       type: 'website',
-      images: [{ url: ogImage }],
+      images: [{ url: ogImage, width: 2000, height: 1333, alt: 'Studentský spolek Pupen, z.s.' }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -62,9 +62,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description: 'Přidej se k nám a zažij nejlepší studentská léta na ČZU.',
       images: [ogImage],
     },
-    robots: 'index, follow',
+    robots: baseUrl.includes('sandbox') ? 'noindex, nofollow' : 'index, follow',
     icons: {
-      icon: '/favicon.ico',
+      icon: [{ url: '/favicon.ico' }, { url: '/logo.png', type: 'image/png' }],
       apple: '/apple-icon.png',
     },
     manifest: '/manifest.json',

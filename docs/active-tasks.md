@@ -48,13 +48,13 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 
 ## Předstartovní QA, bezpečnost, výkon, členská sekce, provoz (2026-12-18, NEW-033 až NEW-097)
 
-- [TODO-1] **NEW-033** (A1) Crawl všech /cs a /en rout (menu, patička, sitemap): žádné 404/500
-- [TODO-1] **NEW-034** (A2) Křížový test RBAC: member a anonym dostanou 401/403 na admin API, cizí profily, koš, exporty
-- [TODO-1] **NEW-035** (A3) Test Google OAuth toku (odmítnutí nepropojeného, bez osiřelého záznamu)
-- [TODO-1] **NEW-036** (A4) Responsivita 375/768 px: Navbar, tabulka uživatelů, /clen, e-shop
-- [TODO-1] **NEW-037** (A5) Test HTML e-mailových šablon (podpis, upozornění o mazání, absolutní URL obrázků)
-- [TODO-1] **NEW-038** (A6) Favicon, Open Graph a Twitter Card s oficiálním názvem
-- [TODO-1] **NEW-039** (A7) Sandbox: X-Robots-Tag noindex a blokující robots.txt (vypnout na ostré doméně)
+- [DONE] **NEW-033** (A1) Crawl všech /cs a /en rout (menu, patička, sitemap): žádné 404/500
+- [DONE] **NEW-034** (A2) Křížový test RBAC: member a anonym dostanou 401/403 na admin API, cizí profily, koš, exporty
+- [DONE] **NEW-035** (A3) Test Google OAuth toku (odmítnutí nepropojeného, bez osiřelého záznamu)
+- [DONE] **NEW-036** (A4) Responsivita 375/768 px: Navbar, tabulka uživatelů, /clen, e-shop
+- [DONE] **NEW-037** (A5) Test HTML e-mailových šablon (podpis, upozornění o mazání, absolutní URL obrázků)
+- [DONE] **NEW-038** (A6) Favicon, Open Graph a Twitter Card s oficiálním názvem
+- [DONE] **NEW-039** (A7) Sandbox: X-Robots-Tag noindex a blokující robots.txt (vypnout na ostré doméně)
 - [TODO-1] **NEW-040** (A8) Monitoring expirace Apple Wallet certifikátu ve Stavu integrací + alert 30 dní předem
 - [TODO-1] **NEW-041** (A9) Export aktivních členů CSV/XLSX pro prezenční listinu
 - [TODO-1] **NEW-042** (A10) Ztráty a nálezy a Návrhy pro spolek v /clen

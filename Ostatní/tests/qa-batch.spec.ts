@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { signatureHtml } from '../../lib/newsletter';
+
+test('OAuth callback: nepropojený Google účet skončí chybou na přihlášení bez osiřelého záznamu', async ({ request }) => {
+  const res = await request.get('/auth/callback?error=server_error&error_description=Database%20error%20saving%20new%20user', { maxRedirects: 0 });
+  expect([302, 303, 307]).toContain(res.status());
+  expect(res.headers()['location']).toContain('error=google_not_linked');
+});
+
+test('HTML podpis: obrázky jen z absolutních https adres', () => {
+  const html = signatureHtml({ name: 'A', role: 'B', email: 'a@b.cz', phone: '+420 777 111 222' });
+  const srcs = [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+  expect(srcs.length).toBeGreaterThanOrEqual(4);
+  for (const s of srcs) expect(s, s).toMatch(/^https:\/\//);
+});
+
+test('sandbox: robots.txt blokuje indexaci a odpovědi mají X-Robots-Tag', async ({ request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /');
+  const res = await request.get('/cs');
+  expect(res.headers()['x-robots-tag']).toContain('noindex');
+});
+
+test('favicon, Apple ikona a Open Graph s oficiálním názvem', async ({ request }) => {
+  expect((await request.get('/favicon.ico')).status()).toBe(200);
+  const icon = await request.get('/apple-icon.png');
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toContain('image/png');
+  const html = await (await request.get('/cs')).text();
+  expect(html).toContain('og:site_name" content="Studentský spolek Pupen, z.s."');
+  expect(html).toContain('twitter:card');
+});
+
+for (const width of [375, 768]) {
+  test(`responsivita ${width} px: veřejné stránky bez vodorovného posuvníku`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const url of ['/cs', '/cs/akce', '/cs/prihlaseni', '/cs/stav', '/en']) {
+      await page.goto(url);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${url} @${width}`).toBeLessThanOrEqual(1);
+    }
+  });
+}

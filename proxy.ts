@@ -246,7 +246,7 @@ function skipsWhitelist(req: NextRequest): boolean {
 
 // ---------------------------------------------------------------------------
 
-export async function proxy(req: NextRequest) {
+async function handleProxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Samostatná stavová stránka na subdoméně status.*: bez locale přesměrování a bez hlavní navigace.
@@ -319,6 +319,13 @@ export async function proxy(req: NextRequest) {
     response.cookies.set(LOCALE_COOKIE, segment, COOKIE_OPTS);
   }
   return response;
+}
+
+/** Sandbox nesmí do vyhledávačů: každá odpověď dostane X-Robots-Tag (na ostré doméně se nepřidává). */
+export async function proxy(req: NextRequest) {
+  const res = await handleProxy(req);
+  if (isSandboxDeployment(req) && res instanceof Response) res.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  return res;
 }
 
 export default proxy;

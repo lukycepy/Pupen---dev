@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
+import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission, requireUser } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { MEMBER_DOCUMENTS_BUCKET } from '@/lib/members';
 import { PARTNER_CONTRACTS_BUCKET } from '@/lib/partners';
@@ -33,6 +33,7 @@ const PRIVATE_BUCKET: Partial<Record<Target, string>> = { partners_contract: PAR
 export async function POST(req: Request) {
   try {
     const moduleKey = new URL(req.url).searchParams.get('module') as Target | null;
+    await requireUser(req);
     if (!moduleKey || !(moduleKey in TARGETS)) return jsonError('invalid_input', 400);
     const ctx = await requireModulePermission(req, TARGET_MODULE[moduleKey] ?? moduleKey, 'edit');
     if (!rateLimit(`content-upload:${ctx.user.id}`, 20, 60_000).ok) return jsonError('rate_limited', 429);

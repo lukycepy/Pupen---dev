@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
+import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission, requireUser } from '@/lib/auth';
 import { readJson } from '@/lib/admin-content-server';
 import { getServerSupabase } from '@/lib/supabase-server';
 
@@ -20,6 +20,7 @@ const Body = z
  */
 export async function POST(req: Request) {
   try {
+    await requireUser(req);
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid_input', 400);
     const { resource, id, action } = parsed.data;
