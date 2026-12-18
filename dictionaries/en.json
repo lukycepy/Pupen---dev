@@ -161,6 +161,7 @@
       "notConfigured": "Sign-in is not available right now (server configuration is missing).",
       "rateLimited": "Too many attempts. Please try again in a moment.",
       "callbackError": "The link is invalid or has expired. Please open it in the same browser where you requested it, or request a new one.",
+      "googleNotLinked": "This Google account is not linked to any membership. Please sign in with your email and password and link your Google account in your profile settings.",
       "backToLogin": "Back to sign in",
       "or": "or"
     },
@@ -4588,6 +4589,18 @@
     }
   },
   "memberPortal": {
+    "signin": {
+      "title": "Sign-in methods",
+      "googleLinked": "Google account is linked",
+      "googleNotLinked": "Google account is not linked",
+      "link": "Link Google account",
+      "unlink": "Unlink Google",
+      "unlinkNeedOther": "Cannot unlink: Google is your only sign-in method.",
+      "hint": "Google sign-in only works for an account you link here.",
+      "linked": "Google account linked.",
+      "unlinked": "Google account unlinked.",
+      "error": "Linking failed. Please try again."
+    },
     "prefs": {
       "title": "Profile settings",
       "fullName": "First and last name (real)",

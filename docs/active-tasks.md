@@ -29,3 +29,19 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 
 - [DONE] **NEW-018** Přihlášení přes Google na sandboxu: v self-hosted Supabase (GoTrue) zapnutý provider Google, `ADDITIONAL_REDIRECT_URLS=https://sandbox.pupen.org/**`, kontejner `auth` znovu vytvořen. `/auth/v1/authorize?provider=google` vrací 302 na accounts.google.com. Klíče jsou jen v `.env` Supabase mimo git.
 - [DONE] **NEW-019** `/cs/ochrana-osobnich-udaju` a `/en/ochrana-osobnich-udaju`: chyba 500 se na sandboxu nepodařilo reprodukovat (HTTP 200, bez error boundary a bez chyb v konzoli, ověřeno curlem i Playwrightem; v logu žádná chyba této routy). Kód stránky se nemění. `/en/privacy` neexistuje (404), anglická verze je na stejné cestě `/en/ochrana-osobnich-udaju`.
+- [TODO-1] **NEW-020** Google přihlášení jen pro propojené účty: migrace `058` (trigger `block_oauth_signup` zruší vložení nového Google uživatele do `auth.users`, žádný osiřelý účet), callback mapuje chybu na `?error=google_not_linked` s hláškou, karta „Způsoby přihlášení“ v `/clen` → profil (`linkIdentity` / `unlinkIdentity`), `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true`. `DISABLE_SIGNUP` zůstává vypnuté (rozbilo by `/registrace`).
+
+## Administrace, členové a provoz (2026-12-18)
+
+- [TODO-1] **NEW-021** Admin: celý název „Studentský spolek Pupen, z.s.“ v hlavičce, kompaktní a logicky seskupené levé menu administrace, kontrola kompletního audit logu admin mutací, oprava formuláře Zastupování (selectbox KOMU, jména + e-mail, rozbitý pruh), Superadmin úprava členů včetně chráněných údajů, tabulka uživatelů bez přetékání akcí.
+- [TODO-1] **NEW-022** Superadmin: naplánované smazání člena s 30denní ochrannou lhůtou, archivace, štítek „ke smazání“, zrušení, e-mail uživateli, automatické zrušení při přihlášení, cron po 365 dnech neaktivity (dry-run), finální anonymizace, vše v audit logu.
+- [TODO-1] **NEW-023** Párování plateb (Fio / bankovní e-maily) a přehled členského příspěvku v `/clen` se SPAYD QR.
+- [TODO-1] **NEW-024** Stavová stránka v reálném čase (web/API, mail, e-shop, wallety) a příprava na `status.pupen.org` (hostname v proxy, minimální layout, ukázka Nginx/Cloudflare).
+- [TODO-1] **NEW-025** Web Push podle zájmových kategorií členů, cílení oznámení o nových akcích.
+- [TODO-1] **NEW-026** Zápisy z jednání výboru a valné hromady: šablona, viditelnost, úkoly do příště.
+- [TODO-1] **NEW-027** Členská karta v Apple/Google Wallet se stavem příspěvku a funkcí („Řadový člen“) a automatickou aktualizací.
+- [TODO-1] **NEW-028** Režim údržby jedním kliknutím v Nastavení (ověřit stávající `site.maintenance`, 503, výjimka admin).
+- [TODO-1] **NEW-029** Kontrola záloh: stáří, velikost, ověření integrity, indikátor ve Stavu integrací.
+- [TODO-1] **NEW-030** Koš (soft delete) pro aktuality, akce a produkty e-shopu, limity a potvrzení hromadných akcí.
+- [TODO-1] **NEW-031** Edit lock: zámky záznamů při úpravě v administraci s heartbeat/expirací a převzetím superadminem.
+- [TODO-1] **NEW-032** Hlavička: skrýt „Přihlásit se“ nepřihlášeným (navbar i mobilní menu), výrazné CTA „Přidej se“ na `/prihlaska`, přihlašovací stránka `noindex, nofollow`.

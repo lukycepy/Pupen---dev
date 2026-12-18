@@ -70,7 +70,7 @@ export default function LoginForm() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [magicEmail, setMagicEmail] = useState('');
-  const [error, setError] = useState<string | null>(params.get('error') === 'callback' ? t.common.callbackError : null);
+  const [error, setError] = useState<string | null>(params.get('error') === 'callback' ? t.common.callbackError : params.get('error') === 'google_not_linked' ? t.common.googleNotLinked : null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'magic' | 'google' | 'passkey' | null>(null);
   const [showSignedIn, setShowSignedIn] = useState(false);

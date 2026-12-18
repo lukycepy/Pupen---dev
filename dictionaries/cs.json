@@ -161,6 +161,7 @@
       "notConfigured": "Přihlašování teď není dostupné (chybí konfigurace serveru).",
       "rateLimited": "Příliš mnoho pokusů. Zkus to prosím za chvíli.",
       "callbackError": "Odkaz je neplatný nebo vypršel. Otevři ho prosím ve stejném prohlížeči, ve kterém jsi o něj požádal(a), případně si nech poslat nový.",
+      "googleNotLinked": "Tento Google účet není propojen s žádným členstvím. Přihlaste se prosím e-mailem a heslem a propojte si Google účet v nastavení profilu.",
       "backToLogin": "Zpět na přihlášení",
       "or": "nebo"
     },
@@ -4588,6 +4589,18 @@
     }
   },
   "memberPortal": {
+    "signin": {
+      "title": "Způsoby přihlášení",
+      "googleLinked": "Google účet je propojený",
+      "googleNotLinked": "Google účet není propojený",
+      "link": "Propojit Google účet",
+      "unlink": "Odpojit Google",
+      "unlinkNeedOther": "Odpojit nelze, Google je tvůj jediný způsob přihlášení.",
+      "hint": "Přihlášení přes Google projde jen s účtem, který si tady propojíš.",
+      "linked": "Google účet byl propojen.",
+      "unlinked": "Google účet byl odpojen.",
+      "error": "Propojení se nepovedlo. Zkus to prosím znovu."
+    },
     "prefs": {
       "title": "Nastavení profilu",
       "fullName": "Jméno a příjmení (skutečné)",

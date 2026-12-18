@@ -42,7 +42,13 @@ export async function GET(req: Request) {
   const hasError = params.has('error') || params.has('error_code');
   const validToken = !!tokenHash && !!type && EMAIL_OTP_TYPES.has(type);
 
-  if (hasError || (!code && !validToken)) {
+  if (hasError) {
+    // OAuth: GoTrue nepropojenému Google účtu nový účet nezaloží (trigger block_oauth_signup).
+    const detail = `${params.get('error_description') ?? ''} ${params.get('error_code') ?? ''}`;
+    const unlinked = /google_not_linked|database error saving new user|unexpected_failure/i.test(detail);
+    return redirect(`/${lang}/prihlaseni?error=${unlinked ? 'google_not_linked' : 'callback'}`);
+  }
+  if (!code && !validToken) {
     return redirect(`/${lang}/prihlaseni?error=callback`);
   }
 
