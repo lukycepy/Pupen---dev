@@ -27,3 +27,11 @@ test('zápisy ze schůzí: úkoly a správa chtějí přihlášení', async ({ r
   expect([401, 404]).toContain((await request.get('/api/admin/tools')).status());
   expect([401, 404]).toContain((await request.post('/api/admin/tools', { data: { action: 'save', table: 'meeting_tasks', row: {} } })).status());
 });
+
+test('Wallet: cron je zavřený a webová služba Apple bez certifikátu neexistuje', async ({ request }) => {
+  expect((await request.post('/api/cron/wallet')).status()).toBe(401);
+  const id = '00000000-0000-4000-8000-000000000000';
+  const res = await request.get(`/api/wallet/apple/v1/passes/pass.org.pupen.wallet/member_${id}`);
+  expect([401, 404]).toContain(res.status());
+  expect((await request.post('/api/wallet/apple/v1/log', { data: {} })).status()).toBe(200);
+});

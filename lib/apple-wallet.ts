@@ -23,7 +23,10 @@ function config() {
 
 export const appleWalletEnabled = () => config() !== null;
 
-export type ApplePass = { kind: 'ticket' | 'member'; serial: string; title: string; subtitle: string; barcode: string };
+/** Pass Type ID pro webovou službu a APNs topic. */
+export const applePassType = () => config()?.passType ?? null;
+
+export type ApplePass = { kind: 'ticket' | 'member'; serial: string; title: string; subtitle: string; barcode: string; /** Doplňková pole (stav, funkce). */ extra?: { key: string; label: string; value: string }[]; /** Webová služba pro automatické aktualizace (jen členská kartička). */ webService?: { url: string; token: string } };
 
 const sha1 = (data: Buffer) => createHash('sha1').update(data).digest('hex');
 
@@ -58,10 +61,12 @@ export async function buildPkpass(pass: ApplePass): Promise<Buffer | null> {
     foregroundColor: 'rgb(255, 255, 255)',
     backgroundColor: 'rgb(0, 130, 54)',
     labelColor: 'rgb(220, 252, 231)',
+    ...(pass.webService ? { webServiceURL: pass.webService.url, authenticationToken: pass.webService.token } : {}),
     barcodes: [{ format: 'PKBarcodeFormatQR', message: pass.barcode, messageEncoding: 'iso-8859-1' }],
     generic: {
       primaryFields: [{ key: 'title', label: pass.kind === 'member' ? 'ČLEN' : 'AKCE', value: pass.title }],
-      secondaryFields: [{ key: 'subtitle', label: pass.kind === 'member' ? 'KARTIČKA' : 'VSTUPENKA', value: pass.subtitle }],
+      secondaryFields: [{ key: 'subtitle', label: pass.kind === 'member' ? 'STAV' : 'VSTUPENKA', value: pass.subtitle }],
+      ...(pass.extra?.length ? { auxiliaryFields: pass.extra } : {}),
     },
   };
   const files = [
@@ -73,4 +78,34 @@ export async function buildPkpass(pass: ApplePass): Promise<Buffer | null> {
   ];
   const manifest = Buffer.from(JSON.stringify(Object.fromEntries(files.map((f) => [f.name, sha1(f.data)]))));
   return buildZip([...files, { name: 'manifest.json', data: manifest }, { name: 'signature', data: await sign(manifest, c) }]);
+}
+
+/** Tichý push přes APNs (HTTP/2 s klientským certifikátem Pass Type ID): zařízení si pak samo stáhne novou verzi. */
+export async function pushApplePass(pushToken: string): Promise<'ok' | 'gone' | 'error'> {
+  const c = config();
+  if (!c) return 'error';
+  const { connect } = await import('node:http2');
+  const { readFileSync } = await import('node:fs');
+  return new Promise((resolve) => {
+    let session: ReturnType<typeof connect>;
+    try {
+      session = connect('https://api.push.apple.com', { cert: readFileSync(/*turbopackIgnore: true*/ c.cert), key: readFileSync(/*turbopackIgnore: true*/ c.key), passphrase: c.passphrase || undefined });
+    } catch {
+      return resolve('error');
+    }
+    const done = (r: 'ok' | 'gone' | 'error') => {
+      session.close();
+      resolve(r);
+    };
+    session.on('error', () => done('error'));
+    const req = session.request({ ':method': 'POST', ':path': `/3/device/${encodeURIComponent(pushToken)}`, 'apns-topic': c.passType, 'apns-push-type': 'background' });
+    let status = 0;
+    req.on('response', (h) => {
+      status = Number(h[':status']);
+    });
+    req.on('end', () => done(status === 200 ? 'ok' : status === 410 ? 'gone' : 'error'));
+    req.on('error', () => done('error'));
+    req.setTimeout(8000, () => done('error'));
+    req.end('{}');
+  });
 }

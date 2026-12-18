@@ -51,3 +51,36 @@ export function walletLink(pass: { kind: 'ticket' | 'member'; id: string; title:
     return null;
   }
 }
+
+/**
+ * Aktualizace už uložené kartičky v Google Wallet (PATCH přes Wallet Objects API, service account zdarma).
+ * 'missing' = člen kartu do peněženky neuložil (404), takže není co aktualizovat.
+ */
+export async function updateGoogleMemberObject(serial: string, fields: { name: string; status: string; info: string }): Promise<'ok' | 'missing' | 'error' | 'off'> {
+  const a = account();
+  if (!a) return 'off';
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const head = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: a.email, scope: 'https://www.googleapis.com/auth/wallet_object.issuer', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`;
+    const assertion = `${head}.${createSign('RSA-SHA256').update(head).sign(a.key).toString('base64url')}`;
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!tokenRes.ok) return 'error';
+    const { access_token } = (await tokenRes.json()) as { access_token?: string };
+    if (!access_token) return 'error';
+    const text = (value: string) => ({ defaultValue: { language: 'cs', value: value.slice(0, 120) } });
+    const res = await fetch(`https://walletobjects.googleapis.com/walletobjects/v1/genericObject/${encodeURIComponent(`${a.issuer}.${serial.replace(/[^\w.-]/g, '_')}`)}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ header: text(fields.name), subheader: text(fields.status), textModulesData: [{ id: 'info', header: 'Pupen', body: fields.info.slice(0, 120) }] }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok ? 'ok' : res.status === 404 ? 'missing' : 'error';
+  } catch {
+    return 'error';
+  }
+}

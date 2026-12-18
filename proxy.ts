@@ -110,7 +110,7 @@ async function ipBlockedResponse(req: NextRequest, ip: string | null) {
 }
 
 const API_GLOBAL_LIMIT = 600;
-const API_LIMIT_EXEMPT = /^\/api\/(admin|cron|health|voting|public\/voting|board\/qa|board\/quiz)(\/|$)/;
+const API_LIMIT_EXEMPT = /^\/api\/(admin|cron|health|wallet\/apple|voting|public\/voting|board\/qa|board\/quiz)(\/|$)/;
 
 // ---------------------------------------------------------------------------
 // Režim údržby (ADM-017)
@@ -227,7 +227,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (pathname !== '/api/health' && isSandboxDeployment(req) && !skipsWhitelist(req)) {
+  if (pathname !== '/api/health' && !pathname.startsWith('/api/wallet/apple/') && isSandboxDeployment(req) && !skipsWhitelist(req)) {
     const ip = getClientIp(req.headers);
     if (!(await isIpAllowed(ip)) && !(await isAllowedIpRequest(req))) return ipBlockedResponse(req, ip);
   }
