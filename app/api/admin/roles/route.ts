@@ -38,7 +38,7 @@ export async function GET(req: Request) {
         roles: roles.data,
         assignments: assignments.data,
         delegations: delegations.data,
-        staff: (staff.data ?? []).map((s) => ({ id: s.id as string, name: (s.full_name as string) || (s.username as string) || (s.email as string) || '—', role: s.role as string })),
+        staff: (staff.data ?? []).map((s) => ({ id: s.id as string, name: (s.full_name as string) || (s.username as string) || (s.email as string) || '—', email: (s.email as string) || '', role: s.role as string })),
         keys,
         viewer: { id: ctx.user.id, isSuper: ctx.profile.role === 'superadmin', own: ctx.profile.own_permissions ?? ctx.profile.module_permissions },
       },

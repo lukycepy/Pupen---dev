@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireModulePermission } from '@/lib/auth';
+import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { uuidSchema } from '@/lib/admin-content-server';
 import { signPhoto, storeInventoryPhoto } from '@/lib/inventory-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
 /** Fotka stavu věci při předání (out) nebo vrácení (in), INV-009. */
 export async function POST(req: Request) {
   try {
-    await requireModulePermission(req, 'inventory', 'edit');
+    const ctx = await requireModulePermission(req, 'inventory', 'edit');
     if (Number(req.headers.get('content-length') || 0) > 11_000_000) return jsonError('file_too_large', 413);
     const form = await req.formData().catch(() => null);
     const loan = String(form?.get('loan_id') ?? '');
@@ -39,6 +39,7 @@ export async function POST(req: Request) {
     }
     const { error } = await getServerSupabase().from('inv_loan_items').update({ [`photo_${phase}`]: path }).eq('loan_id', loan).eq('item_id', item);
     if (error) throw error;
+    await logAdminAction(ctx, { action: 'inventory.photo_uploaded', targetType: 'inv_loan', targetId: loan, newValue: { item, phase, path } });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/inventory/photo');

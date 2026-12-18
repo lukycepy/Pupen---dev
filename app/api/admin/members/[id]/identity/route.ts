@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 const Body = z
   .object({
     full_name: z.string().trim().max(120).refine(isRealName),
-    phone: z.string().trim().max(30).refine((v) => v === '' || MEMBER_PHONE_RE.test(v)),
+    phone: z.string().trim().max(30).refine((v) => v === '' || MEMBER_PHONE_RE.test(v)).optional(),
   })
   .strict();
 
@@ -35,9 +35,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!before) return jsonError('not_found', 404);
     // Superadmina upravuje jen superadmin.
     if (before.role === 'superadmin' && ctx.profile.role !== 'superadmin') return jsonError('superadmin_only', 403);
-    const { error } = await db.from('profiles').update({ full_name: parsed.data.full_name, phone: parsed.data.phone || null }).eq('id', id);
+    const { error } = await db.from('profiles').update(parsed.data.phone === undefined ? { full_name: parsed.data.full_name } : { full_name: parsed.data.full_name, phone: parsed.data.phone || null }).eq('id', id);
     if (error) throw error;
-    await logAdminAction(ctx, { action: 'member.identity_changed', targetType: 'profile', targetId: id, oldValue: { full_name: before.full_name, phone: before.phone }, newValue: { full_name: parsed.data.full_name, phone: parsed.data.phone || null } });
+    await logAdminAction(ctx, { action: 'member.identity_changed', targetType: 'profile', targetId: id, oldValue: { full_name: before.full_name, phone: before.phone }, newValue: { full_name: parsed.data.full_name, phone: parsed.data.phone === undefined ? before.phone : parsed.data.phone || null } });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/members/[id]/identity');

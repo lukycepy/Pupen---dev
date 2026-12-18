@@ -33,7 +33,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 
 ## Administrace, členové a provoz (2026-12-18)
 
-- [TODO-1] **NEW-021** Admin: celý název „Studentský spolek Pupen, z.s.“ v hlavičce, kompaktní a logicky seskupené levé menu administrace, kontrola kompletního audit logu admin mutací, oprava formuláře Zastupování (selectbox KOMU, jména + e-mail, rozbitý pruh), Superadmin úprava členů včetně chráněných údajů, tabulka uživatelů bez přetékání akcí.
+- [DONE] **NEW-021** Admin: celý název „Studentský spolek Pupen, z.s.“ v hlavičce, kompaktní a logicky seskupené levé menu administrace, kontrola kompletního audit logu admin mutací, oprava formuláře Zastupování (selectbox KOMU, jména + e-mail, rozbitý pruh), Superadmin úprava členů včetně chráněných údajů, tabulka uživatelů bez přetékání akcí.
 - [TODO-1] **NEW-022** Superadmin: naplánované smazání člena s 30denní ochrannou lhůtou, archivace, štítek „ke smazání“, zrušení, e-mail uživateli, automatické zrušení při přihlášení, cron po 365 dnech neaktivity (dry-run), finální anonymizace, vše v audit logu.
 - [TODO-1] **NEW-023** Párování plateb (Fio / bankovní e-maily) a přehled členského příspěvku v `/clen` se SPAYD QR.
 - [TODO-1] **NEW-024** Stavová stránka v reálném čase (web/API, mail, e-shop, wallety) a příprava na `status.pupen.org` (hostname v proxy, minimální layout, ukázka Nginx/Cloudflare).
@@ -120,3 +120,36 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-102** (H69) Žádost o storno/refund vstupenky z profilu podle podmínek akce, stav `ČEKÁ NA REFUND`, upozornění adminům
 - [TODO-1] **NEW-103** (H70) Admin přehled refundů: schválit a vrátit (částečně i hromadně při zrušení akce), zamítnout s důvodem
 - [TODO-1] **NEW-104** (H71) Audit log a potvrzovací e-maily pro převody, storna a refundy obou stranám
+
+## Provoz, finance, právo a komfort (2026-12-18, NEW-105 až NEW-133)
+
+- [TODO-1] **NEW-105** (A1) Doručitelnost e-mailu: SPF, DKIM, DMARC, PTR, hlavičky From/Return-Path; seznam kroků v Cloudflare/Contabo
+- [TODO-1] **NEW-106** (A2) Atomický odečet kapacity akce a skladu (row lock), zákaz prodeje do minusu
+- [TODO-1] **NEW-107** (A3) Obchodní podmínky, storno/reklamace a ochrana údajů dohledatelné na webu a v e-mailech
+- [TODO-1] **NEW-108** (A4) Kontrola disku a RAM VPS, indikátor ve Stavu integrací, alert nad 80 %
+- [TODO-1] **NEW-109** (A5) docs/break-glass.md: nouzové postupy (OAuth, login, Nginx, PM2, obnova DB)
+- [TODO-1] **NEW-110** (A6) Idempotence párování plateb (unikátní transaction_id, bez dvojího prodloužení)
+- [TODO-1] **NEW-111** (A7) DST a časové zóny u všech cronů
+- [TODO-1] **NEW-112** (A8) Zámky proti souběžnému běhu cron jobů
+- [TODO-1] **NEW-113** (A9) Atomické uvolnění místa při refundu a nabídka náhradníkovi
+- [TODO-1] **NEW-114** (A10) Záloha konfigurací serveru (Nginx, PM2, .env, crony)
+- [TODO-1] **NEW-115** (A11) Validace českých formátů (telefon, IČO/DIČ, účet/IBAN, VS)
+- [TODO-1] **NEW-116** (A12) Ochrana všech CSV/Excel exportů proti CSV injection
+- [TODO-1] **NEW-117** (A13) Žádné natvrdo zapsané URL sandboxu, vše z proměnných prostředí
+- [TODO-1] **NEW-118** (A14) Externí monitoring /api/health (UptimeRobot/BetterStack), postup
+- [TODO-1] **NEW-119** (A15) Smazání člena anonymizuje, ale nemaže účetní doklady a zaplacené objednávky
+- [TODO-1] **NEW-120** (B16) Stav Alumni (mimo 30denní mazání, bez práv výboru)
+- [TODO-1] **NEW-121** (B17) Handover checklist pro nový výbor
+- [TODO-1] **NEW-122** (B18) Tichý režim notifikací 22:00–8:00
+- [TODO-1] **NEW-123** (B19) Veřejná stránka /cs/pro-partnery s logy a kontaktem
+- [TODO-1] **NEW-124** (B20) Přepnutí jazyka CS/EN zůstane na stejné stránce
+- [TODO-1] **NEW-125** (B21) Náhled a testovací e-mail u hromadných e-mailů a potvrzení
+- [TODO-1] **NEW-126** (B22) Hromadné označení členů jako Alumni (limit, potvrzení, audit)
+- [TODO-1] **NEW-127** (B23) Automatické logo/náhled partnera z URL
+- [TODO-1] **NEW-128** (B24) Changelog novinek v administraci
+- [TODO-1] **NEW-129** (B25) Neměnné ceny ve starých objednávkách (snapshot)
+- [TODO-1] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export
+- [TODO-1] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
+- [TODO-1] **NEW-132** (B28) Klikací tel: a mailto: v administraci
+- [TODO-1] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
+- [TODO-1] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.

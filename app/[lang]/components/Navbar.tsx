@@ -32,7 +32,6 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   const moreId = React.useId();
   const { status } = useAuth();
   // „Přidej se“ je výzva pro nepřihlášené návštěvníky; přihlášený má vpravo uživatelské menu.
-  const showJoin = status === 'anonymous';
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -81,8 +80,11 @@ export default function Navbar({ lang, dict }: NavbarProps) {
               <Image src="/logo.png" alt={dict.logoAlt} fill sizes="36px" className="logo-outline object-contain" />
             </div>
             {/* Krátký tvar značky: celý název se do hlavičky vedle menu nevejde, tak se nikdy neořezává na „Studentský spol…“. Celý název čtou čtečky a je v patičce. */}
-            <span className="hidden whitespace-nowrap text-base font-extrabold tracking-tight text-black transition group-hover:text-green-600 sm:inline sm:text-lg dark:text-white dark:group-hover:text-green-400" aria-hidden="true">
+            <span className="hidden whitespace-nowrap text-base font-extrabold tracking-tight text-black transition group-hover:text-green-600 sm:inline sm:text-lg 2xl:hidden dark:text-white dark:group-hover:text-green-400" aria-hidden="true">
               Pupen
+            </span>
+            <span className="hidden whitespace-nowrap text-base font-extrabold tracking-tight text-black transition group-hover:text-green-600 2xl:inline dark:text-white dark:group-hover:text-green-400" aria-hidden="true">
+              <SiteName fallback="Studentský spolek Pupen, z.s." />
             </span>
             <span className="sr-only">
               <SiteName fallback="Studentský spolek Pupen, z.s." />
@@ -159,14 +161,6 @@ export default function Navbar({ lang, dict }: NavbarProps) {
             {renderLangSwitch('md')}
             <ThemeToggleButton className={utilityButtonClass} labelToLight={dict.themeToLight} labelToDark={dict.themeToDark} />
             <NavbarAuthDesktop lang={lang} dict={dict} />
-            {showJoin ? (
-              <Link
-                href={`/${lang}#kontakt`}
-                className="hidden h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border-2 border-green-600 bg-green-600 px-4 text-[11px] font-black uppercase tracking-[0.12em] text-white transition-all hover:border-green-500 hover:bg-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 2xl:inline-flex dark:border-green-500 dark:bg-green-500 dark:text-black dark:hover:bg-green-400"
-              >
-                {dict.join}
-              </Link>
-            ) : null}
           </div>
 
           {/* MOBILNÍ OVLÁDÁNÍ */}
@@ -233,15 +227,6 @@ export default function Navbar({ lang, dict }: NavbarProps) {
               );
             })}
             <NavbarAuthMobile lang={lang} dict={dict} onNavigate={() => setIsMenuOpen(false)} />
-            {showJoin ? (
-              <Link
-                href={`/${lang}#kontakt`}
-                onClick={() => setIsMenuOpen(false)}
-                className="mt-6 rounded-2xl border-2 border-green-600 bg-green-600 px-6 py-5 text-center font-black text-white hover:border-green-500 dark:border-green-500 dark:bg-green-500 dark:text-black"
-              >
-                {dict.joinLong}
-              </Link>
-            ) : null}
           </div>
         </Drawer>
       )}

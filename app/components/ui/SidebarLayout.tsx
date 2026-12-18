@@ -25,6 +25,7 @@ export default function SidebarLayout({
   navLabel,
   mobileLabel,
   groups,
+  collapsible,
   active,
   brand,
   eyebrow,
@@ -37,6 +38,8 @@ export default function SidebarLayout({
   navLabel: string;
   mobileLabel: string;
   groups: SidebarGroup[];
+  /** Skupiny v bočním menu se dají sbalit; otevřená je ta s aktivní položkou. */
+  collapsible?: boolean;
   active: string;
   /** Hlavička panelu (např. uživatel). */
   brand?: React.ReactNode;
@@ -60,7 +63,7 @@ export default function SidebarLayout({
   };
 
   const itemClass = (on: boolean) =>
-    `group flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+    `group flex w-full items-center gap-3 rounded-xl border-2 px-3 py-1.5 text-left text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
       on
         ? 'border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500 dark:text-black'
         : 'border-transparent text-stone-700 hover:border-black hover:text-black dark:text-stone-300 dark:hover:border-white dark:hover:text-white'
@@ -70,11 +73,11 @@ export default function SidebarLayout({
     <div className="workspace min-h-screen bg-white text-black dark:bg-black dark:text-white">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:py-8">
         <aside className="hidden lg:block">
-          <nav aria-label={navLabel} className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto overscroll-contain rounded-[2rem] border-2 border-black p-4 dark:border-white">
+          <nav aria-label={navLabel} className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-2 overflow-y-auto overscroll-contain rounded-[2rem] border-2 border-black p-3 dark:border-white">
             {brand ? <div className="border-b-2 border-black pb-4 dark:border-white">{brand}</div> : null}
             {groups.map((group) => (
-              <div key={group.title} className="space-y-1">
-                <p className="px-3 pb-1 text-[10px] font-black uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">{group.title}</p>
+              <details key={group.title} open={!collapsible || group.items.some((i) => i.key === active) || undefined} className="space-y-1">
+                <summary className={`list-none px-3 pb-1 text-[10px] font-black uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400 ${collapsible ? 'cursor-pointer select-none hover:text-black dark:hover:text-white' : 'pointer-events-none'}`}>{group.title}</summary>
                 <ul className="space-y-1">
                   {group.items.map((item) => {
                     const on = item.key === active;
@@ -101,7 +104,7 @@ export default function SidebarLayout({
                     );
                   })}
                 </ul>
-              </div>
+              </details>
             ))}
             {footer ? <div className="space-y-1 border-t-2 border-black pt-4 dark:border-white">{footer}</div> : null}
           </nav>

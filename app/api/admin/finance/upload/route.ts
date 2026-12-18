@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireModulePermission } from '@/lib/auth';
+import { NO_STORE_HEADERS, authErrorResponse, jsonError, logAdminAction, requireModulePermission } from '@/lib/auth';
 import { uuidSchema } from '@/lib/admin-content-server';
 import { FIN_BUCKET, storeDocument } from '@/lib/finance-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 /** Další příloha k transakci nebo faktuře (FIN-046). */
 export async function POST(req: Request) {
   try {
-    await requireModulePermission(req, 'finance', 'edit');
+    const ctx = await requireModulePermission(req, 'finance', 'edit');
     if (Number(req.headers.get('content-length') || 0) > 11_000_000) return jsonError('file_too_large', 413);
     const form = await req.formData().catch(() => null);
     const target = String(form?.get('target') ?? '');
@@ -46,6 +46,7 @@ export async function POST(req: Request) {
     }
     const { error } = await db.from(table).update({ attachments: [...(current.data.attachments as string[]), path].slice(-10) }).eq('id', id);
     if (error) throw error;
+    await logAdminAction(ctx, { action: 'finance.attachment_uploaded', targetType: table, targetId: id, newValue: { path } });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/finance/upload');

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, IdCard, KeyRound, Power, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, IdCard, KeyRound, Pencil, Power, Search } from 'lucide-react';
 import Dialog from '@/app/components/ui/Dialog';
 import Notice from '@/app/components/ui/Notice';
 import { useToast } from '@/app/context/ToastContext';
@@ -56,6 +56,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
   const q = useDebounced(search.trim(), 300);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [editingMembership, setEditingMembership] = useState<Profile | null>(null);
+  const [editingIdentity, setEditingIdentity] = useState<Profile | null>(null);
 
   const selection = useSelection();
   const clearSelection = selection.clear;
@@ -262,15 +263,18 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                     ) : null}
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap justify-end gap-2">
-                        {showMembership && membersAccess === 'edit' ? (
-                          <button type="button" onClick={() => setEditingMembership(user)} className={smallButtonClass}>
-                            <IdCard size={14} aria-hidden="true" />
-                            {t.users.membershipEdit}
+                        {membersAccess === 'edit' ? (
+                          <button type="button" onClick={() => setEditingIdentity(user)} className={smallButtonClass} title={t.users.edit} aria-label={`${t.users.edit}: ${displayName(user)}`}>
+                            <Pencil size={14} aria-hidden="true" />
                           </button>
                         ) : null}
-                        <button type="button" onClick={() => setEditing(user)} className={smallButtonClass}>
+                        {showMembership && membersAccess === 'edit' ? (
+                          <button type="button" onClick={() => setEditingMembership(user)} className={smallButtonClass} title={t.users.membershipEdit} aria-label={`${t.users.membershipEdit}: ${displayName(user)}`}>
+                            <IdCard size={14} aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        <button type="button" onClick={() => setEditing(user)} className={smallButtonClass} title={t.users.permissions} aria-label={`${t.users.permissions}: ${displayName(user)}`}>
                           <KeyRound size={14} aria-hidden="true" />
-                          {t.users.permissions}
                         </button>
                         {manageable ? (
                           <button
@@ -306,6 +310,17 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
             <ChevronRight size={14} aria-hidden="true" />
           </button>
         </nav>
+      ) : null}
+
+      {editingIdentity ? (
+        <IdentityDialog
+          user={editingIdentity}
+          onClose={() => setEditingIdentity(null)}
+          onSaved={() => {
+            setEditingIdentity(null);
+            void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+          }}
+        />
       ) : null}
 
       {editingMembership && data?.membership ? (
@@ -525,6 +540,42 @@ function MembershipDialog({
           <button type="submit" disabled={saving} className={primaryButtonClass}>
             {saving ? t.users.saving : t.users.save}
           </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Úprava skutečného jména a telefonu (admin / superadmin s oprávněním members/edit). E-mail se mění přes účet uživatele. */
+function IdentityDialog({ user, onClose, onSaved }: { user: Profile; onClose: () => void; onSaved: () => void }) {
+  const t = useDictionary().admin;
+  const { showToast } = useToast();
+  const id = React.useId();
+  const [fullName, setFullName] = useState(user.full_name ?? '');
+  const [phone, setPhone] = useState('');
+  const [saving, setSaving] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isRealName(fullName)) return showToast(t.users.identityInvalid, 'error');
+    setSaving(true);
+    try {
+      await authFetch(`/api/admin/members/${user.id}/identity`, { method: 'PATCH', body: JSON.stringify(phone.trim() ? { full_name: fullName.trim(), phone: phone.trim() } : { full_name: fullName.trim() }) });
+      showToast(t.users.identitySaved, 'success');
+      onSaved();
+    } catch {
+      showToast(t.users.identityError, 'error');
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog open onClose={onClose} labelledBy={`${id}-title`}>
+      <form className="space-y-5 p-7 sm:p-10" onSubmit={(e) => void submit(e)}>
+        <h2 id={`${id}-title`} className="text-2xl font-extrabold tracking-tight text-black dark:text-white">{fmt(t.users.identityTitle, { name: user.email ?? '' })}</h2>
+        <label className={labelClass}>{t.users.identityName}<input className={inputClass} value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} autoComplete="off" /></label>
+        <label className={labelClass}>{t.users.identityPhone}<input className={inputClass} type="tel" value={phone} maxLength={30} placeholder={t.users.identityPhoneKeep} onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></label>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>{t.users.cancel}</button>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? t.users.saving : t.users.save}</button>
         </div>
       </form>
     </Dialog>

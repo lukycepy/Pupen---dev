@@ -101,9 +101,11 @@ export default function AdminShell({
   const groups: SidebarGroup[] = (
     [
       { title: t.groups.overview, keys: ['dashboard'] },
-      { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content'] },
-      { title: t.groups.association, keys: ['members', 'tasks', 'partners', 'inventory', 'finance', 'shop', 'office', 'newsletter', 'analytics', 'automation', 'community', 'integrations', 'admintools', 'showcase', 'board', 'ai', 'trustbox', 'users'] },
-      { title: t.groups.system, keys: ['settings'] },
+      { title: t.groups.content, keys: ['news', 'events', 'calendar', 'polls', 'content', 'showcase', 'board'] },
+      { title: t.groups.people, keys: ['members', 'community', 'users', 'tasks', 'trustbox'] },
+      { title: t.groups.money, keys: ['finance', 'shop', 'inventory', 'partners', 'office'] },
+      { title: t.groups.comms, keys: ['newsletter', 'admintools'] },
+      { title: t.groups.system, keys: ['analytics', 'automation', 'integrations', 'ai', 'settings'] },
     ] as { title: string; keys: AdminTabKey[] }[]
   )
     .map((g) => ({ title: g.title, items: g.keys.map(item).filter((i): i is SidebarItem => i !== null) }))
@@ -114,6 +116,7 @@ export default function AdminShell({
       navLabel={t.tabsLabel}
       mobileLabel={t.sectionLabel}
       groups={groups}
+      collapsible
       active={active}
       brand={
         <div className="flex items-center gap-3 px-1">

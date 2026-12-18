@@ -18,7 +18,7 @@ type Data = {
   roles: { id: string; name: string; permissions: ModulePermissions }[];
   assignments: { role_id: string; user_id: string }[];
   delegations: { id: string; from_user: string; to_user: string; permissions: ModulePermissions; starts_at: string; ends_at: string; note: string }[];
-  staff: { id: string; name: string; role: string }[];
+  staff: { id: string; name: string; email: string; role: string }[];
   keys: string[];
   viewer: { id: string; isSuper: boolean; own: ModulePermissions };
 };
@@ -76,7 +76,7 @@ export default function RolesPanel() {
   const data = query.data;
   const { isSuper, id: me, own } = data.viewer;
   const name = (id: string) => data.staff.find((s) => s.id === id)?.name ?? '—';
-  const people = data.staff.map((s) => ({ value: s.id, label: s.name }));
+  const people = data.staff.map((s) => ({ value: s.id, label: s.email && s.email !== s.name ? `${s.name} (${s.email})` : s.name }));
 
   return (
     <>
@@ -155,7 +155,7 @@ export default function RolesPanel() {
         ) : (
           <div className="space-y-3">
             {isSuper ? <SelectField label={t.from} value={delegation.from_user} options={people} onChange={(from_user) => setDelegation({ ...delegation, from_user })} /> : null}
-            <SelectField label={t.to} value={delegation.to_user} options={[{ value: '', label: '—' }, ...people.filter((p) => p.value !== delegation.from_user)]} onChange={(to_user) => setDelegation({ ...delegation, to_user })} />
+            <SelectField label={t.to} value={delegation.to_user} options={[{ value: '', label: t.chooseRecipient }, ...people.filter((p) => p.value !== delegation.from_user)]} hint={people.filter((p) => p.value !== delegation.from_user).length ? undefined : t.noRecipients} onChange={(to_user) => setDelegation({ ...delegation, to_user })} />
             <div className="grid gap-3 sm:grid-cols-2">
               <DateTimeField label={t.startsAt} value={delegation.starts_at} onChange={(starts_at) => setDelegation({ ...delegation, starts_at })} />
               <DateTimeField label={t.endsAt} value={delegation.ends_at} onChange={(ends_at) => setDelegation({ ...delegation, ends_at })} />
