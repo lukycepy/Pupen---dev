@@ -133,7 +133,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-112** (A8) Zámky proti souběžnému běhu cron jobů
 - [DONE] **NEW-113** (A9) Atomické uvolnění místa při refundu a nabídka náhradníkovi
 - [DONE] **NEW-114** (A10) Záloha konfigurací serveru (Nginx, PM2, .env, crony)
-- [TODO-1] **NEW-115** (A11) Validace českých formátů (telefon, IČO/DIČ, účet/IBAN, VS)
+- [DONE] **NEW-115** (A11) Validace českých formátů (telefon, IČO/DIČ, účet/IBAN, VS)
 - [DONE] **NEW-116** (A12) Ochrana všech CSV/Excel exportů proti CSV injection
 - [DONE] **NEW-117** (A13) Žádné natvrdo zapsané URL sandboxu, vše z proměnných prostředí
 - [DONE] **NEW-118** (A14) Externí monitoring /api/health (UptimeRobot/BetterStack), postup
@@ -150,7 +150,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-129** (B25) Neměnné ceny ve starých objednávkách (snapshot)
 - [TODO-1] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export
 - [TODO-1] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
-- [TODO-1] **NEW-132** (B28) Klikací tel: a mailto: v administraci
+- [DONE] **NEW-132** (B28) Klikací tel: a mailto: v administraci
 - [DONE] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
 - [TODO-1] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.
 - [DONE] **NEW-135** Google Wallet: opravit chybějící logo (veřejné PNG 660×660) a model „jeden QR“: členská karta při check-inu ověří i všechny platné vstupenky člena na akci, karta ukazuje nejbližší akci / počet vstupenek.

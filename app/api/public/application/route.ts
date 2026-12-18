@@ -1,3 +1,4 @@
+import { isValidPhone } from '@/lib/cz-validation';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import sharp from 'sharp';
@@ -20,7 +21,7 @@ const schema = z.object({
   first_name: z.string().trim().max(60).refine(isNamePart),
   last_name: z.string().trim().max(60).refine(isNamePart),
   membership_type: z.enum(['regular', 'external']),
-  phone: z.string().trim().max(30).regex(/^(\+?[0-9 ()-]{5,30})?$/),
+  phone: z.string().trim().max(30).refine((v) => v === '' || isValidPhone(v)),
   university_email: z.string().trim().toLowerCase().max(200).refine((v) => v === '' || /^[^@\s]+@[^@\s]*czu\.cz$/.test(v)),
   signature: z.string().max(700_000).startsWith('data:image/png;base64,'),
   bylaws_consent: z.literal(true),

@@ -96,3 +96,13 @@ test('cron: druhý souběžný běh je odmítnut zámkem, bez tajemství 401', a
   expect((await request.post('/api/cron/wallet')).status()).toBe(401);
   expect((await request.post('/cs/pro-partnery', { maxRedirects: 0 })).status()).not.toBe(500);
 });
+
+import { isValidCzAccount, isValidPhone, isValidPsc } from '../../lib/cz-validation';
+test('české formáty: telefon, účet, PSČ', () => {
+  expect(isValidPhone('+420 777 123 456')).toBe(true);
+  expect(isValidPhone('12345')).toBe(false);
+  expect(isValidCzAccount('19-2000145399/0800')).toBe(true);
+  expect(isValidCzAccount('124/0800')).toBe(false);
+  expect(isValidPsc('160 00')).toBe(true);
+  expect(isValidPsc('1600')).toBe(false);
+});
