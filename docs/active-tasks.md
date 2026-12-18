@@ -45,3 +45,71 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-030** Koš (soft delete) pro aktuality, akce a produkty e-shopu, limity a potvrzení hromadných akcí.
 - [TODO-1] **NEW-031** Edit lock: zámky záznamů při úpravě v administraci s heartbeat/expirací a převzetím superadminem.
 - [TODO-1] **NEW-032** Hlavička: skrýt „Přihlásit se“ nepřihlášeným (navbar i mobilní menu), výrazné CTA „Přidej se“ na `/prihlaska`, přihlašovací stránka `noindex, nofollow`.
+
+## Předstartovní QA, bezpečnost, výkon, členská sekce, provoz (2026-12-18, NEW-033 až NEW-097)
+
+- [TODO-1] **NEW-033** (A1) Crawl všech /cs a /en rout (menu, patička, sitemap): žádné 404/500
+- [TODO-1] **NEW-034** (A2) Křížový test RBAC: member a anonym dostanou 401/403 na admin API, cizí profily, koš, exporty
+- [TODO-1] **NEW-035** (A3) Test Google OAuth toku (odmítnutí nepropojeného, bez osiřelého záznamu)
+- [TODO-1] **NEW-036** (A4) Responsivita 375/768 px: Navbar, tabulka uživatelů, /clen, e-shop
+- [TODO-1] **NEW-037** (A5) Test HTML e-mailových šablon (podpis, upozornění o mazání, absolutní URL obrázků)
+- [TODO-1] **NEW-038** (A6) Favicon, Open Graph a Twitter Card s oficiálním názvem
+- [TODO-1] **NEW-039** (A7) Sandbox: X-Robots-Tag noindex a blokující robots.txt (vypnout na ostré doméně)
+- [TODO-1] **NEW-040** (A8) Monitoring expirace Apple Wallet certifikátu ve Stavu integrací + alert 30 dní předem
+- [TODO-1] **NEW-041** (A9) Export aktivních členů CSV/XLSX pro prezenční listinu
+- [TODO-1] **NEW-042** (A10) Ztráty a nálezy a Návrhy pro spolek v /clen
+- [TODO-1] **NEW-043** (B11) Rate limiting citlivých endpointů
+- [TODO-1] **NEW-044** (B12) HTTP bezpečnostní hlavičky a CSP
+- [TODO-1] **NEW-045** (B13) CSRF: kontrola Origin/Referer u mutačních API
+- [TODO-1] **NEW-046** (B14) Sanitizace uživatelského HTML/Markdownu (XSS)
+- [TODO-1] **NEW-047** (B15) Validace nahrávaných souborů (magic bytes, velikost, názvy)
+- [TODO-1] **NEW-048** (B16) Secret scan repozitáře a .next/static
+- [TODO-1] **NEW-049** (B17) Správa relací, odhlásit všude (člen i superadmin)
+- [TODO-1] **NEW-050** (B18) 2FA/TOTP pro adminy, volitelné vynucení pro superadmina
+- [TODO-1] **NEW-051** (B19) Zápis neúspěšných přihlášení do bezpečnostního přehledu
+- [TODO-1] **NEW-052** (B20) Expirace a jednorázovost pozvánek a resetovacích tokenů
+- [TODO-1] **NEW-053** (C21) Optimalizace obrázků (next/image, WebP/AVIF, lazy, sizes)
+- [TODO-1] **NEW-054** (C22) Databázové indexy pro časté dotazy
+- [TODO-1] **NEW-055** (C23) Serverové stránkování: audit log, uživatelé, objednávky, e-mailová fronta
+- [TODO-1] **NEW-056** (C24) Graceful error handling externích API s timeoutem
+- [TODO-1] **NEW-057** (C25) Healthcheck /api/health: DB, Auth, disk
+- [TODO-1] **NEW-058** (C26) Cache-Control statických souborů
+- [TODO-1] **NEW-059** (C27) Ochrana proti double-submit na formulářích
+- [TODO-1] **NEW-060** (C28) Globální error.tsx/global-error.tsx s hlášením chyby a Sentry (volitelně)
+- [TODO-1] **NEW-061** (C29) Rotace/úklid starých logů, exportů a uploadů
+- [TODO-1] **NEW-062** (C30) Hydration warnings, časová pásma Europe/Prague
+- [TODO-1] **NEW-063** (D31) Nástěnka novinek v horní části /clen
+- [TODO-1] **NEW-064** (D32) Velký QR s osobním ID člena na obrazovce
+- [TODO-1] **NEW-065** (D33) Historie účasti na akcích a body/odznaky
+- [TODO-1] **NEW-066** (D34) PDF potvrzení o členství s ověřovacím kódem
+- [TODO-1] **NEW-067** (D35) GDPR export vlastních údajů (JSON/PDF)
+- [TODO-1] **NEW-068** (D36) Vlastní objednávky a vstupenky v /clen
+- [TODO-1] **NEW-069** (D37) Filtr a vyhledávání akcí
+- [TODO-1] **NEW-070** (D38) Sdílení akce a Přidat do kalendáře
+- [TODO-1] **NEW-071** (D39) Soukromí profilu v adresáři
+- [TODO-1] **NEW-072** (D40) Onboarding checklist pro nové členy (bez Discordu, ten je zakázaný)
+- [TODO-1] **NEW-073** (E41) Globální vyhledávání v administraci Ctrl+K
+- [TODO-1] **NEW-074** (E42) Rychlé záložky v seznamu uživatelů
+- [TODO-1] **NEW-075** (E43) Kontrola duplicit přihlášek a účtů
+- [TODO-1] **NEW-076** (E44) Upozornění na nízký sklad
+- [TODO-1] **NEW-077** (E45) Členské slevy v e-shopu a POS
+- [TODO-1] **NEW-078** (E46) Mobilní check-in režim s počítadlem
+- [TODO-1] **NEW-079** (E47) Kalendář směn dobrovolníků u akcí
+- [TODO-1] **NEW-080** (E48) Automatická archivace skončených akcí
+- [TODO-1] **NEW-081** (E49) Fronta odeslaných e-mailů a Odeslat znovu
+- [TODO-1] **NEW-082** (E50) Dry-run/redirect e-mailů na sandboxu
+- [TODO-1] **NEW-083** (F51) Kontrast barev WCAG AA (žlutá)
+- [TODO-1] **NEW-084** (F52) Ovládání klávesnicí a focus
+- [TODO-1] **NEW-085** (F53) ARIA popisky a alt texty
+- [TODO-1] **NEW-086** (F54) Kompletnost /en po nedávných úpravách
+- [TODO-1] **NEW-087** (F55) Jednotný formát data a času Europe/Prague
+- [TODO-1] **NEW-088** (F56) Jednotný formát cen (250 Kč s pevnou mezerou)
+- [TODO-1] **NEW-089** (F57) Dynamická sitemap.xml jen veřejné stránky
+- [TODO-1] **NEW-090** (F58) Stránka 404 s rychlými odkazy
+- [TODO-1] **NEW-091** (F59) Verze a build info v patičce adminu
+- [TODO-1] **NEW-092** (F60) Právní náležitosti v patičce
+- [TODO-1] **NEW-093** (F61) Nginx blokuje /.env, /.git, /docs
+- [TODO-1] **NEW-094** (F62) Aktualizace manual.pdf
+- [TODO-1] **NEW-095** (F63) docs/go-live-checklist.md
+- [TODO-1] **NEW-096** (F64) npm run smoke
+- [TODO-1] **NEW-097** (F65) Závěrečný report
