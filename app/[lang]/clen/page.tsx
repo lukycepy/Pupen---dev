@@ -45,6 +45,7 @@ import ShiftsCard from './ShiftsCard';
 import NotificationBell from '@/app/components/admin-tools/NotificationBell';
 import PreferencesCard from './PreferencesCard';
 import SignInMethodsCard from './SignInMethodsCard';
+import FeeCard from './FeeCard';
 import ProfileForm from './ProfileForm';
 import AccountExtras from './AccountExtras';
 import { loadBioAndAvatar, signAvatars } from '@/lib/avatars-server';
@@ -304,6 +305,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
         <section aria-label={t.profile.title} className={sectionClass}>
           <p className="text-sm font-medium text-stone-600 dark:text-stone-300">{t.profile.hint}</p>
           {member ? <ProfileForm initial={member} isMember={isMember} bio={account.bio} /> : null}
+          <FeeCard />
           <PreferencesCard />
           <SignInMethodsCard />
           <AccountExtras email={session.profile.email ?? ''} avatarUrl={account.avatarUrl} />

@@ -9,3 +9,7 @@ test('správa životního cyklu účtu chce přihlášení', async ({ request })
   const res = await request.post('/api/admin/members/00000000-0000-4000-8000-000000000000/lifecycle', { data: { action: 'archive' } });
   expect([401, 403]).toContain(res.status());
 });
+
+test('stav členského příspěvku chce přihlášení', async ({ request }) => {
+  expect((await request.get('/api/members/fee')).status()).toBe(401);
+});

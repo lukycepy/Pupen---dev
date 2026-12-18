@@ -1,3 +1,4 @@
+import { logSystemAction } from '@/lib/auth';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { DEFAULT_FIN_CONFIG, money, type BankRow, type FinConfig } from '@/lib/finance';
@@ -69,6 +70,17 @@ export async function matchTransaction(tx: { id: string; amount: number; vs: str
     const { error } = await supabase.from('fin_transactions').update({ activity: 'side', category: 'merch' }).eq('id', tx.id);
     if (error) throw error;
     return mark('order', order.data.id as string, Number(order.data.total));
+  }
+  // Členský příspěvek: platba s VS příspěvku ho uhradí jen jednou (podmínka status = 'unpaid' + unikátní paid_tx_id).
+  const fee = await supabase.from('member_fees').select('id, user_id, amount').eq('vs', tx.vs).eq('status', 'unpaid').maybeSingle();
+  if (fee.error) throw fee.error;
+  if (fee.data) {
+    if (tx.amount >= Number(fee.data.amount)) {
+      const { data: paid, error } = await supabase.from('member_fees').update({ status: 'paid', paid_on: new Date().toISOString().slice(0, 10), paid_tx_id: tx.id }).eq('id', fee.data.id).eq('status', 'unpaid').select('id').maybeSingle();
+      if (error && error.code !== '23505') throw error;
+      if (paid) await logSystemAction({ action: 'finance.member_fee_paid', targetType: 'member_fee', targetId: fee.data.id as string, details: { user_id: fee.data.user_id, transaction_id: tx.id } });
+    }
+    return mark('member_fee', fee.data.id as string, Number(fee.data.amount));
   }
   const loan = await supabase.from('inv_loans').select('id, fee_czk, deposit_czk').eq('vs', tx.vs).limit(1).maybeSingle();
   if (loan.error) throw loan.error;

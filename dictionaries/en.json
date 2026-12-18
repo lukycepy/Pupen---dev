@@ -4611,6 +4611,16 @@
     }
   },
   "memberPortal": {
+    "fee": {
+      "title": "Membership fee {period}",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "exempt": "Exempt",
+      "paidOn": "Paid on {date}.",
+      "amountDue": "{amount} CZK due by {date}.",
+      "vs": "Variable symbol: {vs}",
+      "qrAlt": "QR payment of the membership fee"
+    },
     "signin": {
       "title": "Sign-in methods",
       "googleLinked": "Google account is linked",

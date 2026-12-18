@@ -4611,6 +4611,16 @@
     }
   },
   "memberPortal": {
+    "fee": {
+      "title": "Členský příspěvek {period}",
+      "paid": "Zaplaceno",
+      "unpaid": "Nezaplaceno",
+      "exempt": "Osvobozeno",
+      "paidOn": "Zaplaceno dne {date}.",
+      "amountDue": "K úhradě {amount} Kč do {date}.",
+      "vs": "Variabilní symbol: {vs}",
+      "qrAlt": "QR platba členského příspěvku"
+    },
     "signin": {
       "title": "Způsoby přihlášení",
       "googleLinked": "Google účet je propojený",
