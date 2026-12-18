@@ -109,7 +109,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-091** (F59) Verze a build info v patičce adminu
 - [DONE] **NEW-092** (F60) Právní náležitosti v patičce
 - [DONE] **NEW-093** (F61) Nginx blokuje /.env, /.git, /docs
-- [TODO-1] **NEW-094** (F62) Aktualizace manual.pdf
+- [DONE] **NEW-094** (F62) Aktualizace manual.pdf
 - [DONE] **NEW-095** (F63) docs/go-live-checklist.md
 - [DONE] **NEW-096** (F64) npm run smoke
 - [DONE] **NEW-097** (F65) Závěrečný report
@@ -152,7 +152,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
 - [DONE] **NEW-132** (B28) Klikací tel: a mailto: v administraci
 - [DONE] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
-- [TODO-1] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.
+- [DONE] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.
 - [DONE] **NEW-135** Google Wallet: opravit chybějící logo (veřejné PNG 660×660) a model „jeden QR“: členská karta při check-inu ověří i všechny platné vstupenky člena na akci, karta ukazuje nejbližší akci / počet vstupenek.
 - [DONE] **NEW-136** Redesign a sjednocení Apple Wallet / Google Wallet / `.pkpass`: karta s logem, jménem, stavem, funkcí, QR, mřížkou 2×2 (stav, funkce, číslo člena, platnost do), volitelný banner, zadní strana (výhody, vstupenky, odkazy, kontakt, právní text); admin stránka „Wallet“ se živým náhledem a správou šablony (barvy, texty, odkazy, pole, banner), „Uložit & synchronizovat“ (PATCH GenericClass + fronta pro Apple), audit; ověření PassKit webservice endpointů (200/201/304/401) a validity `.pkpass` (YourWallet, PassAndroid); v `/cs/clen` 3 volby (Google Wallet, Apple Wallet, stáhnout `.pkpass`). Pozn.: Discord odkaz vynechat (zakázáno).
 - [DONE] **NEW-137** Oprava generátoru e-mailového podpisu: rozbité ikonky Facebook/Instagram/Threads (veřejné PNG 200 `image/png`, 20×20, alt) a propisování pole TELEFON do náhledu i staženého HTML jako řádek `T:` s normalizovaným `tel:`; prázdný telefon = řádek se nezobrazí.
