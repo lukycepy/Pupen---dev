@@ -68,16 +68,16 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-050** (B18) 2FA/TOTP pro adminy, volitelné vynucení pro superadmina
 - [DONE] **NEW-051** (B19) Zápis neúspěšných přihlášení do bezpečnostního přehledu
 - [DONE] **NEW-052** (B20) Expirace a jednorázovost pozvánek a resetovacích tokenů
-- [TODO-1] **NEW-053** (C21) Optimalizace obrázků (next/image, WebP/AVIF, lazy, sizes)
-- [TODO-1] **NEW-054** (C22) Databázové indexy pro časté dotazy
-- [TODO-1] **NEW-055** (C23) Serverové stránkování: audit log, uživatelé, objednávky, e-mailová fronta
-- [TODO-1] **NEW-056** (C24) Graceful error handling externích API s timeoutem
-- [TODO-1] **NEW-057** (C25) Healthcheck /api/health: DB, Auth, disk
-- [TODO-1] **NEW-058** (C26) Cache-Control statických souborů
-- [TODO-1] **NEW-059** (C27) Ochrana proti double-submit na formulářích
-- [TODO-1] **NEW-060** (C28) Globální error.tsx/global-error.tsx s hlášením chyby a Sentry (volitelně)
-- [TODO-1] **NEW-061** (C29) Rotace/úklid starých logů, exportů a uploadů
-- [TODO-1] **NEW-062** (C30) Hydration warnings, časová pásma Europe/Prague
+- [DONE] **NEW-053** (C21) Optimalizace obrázků (next/image, WebP/AVIF, lazy, sizes)
+- [DONE] **NEW-054** (C22) Databázové indexy pro časté dotazy
+- [DONE] **NEW-055** (C23) Serverové stránkování: audit log, uživatelé, objednávky, e-mailová fronta
+- [DONE] **NEW-056** (C24) Graceful error handling externích API s timeoutem
+- [DONE] **NEW-057** (C25) Healthcheck /api/health: DB, Auth, disk
+- [DONE] **NEW-058** (C26) Cache-Control statických souborů
+- [DONE] **NEW-059** (C27) Ochrana proti double-submit na formulářích
+- [DONE] **NEW-060** (C28) Globální error.tsx/global-error.tsx s hlášením chyby a Sentry (volitelně)
+- [DONE] **NEW-061** (C29) Rotace/úklid starých logů, exportů a uploadů
+- [DONE] **NEW-062** (C30) Hydration warnings, časová pásma Europe/Prague
 - [TODO-1] **NEW-063** (D31) Nástěnka novinek v horní části /clen
 - [TODO-1] **NEW-064** (D32) Velký QR s osobním ID člena na obrazovce
 - [TODO-1] **NEW-065** (D33) Historie účasti na akcích a body/odznaky

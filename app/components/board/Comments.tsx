@@ -38,7 +38,7 @@ export default function Comments({ target, id }: { target: 'article' | 'event'; 
       <h2 className="text-2xl font-extrabold tracking-tight">{t.title}</h2>
       {query.data.comments.map((c) => (
         <article key={c.id} className="rounded-xl border-2 border-black p-3 dark:border-white">
-          <p className="text-xs font-bold">{c.author || t.anonymous} · {new Date(c.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</p>
+          <p className="text-xs font-bold">{c.author || t.anonymous} · {new Date(c.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}</p>
           <p className="whitespace-pre-line text-sm">{c.body}</p>
           {c.mine ? <button type="button" className="text-xs font-bold underline" onClick={() => void authFetch(`/api/board/comments?id=${c.id}`, { method: 'DELETE' }).then(refresh)}>{t.delete}</button> : null}
         </article>

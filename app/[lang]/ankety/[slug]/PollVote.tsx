@@ -73,7 +73,7 @@ export default function PollVote({ slug }: { slug: string }) {
                   >
                     {poll.kind === 'photo' && o.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- obrázek z veřejného bucketu, velikost nastavuje CSS
-                      <img src={o.image_url} alt={optionLabel(o, lang)} loading="lazy" className="aspect-[4/3] w-full rounded-lg border-2 border-black object-cover dark:border-white" />
+                      <img decoding="async" src={o.image_url} alt={optionLabel(o, lang)} loading="lazy" className="aspect-[4/3] w-full rounded-lg border-2 border-black object-cover dark:border-white" />
                     ) : null}
                     <span className="flex items-center gap-3">
                       <input

@@ -25,7 +25,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ lang: st
         {photos.map((p, i) => (
           <li key={p.id}>
             <a href={`/api/gallery/photo/${p.id}`} download className="block overflow-hidden rounded-xl border-2 border-black dark:border-white">
-              <img src={`/api/gallery/photo/${p.id}?size=thumb`} alt={(p as { alt?: string }).alt || `${title} ${i + 1}`} loading="lazy" className="aspect-square w-full object-cover" />
+              <img decoding="async" src={`/api/gallery/photo/${p.id}?size=thumb`} alt={(p as { alt?: string }).alt || `${title} ${i + 1}`} loading="lazy" className="aspect-square w-full object-cover" />
             </a>
           </li>
         ))}

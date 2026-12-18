@@ -24,7 +24,7 @@ export default async function IssuePage({ params }: { params: Promise<{ lang: st
         if (b.type === 'text') return <p key={i} className="whitespace-pre-line leading-relaxed">{b.text}</p>;
         if (b.type === 'divider') return <hr key={i} className="border-t-2 border-black dark:border-white" />;
         if (!/^https?:\/\//i.test(b.url)) return null;
-        if (b.type === 'image') return <img key={i} src={b.url} alt={b.text} className="max-w-full rounded-xl" />;
+        if (b.type === 'image') return <img decoding="async" loading="lazy" key={i} src={b.url} alt={b.text} className="max-w-full rounded-xl" />;
         return <p key={i}><a href={b.url} className="inline-block rounded-xl bg-green-600 px-5 py-3 font-bold text-white">{b.text || b.url}</a></p>;
       })}
     </article>

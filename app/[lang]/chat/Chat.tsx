@@ -253,7 +253,7 @@ function Conversation({ room, state, identity, onChange }: { room: Opened; state
       <div aria-live="polite" className="max-h-96 space-y-2 overflow-auto">
         {query.data?.map((m) => (
           <div key={m.id} className={`rounded-xl border-2 p-2 text-sm ${m.sender_id === state.me ? 'ml-8 border-green-600' : 'mr-8 border-black dark:border-white'}`}>
-            <p className="text-xs font-bold">{state.people.find((p) => p.id === m.sender_id)?.name ?? '—'} · {new Date(m.at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'short', timeStyle: 'short' })}</p>
+            <p className="text-xs font-bold">{state.people.find((p) => p.id === m.sender_id)?.name ?? '—'} · {new Date(m.at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'short' })}</p>
             <p className="whitespace-pre-line break-words">{m.text}</p>
             {m.sender_id === state.me ? <button type="button" className="text-xs underline" onClick={() => void post({ action: 'delete', message: m.id }).then(() => query.refetch())}>{t.delete}</button> : null}
           </div>

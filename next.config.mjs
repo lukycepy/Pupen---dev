@@ -69,7 +69,9 @@ const nextConfig = {
     ].join('; ');
     const enforceCsp = process.env.CSP_ENFORCE === '1';
 
+    const staticCache = 'public, max-age=86400, stale-while-revalidate=604800';
     return [
+      ...['/img/:path*', '/fonts/:path*', '/logo.png', '/wallet-logo.png', '/apple-icon.png', '/favicon.ico'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: staticCache }] })),
       {
         source: '/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],

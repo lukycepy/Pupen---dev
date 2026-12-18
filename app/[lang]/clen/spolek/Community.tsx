@@ -38,7 +38,7 @@ export default function Community() {
     const data = new FormData(form);
     mutation.mutate(make((k) => String(data.get(k) ?? '')), { onSuccess: () => form.reset() });
   };
-  const day = (value: string) => new Date(value).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ');
+  const day = (value: string) => new Date(value).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' });
   const toggle = <T extends string>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
   const done = d.prefs.onboarding as (typeof ONBOARDING_STEPS)[number][];
   const teams = d.teams as (typeof TEAM_KEYS)[number][];

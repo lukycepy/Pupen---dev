@@ -29,7 +29,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         {data.recipient ? <p className="text-xl font-bold">{data.recipient}</p> : null}
         {data.message ? <p className="whitespace-pre-line">{data.message}</p> : null}
         <p className="font-mono text-2xl font-bold">{data.code}</p>
-        {data.valid_until ? <p className="text-sm">{fmt(t.validUntil, { date: new Date(data.valid_until).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ') })}</p> : null}
+        {data.valid_until ? <p className="text-sm">{fmt(t.validUntil, { date: new Date(data.valid_until).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' }) })}</p> : null}
         {data.balance !== data.value ? <p className="text-sm font-bold">{fmt(t.balance, { amount: data.balance })}</p> : null}
       </article>
       <PrintButton label={t.print} />

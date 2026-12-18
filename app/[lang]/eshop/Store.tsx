@@ -113,7 +113,7 @@ export default function Store() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.products.map((p) => (
             <li key={p.id} className={card}>
-              {p.images[0] ? <img src={p.images[0]} alt={name(p)} className="aspect-square w-full rounded-xl border-2 border-black object-cover dark:border-white" /> : null}
+              {p.images[0] ? <img decoding="async" loading="lazy" src={p.images[0]} alt={name(p)} className="aspect-square w-full rounded-xl border-2 border-black object-cover dark:border-white" /> : null}
               <p className="flex flex-wrap gap-1 text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400">
                 {p.labels.map((l) => <span key={l}>{t.labels[l as keyof typeof t.labels]}</span>)}
                 {soldOut(p) ? <span>{t.soldOut}</span> : null}
@@ -124,7 +124,7 @@ export default function Store() {
               {p.labels.includes('limited') && !isPreorder(p, now) && variantSlots(p).length === 1 ? (
                 <p className="text-xs font-bold">{fmt(t.left, { n: data.variants.filter((v) => v.product_id === p.id).reduce((s, v) => s + v.stock, 0) })}</p>
               ) : null}
-              {p.limited_until ? <p className="text-xs font-bold">{Date.parse(p.limited_until) > now ? fmt(t.until, { date: new Date(p.limited_until).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ') }) : t.ended}</p> : null}
+              {p.limited_until ? <p className="text-xs font-bold">{Date.parse(p.limited_until) > now ? fmt(t.until, { date: new Date(p.limited_until).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' }) }) : t.ended}</p> : null}
               <button type="button" className={smallButtonClass} aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>{t.detail}</button>
               {open === p.id ? <Detail product={p} data={data} now={now} onAdd={(line) => update([...cart, line])} onOpen={setOpen} price={price} /> : null}
             </li>
@@ -157,7 +157,7 @@ export default function Store() {
                 {data.events.map((ev) => (
                   <label key={ev.id} className="flex items-center gap-2">
                     <input type="checkbox" className="h-5 w-5" checked={tickets.includes(ev.id)} onChange={(e) => setTickets(e.target.checked ? [...tickets, ev.id].slice(0, 5) : tickets.filter((x) => x !== ev.id))} />
-                    {lang === 'en' ? ev.title_en || ev.title_cs : ev.title_cs} · {new Date(ev.starts_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')} · {data.isMember && ev.price_member_czk !== null ? ev.price_member_czk : ev.price_czk} Kč
+                    {lang === 'en' ? ev.title_en || ev.title_cs : ev.title_cs} · {new Date(ev.starts_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })} · {data.isMember && ev.price_member_czk !== null ? ev.price_member_czk : ev.price_czk} Kč
                   </label>
                 ))}
                 <p className="text-xs font-medium">{t.ticketsHint}</p>
@@ -191,7 +191,7 @@ export default function Store() {
           <ul className="grid gap-4 sm:grid-cols-3">
             {data.designs.map((d) => (
               <li key={d.id} className={card}>
-                {d.image ? <img src={d.image} alt={d.title} className="aspect-square w-full rounded-xl object-cover" /> : null}
+                {d.image ? <img decoding="async" loading="lazy" src={d.image} alt={d.title} className="aspect-square w-full rounded-xl object-cover" /> : null}
                 <p className="font-bold">{d.title} · {fmt(t.votes, { n: d.votes })}</p>
                 {user ? <button type="button" aria-pressed={d.mine} className={smallButtonClass} onClick={() => void vote(d.id, !d.mine)}>{d.mine ? t.voted : t.vote}</button> : null}
               </li>
@@ -205,7 +205,7 @@ export default function Store() {
           <h2 className="text-xl font-extrabold">{t.myOrders}</h2>
           {mine.data.items.map((o) => (
             <Link key={o.token} href={`/${lang}/eshop/objednavka/${o.token}`} className="block rounded-xl border-2 border-black p-3 text-sm font-bold hover:border-green-600 dark:border-white">
-              #{o.number} · {t.statuses[o.status]} · {o.total} Kč · {new Date(o.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}
+              #{o.number} · {t.statuses[o.status]} · {o.total} Kč · {new Date(o.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}
             </Link>
           ))}
         </section>
@@ -235,7 +235,7 @@ function Detail({ product: p, data, now, onAdd, onOpen, price }: { product: Prod
   };
   return (
     <div className="space-y-3 border-t-2 border-black pt-3 dark:border-white">
-      {p.images.slice(1).map((src) => <img key={src} src={src} alt="" className="w-full rounded-xl" />)}
+      {p.images.slice(1).map((src) => <img decoding="async" loading="lazy" key={src} src={src} alt="" className="w-full rounded-xl" />)}
       {description ? <p className="whitespace-pre-line text-sm font-medium">{description}</p> : null}
       {guide ? (
         <details className="text-sm"><summary className="cursor-pointer font-bold">{t.sizeGuide}</summary><p className="whitespace-pre-line font-medium">{guide}</p></details>

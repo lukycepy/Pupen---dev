@@ -203,7 +203,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
               <li key={post.url}>
                 <a href={post.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border-2 border-black hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white">
                   {/* eslint-disable-next-line @next/next/no-img-element -- adresa obrázku ze správy PR */}
-                  <img src={post.image} alt={post.title} loading="lazy" className="aspect-square w-full object-cover" />
+                  <img decoding="async" src={post.image} alt={post.title} loading="lazy" className="aspect-square w-full object-cover" />
                 </a>
               </li>
             ))}

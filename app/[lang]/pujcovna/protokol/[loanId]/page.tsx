@@ -24,7 +24,7 @@ export default function ProtocolPage() {
   if (query.isPending) return <p className="p-6 text-sm font-bold">{t.loading}</p>;
   if (query.isError) return <div className="mx-auto max-w-xl p-6"><Notice tone="error">{t.errors.generic}</Notice></div>;
   const { loan, own } = query.data;
-  const when = (v: string) => new Date(v).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (v: string) => new Date(v).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'short' });
   return (
     <article className="mx-auto max-w-2xl space-y-4 bg-white p-6 text-black dark:bg-black dark:text-white">
       <h1 className="text-2xl font-extrabold">{t.protocolTitle}</h1>

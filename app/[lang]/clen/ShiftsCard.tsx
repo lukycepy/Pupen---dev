@@ -32,7 +32,7 @@ export default function ShiftsCard() {
       {error ? <Notice tone="error">{t.error}</Notice> : null}
       {shifts.map((s) => (
         <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-          <span>{(lang === 'en' && s.event.title_en) || s.event.title_cs} · {s.role} · {new Date(s.starts_at ?? s.event.starts_at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+          <span>{(lang === 'en' && s.event.title_en) || s.event.title_cs} · {s.role} · {new Date(s.starts_at ?? s.event.starts_at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'short' })}</span>
           <button type="button" className={smallButtonClass} onClick={() => void toggle(s)}>{s.mine ? t.release : t.claim}</button>
         </div>
       ))}

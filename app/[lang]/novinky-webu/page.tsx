@@ -32,7 +32,7 @@ export default async function ChangelogPage({ params }: { params: Promise<{ lang
               <article key={r.id as string} className="rounded-xl border-2 border-black p-3 text-sm dark:border-white">
                 <p className="font-bold">{(lang === 'en' ? r.title_en : '') || r.title_cs}</p>
                 <p className="whitespace-pre-line">{(lang === 'en' ? r.note_en : '') || r.note_cs}</p>
-                {r.done_on ? <p className="text-xs">{new Date(r.done_on as string).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</p> : null}
+                {r.done_on ? <p className="text-xs">{new Date(r.done_on as string).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}</p> : null}
               </article>
             ))}
           </section>
@@ -43,7 +43,7 @@ export default async function ChangelogPage({ params }: { params: Promise<{ lang
           <h2 className="text-xl font-extrabold">{t.deployed}</h2>
           {deployed.map((day) => (
             <article key={day.date} className="rounded-xl border-2 border-black p-3 text-sm dark:border-white">
-              <p className="font-bold">{new Date(day.date).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</p>
+              <p className="font-bold">{new Date(day.date).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}</p>
               <p>{day.areas.map((a) => t.areas[a as keyof typeof t.areas] ?? a).join(', ')}</p>
               {day.migrations.length ? <p className="text-xs">{`${t.schema}: ${day.migrations.join(', ')}`}</p> : null}
             </article>

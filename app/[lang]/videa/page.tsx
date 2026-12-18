@@ -24,7 +24,7 @@ export default async function VideosPage({ params }: { params: Promise<{ lang: s
       {videos.map((v) => (
         <a key={v.id} href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" className="block rounded-xl border-2 border-black p-4 font-bold hover:border-green-600 dark:border-white">
           {v.title}
-          <span className="block text-xs font-medium">{v.published ? new Date(v.published).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ') : ''}</span>
+          <span className="block text-xs font-medium">{v.published ? new Date(v.published).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' }) : ''}</span>
         </a>
       ))}
     </div>

@@ -13,7 +13,7 @@ export default function CalendarHeatmap() {
   const lang = useLang();
   const query = useQuery({ queryKey: ['admin', 'calendar', 'heatmap'], queryFn: () => authFetch<{ rows: ReturnType<typeof heatmap> }>('/api/admin/calendar/heatmap') });
   if (!query.data?.rows.length) return null;
-  const month = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { month: 'short' });
+  const month = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', month: 'short' });
   return (
     <EditorCard title={t.title}>
       {query.data.rows.map((r) => (

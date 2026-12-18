@@ -98,7 +98,7 @@ export default function Scanner({ initial }: { initial: string }) {
           <p className="text-sm font-bold">
             {item.room} {item.location} · {t.statuses[item.status]} · {item.quantity}×
           </p>
-          <p className="text-xs font-medium">{item.last_audit_at ? `${t.lastAudit}: ${new Date(item.last_audit_at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ')}` : t.neverAudited}</p>
+          <p className="text-xs font-medium">{item.last_audit_at ? `${t.lastAudit}: ${new Date(item.last_audit_at).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}` : t.neverAudited}</p>
           <button type="button" className={smallButtonClass} disabled={act.isPending} onClick={() => act.mutate({ url: '/api/admin/inventory', method: 'POST', body: { action: 'audit', id: item.id } })}>
             {t.markAudited}
           </button>

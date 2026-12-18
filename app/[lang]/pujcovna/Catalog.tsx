@@ -65,7 +65,7 @@ export default function Catalog() {
     onError: (e) => setMessage({ tone: 'error', text: errorText(e) }),
   });
 
-  const when = (value: string) => new Date(value).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (value: string) => new Date(value).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'short' });
   const items = catalog.data?.items ?? [];
   const lines = Object.entries(cart).filter(([, qty]) => qty > 0);
   const setQty = (id: string, qty: number, max: number) => setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(max, qty)) }));

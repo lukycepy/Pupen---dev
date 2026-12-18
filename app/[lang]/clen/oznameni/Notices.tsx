@@ -33,7 +33,7 @@ export default function Notices({ name, email }: { name: string; email: string }
       {query.data?.items.map((n) => (
         <article key={n.id} className={card}>
           <h2 className="font-extrabold">{n.title}</h2>
-          <p className="text-xs">{new Date(n.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}</p>
+          <p className="text-xs">{new Date(n.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}</p>
           <p className="whitespace-pre-line">{n.body}</p>
         </article>
       ))}

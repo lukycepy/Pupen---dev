@@ -58,3 +58,13 @@ test('CSRF: zápis s cizím Origin je odmítnut, bez Origin a s vlastním projde
   const hook = await request.post('/api/wallet/apple/v1/log', { data: {}, headers: { Origin: 'https://evil.example' } });
   expect(hook.status()).toBe(200);
 });
+
+test('health: DB, Auth a disk bez úniku interních údajů; statické soubory se cachují', async ({ request }) => {
+  const h = await request.get('/api/health');
+  expect([200, 503]).toContain(h.status());
+  const body = await h.json();
+  expect(['ok', 'degraded', 'error']).toContain(body.status);
+  expect(body).not.toHaveProperty('path');
+  const logo = await request.get('/logo.png');
+  expect(logo.headers()['cache-control']).toContain('max-age=86400');
+});

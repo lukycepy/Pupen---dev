@@ -26,7 +26,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ lang: 
         {albums.map((a) => (
           <li key={a.id as string}>
             <Link href={`/${lang}/galerie/${a.slug}`} className="block overflow-hidden rounded-2xl border-2 border-black hover:border-green-600 dark:border-white">
-              <img src={`/api/gallery/photo/${(a.photos as { id: string }[])[0].id}?size=thumb`} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+              <img decoding="async" src={`/api/gallery/photo/${(a.photos as { id: string }[])[0].id}?size=thumb`} alt="" loading="lazy" className="aspect-video w-full object-cover" />
               <span className="block p-3 font-extrabold">{(lang === 'en' && a.title_en) || a.title_cs}</span>
             </Link>
           </li>

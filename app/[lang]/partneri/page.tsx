@@ -54,7 +54,7 @@ export default async function PartnersPage({ params }: { params: Promise<{ lang:
                   <>
                     {p.logo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- logo z veřejného bucketu, rozměry řídí CSS
-                      <img src={p.logo_url} alt={p.name} loading="lazy" className="h-20 w-full rounded-lg bg-white object-contain p-2" />
+                      <img decoding="async" src={p.logo_url} alt={p.name} loading="lazy" className="h-20 w-full rounded-lg bg-white object-contain p-2" />
                     ) : (
                       <span className="flex h-20 items-center justify-center text-xl font-extrabold text-black dark:text-white">{p.name}</span>
                     )}

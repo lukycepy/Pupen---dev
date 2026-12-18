@@ -542,7 +542,7 @@ function SandboxSection({ data, editable }: { data: SettingsResponse; editable: 
   const startsIso = mode === 'window' ? fromLocalInput(startsAt) : null;
   const endsIso = mode === 'unlimited' ? null : fromLocalInput(endsAt);
   const state = whitelistState({ enabled, starts_at: startsIso, ends_at: endsIso }, now);
-  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' }) : '');
+  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'medium' }) : '');
   const stateLabel = {
     off: t.stateOff,
     active: t.stateActive,
@@ -779,7 +779,7 @@ function IpRequestsPanel({ editable }: { editable: boolean }) {
       void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
     },
   });
-  const date = (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { dateStyle: 'short', timeStyle: 'short' });
+  const date = (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'short' });
   const pending = query.data?.pending ?? [];
   const history = query.data?.history ?? [];
 

@@ -53,7 +53,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     <div className="mx-auto max-w-2xl space-y-5 bg-white px-4 py-10 text-black dark:bg-black dark:text-white">
       <h1 className="text-2xl font-extrabold">{fmt(t.orderTitle, { number: order.number })}</h1>
       <p className="font-bold">
-        {t.statuses[order.status]} · {new Date(order.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ')}
+        {t.statuses[order.status]} · {new Date(order.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'cs-CZ', { timeZone: 'Europe/Prague' })}
       </p>
       {missed ? <p role="alert" className="rounded-xl border-2 border-red-700 p-3 text-sm font-bold text-red-700 dark:border-red-400 dark:text-red-400">{t.ticketsMissed}</p> : null}
       {tickets.map((ticket) => (
