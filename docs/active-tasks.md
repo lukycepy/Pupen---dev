@@ -96,7 +96,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-078** (E46) Mobilní check-in režim s počítadlem
 - [DONE] **NEW-079** (E47) Kalendář směn dobrovolníků u akcí
 - [DONE] **NEW-080** (E48) Automatická archivace skončených akcí
-- [TODO-1] **NEW-081** (E49) Fronta odeslaných e-mailů a Odeslat znovu
+- [DONE] **NEW-081** (E49) Fronta odeslaných e-mailů a Odeslat znovu
 - [DONE] **NEW-082** (E50) Dry-run/redirect e-mailů na sandboxu
 - [DONE] **NEW-083** (F51) Kontrast barev WCAG AA (žlutá)
 - [DONE] **NEW-084** (F52) Ovládání klávesnicí a focus

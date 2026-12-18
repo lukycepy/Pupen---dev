@@ -28,6 +28,7 @@ type Data = {
   meetingTasks: (Row & { meeting_id: string; text: string; assignee: string | null; due_on: string | null; done: boolean })[];
   votes: { meeting_id: string; point: number; user_id: string; vote: 'yes' | 'no' | 'abstain' }[];
   templates: (Row & { key: string; lang: string; subject: string })[];
+  outbox: { id: string; to: string; subject: string; attempts: number; next_at: string; last_error: string }[];
   emails: { id: number; recipient: string; subject: string; ok: boolean; error: string; created_at: string }[];
   texts: (Row & { lang: string; key: string; value: string })[];
   nav: (Row & { label_cs: string; href: string; position: number; active: boolean })[];
@@ -186,6 +187,21 @@ export default function ToolsTab({ canEdit }: { canEdit: boolean }) {
           {canEdit ? (
             <EditorCard title={t.testMail}>
               <FinForm busy={busy} submit={t.sendTest} initial={{ key: 'ticket.registered', lang: 'cs' }} fields={[{ key: 'key', label: f.key, type: 'select', options: opts(TEMPLATE_KEYS, t.templateNames) }, { key: 'lang', label: f.lang, type: 'select', options: opts(['cs', 'en']) }]} onSubmit={(v) => post({ action: 'test_mail', key: v.key, lang: v.lang })} />
+            </EditorCard>
+          ) : null}
+          {d.outbox.length ? (
+            <EditorCard title={t.outbox} hint={t.outboxHint}>
+              {d.outbox.map((o) => (
+                <p key={o.id} className="text-xs text-black dark:text-white">
+                  {o.to} · {o.subject} · {fmt(t.outboxAttempts, { n: o.attempts })} · {formatDateTime(o.next_at, lang)} {o.last_error}{' '}
+                  {canEdit ? (
+                    <>
+                      <button type="button" className="underline" disabled={busy} onClick={() => post({ action: 'outbox_retry', id: o.id })}>{t.resend}</button>{' '}
+                      <button type="button" className="underline" disabled={busy} onClick={() => post({ action: 'outbox_delete', id: o.id })}>{t.delete}</button>
+                    </>
+                  ) : null}
+                </p>
+              ))}
             </EditorCard>
           ) : null}
           <EditorCard title={t.emailLog}>

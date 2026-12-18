@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     };
     // Kontaktní zprávy obsahují osobní údaje: jen s oprávněním k obsahu webu (admin/superadmin).
     const personal = isAdmin(ctx.profile.role);
-    const [redirects, handover, meetings, meetingTasks, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage] = await Promise.all([
+    const [redirects, handover, meetings, meetingTasks, votes, templates, emails, outbox, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage] = await Promise.all([
       q(db.from('redirects').select('*').order('slug')),
       q(db.from('handover_items').select('*').order('role').order('position')),
       q(db.from('meetings').select('*').order('starts_on', { ascending: false }).limit(50)),
@@ -70,6 +70,7 @@ export async function GET(req: Request) {
       q(db.from('meeting_votes').select('meeting_id, point, user_id, vote').limit(5000)),
       q(db.from('email_templates').select('*').order('key')),
       personal ? q(db.from('email_log').select('*').order('created_at', { ascending: false }).limit(100)) : [],
+      personal ? q(db.from('mail_outbox').select('id, payload, attempts, next_at, last_error, created_at').order('created_at', { ascending: false }).limit(100)) : [],
       q(db.from('ui_texts').select('*').order('key')),
       q(db.from('nav_links').select('*').order('position')),
       q(db.from('grant_applications').select('*').order('deadline')),
@@ -83,7 +84,7 @@ export async function GET(req: Request) {
       q(db.from('profiles').select('id, full_name, username').in('role', ['moderator', 'admin', 'superadmin']).eq('is_active', true)),
       q(db.rpc('admin_usage')),
     ]);
-    return NextResponse.json({ me: ctx.user.id, personal, redirects, handover, meetings, meetingTasks, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ me: ctx.user.id, personal, redirects, handover, meetings, meetingTasks, votes, templates, emails, outbox: (outbox as { id: string; payload: { to?: string[]; subject?: string }; attempts: number; next_at: string; last_error: string }[]).map((o) => ({ id: o.id, to: (o.payload?.to ?? []).join(', '), subject: o.payload?.subject ?? '', attempts: o.attempts, next_at: o.next_at, last_error: o.last_error })), texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/tools');
   }
@@ -111,6 +112,8 @@ const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('meeting_vote'), meeting_id: uuidSchema, point: z.number().int().min(0).max(99), vote: z.enum(['yes', 'no', 'abstain']) }),
   z.object({ action: z.literal('roadmap_vote'), item_id: uuidSchema, on: z.boolean() }),
   z.object({ action: z.literal('bug_resolve'), id: uuidSchema }),
+  z.object({ action: z.literal('outbox_retry'), id: z.string().uuid() }),
+  z.object({ action: z.literal('outbox_delete'), id: z.string().uuid() }),
   z.object({ action: z.literal('test_mail'), key: z.enum(TEMPLATE_KEYS), lang: z.enum(['cs', 'en']) }),
   z.object({ action: z.literal('draw'), title: text(120).min(1), source: z.enum(['members', 'event']), event_id: uuidSchema.optional(), count: z.number().int().min(1).max(20) }),
   z.object({ action: z.literal('crop'), path: z.string().regex(/^[\w/.-]{1,200}$/).refine((p) => !p.includes('..')), ratio: z.enum(['1:1', '16:9', '4:5']) }),
@@ -128,7 +131,7 @@ export async function POST(req: Request) {
       if (error) throw error;
     };
     // Texty webu, šablony, menu, přesměrování a tikety mění jen admin a superadmin.
-    const sensitive = b.action === 'ticket' || b.action === 'test_mail' || b.action === 'draw' || ((b.action === 'save' || b.action === 'delete') && ['redirects', 'email_templates', 'ui_texts', 'nav_links'].includes(b.table));
+    const sensitive = b.action === 'ticket' || b.action === 'test_mail' || b.action === 'outbox_retry' || b.action === 'outbox_delete' || b.action === 'draw' || ((b.action === 'save' || b.action === 'delete') && ['redirects', 'email_templates', 'ui_texts', 'nav_links'].includes(b.table));
     if (sensitive && !isAdmin(ctx.profile.role)) return jsonError('forbidden', 403);
     let extra: Record<string, unknown> = {};
 
@@ -158,6 +161,8 @@ export async function POST(req: Request) {
     } else if (b.action === 'meeting_vote') await run(db.from('meeting_votes').upsert({ meeting_id: b.meeting_id, point: b.point, user_id: ctx.user.id, vote: b.vote }));
     else if (b.action === 'roadmap_vote') await run(b.on ? db.from('roadmap_votes').upsert({ item_id: b.item_id, user_id: ctx.user.id }) : db.from('roadmap_votes').delete().eq('item_id', b.item_id).eq('user_id', ctx.user.id));
     else if (b.action === 'bug_resolve') await run(db.from('bug_reports').update({ resolved: true }).eq('id', b.id));
+    else if (b.action === 'outbox_retry') await run(db.from('mail_outbox').update({ next_at: new Date().toISOString(), attempts: 0 }).eq('id', b.id));
+    else if (b.action === 'outbox_delete') await run(db.from('mail_outbox').delete().eq('id', b.id));
     else if (b.action === 'test_mail') {
       const row = await db.from('email_templates').select('subject, body').eq('key', b.key).eq('lang', b.lang).maybeSingle();
       const [group, kind] = b.key.split('.');
