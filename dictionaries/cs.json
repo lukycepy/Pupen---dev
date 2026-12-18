@@ -775,6 +775,8 @@
       "payments_ship": "Podání zásilky"
     },
     "users": {
+        "viewsLabel": "Rychlé záložky",
+        "views": { "all": "Všichni", "members": "Členové", "pending": "Čekající na potvrzení", "staff": "Správci", "inactive": "Deaktivovaní", "deletion": "Ke smazání" },
       "searchLabel": "Hledat uživatele",
       "searchPlaceholder": "Jméno, e-mail nebo uživatelské jméno…",
       "total": "Nalezeno: {count}",
@@ -2305,7 +2307,7 @@
     "palette": {
       "open": "Rychlý přechod",
       "title": "Rychlý přechod",
-      "placeholder": "Hledat sekci administrace…",
+      "placeholder": "Hledat sekci, uživatele, aktualitu, akci nebo objednávku…",
       "empty": "Nic nenalezeno."
     },
     "eventAttendance": {
@@ -2868,7 +2870,7 @@
         "trashConfirm": "Přesunout produkt „{name}“ do koše? Z nabídky zmizí, objednávky zůstanou.",
         "trashTitle": "Koš produktů",
         "restore": "Obnovit",
-      "newProduct": "Nový produkt",
+      "memberPrice": "Členská cena (člen se prokázal kartičkou)", "newProduct": "Nový produkt",
       "nameCs": "Název (česky)",
       "nameEn": "Název (anglicky)",
       "slug": "Adresa (bez diakritiky)",

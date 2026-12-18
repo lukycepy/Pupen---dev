@@ -68,3 +68,7 @@ test('health: DB, Auth a disk bez úniku interních údajů; statické soubory s
   const logo = await request.get('/logo.png');
   expect(logo.headers()['cache-control']).toContain('max-age=86400');
 });
+
+test('admin hledání záznamů chce přihlášení', async ({ request }) => {
+  expect((await request.get('/api/admin/search?q=novak')).status()).toBe(401);
+});

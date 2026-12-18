@@ -54,6 +54,7 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [view, setView] = useState('all');
   const q = useDebounced(search.trim(), 300);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [editingMembership, setEditingMembership] = useState<Profile | null>(null);
@@ -64,11 +65,11 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
 
   useEffect(() => setPage(1), [q]);
   // Výběr platí jen pro právě zobrazenou stránku.
-  useEffect(() => clearSelection(), [q, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => clearSelection(), [q, page, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = useQuery({
-    queryKey: ['admin', 'users', q, page],
-    queryFn: () => authFetch<UsersResponse>(`/api/admin/users?q=${encodeURIComponent(q)}&page=${page}`),
+    queryKey: ['admin', 'users', q, page, view],
+    queryFn: () => authFetch<UsersResponse>(`/api/admin/users?q=${encodeURIComponent(q)}&page=${page}&view=${view}`),
     placeholderData: keepPreviousData,
   });
 
@@ -134,6 +135,11 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
             className={`${inputClass} pl-11`}
             maxLength={100}
           />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t.users.viewsLabel}>
+          {(['all', 'members', 'pending', 'staff', 'inactive', 'deletion'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} className={`${smallButtonClass} ${view === v ? 'ring-2 ring-green-600' : ''}`} onClick={() => { setView(v); setPage(1); }}>{t.users.views[v]}</button>
+          ))}
         </div>
         {data ? <p className="mt-3 text-xs font-bold text-stone-500 dark:text-stone-400">{fmt(t.users.total, { count: data.total })}</p> : null}
         <div className="mt-3">

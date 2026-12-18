@@ -775,6 +775,8 @@
       "payments_ship": "Parcel created"
     },
     "users": {
+        "viewsLabel": "Quick views",
+        "views": { "all": "Everyone", "members": "Members", "pending": "Awaiting approval", "staff": "Staff", "inactive": "Deactivated", "deletion": "Scheduled for deletion" },
       "searchLabel": "Search users",
       "searchPlaceholder": "Name, email or username…",
       "total": "Found: {count}",
@@ -2305,7 +2307,7 @@
     "palette": {
       "open": "Quick jump",
       "title": "Quick jump",
-      "placeholder": "Search admin sections…",
+      "placeholder": "Search sections, users, news, events or orders…",
       "empty": "Nothing found."
     },
     "eventAttendance": {
@@ -2868,7 +2870,7 @@
         "trashConfirm": "Move product \"{name}\" to trash? It leaves the shop, orders are kept.",
         "trashTitle": "Product trash",
         "restore": "Restore",
-      "newProduct": "New product",
+      "memberPrice": "Member price (member showed their card)", "newProduct": "New product",
       "nameCs": "Name (Czech)",
       "nameEn": "Name (English)",
       "slug": "Slug",

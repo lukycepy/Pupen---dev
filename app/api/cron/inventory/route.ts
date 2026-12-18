@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
+import { notify } from '@/lib/admin-tools-server';
 import { cronAuthorized, inBatches, recordCronRun } from '@/lib/cron';
 import { loadLoans, mailLoan, type MailKind } from '@/lib/inventory-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -12,7 +13,7 @@ const DAY = 86_400_000;
 /** Každou hodinu: připomínka vyzvednutí den předem (INV-039) a vrácení den předem a po termínu (INV-011). */
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return jsonError('unauthorized', 401);
-  const result = { pickup: 0, returnSoon: 0, overdue: 0 };
+  const result = { pickup: 0, returnSoon: 0, overdue: 0, lowStock: 0 };
   try {
     const now = Date.now();
     const loans = await loadLoans();
@@ -36,6 +37,17 @@ export async function POST(req: Request) {
       if (markError) throw markError;
       result[d.key]++;
     });
+    // Nízký sklad spotřebního materiálu: jednou denně (6:00 UTC) upozornění správcům s oprávněním inventory.
+    if (new Date().getUTCHours() === 6) {
+      const { data: items } = await getServerSupabase().from('inv_items').select('name, quantity, min_quantity').eq('category', 'consumable').neq('status', 'retired').limit(2000);
+      const low = (items ?? []).filter((i) => Number(i.min_quantity) > 0 && Number(i.quantity) < Number(i.min_quantity));
+      if (low.length) {
+        const { data: staff } = await getServerSupabase().from('profiles').select('id, role, module_permissions').in('role', ['admin', 'superadmin']).eq('is_active', true);
+        const ids = (staff ?? []).filter((p) => p.role === 'superadmin' || (p.module_permissions as Record<string, string> | null)?.inventory).map((p) => p.id as string);
+        await notify(ids, `Nízký sklad: ${low.slice(0, 5).map((i) => `${i.name} (${i.quantity}/${i.min_quantity})`).join(', ')}${low.length > 5 ? ` a dalších ${low.length - 5}` : ''}`, '/cs/admin?tab=inventory').catch(() => {});
+        result.lowStock = low.length;
+      }
+    }
     await recordCronRun('inventory', true, result);
     return NextResponse.json({ ok: true, ...result }, { headers: NO_STORE_HEADERS });
   } catch (error) {

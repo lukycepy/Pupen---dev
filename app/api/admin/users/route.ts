@@ -29,6 +29,13 @@ export async function GET(req: Request) {
       .select(PROFILE_COLUMNS, { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
+    // Rychlé záložky: members = aktivní členové, pending = čekají na potvrzení, staff = správci, inactive = deaktivovaní, deletion = naplánované smazání.
+    const view = params.get('view') ?? 'all';
+    if (view === 'members') query = query.eq('is_member', true);
+    else if (view === 'pending') query = query.eq('is_member', false).in('role', ['member']).eq('is_active', true);
+    else if (view === 'staff') query = query.in('role', ['moderator', 'admin', 'superadmin']);
+    else if (view === 'inactive') query = query.eq('is_active', false);
+    else if (view === 'deletion') query = query.not('scheduled_deletion_at', 'is', null);
     if (q) query = query.or(`full_name.ilike."*${q}*",email.ilike."*${q}*",username.ilike."*${q}*"`);
 
     const [{ data, count, error }, permissionKeys] = await Promise.all([query, loadPermissionKeys()]);

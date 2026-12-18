@@ -21,14 +21,16 @@ export default function Pos() {
   const lang = useLang();
   const client = useQueryClient();
   const [cart, setCart] = useState<Line[]>([]);
+  const [memberPrice, setMemberPrice] = useState(false);
   const [qr, setQr] = useState<{ img: string; total: number } | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const data = useQuery({ queryKey: ['admin', 'shop'], queryFn: () => authFetch<{ products: Product[]; variants: Variant[]; config: ShopConfig }>('/api/admin/shop') });
   const sell = useMutation({
     mutationFn: (payment: 'cash' | 'qr') =>
-      authFetch<{ total: number; token: string }>('/api/admin/shop', { method: 'POST', body: JSON.stringify({ action: 'pos', payment, tip: 0, items: cart.map((l) => ({ product_id: l.product.id, qty: 1, variants: l.variants })) }) }),
+      authFetch<{ total: number; token: string }>('/api/admin/shop', { method: 'POST', body: JSON.stringify({ action: 'pos', member: memberPrice, payment, tip: 0, items: cart.map((l) => ({ product_id: l.product.id, qty: 1, variants: l.variants })) }) }),
     onSuccess: async (res, payment) => {
       setCart([]);
+      setMemberPrice(false);
       setMessage({ tone: 'success', text: fmt(t.sold, { total: res.total }) });
       void client.invalidateQueries({ queryKey: ['admin', 'shop'] });
       const iban = data.data?.config.iban ?? '';
@@ -40,7 +42,7 @@ export default function Pos() {
     },
     onError: () => setMessage({ tone: 'error', text: t.sellError }),
   });
-  const total = cart.reduce((s, l) => s + l.product.price_czk, 0);
+  const total = cart.reduce((s, l) => s + (memberPrice && l.product.member_price_czk !== null ? l.product.member_price_czk : l.product.price_czk), 0);
   const tiles = (data.data?.products ?? [])
     .filter((p) => p.active && p.category !== 'voucher' && p.category !== 'bundle' && p.category !== 'digital')
     .flatMap((product) => data.data!.variants.filter((v) => variantSlots(product).some((s) => s.product_id === v.product_id) && v.active).map((v) => ({ product, v })));
@@ -67,6 +69,7 @@ export default function Pos() {
               {l.label} · {l.product.price_czk} Kč
             </button>
           ))}
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={memberPrice} onChange={(e) => setMemberPrice(e.target.checked)} />{t.memberPrice}</label>
           <p className="text-2xl font-extrabold">{total} Kč</p>
           <div className="flex gap-2">
             <button type="button" className={primaryButtonClass} disabled={sell.isPending} onClick={() => sell.mutate('cash')}>{t.cash}</button>

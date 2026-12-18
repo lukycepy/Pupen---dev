@@ -88,16 +88,16 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-070** (D38) Sdílení akce a Přidat do kalendáře
 - [DONE] **NEW-071** (D39) Soukromí profilu v adresáři
 - [DONE] **NEW-072** (D40) Onboarding checklist pro nové členy (bez Discordu, ten je zakázaný)
-- [TODO-1] **NEW-073** (E41) Globální vyhledávání v administraci Ctrl+K
-- [TODO-1] **NEW-074** (E42) Rychlé záložky v seznamu uživatelů
-- [TODO-1] **NEW-075** (E43) Kontrola duplicit přihlášek a účtů
-- [TODO-1] **NEW-076** (E44) Upozornění na nízký sklad
-- [TODO-1] **NEW-077** (E45) Členské slevy v e-shopu a POS
-- [TODO-1] **NEW-078** (E46) Mobilní check-in režim s počítadlem
-- [TODO-1] **NEW-079** (E47) Kalendář směn dobrovolníků u akcí
-- [TODO-1] **NEW-080** (E48) Automatická archivace skončených akcí
+- [DONE] **NEW-073** (E41) Globální vyhledávání v administraci Ctrl+K
+- [DONE] **NEW-074** (E42) Rychlé záložky v seznamu uživatelů
+- [DONE] **NEW-075** (E43) Kontrola duplicit přihlášek a účtů
+- [DONE] **NEW-076** (E44) Upozornění na nízký sklad
+- [DONE] **NEW-077** (E45) Členské slevy v e-shopu a POS
+- [DONE] **NEW-078** (E46) Mobilní check-in režim s počítadlem
+- [DONE] **NEW-079** (E47) Kalendář směn dobrovolníků u akcí
+- [DONE] **NEW-080** (E48) Automatická archivace skončených akcí
 - [TODO-1] **NEW-081** (E49) Fronta odeslaných e-mailů a Odeslat znovu
-- [TODO-1] **NEW-082** (E50) Dry-run/redirect e-mailů na sandboxu
+- [DONE] **NEW-082** (E50) Dry-run/redirect e-mailů na sandboxu
 - [TODO-1] **NEW-083** (F51) Kontrast barev WCAG AA (žlutá)
 - [TODO-1] **NEW-084** (F52) Ovládání klávesnicí a focus
 - [TODO-1] **NEW-085** (F53) ARIA popisky a alt texty

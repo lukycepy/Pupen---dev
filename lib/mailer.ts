@@ -83,7 +83,18 @@ export async function sendMail(options: MailOptions) {
   }
 }
 
-async function deliver(options: MailOptions) {
+/**
+ * Sandbox bez lokálního sinku (MAIL_SINK_HOST): s MAIL_SANDBOX_REDIRECT jdou všechny e-maily jen na tuto adresu
+ * (původní příjemci se připíšou do předmětu), takže se skutečným lidem z testovacího prostředí nic nedoručí.
+ */
+function sandboxRedirect(options: MailOptions): MailOptions {
+  const target = (process.env.MAIL_SANDBOX_REDIRECT || '').trim();
+  if (!target || process.env.MAIL_SINK_HOST) return options;
+  return { ...options, to: [target], cc: undefined, bcc: undefined, subject: `[sandbox → ${options.to.join(', ').slice(0, 80)}] ${options.subject}`.slice(0, 200) } as MailOptions;
+}
+
+async function deliver(rawOptions: MailOptions) {
+  const options = sandboxRedirect(rawOptions);
   const transport = await createTransport(options);
   const fallbackFrom = process.env.EMAIL_FROM || process.env.SMTP_USER;
   const message = {

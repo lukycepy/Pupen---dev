@@ -134,7 +134,7 @@ export default function AdminShell({
       title={t.tabs[active]}
       subtitle={fmt(t.signedInAs, { name: viewer.name, role: t.roles[viewer.role] })}
     >
-      <CommandPalette items={tabs.map((key) => ({ key, label: t.tabs[key], onSelect: () => select(key) }))} />
+      <CommandPalette onTab={(tab) => { if ((tabs as readonly string[]).includes(tab)) select(tab as (typeof tabs)[number]); }} items={tabs.map((key) => ({ key, label: t.tabs[key], onSelect: () => select(key) }))} />
       <section aria-label={t.tabs[active]} className="focus:outline-none">
         <AdminExtras page={active} />
         {active === 'dashboard' ? <DashboardTab /> : null}

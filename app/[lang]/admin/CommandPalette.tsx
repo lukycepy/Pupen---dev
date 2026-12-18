@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import Dialog from '@/app/components/ui/Dialog';
 import { useDictionary } from '@/app/context/DictionaryContext';
 import { inputClass } from '@/app/components/ui/formStyles';
+import { authFetch } from '@/lib/auth-fetch';
 
 export type PaletteItem = { key: string; label: string; onSelect: () => void };
 
@@ -23,7 +24,7 @@ export function filterPalette<T extends { label: string }>(items: T[], query: st
  * Command palette administrace (ADM-033): Ctrl+K / ⌘K otevře hledání a skok mezi záložkami.
  * Položky dostane z AdminShellu jen pro záložky, ke kterým má správce oprávnění.
  */
-export default function CommandPalette({ items }: { items: PaletteItem[] }) {
+export default function CommandPalette({ items, onTab }: { items: PaletteItem[]; onTab?: (tab: string) => void }) {
   const t = useDictionary().admin.palette;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -51,7 +52,22 @@ export default function CommandPalette({ items }: { items: PaletteItem[] }) {
     }
   }, [open]);
 
-  const results = useMemo(() => filterPalette(items, query), [items, query]);
+  const [records, setRecords] = useState<PaletteItem[]>([]);
+  // Hledání záznamů (uživatelé, aktuality, akce, objednávky): zpožděné, od 2 znaků.
+  useEffect(() => {
+    if (!open || !onTab || query.trim().length < 2) {
+      setRecords([]);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      authFetch<{ hits: { key: string; label: string; tab: string }[] }>(`/api/admin/search?q=${encodeURIComponent(query.trim())}`)
+        .then((r) => setRecords(r.hits.map((h) => ({ key: h.key, label: h.label, onSelect: () => onTab(h.tab) }))))
+        .catch(() => setRecords([]));
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [query, open, onTab]);
+
+  const results = useMemo(() => [...filterPalette(items, query), ...records], [items, query, records]);
   const run = (item: PaletteItem | undefined) => {
     if (!item) return;
     setOpen(false);

@@ -110,8 +110,8 @@ export async function POST(req: Request) {
           await note(body.id, `${ctx.profile.full_name ?? ''}: ${body.new_variant ? 'výměna' : 'vratka'} ${body.qty} ks`);
           break;
         case 'pos': {
-          // Pokladna na stánku (SHP-020): členská cena se na místě neuplatňuje automaticky.
-          const id = ok(await db.rpc('shop_create_order', { p_order: { channel: 'pos', payment: body.payment, items: body.items, tip: body.tip, name: 'Stánek', email: '' } })).data as string;
+          // Pokladna na stánku (SHP-020): členská cena se uplatní jen na výslovný pokyn prodavače (člen se prokázal kartičkou).
+          const id = ok(await db.rpc('shop_create_order', { p_order: { channel: 'pos', payment: body.payment, items: body.items, tip: body.tip, name: 'Stánek', email: '', is_member: body.member === true } })).data as string;
           if (body.payment === 'cash') {
             const now = new Date().toISOString();
             ok(await db.from('shop_orders').update({ status: 'issued', paid_at: now, issued_at: now }).eq('id', id));
