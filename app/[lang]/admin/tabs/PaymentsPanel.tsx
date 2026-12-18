@@ -69,7 +69,7 @@ export default function PaymentsPanel({ canEdit }: { canEdit: boolean }) {
       ) : null}
       {d.payments.map((p) => (
         <p key={p.id} className={`${row} ${p.status === 'unmatched' ? 'border-red-600 dark:border-red-400' : ''}`}>
-          <span>{t.kinds[p.kind]} · {p.amount_czk} Kč{p.fee_czk != null ? ` · ${t.fee} ${p.fee_czk} Kč` : ''} · {t.statuses[p.status]}</span>
+          <span>{t.kinds[p.kind]} · {p.amount_czk} Kč{p.fee_czk != null ? ` · ${t.fee} ${p.fee_czk} Kč` : ''} · {t.statuses[p.status]}</span>
         </p>
       ))}
       {d.shipments.map((s) => (

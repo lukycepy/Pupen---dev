@@ -164,6 +164,7 @@ export default function AdminShell({
         {active === 'trustbox' ? <TrustboxTab isHandler={trustbox.isHandler} isSuperadmin={trustbox.isSuperadmin} canEdit={access.trustbox === 'edit'} /> : null}
         {active === 'members' ? <MembersTab access={access} /> : null}
       </section>
+      <p className="mt-8 text-[11px] font-medium text-stone-500 dark:text-stone-400">{fmt(t.buildInfo, { commit: process.env.NEXT_PUBLIC_BUILD_COMMIT ?? '?', time: (process.env.NEXT_PUBLIC_BUILD_TIME ?? '').slice(0, 16).replace('T', ' ') })}</p>
     </SidebarLayout>
   );
 }

@@ -105,7 +105,7 @@ function Orders({ data, canEdit, busy, post }: Props) {
           <div key={o.id} className={box}>
             <p className={line}>
               <span className="font-extrabold">#{o.number} · {o.name} · {formatDateTime(o.created_at, lang)} {o.channel === 'pos' ? `· ${t.pos}` : ''}</span>
-              <span className="flex items-center gap-2"><strong>{o.total} Kč</strong><StatusPill tone={o.status === 'issued' ? 'green' : o.status === 'cancelled' ? 'neutral' : 'amber'}>{statuses[o.status]}</StatusPill></span>
+              <span className="flex items-center gap-2"><strong>{o.total} Kč</strong><StatusPill tone={o.status === 'issued' ? 'green' : o.status === 'cancelled' ? 'neutral' : 'amber'}>{statuses[o.status]}</StatusPill></span>
             </p>
             <p>VS {o.vs} · {o.payment} · {o.pickup_slot} {o.note ? `· „${o.note}“` : ''}</p>
             {o.items.map((i) => (
@@ -235,7 +235,7 @@ function Products({ data, canEdit, busy, post }: Props) {
       {data.products.filter((p) => !p.deleted_at).map((p) => (
         <div key={p.id} className={box}>
           <p className={line}>
-            <span className="font-extrabold">{p.name_cs} · {p.price_czk} Kč</span>
+            <span className="font-extrabold">{p.name_cs} · {p.price_czk} Kč</span>
             <span className="flex gap-2">
               <StatusPill tone={p.active ? 'green' : 'neutral'}>{p.active ? t.active : t.hidden}</StatusPill>
               {canEdit ? <button type="button" className={smallButtonClass} onClick={() => setEdit(p)}>{t.edit}</button> : null}

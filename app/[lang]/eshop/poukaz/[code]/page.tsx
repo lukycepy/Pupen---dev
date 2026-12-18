@@ -25,7 +25,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
     <div className="mx-auto max-w-xl space-y-4 px-4 py-10">
       <article className="space-y-3 rounded-[2.5rem] border-4 border-green-600 bg-white p-8 text-center text-black">
         <p className="text-sm font-black uppercase tracking-widest">{t.voucherTitle}</p>
-        <p className="text-5xl font-extrabold">{data.value} Kč</p>
+        <p className="text-5xl font-extrabold">{data.value} Kč</p>
         {data.recipient ? <p className="text-xl font-bold">{data.recipient}</p> : null}
         {data.message ? <p className="whitespace-pre-line">{data.message}</p> : null}
         <p className="font-mono text-2xl font-bold">{data.code}</p>

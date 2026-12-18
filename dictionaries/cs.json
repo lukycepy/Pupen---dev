@@ -52,6 +52,7 @@
     "contactEmail": "info@pupen.org",
     "address": "ČZU v Praze, FAPPZ\nKamýcká 129\n165 00 Praha - Suchdol",
     "rights": "Všechna práva vyhrazena.",
+    "legalLine": "Spolek Studentský spolek Pupen, z.s. · sídlo: Kamýcká 129, 165 00 Praha - Suchdol · web nepoužívá sledovací cookies",
     "privacy": "Ochrana osobních údajů"
   },
   "common": {
@@ -366,6 +367,7 @@
     "badge": "Admin",
     "title": "Administrace",
     "subtitle": "Správa uživatelů, rolí a nastavení webu.",
+    "buildInfo": "Verze {commit} · sestaveno {time} UTC",
     "signedInAs": "Přihlášen(a) jako {name} · {role}",
     "tabsLabel": "Sekce administrace",
     "tabs": {

@@ -123,7 +123,7 @@ export default function IntegrationsTab({ canEdit }: { canEdit: boolean }) {
           <button type="button" className={smallButtonClass} onClick={() => void downloadWithAuth('/api/admin/integrations?export=attendance', 'ucast.csv')}>{t.exportAttendance}</button>
           <button type="button" className={smallButtonClass} onClick={() => void rates.refetch()}>{t.loadRates}</button>
         </div>
-        {rates.data ? <p className="text-sm text-black dark:text-white">{rates.data.rates.length ? rates.data.rates.filter((r) => ['EUR', 'USD', 'GBP', 'PLN', 'CHF'].includes(r.code)).map((r) => `${r.amount} ${r.code} = ${r.rate} Kč`).join(' · ') : t.nothing}</p> : null}
+        {rates.data ? <p className="text-sm text-black dark:text-white">{rates.data.rates.length ? rates.data.rates.filter((r) => ['EUR', 'USD', 'GBP', 'PLN', 'CHF'].includes(r.code)).map((r) => `${r.amount} ${r.code} = ${r.rate} Kč`).join(' · ') : t.nothing}</p> : null}
       </EditorCard>
     </div>
   );

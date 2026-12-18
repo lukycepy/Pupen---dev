@@ -52,6 +52,7 @@
     "contactEmail": "info@pupen.org",
     "address": "CULS Prague, FAPPZ\nKamýcká 129\n165 00 Prague - Suchdol",
     "rights": "All rights reserved.",
+    "legalLine": "Studentský spolek Pupen, z.s. · registered office: Kamýcká 129, 165 00 Praha - Suchdol · no tracking cookies",
     "privacy": "Privacy policy"
   },
   "common": {
@@ -366,6 +367,7 @@
     "badge": "Admin",
     "title": "Administration",
     "subtitle": "Manage users, roles and website settings.",
+    "buildInfo": "Version {commit} · built {time} UTC",
     "signedInAs": "Signed in as {name} · {role}",
     "tabsLabel": "Administration sections",
     "tabs": {

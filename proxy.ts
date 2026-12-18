@@ -276,6 +276,9 @@ function csrfBlocked(req: NextRequest): boolean {
 async function handleProxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Citlivé cesty (skryté soubory, repozitář, interní dokumentace) vrací vždy 404, bez přesměrování na locale.
+  if (/^\/(\.(git|env|svn|ht)|docs(\/|$)|node_modules(\/|$)|supabase(\/|$))/i.test(pathname)) return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
   // Samostatná stavová stránka na subdoméně status.*: bez locale přesměrování a bez hlavní navigace.
   const requestHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().split(':')[0].toLowerCase();
   if (requestHost.startsWith('status.') && !pathname.startsWith('/api/') && !pathname.startsWith('/_next') && !/\.[^/]+$/.test(pathname)) {

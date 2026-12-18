@@ -79,6 +79,7 @@ export default function Footer({ lang, nav, dict }: FooterProps) {
           <p className="text-center md:text-left">
             © {new Date().getFullYear()} <SiteName fallback="Studentský spolek Pupen, z.s." /> {dict.rights}
           </p>
+          <p className="text-center md:text-left">{dict.legalLine}</p>
           <Link href={`/${lang}/ochrana-osobnich-udaju`} className="font-bold text-white underline-offset-4 hover:text-green-500 hover:underline transition">
             {dict.privacy}
           </Link>

@@ -26,7 +26,7 @@ export default async function FinancePage({ params }: { params: Promise<{ lang: 
     const { data } = await supabase.from('fin_transactions').select('amount, category').gte('booked_on', `${y}-01-01`).lte('booked_on', `${y}-12-31`).limit(20000);
     return { year: y, ...summarizeFinance((data ?? []) as { amount: number; category: string }[]) };
   }));
-  const money = (n: number) => `${n.toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { maximumFractionDigits: 0 })} Kč`;
+  const money = (n: number) => `${n.toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ', { maximumFractionDigits: 0 })} Kč`;
   return (
     <div className="workspace mx-auto max-w-2xl space-y-6 px-4 py-10 text-black dark:text-white">
       <h1 className="border-b-2 border-black pb-5 text-3xl font-extrabold tracking-tight dark:border-white">{t.title}</h1>

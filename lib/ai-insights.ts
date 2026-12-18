@@ -64,9 +64,9 @@ export async function financeInsights() {
   const anomalies: { day: string; kind: 'large' | 'duplicate' | 'budget'; text: string }[] = [];
   for (const t of out) {
     const same = out.filter((x) => x.category === t.category);
-    if (same.length >= 5 && t.value > 3 * median(same.map((x) => x.value))) anomalies.push({ day: t.booked_on, kind: 'large', text: `${t.category}: ${t.value} Kč (${t.counterparty})` });
+    if (same.length >= 5 && t.value > 3 * median(same.map((x) => x.value))) anomalies.push({ day: t.booked_on, kind: 'large', text: `${t.category}: ${t.value} Kč (${t.counterparty})` });
     const twin = out.find((x) => x.id < t.id && x.value === t.value && x.counterparty && x.counterparty === t.counterparty && Math.abs(Date.parse(x.booked_on) - Date.parse(t.booked_on)) <= 7 * 86_400_000);
-    if (twin) anomalies.push({ day: t.booked_on, kind: 'duplicate', text: `${t.counterparty}: 2× ${t.value} Kč` });
+    if (twin) anomalies.push({ day: t.booked_on, kind: 'duplicate', text: `${t.counterparty}: 2× ${t.value} Kč` });
   }
   const spent = new Map<string, number>();
   for (const t of out) if (t.event_id) spent.set(t.event_id, (spent.get(t.event_id) ?? 0) + t.value);
@@ -75,7 +75,7 @@ export async function financeInsights() {
     const planned = (budgets.data ?? []).filter((b) => b.event_id === e.id).reduce((s, b) => s + Number(b.planned), 0);
     const real = spent.get(e.id);
     if (!real) continue;
-    if (planned > 0 && real > planned) anomalies.push({ day: '', kind: 'budget', text: `${e.title_cs}: ${real} Kč / ${planned} Kč` });
+    if (planned > 0 && real > planned) anomalies.push({ day: '', kind: 'budget', text: `${e.title_cs}: ${real} Kč / ${planned} Kč` });
     byType.set(e.event_type, [...(byType.get(e.event_type) ?? []), real]);
   }
   return { anomalies: anomalies.slice(0, 30), budgets: [...byType].map(([type, values]) => ({ type, median: Math.round(median(values)), count: values.length })) };

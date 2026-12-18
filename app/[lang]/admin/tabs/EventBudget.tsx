@@ -13,7 +13,7 @@ export default function EventBudget({ eventId }: { eventId: string }) {
   const lang = useLang();
   const query = useQuery({ queryKey: ['admin', 'events', eventId, 'budget'], queryFn: () => authFetch<{ planned: number; income: number; expense: number }>(`/api/admin/events/${eventId}/budget`), retry: false });
   if (!query.data) return null;
-  const money = (n: number) => `${n.toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ')} Kč`;
+  const money = (n: number) => `${n.toLocaleString(lang === 'en' ? 'en-GB' : 'cs-CZ')} Kč`;
   const d = query.data;
   return (
     <EditorCard title={t.title} hint={t.hint}>

@@ -22,7 +22,7 @@ export type Reimbursement = {
 export type FinConfig = { treasurer_emails: string[]; chair_user_id: string | null; vat_limit: number; travel_rate: number; creditor_name: string };
 export const DEFAULT_FIN_CONFIG: FinConfig = { treasurer_emails: [], chair_user_id: null, vat_limit: 2_000_000, travel_rate: 6, creditor_name: 'Pupen' };
 
-export const money = (n: number) => `${n.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Kč`;
+export const money = (n: number) => `${n.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Kč`;
 
 /** České číslo účtu [předčíslí-]číslo/kód s kontrolou modulo 11 (FIN-031). */
 export function parseCzAccount(value: string): { prefix: string; number: string; bank: string } | null {

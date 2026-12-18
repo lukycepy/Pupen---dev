@@ -35,7 +35,8 @@
     "changelog:sync": "node scripts/sync-changelog.mjs",
     "changelog:sync:auto": "node scripts/sync-changelog.mjs --auto",
     "changelog:preview": "node scripts/sync-changelog.mjs --dry-run",
-    "seed:sandbox": "node scripts/seed-sandbox.mjs"
+    "seed:sandbox": "node scripts/seed-sandbox.mjs",
+    "smoke": "node Ostatní/scripts/ops/smoke.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

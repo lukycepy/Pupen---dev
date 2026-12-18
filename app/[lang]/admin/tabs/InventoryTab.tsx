@@ -380,7 +380,7 @@ function Items({ data, canEdit }: { data: InventoryData; canEdit: boolean }) {
                 <p>{t.history}:</p>
                 {history.length ? history.map((l) => <p key={l.id} className="text-xs">{l.borrower_name} · {formatDateTime(l.starts_at, lang)} – {formatDateTime(l.ends_at, lang)} · {t.loanStatuses[l.status]}</p>) : <p className="text-xs">{t.nothing}</p>}
                 <p>{fmt(t.repairCost, { amount: cost })}</p>
-                {log.map((l) => <p key={l.id} className="text-xs">{formatDateTime(l.created_at, lang)} · {t.logKinds[l.kind]} · {l.text}{l.cost_czk ? ` · ${l.cost_czk} Kč` : ''}</p>)}
+                {log.map((l) => <p key={l.id} className="text-xs">{formatDateTime(l.created_at, lang)} · {t.logKinds[l.kind]} · {l.text}{l.cost_czk ? ` · ${l.cost_czk} Kč` : ''}</p>)}
                 {canEdit ? (
                   <div className="space-y-2">
                     <SelectField label={t.logKind} value={logKind} options={LOG_KINDS.filter((k) => k !== 'stock').map((k) => ({ value: k, label: t.logKinds[k] }))} onChange={setLogKind} />
@@ -407,7 +407,7 @@ function Wishlist({ data, canEdit }: { data: InventoryData; canEdit: boolean }) 
     <EditorCard title={t.sections.wishlist}>
       {data.wishlist.map((w) => (
         <div key={w.id} className={row}>
-          <span className={w.done ? 'line-through' : ''}>{w.name} {w.price_czk ? `· ${w.price_czk} Kč` : ''}</span>
+          <span className={w.done ? 'line-through' : ''}>{w.name} {w.price_czk ? `· ${w.price_czk} Kč` : ''}</span>
           {canEdit ? (
             <span className="flex gap-2">
               <button type="button" className={smallButtonClass} disabled={act.isPending} onClick={() => act.mutate({ body: { action: 'wish', id: w.id, name: w.name, note: w.note, price_czk: w.price_czk, done: !w.done } })}>{w.done ? t.reopen : t.bought}</button>

@@ -58,7 +58,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {missed ? <p role="alert" className="rounded-xl border-2 border-red-700 p-3 text-sm font-bold text-red-700 dark:border-red-400 dark:text-red-400">{t.ticketsMissed}</p> : null}
       {tickets.map((ticket) => (
         <Link key={ticket.id} href={`/${lang}/vstupenka/${ticket.ticket_token}`} className="block font-bold underline">
-          {t.ticket}: {lang === 'en' ? ticket.event.title_en || ticket.event.title_cs : ticket.event.title_cs} · {Number(ticket.amount_czk)} Kč{ticket.status === 'cancelled' ? ` · ${t.statuses.cancelled}` : ''}
+          {t.ticket}: {lang === 'en' ? ticket.event.title_en || ticket.event.title_cs : ticket.event.title_cs} · {Number(ticket.amount_czk)} Kč{ticket.status === 'cancelled' ? ` · ${t.statuses.cancelled}` : ''}
         </Link>
       ))}
       <table className="w-full border-2 border-black text-sm dark:border-white">
@@ -70,15 +70,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {i.components.map((c, n) => <span key={n} className="block text-xs">{c.label}</span>)}
                 {i.preorder_wave ? <span className="block text-xs">{fmt(t.preorder, { wave: i.preorder_wave })}</span> : null}
               </td>
-              <td className="p-2 text-right">{i.unit_price * i.qty} Kč</td>
+              <td className="p-2 text-right">{i.unit_price * i.qty} Kč</td>
             </tr>
           ))}
           {[[t.discount, -order.discount], [t.voucher, -order.voucher_used], [t.tipLine, order.tip], [dict.shipping, delivery?.shipping_czk ?? 0]].map(([label, value]) =>
             value ? (
-              <tr key={label as string}><td className="p-2">{label}</td><td className="p-2 text-right">{value} Kč</td></tr>
+              <tr key={label as string}><td className="p-2">{label}</td><td className="p-2 text-right">{value} Kč</td></tr>
             ) : null,
           )}
-          <tr className="border-t-2 border-black font-extrabold dark:border-white"><td className="p-2">{t.total}</td><td className="p-2 text-right">{order.total} Kč</td></tr>
+          <tr className="border-t-2 border-black font-extrabold dark:border-white"><td className="p-2">{t.total}</td><td className="p-2 text-right">{order.total} Kč</td></tr>
         </tbody>
       </table>
       <p className="text-sm">{t.seller} {t.paymentNote} {t.payments[order.payment]} · VS {order.vs}</p>

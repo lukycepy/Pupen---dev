@@ -73,7 +73,7 @@ export default function Community() {
           {d.fees.length ? (
             <section className={card}>
               <h2 className="text-xl font-extrabold">{t.fees}</h2>
-              {d.fees.map((f) => <p key={f.id as string}>{f.period as string} · {Number(f.amount)} Kč · <strong>{t.feeStatus[f.status as 'paid']}</strong>{f.due_on && f.status === 'unpaid' ? ` · ${day(f.due_on as string)}` : ''}</p>)}
+              {d.fees.map((f) => <p key={f.id as string}>{f.period as string} · {Number(f.amount)} Kč · <strong>{t.feeStatus[f.status as 'paid']}</strong>{f.due_on && f.status === 'unpaid' ? ` · ${day(f.due_on as string)}` : ''}</p>)}
             </section>
           ) : null}
           <section className={card}>

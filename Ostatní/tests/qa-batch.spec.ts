@@ -72,3 +72,10 @@ test('health: DB, Auth a disk bez úniku interních údajů; statické soubory s
 test('admin hledání záznamů chce přihlášení', async ({ request }) => {
   expect((await request.get('/api/admin/search?q=novak')).status()).toBe(401);
 });
+
+test('citlivé cesty vrací 404 bez přesměrování', async ({ request }) => {
+  for (const p of ['/.env', '/.git/config', '/docs/active-tasks.md', '/supabase/migrations/001_core.sql']) {
+    const res = await request.get(p, { maxRedirects: 0 });
+    expect(res.status(), p).toBe(404);
+  }
+});

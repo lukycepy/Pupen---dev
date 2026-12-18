@@ -96,7 +96,7 @@ export default function AiTab({ canEdit }: { canEdit: boolean }) {
                 </div>
                 <div className={box}>
                   <strong>{t.budgetHint}</strong>
-                  {insights.data.finance.budgets.map((x) => <p key={x.type}>{x.type}: {x.median} Kč ({x.count}×)</p>)}
+                  {insights.data.finance.budgets.map((x) => <p key={x.type}>{x.type}: {x.median} Kč ({x.count}×)</p>)}
                   {insights.data.finance.budgets.length ? null : <p>{t.nothing}</p>}
                 </div>
               </EditorCard>

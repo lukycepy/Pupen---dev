@@ -35,7 +35,7 @@ export function facebookEventText(event: ExportEvent, lang: Lang, url: string): 
   const description = plainText(pick(event, 'description', lang));
   const when = [formatDate(event.starts_at, lang, { dateStyle: 'full', timeStyle: 'short' }), event.ends_at ? formatDate(event.ends_at, lang, { dateStyle: 'full', timeStyle: 'short' }) : ''].filter(Boolean).join(' – ');
   const place = [event.location_name, event.location_address].filter(Boolean).join(', ');
-  const price = event.price_czk > 0 ? `${event.price_czk} Kč` : lang === 'en' ? 'Free' : 'Zdarma';
+  const price = event.price_czk > 0 ? `${event.price_czk} Kč` : lang === 'en' ? 'Free' : 'Zdarma';
   const more = lang === 'en' ? 'More info and registration' : 'Více informací a registrace';
   const priceLabel = lang === 'en' ? 'Price' : 'Cena';
   return { name: title, when, place, description: `${description}\n\n${priceLabel}: ${price}\n${more}: ${url}`.trim() };

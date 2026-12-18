@@ -95,7 +95,7 @@ export default function CommunityTab({ canEdit }: { canEdit: boolean }) {
               <FinForm busy={busy} submit={t.create} initial={{ period: '', amount: 0, due_on: null }} fields={[{ key: 'period', label: f.period }, { key: 'amount', label: f.amount, type: 'number' }, { key: 'due_on', label: f.due_on, type: 'date' }]} onSubmit={(v, reset) => { post({ action: 'fees_all', period: v.period, amount: Number(v.amount), due_on: v.due_on }); reset(); }} />
             </EditorCard>
           ) : null}
-          {list('fees', [member, { key: 'period', label: f.period }, { key: 'amount', label: f.amount, type: 'number' }, { key: 'status', label: f.status, type: 'select', options: options(['unpaid', 'paid', 'exempt'], t.feeStatus) }, { key: 'due_on', label: f.due_on, type: 'date' }], { user_id: null, period: '', amount: 0, status: 'unpaid', due_on: null }, (r) => `${name(r.user_id)} · ${r.period} · ${Number(r.amount)} Kč · ${t.feeStatus[r.status as 'paid']}`)}
+          {list('fees', [member, { key: 'period', label: f.period }, { key: 'amount', label: f.amount, type: 'number' }, { key: 'status', label: f.status, type: 'select', options: options(['unpaid', 'paid', 'exempt'], t.feeStatus) }, { key: 'due_on', label: f.due_on, type: 'date' }], { user_id: null, period: '', amount: 0, status: 'unpaid', due_on: null }, (r) => `${name(r.user_id)} · ${r.period} · ${Number(r.amount)} Kč · ${t.feeStatus[r.status as 'paid']}`)}
         </>
       ) : null}
 

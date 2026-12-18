@@ -443,7 +443,7 @@ function Print({ data, canEdit, pdf }: Props) {
         <button type="button" className={smallButtonClass} disabled={!loan} onClick={() => void pdf({ type: 'loan', id: loan, signature })}>PDF</button>
       </EditorCard>
       <EditorCard title={t.gift}>
-        <Select text={t.gift} value={gift} onChange={setGift} options={data.gifts.map((g) => [g.code, `${g.code} · ${g.value} Kč`])} />
+        <Select text={t.gift} value={gift} onChange={setGift} options={data.gifts.map((g) => [g.code, `${g.code} · ${g.value} Kč`])} />
         <button type="button" className={smallButtonClass} disabled={!gift} onClick={() => void pdf({ type: 'gift', code: gift })}>PDF</button>
       </EditorCard>
     </>

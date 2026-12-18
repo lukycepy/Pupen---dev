@@ -58,7 +58,7 @@ export default function Pos() {
         {tiles.map(({ product, v }) => (
           <button key={v.id} type="button" disabled={v.stock - cart.filter((l) => l.variants[0] === v.id).length < 1} className="rounded-2xl border-2 border-black p-4 text-left text-sm font-bold hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-40 dark:border-white" onClick={() => { setQr(null); setCart((c) => [...c, { product, variants: [v.id], label: `${product.name_cs} ${v.label}` }]); }}>
             {product.name_cs}
-            <span className="block">{v.label} · {product.price_czk} Kč · {v.stock}×</span>
+            <span className="block">{v.label} · {product.price_czk} Kč · {v.stock}×</span>
           </button>
         ))}
       </div>
@@ -66,11 +66,11 @@ export default function Pos() {
         <div className="space-y-2 rounded-2xl border-2 border-black p-4 dark:border-white">
           {cart.map((l, i) => (
             <button key={i} type="button" className="block text-sm font-bold hover:line-through" onClick={() => setCart((c) => c.filter((_, n) => n !== i))}>
-              {l.label} · {l.product.price_czk} Kč
+              {l.label} · {l.product.price_czk} Kč
             </button>
           ))}
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={memberPrice} onChange={(e) => setMemberPrice(e.target.checked)} />{t.memberPrice}</label>
-          <p className="text-2xl font-extrabold">{total} Kč</p>
+          <p className="text-2xl font-extrabold">{total} Kč</p>
           <div className="flex gap-2">
             <button type="button" className={primaryButtonClass} disabled={sell.isPending} onClick={() => sell.mutate('cash')}>{t.cash}</button>
             <button type="button" className={smallButtonClass} disabled={sell.isPending} onClick={() => sell.mutate('qr')}>{t.qr}</button>

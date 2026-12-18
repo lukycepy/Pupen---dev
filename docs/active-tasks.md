@@ -98,20 +98,20 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-080** (E48) Automatická archivace skončených akcí
 - [TODO-1] **NEW-081** (E49) Fronta odeslaných e-mailů a Odeslat znovu
 - [DONE] **NEW-082** (E50) Dry-run/redirect e-mailů na sandboxu
-- [TODO-1] **NEW-083** (F51) Kontrast barev WCAG AA (žlutá)
-- [TODO-1] **NEW-084** (F52) Ovládání klávesnicí a focus
-- [TODO-1] **NEW-085** (F53) ARIA popisky a alt texty
-- [TODO-1] **NEW-086** (F54) Kompletnost /en po nedávných úpravách
-- [TODO-1] **NEW-087** (F55) Jednotný formát data a času Europe/Prague
-- [TODO-1] **NEW-088** (F56) Jednotný formát cen (250 Kč s pevnou mezerou)
-- [TODO-1] **NEW-089** (F57) Dynamická sitemap.xml jen veřejné stránky
-- [TODO-1] **NEW-090** (F58) Stránka 404 s rychlými odkazy
-- [TODO-1] **NEW-091** (F59) Verze a build info v patičce adminu
-- [TODO-1] **NEW-092** (F60) Právní náležitosti v patičce
-- [TODO-1] **NEW-093** (F61) Nginx blokuje /.env, /.git, /docs
+- [DONE] **NEW-083** (F51) Kontrast barev WCAG AA (žlutá)
+- [DONE] **NEW-084** (F52) Ovládání klávesnicí a focus
+- [DONE] **NEW-085** (F53) ARIA popisky a alt texty
+- [DONE] **NEW-086** (F54) Kompletnost /en po nedávných úpravách
+- [DONE] **NEW-087** (F55) Jednotný formát data a času Europe/Prague
+- [DONE] **NEW-088** (F56) Jednotný formát cen (250 Kč s pevnou mezerou)
+- [DONE] **NEW-089** (F57) Dynamická sitemap.xml jen veřejné stránky
+- [DONE] **NEW-090** (F58) Stránka 404 s rychlými odkazy
+- [DONE] **NEW-091** (F59) Verze a build info v patičce adminu
+- [DONE] **NEW-092** (F60) Právní náležitosti v patičce
+- [DONE] **NEW-093** (F61) Nginx blokuje /.env, /.git, /docs
 - [TODO-1] **NEW-094** (F62) Aktualizace manual.pdf
-- [TODO-1] **NEW-095** (F63) docs/go-live-checklist.md
-- [TODO-1] **NEW-096** (F64) npm run smoke
+- [DONE] **NEW-095** (F63) docs/go-live-checklist.md
+- [DONE] **NEW-096** (F64) npm run smoke
 - [TODO-1] **NEW-097** (F65) Závěrečný report
 - [TODO-1] **NEW-098** (G66) QR generátor vstupenek: podepsaný token, QR v `/clen`, v e-mailu a hromadný export/testovací vstupenka v adminu (ověřit stávající `ticket_token` a `/vstupenka/[token]`)
 - [TODO-1] **NEW-099** (G67) Čtečka QR pro odbavení u vstupu: ověření na backendu, POUŽITO s časem a jménem, alert „JIŽ ODBAVENO v HH:MM“, zvuk/vibrace, počítadlo X / Y (ověřit stávající `/admin/check-in/[eventId]`)

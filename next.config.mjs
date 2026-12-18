@@ -1,5 +1,15 @@
 /** @type {import('next').NextConfig} */
+import { execSync } from 'node:child_process';
 import { withSentryConfig } from '@sentry/nextjs';
+
+/** Verze a čas sestavení pro patičku administrace (git SHA, bez tajných údajů). */
+const commit = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+})();
 
 const configuredImageHosts = (process.env.NEXT_IMAGE_REMOTE_HOSTS || '')
   .split(',')
@@ -11,6 +21,7 @@ const configuredImageHosts = (process.env.NEXT_IMAGE_REMOTE_HOSTS || '')
   }));
 
 const nextConfig = {
+  env: { NEXT_PUBLIC_BUILD_COMMIT: commit, NEXT_PUBLIC_BUILD_TIME: new Date().toISOString() },
   // postcss (tahá ho sanitize-html) je ve výchozím seznamu externích balíčků Next.js a Turbopack ho
   // pak v SSR načítá přes hashovaný alias `postcss-<hash>`, který za běhu nemusí existovat
   // („Cannot find module“). transpilePackages ho z externích vyřadí a zabalí do server bundlu.
