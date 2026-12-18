@@ -1,4 +1,5 @@
 // app/[lang]/layout.tsx
+import AppTabBar from '@/app/components/site/AppTabBar';
 import SeasonStripe from '@/app/components/site/SeasonStripe';
 import AppShell from '@/app/components/pwa/AppShell';
 import SkipLink from './components/SkipLink';
@@ -118,6 +119,7 @@ export default async function RootLayout({
             {children}
           </main>
           <Footer lang={locale} nav={dict.nav} dict={dict.footer} />
+            <AppTabBar />
         </div>
       </AuthProvider>
     </DictionaryProvider>

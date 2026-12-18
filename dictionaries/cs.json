@@ -44,6 +44,7 @@
     "ai": "Pomocník",
     "chat": "Chat"
   },
+  "appTabs": {"label": "Navigace aplikace", "home": "Domů", "events": "Akce", "card": "Karta", "shop": "Obchod", "profile": "Profil"},
   "footer": {
     "description": "Srdce studentského života na FAPPZ. Propojujeme studenty napříč obory, organizujeme akce a udržujeme tradice živé.",
     "menuTitle": "Menu",

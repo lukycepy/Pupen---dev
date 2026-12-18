@@ -44,6 +44,7 @@
     "ai": "Assistant",
     "chat": "Chat"
   },
+  "appTabs": {"label": "App navigation", "home": "Home", "events": "Events", "card": "Card", "shop": "Shop", "profile": "Profile"},
   "footer": {
     "description": "The heart of student life at FAPPZ. We connect students across disciplines, organize events, and keep traditions alive.",
     "menuTitle": "Menu",
