@@ -24,7 +24,8 @@ type Data = {
   personal: boolean;
   redirects: (Row & { slug: string; target: string; hits: number })[];
   handover: (Row & { role: string; title: string; done: boolean })[];
-  meetings: (Row & { title: string; starts_on: string; place: string; points: string; minutes: string; attendees: string[] })[];
+  meetings: (Row & { title: string; starts_on: string; place: string; points: string; minutes: string; attendees: string[]; kind: 'committee' | 'general'; decisions: string; absent: string; visibility: 'leadership' | 'members'; published: boolean })[];
+  meetingTasks: (Row & { meeting_id: string; text: string; assignee: string | null; due_on: string | null; done: boolean })[];
   votes: { meeting_id: string; point: number; user_id: string; vote: 'yes' | 'no' | 'abstain' }[];
   templates: (Row & { key: string; lang: string; subject: string })[];
   emails: { id: number; recipient: string; subject: string; ok: boolean; error: string; created_at: string }[];
@@ -132,7 +133,7 @@ export default function ToolsTab({ canEdit }: { canEdit: boolean }) {
 
       {section === 'meetings' ? (
         <>
-          {crud('meetings', t.meetings, d.meetings.map((m) => ({ ...m, attendees: m.attendees })), [{ key: 'title', label: f.title }, { key: 'starts_on', label: f.date, type: 'date' }, { key: 'place', label: f.place }, { key: 'points', label: f.points, type: 'textarea' }, { key: 'minutes', label: f.minutes, type: 'textarea' }], { title: '', starts_on: null, place: '', points: '', minutes: '' }, (r) => `${r.starts_on} · ${r.title}`)}
+          {crud('meetings', t.meetings, d.meetings.map((m) => ({ ...m, attendees: m.attendees })), [{ key: 'title', label: f.title }, { key: 'starts_on', label: f.date, type: 'date' }, { key: 'place', label: f.place }, { key: 'kind', label: f.kind, type: 'select', options: [{ value: 'committee', label: t.kinds.committee }, { value: 'general', label: t.kinds.general }] }, { key: 'points', label: f.points, type: 'textarea' }, { key: 'minutes', label: f.minutes, type: 'textarea' }, { key: 'decisions', label: f.decisions, type: 'textarea' }, { key: 'absent', label: f.absent }, { key: 'visibility', label: f.visibility, type: 'select', options: [{ value: 'leadership', label: t.visibilities.leadership }, { value: 'members', label: t.visibilities.members }] }, { key: 'published', label: f.published, type: 'check' }], { title: '', starts_on: null, place: '', kind: 'committee', points: '', minutes: '', decisions: '', absent: '', visibility: 'leadership', published: false }, (r) => `${r.starts_on} · ${r.title}`)}
           {d.meetings.slice(0, 10).map((m) => (
             <EditorCard key={m.id} title={`${m.starts_on} · ${m.title}`}>
               {m.points.split('\n').filter(Boolean).map((point, i) => {
@@ -154,11 +155,25 @@ export default function ToolsTab({ canEdit }: { canEdit: boolean }) {
                 <legend className="font-bold">{t.attendance}</legend>
                 {d.staff.map((s) => (
                   <label key={s.id} className="mr-3 inline-flex gap-1">
-                    <input type="checkbox" disabled={!canEdit || busy} checked={m.attendees.includes(s.id)} onChange={(e) => post({ action: 'save', table: 'meetings', id: m.id, row: { title: m.title, starts_on: m.starts_on, place: m.place, points: m.points, minutes: m.minutes, attendees: e.target.checked ? [...m.attendees, s.id] : m.attendees.filter((x) => x !== s.id) } })} />
+                    <input type="checkbox" disabled={!canEdit || busy} checked={m.attendees.includes(s.id)} onChange={(e) => post({ action: 'save', table: 'meetings', id: m.id, row: { title: m.title, starts_on: m.starts_on, place: m.place, points: m.points, minutes: m.minutes, kind: m.kind, decisions: m.decisions, absent: m.absent, visibility: m.visibility, published: m.published, attendees: e.target.checked ? [...m.attendees, s.id] : m.attendees.filter((x) => x !== s.id) } })} />
                     {s.full_name || s.username}
                   </label>
                 ))}
               </fieldset>
+              <div className={box}>
+                <p className="font-bold">{t.nextTasks}</p>
+                {d.meetingTasks.filter((x) => x.meeting_id === m.id).map((task) => (
+                  <label key={task.id} className="flex flex-wrap items-center gap-2">
+                    <input type="checkbox" disabled={!canEdit || busy} checked={task.done} onChange={(e) => post({ action: 'save', table: 'meeting_tasks', id: task.id, row: { meeting_id: m.id, text: task.text, assignee: task.assignee, due_on: task.due_on, done: e.target.checked } })} />
+                    <span className={task.done ? 'line-through' : ''}>{task.text}</span>
+                    <span className="text-xs">{task.assignee ? who(task.assignee) : ''}{task.due_on ? ` · ${task.due_on}` : ''}</span>
+                    {canEdit ? <button type="button" className="underline" disabled={busy} onClick={() => post({ action: 'delete', table: 'meeting_tasks', id: task.id })}>{t.delete}</button> : null}
+                  </label>
+                ))}
+                {canEdit ? (
+                  <FinForm busy={busy} submit={t.addTask} initial={{ text: '', assignee: null, due_on: null }} fields={[{ key: 'text', label: f.taskText }, { key: 'assignee', label: f.assignee, type: 'select', options: [{ value: '', label: '—' }, ...d.staff.map((s) => ({ value: s.id, label: s.full_name || s.username || s.id }))] }, { key: 'due_on', label: f.dueOn, type: 'date' }]} onSubmit={(v, reset) => { post({ action: 'save', table: 'meeting_tasks', row: { meeting_id: m.id, text: v.text, assignee: v.assignee, due_on: v.due_on, done: false } }); reset(); }} />
+                ) : null}
+              </div>
               {comments('meeting', m.id)}
             </EditorCard>
           ))}

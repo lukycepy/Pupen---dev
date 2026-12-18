@@ -29,6 +29,7 @@ export default function MemberShell({
   communityVisible,
   calendarVisible = false,
   isStaff,
+  minutesVisible = false,
   title,
   subtitle,
   children,
@@ -50,6 +51,8 @@ export default function MemberShell({
   /** Modul Newsletter & PR je viditelný (interní oznámení). */
   noticesVisible?: boolean;
   communityVisible?: boolean;
+  /** Zápisy ze schůzí (modul Nástroje správy je viditelný, jen členové). */
+  minutesVisible?: boolean;
   isStaff: boolean;
   title: string;
   subtitle?: string;
@@ -68,6 +71,7 @@ export default function MemberShell({
       items: [
         votingVisible ? link('hlasovani', Vote, `${base}/hlasovani`) : null,
         showDocuments ? link('dokumenty', FileText) : null,
+        isMember && minutesVisible ? link('zapisy', FileText) : null,
         isMember ? link('adresar', Users) : null,
         calendarVisible ? { key: 'kalendar', label: t.sections.kalendar, icon: CalendarDays, href: `/${lang}/kalendar` } : null,
         isMember && financeVisible ? { key: 'proplaceni', label: dict.claimsPage.title, icon: Receipt, href: `${base}/proplaceni` } : null,

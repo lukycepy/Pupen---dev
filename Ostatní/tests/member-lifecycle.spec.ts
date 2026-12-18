@@ -22,3 +22,8 @@ test('stavová stránka a /api/status jsou veřejné', async ({ request }) => {
   const body = await api.json();
   expect(body.services.map((s: { key: string }) => s.key)).toEqual(['web', 'api', 'database', 'mail', 'shop', 'wallet']);
 });
+
+test('zápisy ze schůzí: úkoly a správa chtějí přihlášení', async ({ request }) => {
+  expect([401, 404]).toContain((await request.get('/api/admin/tools')).status());
+  expect([401, 404]).toContain((await request.post('/api/admin/tools', { data: { action: 'save', table: 'meeting_tasks', row: {} } })).status());
+});

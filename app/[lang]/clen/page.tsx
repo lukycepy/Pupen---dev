@@ -46,6 +46,8 @@ import NotificationBell from '@/app/components/admin-tools/NotificationBell';
 import PreferencesCard from './PreferencesCard';
 import SignInMethodsCard from './SignInMethodsCard';
 import FeeCard from './FeeCard';
+import MinutesList from './MinutesList';
+import { loadMemberMinutes } from '@/lib/minutes-server';
 import ProfileForm from './ProfileForm';
 import AccountExtras from './AccountExtras';
 import { loadBioAndAvatar, signAvatars } from '@/lib/avatars-server';
@@ -151,10 +153,11 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   const communityVisible = (await getModuleAccess('community' as SiteModule)) === 'ok';
   const shopVisible = (await getModuleAccess('shop' as SiteModule)) === 'ok';
   const financeVisible = (await getModuleAccess('finance' as SiteModule)) === 'ok';
+  const minutesVisible = isMember && (await getModuleAccess('admintools' as SiteModule)) === 'ok';
   const requested = parseMemberSection(sekce);
   // Sekce, na kterou uživatel nemá nárok, spadne na přehled (žádné prázdné ani polofunkční obrazovky).
   const active: MemberSection =
-    (requested === 'dokumenty' && !canDocs) || (requested === 'adresar' && !isMember) || requested === 'hlasovani' ? 'prehled' : requested;
+    (requested === 'dokumenty' && !canDocs) || (requested === 'adresar' && !isMember) || (requested === 'zapisy' && !minutesVisible) || requested === 'hlasovani' ? 'prehled' : requested;
   const account = active === 'profil' ? await loadBioAndAvatar(session.user.id) : { bio: '', avatarUrl: null };
 
   return (
@@ -170,6 +173,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
       shopVisible={shopVisible}
       officeVisible={officeVisible}
       communityVisible={communityVisible}
+      minutesVisible={minutesVisible}
       noticesVisible={noticesVisible}
       isStaff={isStaff(session.profile)}
       title={active === 'prehled' ? fmt(t.title, { name }) : t.sections[active]}
@@ -293,6 +297,8 @@ export default async function MemberPortalPage({ params, searchParams }: { param
           )}
         </section>
       ) : null}
+
+      {active === 'zapisy' ? <MinutesList items={await loadMemberMinutes(isStaff(session.profile))} t={t.minutes} lang={lang} /> : null}
 
       {active === 'dokumenty' ? (
         <section aria-label={t.documents.title} className="space-y-4">

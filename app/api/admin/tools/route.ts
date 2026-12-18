@@ -62,10 +62,11 @@ export async function GET(req: Request) {
     };
     // Kontaktní zprávy obsahují osobní údaje: jen s oprávněním k obsahu webu (admin/superadmin).
     const personal = isAdmin(ctx.profile.role);
-    const [redirects, handover, meetings, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage] = await Promise.all([
+    const [redirects, handover, meetings, meetingTasks, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage] = await Promise.all([
       q(db.from('redirects').select('*').order('slug')),
       q(db.from('handover_items').select('*').order('role').order('position')),
       q(db.from('meetings').select('*').order('starts_on', { ascending: false }).limit(50)),
+      q(db.from('meeting_tasks').select('*').order('created_at').limit(2000)),
       q(db.from('meeting_votes').select('meeting_id, point, user_id, vote').limit(5000)),
       q(db.from('email_templates').select('*').order('key')),
       personal ? q(db.from('email_log').select('*').order('created_at', { ascending: false }).limit(100)) : [],
@@ -82,7 +83,7 @@ export async function GET(req: Request) {
       q(db.from('profiles').select('id, full_name, username').in('role', ['moderator', 'admin', 'superadmin']).eq('is_active', true)),
       q(db.rpc('admin_usage')),
     ]);
-    return NextResponse.json({ me: ctx.user.id, personal, redirects, handover, meetings, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ me: ctx.user.id, personal, redirects, handover, meetings, meetingTasks, votes, templates, emails, texts, nav, grants, comments, bugs, roadmap, rvotes, draws, messages, events, staff, usage }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return authErrorResponse(error, 'admin/tools');
   }
@@ -93,13 +94,14 @@ const link = z.string().trim().max(500).regex(/^(https:\/\/|\/(?!\/))/);
 const TABLES = {
   redirects: z.object({ slug: z.string().regex(/^[a-z0-9-]{2,60}$/), target: link, active: z.boolean() }),
   handover_items: z.object({ role: text(80).min(1), title: text(200).min(1), done: z.boolean(), position: z.number().int().min(0).max(999) }),
-  meetings: z.object({ title: text(160).min(1), starts_on: z.string().date(), place: text(160), points: text(4000), minutes: text(20000), attendees: z.array(uuidSchema).max(50) }),
+  meeting_tasks: z.object({ meeting_id: uuidSchema, text: text(300).min(1), assignee: uuidSchema.nullable(), due_on: z.string().date().nullable(), done: z.boolean() }),
+  meetings: z.object({ title: text(160).min(1), starts_on: z.string().date(), place: text(160), points: text(4000), minutes: text(20000), attendees: z.array(uuidSchema).max(50), kind: z.enum(['committee', 'general']).optional(), decisions: text(8000).optional(), absent: text(500).optional(), visibility: z.enum(['leadership', 'members']).optional(), published: z.boolean().optional() }),
   email_templates: z.object({ key: z.enum(TEMPLATE_KEYS), lang: z.enum(['cs', 'en']), subject: text(200), body: text(4000) }),
   ui_texts: z.object({ lang: z.enum(['cs', 'en']), key: z.string().regex(/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){1,5}$/).max(120), value: text(2000).min(1) }),
   nav_links: z.object({ label_cs: text(40).min(1), label_en: text(40), href: link, position: z.number().int().min(0).max(999), active: z.boolean() }),
   grant_applications: z.object({ title: text(160).min(1), provider: text(120), deadline: z.string().date().nullable(), amount: z.number().min(0).max(1e9), status: z.enum(['idea', 'writing', 'submitted', 'granted', 'rejected', 'settled']), note: text(2000) }),
 } as const;
-const table = z.enum(['redirects', 'handover_items', 'meetings', 'email_templates', 'ui_texts', 'nav_links', 'grant_applications']);
+const table = z.enum(['redirects', 'handover_items', 'meetings', 'meeting_tasks', 'email_templates', 'ui_texts', 'nav_links', 'grant_applications']);
 
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('save'), table, id: uuidSchema.optional(), row: z.record(z.string(), z.unknown()) }),
@@ -133,7 +135,8 @@ export async function POST(req: Request) {
     if (b.action === 'save') {
       const row = TABLES[b.table].safeParse(b.row);
       if (!row.success) return jsonError('invalid', 400);
-      const res = await (b.id ? db.from(b.table).update(row.data).eq('id', b.id) : db.from(b.table).insert(row.data));
+      const data = b.table === 'meeting_tasks' ? { ...row.data, done_at: (row.data as { done?: boolean }).done ? new Date().toISOString() : null } : row.data;
+      const res = await (b.id ? db.from(b.table).update(data).eq('id', b.id) : db.from(b.table).insert(data));
       if (res.error) return jsonError(res.error.code === '23505' ? 'conflict' : 'server_error', res.error.code === '23505' ? 409 : 500);
       if (b.table === 'ui_texts') invalidateDictionaryCache();
     } else if (b.action === 'delete') {

@@ -3,7 +3,7 @@
  * a serverová stránka by z něj místo pole dostala jen klientskou referenci
  * (`MEMBER_SECTIONS.includes is not a function`, HTTP 500 na /cs/clen). Stejný problém řeší `lib/admin-tabs.ts`.
  */
-export const MEMBER_SECTIONS = ['prehled', 'vstupenky', 'hlasovani', 'dokumenty', 'adresar', 'profil'] as const;
+export const MEMBER_SECTIONS = ['prehled', 'vstupenky', 'hlasovani', 'dokumenty', 'zapisy', 'adresar', 'profil'] as const;
 export type MemberSection = (typeof MEMBER_SECTIONS)[number];
 
 /** Platná sekce z parametru URL, jinak přehled. */
