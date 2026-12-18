@@ -31,6 +31,7 @@ type UsersResponse = {
   permissionKeys: string[];
   /** Modul 4: členství (jen s oprávněním k modulu members, jinak null). */
   membership: Record<string, AdminMembership> | null;
+  lifecycle: Record<string, { scheduled_deletion_at: string | null; days_left: number | null; archived_at: string | null }> | null;
   viewer: { id: string; role: Role; canEdit: boolean; permissions: Record<string, ModuleAccess | null> };
 };
 
@@ -249,6 +250,12 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
                       >
                         {user.is_active ? t.users.active : t.users.inactive}
                       </span>
+                      {data.lifecycle?.[user.id]?.scheduled_deletion_at ? (
+                        <span className="mt-1 block text-[11px] font-black uppercase tracking-[0.08em] text-red-700 dark:text-red-400">
+                          {fmt(t.users.toDelete, { days: data.lifecycle[user.id].days_left ?? 0 })}
+                        </span>
+                      ) : null}
+                      {data.lifecycle?.[user.id]?.archived_at ? <span className="mt-1 block text-[11px] font-black uppercase tracking-[0.08em] text-stone-600 dark:text-stone-300">{t.users.archived}</span> : null}
                     </td>
                     {showMembership ? (
                       <td className="px-4 py-4">
@@ -315,6 +322,8 @@ export default function UsersTab({ viewer, canEdit, membersAccess = null }: { vi
       {editingIdentity ? (
         <IdentityDialog
           user={editingIdentity}
+          isSuperadmin={viewer.role === 'superadmin' && editingIdentity.id !== viewer.id && editingIdentity.role !== 'superadmin'}
+          lifecycle={data?.lifecycle?.[editingIdentity.id] ?? null}
           onClose={() => setEditingIdentity(null)}
           onSaved={() => {
             setEditingIdentity(null);
@@ -547,13 +556,25 @@ function MembershipDialog({
 }
 
 /** Úprava skutečného jména a telefonu (admin / superadmin s oprávněním members/edit). E-mail se mění přes účet uživatele. */
-function IdentityDialog({ user, onClose, onSaved }: { user: Profile; onClose: () => void; onSaved: () => void }) {
+function IdentityDialog({ user, isSuperadmin, lifecycle, onClose, onSaved }: { user: Profile; isSuperadmin: boolean; lifecycle: { scheduled_deletion_at: string | null; days_left: number | null; archived_at: string | null } | null; onClose: () => void; onSaved: () => void }) {
   const t = useDictionary().admin;
   const { showToast } = useToast();
   const id = React.useId();
   const [fullName, setFullName] = useState(user.full_name ?? '');
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
+  const life = async (action: 'schedule_deletion' | 'cancel_deletion' | 'archive' | 'unarchive') => {
+    if (action === 'schedule_deletion' && !window.confirm(t.users.confirmSchedule)) return;
+    setSaving(true);
+    try {
+      await authFetch(`/api/admin/members/${user.id}/lifecycle`, { method: 'POST', body: JSON.stringify({ action }) });
+      showToast(t.users.lifecycleDone, 'success');
+      onSaved();
+    } catch {
+      showToast(t.users.identityError, 'error');
+      setSaving(false);
+    }
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isRealName(fullName)) return showToast(t.users.identityInvalid, 'error');
@@ -573,6 +594,17 @@ function IdentityDialog({ user, onClose, onSaved }: { user: Profile; onClose: ()
         <h2 id={`${id}-title`} className="text-2xl font-extrabold tracking-tight text-black dark:text-white">{fmt(t.users.identityTitle, { name: user.email ?? '' })}</h2>
         <label className={labelClass}>{t.users.identityName}<input className={inputClass} value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} autoComplete="off" /></label>
         <label className={labelClass}>{t.users.identityPhone}<input className={inputClass} type="tel" value={phone} maxLength={30} placeholder={t.users.identityPhoneKeep} onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></label>
+        {isSuperadmin ? (
+          <div className="space-y-2 rounded-2xl border-2 border-black p-4 dark:border-white">
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-black dark:text-white">{t.users.lifecycleTitle}</p>
+            {lifecycle?.scheduled_deletion_at ? (
+              <button type="button" disabled={saving} onClick={() => void life('cancel_deletion')} className={smallButtonClass}>{t.users.cancelDeletion}</button>
+            ) : (
+              <button type="button" disabled={saving || !!lifecycle?.archived_at} onClick={() => void life('schedule_deletion')} className={dangerButtonClass}>{t.users.scheduleDeletion}</button>
+            )}{' '}
+            <button type="button" disabled={saving} onClick={() => void life(lifecycle?.archived_at ? 'unarchive' : 'archive')} className={smallButtonClass}>{lifecycle?.archived_at ? t.users.unarchive : t.users.archive}</button>
+          </div>
+        ) : null}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className={secondaryButtonClass}>{t.users.cancel}</button>
           <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? t.users.saving : t.users.save}</button>

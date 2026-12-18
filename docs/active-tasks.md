@@ -34,7 +34,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 ## Administrace, členové a provoz (2026-12-18)
 
 - [DONE] **NEW-021** Admin: celý název „Studentský spolek Pupen, z.s.“ v hlavičce, kompaktní a logicky seskupené levé menu administrace, kontrola kompletního audit logu admin mutací, oprava formuláře Zastupování (selectbox KOMU, jména + e-mail, rozbitý pruh), Superadmin úprava členů včetně chráněných údajů, tabulka uživatelů bez přetékání akcí.
-- [TODO-1] **NEW-022** Superadmin: naplánované smazání člena s 30denní ochrannou lhůtou, archivace, štítek „ke smazání“, zrušení, e-mail uživateli, automatické zrušení při přihlášení, cron po 365 dnech neaktivity (dry-run), finální anonymizace, vše v audit logu.
+- [DONE] **NEW-022** Superadmin: naplánované smazání člena s 30denní ochrannou lhůtou, archivace, štítek „ke smazání“, zrušení, e-mail uživateli, automatické zrušení při přihlášení, cron po 365 dnech neaktivity (dry-run), finální anonymizace, vše v audit logu.
 - [TODO-1] **NEW-023** Párování plateb (Fio / bankovní e-maily) a přehled členského příspěvku v `/clen` se SPAYD QR.
 - [TODO-1] **NEW-024** Stavová stránka v reálném čase (web/API, mail, e-shop, wallety) a příprava na `status.pupen.org` (hostname v proxy, minimální layout, ukázka Nginx/Cloudflare).
 - [TODO-1] **NEW-025** Web Push podle zájmových kategorií členů, cílení oznámení o nových akcích.

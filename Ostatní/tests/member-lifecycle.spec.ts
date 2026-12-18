@@ -1,0 +1,11 @@
+import { expect, test } from '@playwright/test';
+
+test('cron členského životního cyklu je zavřený bez tajemství', async ({ request }) => {
+  expect((await request.post('/api/cron/member-lifecycle')).status()).toBe(401);
+  expect((await request.post('/api/cron/member-lifecycle', { headers: { authorization: 'Bearer spatne' } })).status()).toBe(401);
+});
+
+test('správa životního cyklu účtu chce přihlášení', async ({ request }) => {
+  const res = await request.post('/api/admin/members/00000000-0000-4000-8000-000000000000/lifecycle', { data: { action: 'archive' } });
+  expect([401, 403]).toContain(res.status());
+});

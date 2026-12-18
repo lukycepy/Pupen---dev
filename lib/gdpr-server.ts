@@ -91,9 +91,13 @@ export const ERASE_BLOCKED_ROLES = new Set(['admin', 'superadmin']);
  * (profil, souhlasy a návrhy se smažou kaskádou nebo zůstanou bez autora).
  */
 export async function erasePersonalData(ctx: AuthContext): Promise<Record<string, unknown>> {
+  return erasePersonalDataFor(ctx.user.id, ctx.profile.email ?? ctx.user.email ?? '');
+}
+
+/** Totéž podle id účtu (automatické mazání po ochranné lhůtě). */
+export async function erasePersonalDataFor(uid: string, rawEmail: string): Promise<Record<string, unknown>> {
   const supabase = getServerSupabase();
-  const uid = ctx.user.id;
-  const email = (ctx.profile.email ?? ctx.user.email ?? '').toLowerCase();
+  const email = rawEmail.toLowerCase();
 
   const { data: summary, error } = await supabase.rpc('anonymize_user_personal_data', { p_user_id: uid, p_email: email || null });
   if (error) throw new Error(error.message);

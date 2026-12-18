@@ -49,10 +49,19 @@ export async function GET(req: Request) {
         );
     }
 
+    // Životní cyklus účtu (naplánované smazání, archivace) vidí jen správci uživatelů; chyba = bez údajů.
+    let lifecycle: Record<string, { scheduled_deletion_at: string | null; days_left: number | null; archived_at: string | null }> | null = null;
+    if (users.length) {
+      const { data: rows, error: lifeError } = await getServerSupabase().from('profiles').select('id, scheduled_deletion_at, archived_at').in('id', users.map((u) => u.id));
+      if (lifeError) console.error('[admin/users] Životní cyklus se nepodařilo načíst:', lifeError.message);
+      else lifecycle = Object.fromEntries((rows ?? []).map((r) => [r.id as string, { scheduled_deletion_at: (r.scheduled_deletion_at as string) ?? null, days_left: r.scheduled_deletion_at ? Math.max(0, Math.ceil((Date.parse(r.scheduled_deletion_at as string) - Date.now()) / 86_400_000)) : null, archived_at: (r.archived_at as string) ?? null }]));
+    }
+
     return NextResponse.json(
       {
         users,
         membership,
+        lifecycle,
         total: count ?? 0,
         page,
         pageSize: PAGE_SIZE,
