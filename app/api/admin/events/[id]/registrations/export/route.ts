@@ -35,12 +35,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (error) throw error;
     const rows = (data ?? []) as AdminRegistration[];
     const fields = normalizeCustomFields(event.custom_fields);
+    // Stravovací omezení z členského profilu (alergeny, dieta) pro přihlášené členy; v exportu jen sloupec navíc.
+    const userIds = [...new Set(rows.map((r) => r.user_id).filter((u): u is string => !!u))];
+    const diet = new Map<string, string>();
+    if (userIds.length) {
+      const { data: prof } = await supabase.from('profiles').select('id, dietary').in('id', userIds).not('dietary', 'is', null);
+      for (const p of prof ?? []) if (p.dietary) diet.set(p.id as string, String(p.dietary));
+    }
 
-    const header = ['Jméno', 'E-mail', 'Telefon', 'Stav', 'Platba', 'Částka (Kč)', 'VS', 'Registrace', 'Zaplaceno', 'Odbaveno', 'Souhlas GDPR', 'Míst', 'Doprovod', 'Souhlas s focením', 'Sleva (Kč)', 'K vrácení (Kč)', ...fields.map((f) => customFieldLabel(f, 'cs'))];
+    const header = ['Strava (profil)', 'Jméno', 'E-mail', 'Telefon', 'Stav', 'Platba', 'Částka (Kč)', 'VS', 'Registrace', 'Zaplaceno', 'Odbaveno', 'Souhlas GDPR', 'Míst', 'Doprovod', 'Souhlas s focením', 'Sleva (Kč)', 'K vrácení (Kč)', ...fields.map((f) => customFieldLabel(f, 'cs'))];
     const lines = [header.map(cell).join(';')];
     for (const r of rows) {
       lines.push(
         [
+          r.user_id ? diet.get(r.user_id) ?? '' : '',
           r.full_name,
           r.email,
           r.phone,

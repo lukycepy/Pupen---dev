@@ -137,7 +137,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-116** (A12) Ochrana všech CSV/Excel exportů proti CSV injection
 - [DONE] **NEW-117** (A13) Žádné natvrdo zapsané URL sandboxu, vše z proměnných prostředí
 - [DONE] **NEW-118** (A14) Externí monitoring /api/health (UptimeRobot/BetterStack), postup
-- [TODO-1] **NEW-119** (A15) Smazání člena anonymizuje, ale nemaže účetní doklady a zaplacené objednávky
+- [DONE] **NEW-119** (A15) Smazání člena anonymizuje, ale nemaže účetní doklady a zaplacené objednávky
 - [DONE] **NEW-120** (B16) Stav Alumni (mimo 30denní mazání, bez práv výboru)
 - [DONE] **NEW-121** (B17) Handover checklist pro nový výbor
 - [DONE] **NEW-122** (B18) Tichý režim notifikací 22:00–8:00
@@ -148,7 +148,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-127** (B23) Automatické logo/náhled partnera z URL
 - [DONE] **NEW-128** (B24) Changelog novinek v administraci
 - [DONE] **NEW-129** (B25) Neměnné ceny ve starých objednávkách (snapshot)
-- [TODO-1] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export
+- [DONE] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export
 - [TODO-1] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
 - [DONE] **NEW-132** (B28) Klikací tel: a mailto: v administraci
 - [DONE] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
