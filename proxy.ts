@@ -220,7 +220,8 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Samostatná stavová stránka na subdoméně status.*: bez locale přesměrování a bez hlavní navigace.
-  if (req.nextUrl.hostname.startsWith('status.') && !pathname.startsWith('/api/') && !pathname.startsWith('/_next') && !/\.[^/]+$/.test(pathname)) {
+  const requestHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().split(':')[0].toLowerCase();
+  if (requestHost.startsWith('status.') && !pathname.startsWith('/api/') && !pathname.startsWith('/_next') && !/\.[^/]+$/.test(pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = '/status-site';
     return NextResponse.rewrite(url);
