@@ -1090,6 +1090,8 @@
       "no_recipients": "Na akci není nikdo se zapsanou účastí."
     },
     "editor": {
+      "lockedBy": "Tento záznam právě upravuje {name}. Úpravy jsou zamčené, aby se nepřepsaly.",
+      "takeover": "Převzít úpravy",
       "new": "Nový",
       "edit": "Upravit",
       "save": "Uložit",

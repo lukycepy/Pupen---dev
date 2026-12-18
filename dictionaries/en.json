@@ -1090,6 +1090,8 @@
       "no_recipients": "Nobody has been checked in at this event."
     },
     "editor": {
+      "lockedBy": "{name} is editing this record right now. Editing is locked to avoid overwriting.",
+      "takeover": "Take over editing",
       "new": "New",
       "edit": "Edit",
       "save": "Save",

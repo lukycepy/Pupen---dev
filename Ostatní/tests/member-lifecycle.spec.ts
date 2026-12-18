@@ -35,3 +35,8 @@ test('Wallet: cron je zavřený a webová služba Apple bez certifikátu neexist
   expect([401, 404]).toContain(res.status());
   expect((await request.post('/api/wallet/apple/v1/log', { data: {} })).status()).toBe(200);
 });
+
+test('zámky úprav: bez přihlášení 401', async ({ request }) => {
+  const res = await request.post('/api/admin/locks', { data: { resource: 'news', id: '00000000-0000-4000-8000-000000000000', action: 'acquire' } });
+  expect([401, 404]).toContain(res.status());
+});

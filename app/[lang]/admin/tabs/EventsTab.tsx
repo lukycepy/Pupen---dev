@@ -32,6 +32,8 @@ import { ADMIN_OVERVIEW_QUERY_KEY } from './DashboardTab';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { Bilingual, CheckboxField, DateTimeField, EditorCard, ImageField, ListTrashSwitch, QualityPanel, SelectField, StatusPill, TextArea, TrashHint } from './editor';
 import { useDraftAutosave } from './useDraftAutosave';
+import { useAuth } from '@/app/context/AuthContext';
+import { useEditLock } from './useEditLock';
 import EventAttendancePanel from './EventAttendance';
 import { LoadError, Loading, cardClass, formatDateTime } from './shared';
 import EventExport from './EventExport';
@@ -309,7 +311,9 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
   const baseline = React.useMemo(() => toForm(initial), [initial]);
   const draft = useDraftAutosave<Form>(`event:${initial?.id ?? 'new'}`, form, baseline, setForm, canEdit);
-  const disabled = !canEdit;
+  const { profile } = useAuth();
+  const lock = useEditLock('events', initial?.id, canEdit, profile?.role === 'superadmin');
+  const disabled = !canEdit || lock.blocked;
   const issues = eventQuality({
     cover_image_url: form.cover_image_url,
     description_cs: form.description_cs,
@@ -398,6 +402,7 @@ function EventEditor({ initial, canEdit, onClose, onSaved }: { initial: AdminEve
       }}
     >
       {draft.notice}
+      {lock.notice}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onClose} className={smallButtonClass}>
           <ArrowLeft size={14} aria-hidden="true" />
