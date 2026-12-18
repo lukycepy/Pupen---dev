@@ -1,0 +1,23 @@
+# Pupen: rychlý přehled (sandbox, 18. 12. 2026)
+Stručné shrnutí stavu sandboxu sandbox.pupen.org a Android aplikace. Podrobnosti jsou v dokumentu Kompletní příručka.
+
+## Stav
+- Všechny moduly Pupen v3 jsou nasazené na sandboxu a ve výchozím stavu skryté (pravidlo CUST-001); zapíná je správce.
+- Automatické testy (Playwright, tsc, lint, shoda slovníků CS/EN) procházejí při každém nasazení, poslední běh bez chyby.
+- Produkční web pupen.org se během prací nezměnil.
+
+## Co přibylo v poslední vlně
+- Karta člena ve Wallet (Google, Apple, .pkpass) s aktualizací stavu, šablona v administraci.
+- Zápisy ze schůzí s úkoly, režim údržby s průchodem pro správce, kontrola záloh, koš, zámek úprav.
+- Převod vstupenky jednorázovým odkazem (48 h), přehled a hromadné vyřízení refundů, QR vstupenky v e-mailu, zvuk u check-inu.
+- Zámky cron jobů, stav disku a RAM, fronta e-mailů s Odeslat znovu, offline pokladna, logo partnera z webu.
+- Android aplikace (Capacitor, balíček org.pupen.app) s pěti záložkami; APK zatím nesestaveno, chybí Android SDK.
+
+## Co musí udělat člověk
+- DNS a Nginx pro status.pupen.org, plánovač cron jobů, klíče Apple a Google Wallet, Fio, SMTP, VAPID.
+- Vyplnit IČO a spisovou značku v patičce, zvážit výměnu klientského tajemství Google.
+- Sestavit a podepsat APK (návod v /opt/pupen-android/README.md), zapnout CSP_ENFORCE=1 po týdnu bez hlášení.
+- Aktualizovat manuál (public/cs/manual.pdf) podle docs/manual-cs.txt; automatický překlad stávajícího 9stránkového PDF nebyl proveden.
+
+## Nezkoušeno
+- Skutečné přidání karty do Apple a Google Wallet, doručení e-mailů, platby, Android aplikace na zařízení, offline pokladna v prohlížeči.

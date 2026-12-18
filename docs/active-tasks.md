@@ -112,7 +112,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [TODO-1] **NEW-094** (F62) Aktualizace manual.pdf
 - [DONE] **NEW-095** (F63) docs/go-live-checklist.md
 - [DONE] **NEW-096** (F64) npm run smoke
-- [TODO-1] **NEW-097** (F65) Závěrečný report
+- [DONE] **NEW-097** (F65) Závěrečný report
 - [DONE] **NEW-098** (G66) QR generátor vstupenek: podepsaný token, QR v `/clen`, v e-mailu a hromadný export/testovací vstupenka v adminu (ověřit stávající `ticket_token` a `/vstupenka/[token]`)
 - [DONE] **NEW-099** (G67) Čtečka QR pro odbavení u vstupu: ověření na backendu, POUŽITO s časem a jménem, alert „JIŽ ODBAVENO v HH:MM“, zvuk/vibrace, počítadlo X / Y (ověřit stávající `/admin/check-in/[eventId]`)
 - [DONE] **NEW-100** Android aplikace „Pupen“ v samostatné složce `/opt/pupen-android` (Capacitor, `org.pupen.app`, 5 záložek, offline členská karta, README s postupem na podepsané APK); mimo repozitář webu.

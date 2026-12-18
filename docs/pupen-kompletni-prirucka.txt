@@ -1,0 +1,65 @@
+# Pupen: kompletní příručka (18. 12. 2026)
+Tento manuál popisuje, jak používat web pupen.org jako člen i jako správce. Texty vznikají ze zdroje docs/manual-cs.txt; PDF se sestaví příkazem npm run build:manual.
+
+## 1. Přihlášení a účet
+- Přihlásit se lze e-mailem a heslem; Google nebo passkey jen tehdy, když je správce zapnul.
+- Nastavení účtu a odhlášení ze všech zařízení najdete na stránce Ochrana osobních údajů.
+- Zapomenuté heslo: odkaz Obnova hesla na přihlašovací stránce.
+
+## 2. Členský portál (/clen)
+- Průkaz člena s QR kódem a číslem P-XXXXXXXX; do telefonu ho lze přidat do Google Wallet nebo Apple Wallet (stav členství a platnost se v kartě aktualizují sami).
+- Moje vstupenky, dokumenty, zápisy ze schůzí, členský příspěvek, profil, adresář (jen se souhlasem členů).
+- Žádost o ukončení členství a export či smazání vlastních údajů najdete v profilu a na stránce Ochrana osobních údajů.
+
+## 3. Akce a vstupenky
+- Registrace na akci: formulář na stránce akce; při plné kapacitě vás systém zařadí mezi náhradníky.
+- Vstupenka má tajný odkaz a QR kód; posílá se e-mailem (QR je také v příloze).
+- Zrušení: na stránce vstupenky. U zaplacené vstupenky vznikne vratka podle podmínek akce a stav ČEKÁ NA REFUND, který vyřizují správci.
+- Předání jinému člověku: jednorázový odkaz platný 48 hodin; můžete ho kdykoli zrušit. Po převzetí starý QR přestane platit.
+
+## 4. Hlasování
+- Spolkové hlasování probíhá na stránce Hlasování v členském portálu; výsledek se ukáže po uzavření bodu. Tajné body nejsou spojené s vaším jménem.
+
+## 5. Další části webu
+- Kalendář, Aktuality, Ankety, Nástěnka, Půjčovna vybavení, E-shop, Partneři a Přihláška do spolku (některé moduly jsou podle nastavení správce skryté).
+
+## 6. Administrace (/cs/admin)
+- Vstup mají role moderátor, admin a superadmin; vidíte jen moduly, ke kterým máte oprávnění. Ctrl+K otevře rychlé hledání.
+- Uživatelé & role: stavy členství, hromadné akce (max. 100 najednou), revize oprávnění.
+- Akce: editor, účastníci, platby, hromadné vyřízení refundů, check-in (čtečka QR se zvukem a vibrací, funguje i offline).
+- Integrace: stav zálohy, stav serveru (disk a RAM, výstraha nad 80 %), Wallet (šablona karty s náhledem), certifikát Apple.
+- Nástroje správy: šablony e-mailů, fronta neodeslaných e-mailů (Odeslat znovu), zápisy ze schůzí, tikety, přesměrování.
+- Smazané položky jdou nejdřív do koše (30 dní); úpravu stejného záznamu zamyká jen jeden správce.
+
+## 7. Bezpečnost a provoz
+- Citlivé akce se zapisují do auditu; export osobních údajů jen admin a superadmin.
+- Režim údržby blokuje jen veřejnost, správci se dostanou dál.
+- Nouzové postupy: docs/break-glass.md; zálohy: npm run backup:config a docs/provoz-vps.md.
+
+## 8. Kontakt
+- Problém nahlásíte tlačítkem Nahlásit chybu v administraci nebo e-mailem info@pupen.org.
+
+## 9. Provozní dokumentace v repozitáři
+- docs/go-live-checklist.md: kroky před ostrým spuštěním.
+- docs/deliverability.md: SPF, DKIM, DMARC, PTR.
+- docs/break-glass.md: nouzové postupy (OAuth, 2FA, Nginx, whitelist, obnova databáze).
+- docs/monitoring.md: externí monitoring a stavová stránka.
+- docs/bezpecnost.md: bezpečnostní runbook, výměna klíčů.
+- docs/provoz-vps.md: zálohy a obnova; npm run backup:config zálohuje konfiguraci serveru.
+- npm run smoke: rychlá kontrola sandboxu (10 kontrol).
+
+## 10. Technický přehled
+- Next.js 16, React 19, Supabase (self-hosted), PM2 proces pupen-sandbox na portu 3001, nasazení skriptem pupen-auto-deploy.sh (typy, lint, shoda slovníků, migrace, build, testy, commit).
+- Migrace 001 až 068, vše idempotentní s RLS; citlivé tabulky bez politik, přístup jen přes service role po kontrole oprávnění modulu.
+- Cron joby (POST s Bearer CRON_SECRET) mají zámek proti souběhu; plán běhu musí nastavit správce serveru.
+- Bezpečnost: CSRF kontrola Origin, limity požadavků, noindex na sandboxu, 404 pro citlivé cesty, CSP zatím jen hlásí.
+
+## 11. Android aplikace
+- Složka /opt/pupen-android: Capacitor, WebView nad pupen.org, User-Agent PupenApp, dolní lišta Domů, Akce, Karta, Obchod, Profil.
+- Offline karta přes stránku /cs/aplikace a offline.html. Podepsané APK: viz README.md (keytool, keystore.properties, gradlew assembleRelease).
+- Aplikace míří na produkční adresu; pro test sandboxu je nutné změnit server.url.
+
+## 12. Známá omezení
+- Zámek úprav je jen na úrovni rozhraní, uložení ho neprosazuje.
+- Skutečný Apple a Google Wallet, APNs, Fio, SMTP a platby nebyly vyzkoušeny bez klíčů.
+- Zbývající ruční kroky jsou v dokumentu Rychlý přehled.
