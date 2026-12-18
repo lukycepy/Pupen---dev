@@ -246,6 +246,33 @@ function skipsWhitelist(req: NextRequest): boolean {
 
 // ---------------------------------------------------------------------------
 
+/** Mutační API bez ochrany Originem: webhooky třetích stran, Apple Wallet a veřejné API s klíčem (bez cookie relace). */
+const CSRF_EXEMPT = /^\/api\/(payments\/webhook|wallet\/apple|v1|cron|health)(\/|$)/;
+
+/**
+ * CSRF (SEC): prohlížeč u zápisu na jiný původ pošle Origin. Pokud Origin není stejný jako Host (nebo veřejná adresa webu),
+ * zápis se odmítne. Požadavky bez Origin (server-server, curl, testy) projdou, ty cookie relaci stejně nepřijímají.
+ */
+function csrfBlocked(req: NextRequest): boolean {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || CSRF_EXEMPT.test(req.nextUrl.pathname)) return false;
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  let host: string;
+  try {
+    host = new URL(origin).host.toLowerCase();
+  } catch {
+    return true;
+  }
+  const allowed = new Set<string>();
+  for (const h of [req.headers.get('x-forwarded-host'), req.headers.get('host')]) if (h) allowed.add(h.split(',')[0].trim().toLowerCase());
+  try {
+    if (process.env.NEXT_PUBLIC_SITE_URL) allowed.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).host.toLowerCase());
+  } catch {
+    /* neplatná adresa se ignoruje */
+  }
+  return !allowed.has(host);
+}
+
 async function handleProxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -265,6 +292,10 @@ async function handleProxy(req: NextRequest) {
   // Globální pojistka proti zahlcení (SEC-016): na IP max. API_GLOBAL_LIMIT požadavků za minutu. Hlasovací kabina
   // (polling členů sedících za jednou IP na schůzi), živé Q&A a kvíz (celý sál za jednou IP, mají vlastní limit), cron, health a administrace se nepočítají; jednotlivé
   // veřejné endpointy mají navíc vlastní přísnější limity.
+  if (pathname.startsWith('/api/') && csrfBlocked(req)) {
+    return NextResponse.json({ error: 'csrf_origin' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   if (pathname.startsWith('/api/') && !API_LIMIT_EXEMPT.test(pathname) && !skipsWhitelist(req)) {
     const rl = rateLimit(`api:${getClientIp(req.headers) ?? 'unknown'}`, API_GLOBAL_LIMIT, 60_000);
     if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec), 'Cache-Control': 'no-store' } });

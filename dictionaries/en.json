@@ -317,6 +317,8 @@
       "lastActive": "last active",
       "signOutDevice": "Sign out",
       "signOutOthers": "Sign out all other devices",
+      "confirmAll": "Sign out of all devices including this one?",
+      "signOutAll": "Sign out everywhere",
       "confirmOthers": "Sign out all other devices? You stay signed in here.",
       "revoked": "The device was signed out.",
       "revokedOthers": "The other devices were signed out.",

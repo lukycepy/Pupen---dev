@@ -58,16 +58,16 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-040** (A8) Monitoring expirace Apple Wallet certifikátu ve Stavu integrací + alert 30 dní předem
 - [DONE] **NEW-041** (A9) Export aktivních členů CSV/XLSX pro prezenční listinu
 - [DONE] **NEW-042** (A10) Ztráty a nálezy a Návrhy pro spolek v /clen
-- [TODO-1] **NEW-043** (B11) Rate limiting citlivých endpointů
-- [TODO-1] **NEW-044** (B12) HTTP bezpečnostní hlavičky a CSP
-- [TODO-1] **NEW-045** (B13) CSRF: kontrola Origin/Referer u mutačních API
-- [TODO-1] **NEW-046** (B14) Sanitizace uživatelského HTML/Markdownu (XSS)
-- [TODO-1] **NEW-047** (B15) Validace nahrávaných souborů (magic bytes, velikost, názvy)
-- [TODO-1] **NEW-048** (B16) Secret scan repozitáře a .next/static
-- [TODO-1] **NEW-049** (B17) Správa relací, odhlásit všude (člen i superadmin)
-- [TODO-1] **NEW-050** (B18) 2FA/TOTP pro adminy, volitelné vynucení pro superadmina
-- [TODO-1] **NEW-051** (B19) Zápis neúspěšných přihlášení do bezpečnostního přehledu
-- [TODO-1] **NEW-052** (B20) Expirace a jednorázovost pozvánek a resetovacích tokenů
+- [DONE] **NEW-043** (B11) Rate limiting citlivých endpointů
+- [DONE] **NEW-044** (B12) HTTP bezpečnostní hlavičky a CSP
+- [DONE] **NEW-045** (B13) CSRF: kontrola Origin/Referer u mutačních API
+- [DONE] **NEW-046** (B14) Sanitizace uživatelského HTML/Markdownu (XSS)
+- [DONE] **NEW-047** (B15) Validace nahrávaných souborů (magic bytes, velikost, názvy)
+- [DONE] **NEW-048** (B16) Secret scan repozitáře a .next/static
+- [DONE] **NEW-049** (B17) Správa relací, odhlásit všude (člen i superadmin)
+- [DONE] **NEW-050** (B18) 2FA/TOTP pro adminy, volitelné vynucení pro superadmina
+- [DONE] **NEW-051** (B19) Zápis neúspěšných přihlášení do bezpečnostního přehledu
+- [DONE] **NEW-052** (B20) Expirace a jednorázovost pozvánek a resetovacích tokenů
 - [TODO-1] **NEW-053** (C21) Optimalizace obrázků (next/image, WebP/AVIF, lazy, sizes)
 - [TODO-1] **NEW-054** (C22) Databázové indexy pro časté dotazy
 - [TODO-1] **NEW-055** (C23) Serverové stránkování: audit log, uživatelé, objednávky, e-mailová fronta

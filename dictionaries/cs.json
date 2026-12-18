@@ -317,6 +317,8 @@
       "lastActive": "naposledy aktivní",
       "signOutDevice": "Odhlásit",
       "signOutOthers": "Odhlásit všechna ostatní zařízení",
+      "confirmAll": "Odhlásit se ze všech zařízení včetně tohoto?",
+      "signOutAll": "Odhlásit se všude",
       "confirmOthers": "Odhlásit všechna ostatní zařízení? Na této zůstanete přihlášeni.",
       "revoked": "Zařízení bylo odhlášeno.",
       "revokedOthers": "Ostatní zařízení byla odhlášena.",

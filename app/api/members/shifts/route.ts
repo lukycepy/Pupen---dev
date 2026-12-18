@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
@@ -34,6 +35,7 @@ const schema = z.object({ id: uuidSchema, claim: z.boolean() });
 export async function POST(req: Request) {
   try {
     const ctx = await requireUser(req);
+    if (!rateLimit(`${new URL(req.url).pathname}:${ctx.user.id}`, 60, 60_000).ok) return jsonError('rate_limited', 429);
     const parsed = schema.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid', 400);
     if (!(await adminToolsOn())) return jsonError('not_found', 404);

@@ -49,3 +49,12 @@ test('prezenční listina: export chce přihlášení; XLSX má platný obal', a
   expect(buf.subarray(0, 2).toString()).toBe('PK');
   expect(buf.toString('utf8')).toContain("&apos;=1+1".replace('&apos;', "'"));
 });
+
+test('CSRF: zápis s cizím Origin je odmítnut, bez Origin a s vlastním projde dál', async ({ request }) => {
+  const evil = await request.post('/api/contact', { data: {}, headers: { Origin: 'https://evil.example' } });
+  expect(evil.status()).toBe(403);
+  const none = await request.post('/api/contact', { data: {} });
+  expect(none.status()).not.toBe(403);
+  const hook = await request.post('/api/wallet/apple/v1/log', { data: {}, headers: { Origin: 'https://evil.example' } });
+  expect(hook.status()).toBe(200);
+});

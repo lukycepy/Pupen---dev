@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser } from '@/lib/auth';
 import { readJson, uuidSchema } from '@/lib/admin-content-server';
@@ -31,6 +32,7 @@ const schema = z.union([z.object({ read: z.union([uuidSchema, z.literal('all')])
 export async function POST(req: Request) {
   try {
     const ctx = await requireUser(req);
+    if (!rateLimit(`${req.url.split('/api/')[1]?.split('?')[0]}:${ctx.user.id}`, 60, 60_000).ok) return jsonError('rate_limited', 429);
     const parsed = schema.safeParse(await readJson(req));
     if (!parsed.success) return jsonError('invalid', 400);
     const db = getServerSupabase();

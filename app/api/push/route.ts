@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser } from '@/lib/auth';
 import { readJson } from '@/lib/admin-content-server';
@@ -26,6 +27,7 @@ const Body = z.object({ endpoint: z.string().max(700), active: z.boolean() }).st
 export async function POST(req: Request) {
   try {
     const ctx = await requireUser(req);
+    if (!rateLimit(`${req.url.split('/api/')[1]?.split('?')[0]}:${ctx.user.id}`, 60, 60_000).ok) return jsonError('rate_limited', 429);
     const parsed = Body.safeParse(await readJson(req));
     if (!parsed.success || !isPushEndpoint(parsed.data.endpoint)) return jsonError('invalid_input', 400);
     const db = getServerSupabase();

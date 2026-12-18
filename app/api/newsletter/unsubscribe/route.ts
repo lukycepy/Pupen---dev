@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getClientIp } from '@/lib/client-ip';
+import { rateLimit } from '@/lib/rate-limit';
 import { NO_STORE_HEADERS, jsonError } from '@/lib/auth';
 import { TOKEN_RE } from '@/lib/newsletter-server';
 import { getServerSupabase } from '@/lib/supabase-server';
@@ -8,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 /** Odhlášení jedním klikem (RFC 8058). Platí i při skrytém modulu, ať se jde vždy odhlásit. */
 export async function POST(req: Request) {
+  if (!rateLimit(`unsub:${getClientIp(req.headers) ?? 'unknown'}`, 30, 3_600_000).ok) return jsonError('rate_limited', 429);
   const token = new URL(req.url).searchParams.get('token') ?? '';
   if (!TOKEN_RE.test(token)) return jsonError('not_found', 404);
   const db = getServerSupabase();

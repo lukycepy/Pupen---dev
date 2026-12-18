@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { rateLimit } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, authErrorResponse, jsonError, requireUser } from '@/lib/auth';
 import type { SiteModule } from '@/lib/content';
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const ctx = await requireUser(req);
+    if (!rateLimit(`${req.url.split('/api/')[1]?.split('?')[0]}:${ctx.user.id}`, 60, 60_000).ok) return jsonError('rate_limited', 429);
     const value = await rate();
     if (!value) return jsonError('not_found', 404);
     const code = `BODY-${randomBytes(5).toString('hex').toUpperCase()}`;

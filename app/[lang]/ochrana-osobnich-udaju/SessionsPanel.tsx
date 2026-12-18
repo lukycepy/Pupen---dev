@@ -46,6 +46,12 @@ export default function SessionsPanel() {
     showToast(error || !data ? t.error : t.revoked, error || !data ? 'error' : 'success');
     await load();
   };
+  const revokeAll = async () => {
+    if (!window.confirm(t.confirmAll)) return;
+    const { error } = await getSupabase().auth.signOut({ scope: 'global' });
+    if (error) showToast(t.error, 'error');
+    else window.location.assign(`/${lang}/prihlaseni`);
+  };
   const revokeOthers = async () => {
     if (!window.confirm(t.confirmOthers)) return;
     const { error } = await getSupabase().auth.signOut({ scope: 'others' });
@@ -91,6 +97,9 @@ export default function SessionsPanel() {
           {t.signOutOthers}
         </button>
       ) : null}
+      <button type="button" className={`${smallButtonClass} mt-4 ml-2`} onClick={() => void revokeAll()}>
+        {t.signOutAll}
+      </button>
     </section>
   );
 }
