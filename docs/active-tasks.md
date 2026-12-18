@@ -149,7 +149,7 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-128** (B24) Changelog novinek v administraci
 - [DONE] **NEW-129** (B25) Neměnné ceny ve starých objednávkách (snapshot)
 - [DONE] **NEW-130** (B26) Alergeny a speciální požadavky u akcí s jídlem, export
-- [TODO-1] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
+- [DONE] **NEW-131** (B27) Offline režim pokladny (lokální cache produktů)
 - [DONE] **NEW-132** (B28) Klikací tel: a mailto: v administraci
 - [DONE] **NEW-133** (B29) Kontrola unikátnosti slugů akcí, článků a produktů
 - [TODO-1] **NEW-134** Finální audit sandboxu a Android aplikace, dva PDF dokumenty (`docs/pupen-rychly-prehled.pdf`, `docs/pupen-kompletni-prirucka.pdf`) a jejich odeslání e-mailem; dělá se až po dokončení všech ostatních položek. Odeslání mimo spolkovou doménu se musí před odesláním potvrdit.

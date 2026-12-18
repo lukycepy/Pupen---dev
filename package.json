@@ -37,7 +37,8 @@
     "changelog:preview": "node scripts/sync-changelog.mjs --dry-run",
     "seed:sandbox": "node scripts/seed-sandbox.mjs",
     "smoke": "node Ostatní/scripts/ops/smoke.mjs",
-    "backup:config": "bash Ostatní/scripts/ops/backup-config.sh"
+    "backup:config": "bash Ostatní/scripts/ops/backup-config.sh",
+    "build:manual": "node Ostatní/scripts/build-manual.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
