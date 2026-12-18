@@ -4695,6 +4695,7 @@
     }
   },
   "memberPortal": {
+    "overview": {"newsTitle":"News from the club","newsAll":"All news","checklistTitle":"Getting started at Pupen","checklistHint":"Fill in a few details so we have the right info and invitations for you.","steps":{"phone":"Add your phone","study":"Add your study programme","faculty":"Add your faculty","tshirt":"Choose a T-shirt size","event":"Register for your first event"},"badgesTitle":"My badges","badgeNames":{"first":"First event","five":"5 events","ten":"10 events","twentyfive":"25 events"},"attendedLine":"Events attended: {count}"},
     "lostFound": "Lost and found",
     "suggestions": "Suggestions for the club",
     "fee": {

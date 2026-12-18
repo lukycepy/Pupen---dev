@@ -78,16 +78,16 @@ Počítadla autopilota (dashboard `/cs/autopilot/`) čtou jen řádky `- [DONE]`
 - [DONE] **NEW-060** (C28) Globální error.tsx/global-error.tsx s hlášením chyby a Sentry (volitelně)
 - [DONE] **NEW-061** (C29) Rotace/úklid starých logů, exportů a uploadů
 - [DONE] **NEW-062** (C30) Hydration warnings, časová pásma Europe/Prague
-- [TODO-1] **NEW-063** (D31) Nástěnka novinek v horní části /clen
-- [TODO-1] **NEW-064** (D32) Velký QR s osobním ID člena na obrazovce
-- [TODO-1] **NEW-065** (D33) Historie účasti na akcích a body/odznaky
-- [TODO-1] **NEW-066** (D34) PDF potvrzení o členství s ověřovacím kódem
-- [TODO-1] **NEW-067** (D35) GDPR export vlastních údajů (JSON/PDF)
-- [TODO-1] **NEW-068** (D36) Vlastní objednávky a vstupenky v /clen
-- [TODO-1] **NEW-069** (D37) Filtr a vyhledávání akcí
-- [TODO-1] **NEW-070** (D38) Sdílení akce a Přidat do kalendáře
-- [TODO-1] **NEW-071** (D39) Soukromí profilu v adresáři
-- [TODO-1] **NEW-072** (D40) Onboarding checklist pro nové členy (bez Discordu, ten je zakázaný)
+- [DONE] **NEW-063** (D31) Nástěnka novinek v horní části /clen
+- [DONE] **NEW-064** (D32) Velký QR s osobním ID člena na obrazovce
+- [DONE] **NEW-065** (D33) Historie účasti na akcích a body/odznaky
+- [DONE] **NEW-066** (D34) PDF potvrzení o členství s ověřovacím kódem
+- [DONE] **NEW-067** (D35) GDPR export vlastních údajů (JSON/PDF)
+- [DONE] **NEW-068** (D36) Vlastní objednávky a vstupenky v /clen
+- [DONE] **NEW-069** (D37) Filtr a vyhledávání akcí
+- [DONE] **NEW-070** (D38) Sdílení akce a Přidat do kalendáře
+- [DONE] **NEW-071** (D39) Soukromí profilu v adresáři
+- [DONE] **NEW-072** (D40) Onboarding checklist pro nové členy (bez Discordu, ten je zakázaný)
 - [TODO-1] **NEW-073** (E41) Globální vyhledávání v administraci Ctrl+K
 - [TODO-1] **NEW-074** (E42) Rychlé záložky v seznamu uživatelů
 - [TODO-1] **NEW-075** (E43) Kontrola duplicit přihlášek a účtů

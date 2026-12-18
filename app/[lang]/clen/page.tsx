@@ -49,6 +49,8 @@ import FeeCard from './FeeCard';
 import MinutesList from './MinutesList';
 import { loadMemberMinutes } from '@/lib/minutes-server';
 import ProfileForm from './ProfileForm';
+import OverviewExtras from './OverviewExtras';
+import { listArticles } from '@/lib/public-content';
 import AccountExtras from './AccountExtras';
 import { loadBioAndAvatar, signAvatars } from '@/lib/avatars-server';
 
@@ -146,6 +148,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
     ? await QRCode.toDataURL(`${getPublicBaseUrl()}${memberCardPath(lang, cardToken)}`, { width: 480, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }).catch(() => '')
     : '';
 
+  const cardNumber = cardToken ? `P-${cardToken.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}` : '';
   const canDocs = isMember || documents.length > 0;
   const calendarVisible = (await getModuleAccess('calendar')) === 'ok';
   const noticesVisible = (await getModuleAccess('newsletter' as SiteModule)) === 'ok';
@@ -153,6 +156,7 @@ export default async function MemberPortalPage({ params, searchParams }: { param
   const communityVisible = (await getModuleAccess('community' as SiteModule)) === 'ok';
   const shopVisible = (await getModuleAccess('shop' as SiteModule)) === 'ok';
   const financeVisible = (await getModuleAccess('finance' as SiteModule)) === 'ok';
+  const newsVisible = (await getModuleAccess('news' as SiteModule)) === 'ok';
   const boardVisible = (await getModuleAccess('board' as SiteModule)) === 'ok';
   const suggestionsVisible = (await getModuleAccess('showcase' as SiteModule)) === 'ok';
   const minutesVisible = isMember && (await getModuleAccess('admintools' as SiteModule)) === 'ok';
@@ -187,6 +191,14 @@ export default async function MemberPortalPage({ params, searchParams }: { param
 
       {active === 'prehled' ? (
         <>
+          <OverviewExtras
+            lang={lang}
+            news={newsVisible ? await listArticles({ limit: 3 }) : []}
+            member={isMember ? member : null}
+            hasEvent={registrations.length > 0}
+            attended={registrations.filter((r) => r.attended).length}
+            t={t.overview}
+          />
           {!isMember && !loadFailed ? (
             <section className="rounded-2xl border-2 border-amber-600 bg-amber-50 p-5 sm:p-6 dark:border-amber-400 dark:bg-amber-950">
               <h2 className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-amber-950 dark:text-amber-50">
@@ -221,9 +233,9 @@ export default async function MemberPortalPage({ params, searchParams }: { param
                 </div>
                 {qr ? <KeepOffline title={t.card.qrAlt} image={qr} /> : null}
                 {qr ? (
-                  <figure className="mx-auto w-full max-w-[14rem] space-y-3">
+                  <figure className="mx-auto w-full max-w-[20rem] space-y-3">
                     <img src={qr} alt={t.card.qrAlt} width={480} height={480} className="w-full rounded-xl border-2 border-black bg-white dark:border-white" />
-                    <figcaption className="text-xs font-medium text-stone-600 dark:text-stone-300">{t.card.qrHint}</figcaption>
+                    <figcaption className="text-xs font-medium text-stone-600 dark:text-stone-300"><span className="block text-center font-mono text-base font-black tracking-widest text-black dark:text-white">{cardNumber}</span>{t.card.qrHint}</figcaption>
                   </figure>
                 ) : null}
               </div>

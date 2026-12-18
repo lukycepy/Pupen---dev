@@ -4695,6 +4695,7 @@
     }
   },
   "memberPortal": {
+    "overview": {"newsTitle":"Novinky ze spolku","newsAll":"Všechny aktuality","checklistTitle":"Začínáme v Pupenu","checklistHint":"Doplň pár údajů, ať máme pro tebe správné informace a pozvánky.","steps":{"phone":"Doplnit telefon","study":"Doplnit studijní program","faculty":"Doplnit fakultu","tshirt":"Vybrat velikost trička","event":"Přihlásit se na první akci"},"badgesTitle":"Moje odznaky","badgeNames":{"first":"První akce","five":"5 akcí","ten":"10 akcí","twentyfive":"25 akcí"},"attendedLine":"Zúčastnil/a ses akcí: {count}"},
     "lostFound": "Ztráty a nálezy",
     "suggestions": "Návrhy pro spolek",
     "fee": {
