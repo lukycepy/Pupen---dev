@@ -68,6 +68,13 @@ export async function POST(req: Request) {
         case 'product':
           await save('shop_products', body.row, body.id);
           break;
+        case 'product_trash':
+          // Skryje produkt z nabídky; objednávky a poukazy zůstávají platné.
+          ok(await db.from('shop_products').update({ deleted_at: new Date().toISOString(), active: false }).eq('id', body.id));
+          break;
+        case 'product_restore':
+          ok(await db.from('shop_products').update({ deleted_at: null }).eq('id', body.id));
+          break;
         case 'variant':
           await save('shop_variants', body.row, body.id);
           break;

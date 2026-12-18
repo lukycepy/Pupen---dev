@@ -17,6 +17,10 @@ export function useSelection() {
   };
 }
 
+/** Nejvyšší počet položek jedné hromadné akce a práh, od kterého se vždy vyžaduje potvrzení. */
+export const BULK_MAX = 100;
+export const BULK_CONFIRM_FROM = 10;
+
 export function BulkBar({ count, actions, onDone }: { count: number; actions: { label: string; confirm?: string; run: () => Promise<unknown>[] | void }[]; onDone: () => void }) {
   const t = useDictionary().admin.bulk;
   const { showToast } = useToast();
@@ -32,7 +36,12 @@ export function BulkBar({ count, actions, onDone }: { count: number; actions: { 
           className={smallButtonClass}
           disabled={busy}
           onClick={async () => {
-            if (a.confirm && !window.confirm(a.confirm)) return;
+            if (count > BULK_MAX) {
+              showToast(fmt(t.limit, { max: BULK_MAX }), 'error');
+              return;
+            }
+            const question = a.confirm ?? (count >= BULK_CONFIRM_FROM ? fmt(t.confirm, { action: a.label, count }) : null);
+            if (question && !window.confirm(question)) return;
             const tasks = a.run();
             if (!tasks) return;
             setBusy(true);

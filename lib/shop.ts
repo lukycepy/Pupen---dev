@@ -9,7 +9,7 @@ export type Variant = { id: string; product_id: string; label: string; stock: nu
 export type Product = {
   id: string; slug: string; category: ShopCategory; name_cs: string; name_en: string; description_cs: string; description_en: string; size_guide_cs: string; size_guide_en: string;
   price_czk: number; member_price_czk: number | null; images: string[]; labels: string[]; members_only: boolean; preorder_wave: string; preorder_until: string | null;
-  limited_until: string | null; related: string[]; bundle_items: { product_id: string; qty: number }[]; digital_path: string | null; active: boolean;
+  limited_until: string | null; related: string[]; bundle_items: { product_id: string; qty: number }[]; digital_path: string | null; active: boolean; deleted_at?: string | null;
 };
 export type OrderItem = { id: string; product_id: string | null; name: string; qty: number; unit_price: number; preorder_wave: string; components: { variant_id: string; qty: number; label: string }[]; returned: number };
 export type Order = {

@@ -2378,6 +2378,7 @@
     },
     "bulk": {
       "title": "Bulk actions",
+      "limit": "A bulk action may affect at most {max} items, narrow the selection.",
       "selected": "Selected: {count}",
       "selectAll": "Select all",
       "selectRow": "Select: {name}",
@@ -2857,6 +2858,10 @@
       "cancelConfirm": "Cancel the order and restock the goods?",
       "internalNote": "Internal note",
       "receipt": "Receipt",
+        "trash": "Move to trash",
+        "trashConfirm": "Move product \"{name}\" to trash? It leaves the shop, orders are kept.",
+        "trashTitle": "Product trash",
+        "restore": "Restore",
       "newProduct": "New product",
       "nameCs": "Name (Czech)",
       "nameEn": "Name (English)",

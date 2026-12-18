@@ -34,6 +34,8 @@ export const productSchema = z
 
 export const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('product'), id, row: productSchema }).strict(),
+  z.object({ action: z.literal('product_trash'), id }).strict(),
+  z.object({ action: z.literal('product_restore'), id }).strict(),
   z.object({ action: z.literal('variant'), id, row: z.object({ product_id: uuidSchema, label: text(80).min(1), stock: z.number().int().min(0).max(100_000), min_stock: z.number().int().min(0).max(100_000), inv_item_id: uuidSchema.nullable(), active: z.boolean(), sort: z.number().int().min(0).max(999) }).strict() }).strict(),
   z.object({ action: z.literal('order'), id: uuidSchema, to: z.enum(['paid', 'ready', 'issued', 'cancelled']) }).strict(),
   z.object({ action: z.literal('order_note'), id: uuidSchema, internal_note: text(1000) }).strict(),

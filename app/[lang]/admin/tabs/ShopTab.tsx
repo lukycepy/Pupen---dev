@@ -232,13 +232,14 @@ function Products({ data, canEdit, busy, post }: Props) {
   return (
     <EditorCard title={t.sections.products}>
       {canEdit ? <button type="button" className={smallButtonClass} onClick={() => setEdit(EMPTY_PRODUCT)}>{t.newProduct}</button> : null}
-      {data.products.map((p) => (
+      {data.products.filter((p) => !p.deleted_at).map((p) => (
         <div key={p.id} className={box}>
           <p className={line}>
             <span className="font-extrabold">{p.name_cs} · {p.price_czk} Kč</span>
             <span className="flex gap-2">
               <StatusPill tone={p.active ? 'green' : 'neutral'}>{p.active ? t.active : t.hidden}</StatusPill>
               {canEdit ? <button type="button" className={smallButtonClass} onClick={() => setEdit(p)}>{t.edit}</button> : null}
+              {canEdit ? <button type="button" className={smallButtonClass} disabled={busy} onClick={() => { if (window.confirm(fmt(t.trashConfirm, { name: p.name_cs }))) post({ action: 'product_trash', id: p.id }); }}>{t.trash}</button> : null}
             </span>
           </p>
           {p.category === 'clothing' || p.category === 'accessory' ? (
@@ -263,6 +264,17 @@ function Products({ data, canEdit, busy, post }: Props) {
           ) : null}
         </div>
       ))}
+      {data.products.some((p) => p.deleted_at) ? (
+        <div className={box}>
+          <p className="font-extrabold">{t.trashTitle}</p>
+          {data.products.filter((p) => p.deleted_at).map((p) => (
+            <p key={p.id} className={line}>
+              <span>{p.name_cs}</span>
+              {canEdit ? <button type="button" className={smallButtonClass} disabled={busy} onClick={() => post({ action: 'product_restore', id: p.id })}>{t.restore}</button> : null}
+            </p>
+          ))}
+        </div>
+      ) : null}
     </EditorCard>
   );
 }

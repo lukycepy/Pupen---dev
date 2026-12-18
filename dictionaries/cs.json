@@ -2378,6 +2378,7 @@
     },
     "bulk": {
       "title": "Hromadné akce",
+      "limit": "Hromadná akce smí zasáhnout nejvýše {max} položek, zúžte výběr.",
       "selected": "Vybráno: {count}",
       "selectAll": "Vybrat vše",
       "selectRow": "Vybrat: {name}",
@@ -2857,6 +2858,10 @@
       "cancelConfirm": "Stornovat objednávku a vrátit zboží na sklad?",
       "internalNote": "Interní poznámka",
       "receipt": "Doklad",
+        "trash": "Do koše",
+        "trashConfirm": "Přesunout produkt „{name}“ do koše? Z nabídky zmizí, objednávky zůstanou.",
+        "trashTitle": "Koš produktů",
+        "restore": "Obnovit",
       "newProduct": "Nový produkt",
       "nameCs": "Název (česky)",
       "nameEn": "Název (anglicky)",
