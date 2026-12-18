@@ -49,6 +49,7 @@ export default function PerksCard() {
   return (
     <>
       {wallet.data?.apple ? <button type="button" className={smallButtonClass} onClick={() => void downloadWithAuth('/api/members/wallet/apple', 'pupen-clen.pkpass')}>{t.appleWallet}</button> : null}
+      {wallet.data?.apple ? <button type="button" className={smallButtonClass} onClick={() => void downloadWithAuth('/api/members/wallet/apple', 'pupen-clen.pkpass')} title={t.pkpassHint}>{t.pkpass}</button> : null}
       {wallet.data?.url ? <a href={wallet.data.url} target="_blank" rel="noopener noreferrer" className={smallButtonClass}>{t.wallet}</a> : null}
       {points.data?.enabled ? (
         <section className={card}>

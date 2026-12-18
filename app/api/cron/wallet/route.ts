@@ -4,6 +4,8 @@ import { applePassType, pushApplePass } from '@/lib/apple-wallet';
 import { cronAuthorized, recordCronRun } from '@/lib/cron';
 import { loadMemberCard, memberSerial } from '@/lib/member-card';
 import { getServerSupabase } from '@/lib/supabase-server';
+import { getPublicBaseUrl } from '@/lib/public-base-url';
+import { loadWalletConfig } from '@/lib/wallet-config-server';
 import { updateGoogleMemberObject } from '@/lib/wallet';
 
 export const runtime = 'nodejs';
@@ -16,6 +18,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
   const db = getServerSupabase();
+  const cfg = await loadWalletConfig();
   const stats = { processed: 0, google: 0, apple: 0, failed: 0 };
   try {
     const { data: dirty, error } = await db.from('wallet_passes').select('user_id').eq('dirty', true).limit(50);
@@ -25,7 +28,7 @@ export async function POST(req: Request) {
       try {
         const card = await loadMemberCard(uid);
         if (card) {
-          const g = await updateGoogleMemberObject(card.serial, { name: card.name, status: card.status, info: card.position });
+          const g = await updateGoogleMemberObject(card, cfg, getPublicBaseUrl());
           if (g === 'ok') stats.google++;
           if (g === 'error') throw new Error('google');
           if (applePassType()) {

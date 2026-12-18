@@ -3551,6 +3551,59 @@
       },
       "duplicate": "možný duplikát"
     },
+    "wallet": {
+      "title": "Členská karta ve Wallet",
+      "hint": "Šablona karty pro Google Wallet, Apple Wallet a soubor .pkpass. Po uložení se změny propíšou do všech už přidaných karet.",
+      "on": "nastaveno",
+      "off": "nenastaveno",
+      "devices": "Apple zařízení: {n} · karet ve frontě: {q}",
+      "appleOff": "Apple certifikát není nastavený: soubor .pkpass a push se aktivují až s certifikátem Pass Type ID (APPLE_WALLET_*).",
+      "previewTitle": "Živý náhled",
+      "styleTitle": "Vzhled a zobrazené údaje",
+      "textsTitle": "Texty na zadní straně",
+      "linksTitle": "Odkazy v detailu karty",
+      "colors": {
+        "bg": "Pozadí",
+        "fg": "Písmo",
+        "label": "Štítky"
+      },
+      "cardTitle": "Nadpis karty",
+      "shown": "Údaje na přední straně",
+      "fields": {
+        "status": "Stav členství",
+        "role": "Role / funkce",
+        "number": "Číslo člena",
+        "valid_until": "Platnost do"
+      },
+      "heroShow": "Zobrazovat banner na kartě",
+      "heroUpload": "Banner (PNG/JPG, optimálně {w}×{h} px)",
+      "benefits": "Výhody a informace o členství",
+      "contactEmail": "Kontaktní e-mail",
+      "contactPhone": "Kontaktní telefon",
+      "notice": "Upozornění pro všechny držitele karty",
+      "legal": "Právní text (patička)",
+      "linkTitle": "Název odkazu",
+      "addLink": "Přidat odkaz",
+      "remove": "Odebrat",
+      "up": "Posunout nahoru",
+      "down": "Posunout dolů",
+      "saveSync": "Uložit & synchronizovat všechny karty",
+      "syncOnly": "Jen synchronizovat všechny karty",
+      "syncConfirm": "Znovu odeslat všechny karty do Google a Apple Wallet?",
+      "synced": "Hotovo. Karet ve frontě: {cards}, Google třída: {google}.",
+      "googleResult": {
+        "ok": "aktualizována",
+        "missing": "zatím neexistuje (nikdo kartu neuložil)",
+        "error": "chyba",
+        "off": "Google Wallet není nastavený"
+      },
+      "preview": {
+        "status": "STAV ČLENSTVÍ",
+        "role": "FUNKCE",
+        "number": "ČÍSLO ČLENA",
+        "valid": "PLATNOST DO"
+      }
+    },
     "integrations": {
       "saved": "Uloženo.",
       "save": "Uložit",
@@ -6219,8 +6272,10 @@
     "recommended": "Mohlo by tě zajímat"
   },
   "perksPage": {
-    "appleWallet": "Přidat do Apple Wallet",
-    "wallet": "Uložit do Google Peněženky",
+    "pkpass": "Stáhnout soubor .pkpass",
+    "pkpassHint": "Pro YourWallet, PassAndroid, WalletPasses a další peněženky",
+    "appleWallet": "Přidat do Apple Wallet (iPhone)",
+    "wallet": "Přidat do Google Wallet",
     "pointsTitle": "Body za pomoc",
     "points": "Nevyužité hodiny: {hours} (poukaz za {value} Kč)",
     "redeem": "Vyměnit za poukaz do e-shopu",

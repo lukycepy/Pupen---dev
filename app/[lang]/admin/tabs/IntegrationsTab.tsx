@@ -14,6 +14,7 @@ import { downloadWithAuth } from '@/lib/office-client';
 import { useAdminErrorMessage } from '../useAdminErrorMessage';
 import { EditorCard, StatusPill } from './editor';
 import { LoadError, Loading, formatDateTime } from './shared';
+import WalletPanel from './WalletPanel';
 
 type Data = {
   config: IntegrationsConfig;
@@ -66,6 +67,8 @@ export default function IntegrationsTab({ canEdit }: { canEdit: boolean }) {
         <p role={d.backup.state === 'ok' || d.backup.state === 'none' ? undefined : 'alert'} className="text-sm font-bold text-black dark:text-white">{t.backupCheck}: {(t.backupStates as Record<string, string>)[d.backup.state]}{d.backup.ageHours !== null ? ` · ${fmt(t.backupAge, { hours: String(d.backup.ageHours) })}` : ''}{d.backup.sizeBytes !== null ? ` · ${Math.max(1, Math.round(d.backup.sizeBytes / 1024))} kB` : ''}</p>
         <p className="flex gap-3 text-sm font-bold text-black underline dark:text-white"><Link href={`/${lang}/stav`}>{t.statusPage}</Link><Link href={`/${lang}/videa`}>{t.videosPage}</Link></p>
       </EditorCard>
+
+      <WalletPanel canEdit={canEdit} />
 
       <Config key={JSON.stringify(d.config)} initial={d.config} busy={busy} canEdit={canEdit} onSave={(config) => post({ action: 'config', config })} />
 

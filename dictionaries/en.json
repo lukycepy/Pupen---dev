@@ -3551,6 +3551,59 @@
       },
       "duplicate": "possible duplicate"
     },
+    "wallet": {
+      "title": "Member card in Wallet",
+      "hint": "Card template for Google Wallet, Apple Wallet and the .pkpass file. After saving, changes reach every card already added.",
+      "on": "configured",
+      "off": "not configured",
+      "devices": "Apple devices: {n} · cards queued: {q}",
+      "appleOff": "No Apple certificate: .pkpass and push work only once a Pass Type ID certificate (APPLE_WALLET_*) is set.",
+      "previewTitle": "Live preview",
+      "styleTitle": "Look and shown fields",
+      "textsTitle": "Back of the card texts",
+      "linksTitle": "Links in card details",
+      "colors": {
+        "bg": "Background",
+        "fg": "Text",
+        "label": "Labels"
+      },
+      "cardTitle": "Card title",
+      "shown": "Fields on the front",
+      "fields": {
+        "status": "Membership status",
+        "role": "Role / position",
+        "number": "Member number",
+        "valid_until": "Valid until"
+      },
+      "heroShow": "Show banner on the card",
+      "heroUpload": "Banner (PNG/JPG, best {w}×{h} px)",
+      "benefits": "Benefits and membership info",
+      "contactEmail": "Contact e-mail",
+      "contactPhone": "Contact phone",
+      "notice": "Notice for all card holders",
+      "legal": "Legal text (footer)",
+      "linkTitle": "Link title",
+      "addLink": "Add link",
+      "remove": "Remove",
+      "up": "Move up",
+      "down": "Move down",
+      "saveSync": "Save & sync all cards",
+      "syncOnly": "Only sync all cards",
+      "syncConfirm": "Resend all cards to Google and Apple Wallet?",
+      "synced": "Done. Cards queued: {cards}, Google class: {google}.",
+      "googleResult": {
+        "ok": "updated",
+        "missing": "does not exist yet (nobody saved a card)",
+        "error": "error",
+        "off": "Google Wallet is not configured"
+      },
+      "preview": {
+        "status": "MEMBERSHIP STATUS",
+        "role": "ROLE",
+        "number": "MEMBER NO.",
+        "valid": "VALID UNTIL"
+      }
+    },
     "integrations": {
       "saved": "Saved.",
       "save": "Save",
@@ -6219,8 +6272,10 @@
     "recommended": "You might like"
   },
   "perksPage": {
+    "pkpass": "Download .pkpass file",
+    "pkpassHint": "For YourWallet, PassAndroid, WalletPasses and other wallets",
     "appleWallet": "Add to Apple Wallet",
-    "wallet": "Save to Google Wallet",
+    "wallet": "Add to Google Wallet",
     "pointsTitle": "Volunteer points",
     "points": "Unused hours: {hours} (voucher worth {value} CZK)",
     "redeem": "Exchange for a shop voucher",
