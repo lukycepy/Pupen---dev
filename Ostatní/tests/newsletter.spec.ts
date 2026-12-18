@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { abWinner, blockLinks, renderHtml, signatureHtml, utmUrl, type Block } from '../../lib/newsletter';
+import { abWinner, blockLinks, renderHtml, signatureHtml, telHref, utmUrl, type Block } from '../../lib/newsletter';
 import { hardBounces } from '../../lib/newsletter-server';
 import { expectNotPublic } from './not-public';
 
@@ -19,8 +19,10 @@ test('vykreslení escapuje text a pustí jen http odkazy', () => {
   expect(blockLinks(blocks)).toEqual(['https://pupen.org/a']);
   expect(signatureHtml({ name: '<b>', role: '', email: 'a@b.cz', phone: '' })).toContain('&lt;b&gt;');
   const sigHtml = signatureHtml({ name: 'Jan Novák', role: 'Tajemník spolku', email: 'jan@pupen.org', phone: '+420 777 111 222' });
-  for (const part of ['Studentský spolek Pupen, z.s.', 'TAJEMNÍK SPOLKU', 'M:', 'E:', 'A:', 'Kamýcká 129, 165 00 Praha - Suchdol', 'www.pupen.org', 'PŘIDEJ SE K NÁM DO PUPENU! →', 'facebook.png', 'instagram.png', 'threads.png']) expect(sigHtml, part).toContain(part);
+  for (const part of ['Studentský spolek Pupen, z.s.', 'TAJEMNÍK SPOLKU', 'T:', 'href="tel:+420777111222"', 'E:', 'A:', 'Kamýcká 129, 165 00 Praha - Suchdol', 'www.pupen.org', 'PŘIDEJ SE K NÁM DO PUPENU! →', 'facebook.png', 'instagram.png', 'threads.png']) expect(sigHtml, part).toContain(part);
   expect(sigHtml).not.toContain('z. s.');
+  expect(signatureHtml({ name: 'A', role: '', email: 'a@b.cz', phone: '  ' })).not.toContain('T:');
+  expect(telHref('(+420) 777-111.222')).toBe('+420777111222');
 });
 
 test('UTM, A/B vítěz a nedoručenky', () => {

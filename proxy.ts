@@ -325,5 +325,5 @@ export default proxy;
 
 export const config = {
   // Běží i pro /api a statické soubory kvůli IP whitelistu sandboxu; jazyková logika je výše přeskočí.
-  matcher: ['/((?!_next/static/|_next/image|favicon\\.ico|wallet-logo\\.png).*)'],
+  matcher: ['/((?!_next/static/|_next/image|favicon\\.ico|wallet-logo\\.png|logo\\.png|img/social/).*)'],
 };
